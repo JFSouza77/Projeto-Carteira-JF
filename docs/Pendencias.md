@@ -10,7 +10,7 @@ Atualizada pelo Wally a cada rodada.
 - Fica pra dezembro (a partir de quinta 03/12): conta Pessoal × Empresa; "Vida e datas" (presentes, família, conquistas,
   carteira digital, avatares de data); "rendeu desde que atualizou" (CDI) e os pedidos do André.
 - Anotados durante a pausa (sem código):
-  - **Categorias novas, de 20 pra 25 (JF, 30/11: "casa de câmbio é área de banco, finanças"; começar na quinta 03/12):**
+  - **Categorias novas, de 20 pra 25 (JF, 30/11: "casa de câmbio é área de banco, finanças"; começar na quinta 03/12; as 5 aprovadas pelo JF em 30/11):**
     a regra do 0 ou 5 vale pras categorias, então entram 5 juntas. Proposta do Wally: **Banco e taxas** (câmbio, tarifa,
     anuidade, IOF, juros; hoje em Contas desde a 2.3.6.18), **Veículo** (manutenção do carro, moto e bike, separada do
     Transporte do dia a dia; casa com o caderno do carro), **Impostos** (IPVA, IPTU, IR, taxas do governo), **Doações e
