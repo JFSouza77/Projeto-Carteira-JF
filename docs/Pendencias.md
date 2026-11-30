@@ -33,6 +33,15 @@ Atualizada pelo Wally a cada rodada.
        balanceamento, calibragem, correia dentada, IPVA × licenciamento × seguro, e "quanto custa manter um carro por mês".
        Sempre puxando pro dinheiro (quanto custa, de quanto em quanto tempo, o que acontece se atrasar) e lembrando que o
        manual e o mecânico mandam.
+    8. **Higienização (JF, 30/11):** lavagem, aspiração, polimento já caem em Transporte (2.3.6.16). Falta: quando aparecer
+       pela 2ª vez, perguntar se é de rotina ("toda semana, a cada 15 dias, todo mês, a cada 2 meses?") e virar compromisso
+       que se repete. Avatar próprio: não precisa (o Faz-Tudo cobre carro; o JF achou opcional).
+  - **Vacinação e saúde (JF, 30/11: "não quero que vire boletim, mas um parceiro completo"):** "me vacinei" → contra o quê?
+    teve remédio receitado? quer anotar algum gasto? (vacina já cai em Saúde, 2.3.6.16). Guardar a vacina e a data num
+    "caderno de saúde" curto, sem virar prontuário, e lembrar de dose de reforço quando a pessoa disser a data. Dado
+    sensível: fica só no aparelho/conta da pessoa (já é assim) e nunca vai pra IA.
+  - **Avatares de data (JF, 30/11):** Natal, Ano Novo, Halloween, Dia das Crianças, Festa Junina, Dia dos Namorados. O JF
+    vai pedir ao Code (ele cuida dos avatares no Perfil); quando vierem, a Carteira usa os mesmos nas datas do núcleo.
   - **C.A.O.S. único, etapa 1 (Code, 26/11; conversar com o JF depois de 03/12):** um "pacote" com o que é igual nos dois
     (núcleo, leis, emoções e a receita da voz), no formato `CaosPacote` (como o `CaosAvatar`), uma cópia em cada projeto
     com teste de versão. Começar pela voz: hoje a `VOZ_EMOCOES`/`vozSsml` está duplicada no servidor do Perfil e no

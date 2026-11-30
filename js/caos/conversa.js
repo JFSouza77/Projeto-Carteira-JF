@@ -30,7 +30,7 @@ const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLow
 
 // Palavras que levam a cada categoria (além do próprio nome dela)
 const SINONIMOS = {
-  mercado: ['peixe', 'peixaria', 'carne', 'frango', // 2.3.5.2
+  mercado: ['oleo de soja', 'oleo de cozinha', 'azeite', 'peixe', 'peixaria', 'carne', 'frango', // 2.3.6.16: óleo de cozinha não é do carro // 2.3.5.2
     'mercado', 'supermercado', 'feira', 'acougue', 'padaria', 'hortifruti', 'atacadao', 'compras do mes', 'cerveja', 'cervejas', 'refrigerante', 'refrigerantes', 'refri', 'coca', 'coca cola', 'bebida', 'bebidas',
     // 2.3.5.10 (JF, 19/11, no posto): refrigerante pelo nome e as redes de mercado
     'cocacola', 'coca-cola', 'coca zero', 'guarana', 'guarana antarctica', 'antarctica', 'fanta', 'sprite', 'pepsi', 'kuat', 'dolly', 'schweppes', 'h2oh', 'suco', 'agua mineral',
@@ -41,7 +41,9 @@ const SINONIMOS = {
   restaurante: ['restaurante', 'almoco', 'jantar', 'lanche', 'lanchonete', 'bar', 'cafe', 'pizza', 'pizzaria', 'hamburguer', 'sorvete', 'casquinha', 'acai', 'picole', 'sorveteria', 'milkshake', 'milk shake', 'gelato', 'acaiteria', 'cacau show', 'kopenhagen', 'chocolate', 'doceria', 'confeitaria', 'cafeteria', 'starbucks', 'habibs', 'giraffas', 'spoleto', 'outback', 'pastel', 'salgado', 'coxinha', 'mcdonalds', 'mcdonald s', 'mc donalds', 'burger king', 'subway', 'bobs'],
   transporte: ['seguro do carro', 'seguro da moto', 'seguro auto', 'seguro do veiculo', 'transporte', 'uber', '99', 'onibus', 'metro', 'gasolina', 'combustivel', 'estacionamento', 'pedagio', 'taxi', 'carro', 'posto', 'etanol', 'alcool', 'diesel',
     // 2.3.5.10 (JF, no posto): cuidados com o carro e a moto também são Transporte
-    'gnv', 'gas natural', 'troca de oleo', 'oleo do carro', 'oleo da moto', 'lavagem', 'lavagem do carro', 'lava jato', 'lavajato', 'lava rapido', 'lava car', 'higienizacao',
+    'gnv', 'gas natural', 'troca de oleo', 'oleo do carro', 'oleo da moto', 'lavagem', 'lavagem do carro', 'lava jato', 'lavajato', 'lava rapido', 'lava car',
+    // 2.3.6.16 (JF, 30/11: "higienização do carro: lavagem, aspiração, lava-jato")
+    'lava-jato', 'lava-rapido', 'aspiracao', 'aspiracao do carro', 'higienizacao', 'higienizacao do carro', 'polimento', 'cristalizacao', 'estetica automotiva', 'completar oleo', 'completei o oleo', 'completar o oleo', 'coloquei oleo', 'oleo no carro', 'oleo 5w30', 'higienizacao',
     'pneu', 'pneus', 'borracharia', 'alinhamento', 'balanceamento', 'mecanico', 'oficina', 'revisao do carro', 'revisao da moto', 'freio', 'pastilha de freio', 'bateria do carro', 'filtro de oleo',
     'ipiranga', 'shell', 'posto br', 'posto ale', 'sem parar', 'conectcar', 'veloe', 'moto', 'motoboy'],
   moradia: ['moradia', 'aluguel', 'condominio', 'iptu', 'casa', 'armario', 'guarda roupa', 'sofa', 'colchao', 'estante', 'rack', 'movel', 'moveis', 'cortina', 'geladeira', 'fogao', 'maquina de lavar', 'micro ondas', 'tok stok', 'mobly', 'madeiramadeira'], // 2.3.4.9: móvel e eletrodoméstico são da casa
@@ -53,7 +55,9 @@ const SINONIMOS = {
   // 2.3.5.5 (Dona Débora): nome de farmácia também é Saúde
   saude: ['saude', 'farmacia', 'drogaria', 'drogasil', 'raia', 'drogaraia', 'pague menos', 'panvel', 'pacheco', 'farmacias', 'drogarias', 'drogazil', 'droga raia', 'droga lider', 'drogalider', 'drogamais', 'droga mais', 'drogasaopaulo', 'drogamil', 'efarma', 'e farma', 'farmic', 'farmacia de manipulacao', 'manipulacao', 'remedio manipulado', 'remedio controlado', 'manipulado', 'droganossa', 'drogaleste', 'drogabem', 'drogavida', 'drogapopular', 'drogacenter', 'drogamax', 'drogafuji', 'rede farma', 'redefarma', 'farmes', 'extrafarma', 'drogaria sao paulo', 'venancio', 'nissei', 'araujo', 'drogal', 'sao joao farmacias', 'farmacia popular', 'oculos de grau', 'otica', 'lente de contato', 'remedio', 'medico', 'consulta', 'exame', 'dentista', 'plano de saude', 'academia',
     // 2.3.6.11 (JF): planos de saúde e odontológicos pelo nome
-    'unimed', 'unimed senior', 'hapvida', 'notredame', 'notre dame', 'intermedica', 'amil', 'bradesco saude', 'sulamerica', 'sul america saude', 'prevent senior', 'golden cross', 'porto saude', 'banescaixa', 'cassi', 'geap', 'odontoprev', 'plano odontologico', 'plano dental', 'convenio medico', 'convenio'],
+    'unimed', 'unimed senior', 'hapvida', 'notredame', 'notre dame', 'intermedica', 'amil', 'bradesco saude', 'sulamerica', 'sul america saude', 'prevent senior', 'golden cross', 'porto saude', 'banescaixa', 'cassi', 'geap', 'odontoprev', 'plano odontologico', 'plano dental', 'convenio medico', 'convenio',
+    // 2.3.6.16 (JF, 30/11: "vacinação é saúde, e saúde é finanças")
+    'vacina', 'vacinas', 'vacinacao', 'vacinei', 'dose de reforco'],
   lazer: ['lazer', 'cinema', 'show', 'festa', 'viagem', 'passeio',
     // 2.3.0.1 (JF): as fezinhas (loteria) contam como Lazer
     'boliche', 'patinacao', 'pista de patinacao', 'patinacao no gelo', 'rinque', 'beisebol', 'jogo de beisebol', 'kart', 'paintball', 'fliperama', 'teatro', 'museu', // 2.3.4.7
