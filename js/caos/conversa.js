@@ -43,7 +43,12 @@ const SINONIMOS = {
     // 2.3.5.10 (JF, no posto): cuidados com o carro e a moto também são Transporte
     'gnv', 'gas natural', 'troca de oleo', 'oleo do carro', 'oleo da moto', 'lavagem', 'lavagem do carro', 'lava jato', 'lavajato', 'lava rapido', 'lava car',
     // 2.3.6.16 (JF, 30/11: "higienização do carro: lavagem, aspiração, lava-jato")
-    'lava-jato', 'lava-rapido', 'aspiracao', 'aspiracao do carro', 'higienizacao', 'higienizacao do carro', 'polimento', 'cristalizacao', 'estetica automotiva', 'completar oleo', 'completei o oleo', 'completar o oleo', 'coloquei oleo', 'oleo no carro', 'oleo 5w30', 'higienizacao',
+    'lava-jato', 'lava-rapido', 'aspiracao', 'aspiracao do carro', 'higienizacao', 'higienizacao do carro', 'polimento', 'cristalizacao', 'estetica automotiva',
+    // 2.3.6.17 (JF, 30/11: "aro, câmbio, marcha, bicicleta… tudo entra na questão veicular"); "câmbio" sozinho é moeda,
+    // então só as formas de carro
+    'aro', 'troquei o aro', 'aro da roda', 'roda do carro', 'roda da bike', 'cambio do carro', 'caixa de cambio', 'troquei o cambio', 'embreagem', 'marcha', 'bike', 'bicicleta',
+    'corrente da bike', 'corrente da bicicleta', 'camara de ar', 'raio da roda', 'selim', 'bicicletaria', 'suspensao', 'amortecedor', 'escapamento', 'bateria do carro',
+    'completar oleo', 'completei o oleo', 'completar o oleo', 'coloquei oleo', 'oleo no carro', 'oleo 5w30', 'higienizacao',
     'pneu', 'pneus', 'borracharia', 'alinhamento', 'balanceamento', 'mecanico', 'oficina', 'revisao do carro', 'revisao da moto', 'freio', 'pastilha de freio', 'bateria do carro', 'filtro de oleo',
     'ipiranga', 'shell', 'posto br', 'posto ale', 'sem parar', 'conectcar', 'veloe', 'moto', 'motoboy'],
   moradia: ['moradia', 'aluguel', 'condominio', 'iptu', 'casa', 'armario', 'guarda roupa', 'sofa', 'colchao', 'estante', 'rack', 'movel', 'moveis', 'cortina', 'geladeira', 'fogao', 'maquina de lavar', 'micro ondas', 'tok stok', 'mobly', 'madeiramadeira'], // 2.3.4.9: móvel e eletrodoméstico são da casa
@@ -58,7 +63,7 @@ const SINONIMOS = {
     'unimed', 'unimed senior', 'hapvida', 'notredame', 'notre dame', 'intermedica', 'amil', 'bradesco saude', 'sulamerica', 'sul america saude', 'prevent senior', 'golden cross', 'porto saude', 'banescaixa', 'cassi', 'geap', 'odontoprev', 'plano odontologico', 'plano dental', 'convenio medico', 'convenio',
     // 2.3.6.16 (JF, 30/11: "vacinação é saúde, e saúde é finanças")
     'vacina', 'vacinas', 'vacinacao', 'vacinei', 'dose de reforco'],
-  lazer: ['lazer', 'cinema', 'show', 'festa', 'viagem', 'passeio',
+  lazer: ['roda gigante', 'lazer', 'cinema', 'show', 'festa', 'viagem', 'passeio',
     // 2.3.0.1 (JF): as fezinhas (loteria) contam como Lazer
     'boliche', 'patinacao', 'pista de patinacao', 'patinacao no gelo', 'rinque', 'beisebol', 'jogo de beisebol', 'kart', 'paintball', 'fliperama', 'teatro', 'museu', // 2.3.4.7
     'airsoft', 'tiro esportivo', 'stand de tiro', 'clube de tiro', 'circo', 'parque de diversao', 'parque de diversoes', 'show', 'ingresso', 'estadio', // 2.3.4.8
@@ -1509,7 +1514,7 @@ function entenderSimples(t, { categories = [], anterior = null } = {}) {
     // "vou receber 500 dia 20" (JF, 15/11): entrada prevista, ainda não entrou
     if (/\b(vou receber|vou ganhar|vai cair|vai entrar|tenho (a|pra|para) receber|vao me pagar|vai me pagar|vou ser pago)\b/.test(t)) return { ...r, intent: 'registrar_entrada', prevista: true };
     if (/\b(recebi|recebo|ganhei|ganho|entrou|caiu|recebemos|me pagaram)\b/.test(t)) return { ...r, intent: 'registrar_entrada' };
-    if (/\b(gastei|paguei|comprei|torrei|saiu|pedi|abasteci|gasto de|gastamos|passei|deixei|foram|foi)\b/.test(t)) return { ...r, intent: 'registrar_gasto' };
+    if (/\b(gastei|paguei|comprei|torrei|saiu|pedi|abasteci|gasto de|gastamos|passei|deixei|foram|foi|consertei|arrumei|troquei|mandei arrumar|mandei consertar)\b/.test(t)) return { ...r, intent: 'registrar_gasto' }; // 2.3.6.17: conserto também é gasto
     // 2.3.0.1 (JF): "joguei 10 no bolão da mega", "fiz uma fezinha de 20 na quina" (aposta é gasto, em Lazer)
     if (LOTERIA.test(t) && /\b(joguei|apostei|jogamos|apostamos|fiz|fizemos|entrei)\b/.test(t)) return { ...r, intent: 'registrar_gasto' };
     // 2.3.4 (JF): "apostei 50 na bet", "perdi 100 no tigrinho", "depositei 30 na betano" (gasto em Apostas)

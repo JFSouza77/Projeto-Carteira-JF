@@ -14,3 +14,12 @@ test('carro: lava-jato, aspiração e óleo do carro em Transporte; óleo de coz
 test('vacina em Saúde', () => {
   for (const f of ['tomei vacina 120', 'vacina da gripe 80']) assert.equal(cat(f), 'saude', f);
 });
+
+// 2.3.6.17 (JF, 30/11: aro, câmbio, marcha, bicicleta, freio…)
+test('peças e consertos de carro, moto e bicicleta em Transporte; câmbio de moeda e roda gigante não', () => {
+  for (const f of ['troquei o aro 300', 'troquei o cambio 900', 'consertei a marcha da bike 50', 'corrente da bike 60', 'camara de ar 25', 'embreagem 700', 'arrumei o freio 80'])
+    assert.equal(cat(f), 'transporte', f);
+  assert.equal(entender('consertei a marcha da bike 50', { categories: DEFAULT_CATEGORIES }).intent, 'registrar_gasto');
+  assert.notEqual(cat('roda gigante 20'), 'transporte');
+  assert.notEqual(cat('quanto ta o cambio do dolar?'), 'transporte');
+});
