@@ -21,6 +21,18 @@ Atualizada pelo Wally a cada rodada.
        (fica em `meta`, sincroniza junto; a moto também).
     4. Lembrete pela data quando a pessoa não informar km (6 meses), pra não depender de ela lembrar.
     Base que já existe: `SERVICO_VEICULO`, o avatar Faz-Tudo e o km por litro (2.4.6).
+    5. **Completar × trocar (JF, 30/11: "eu não sei a diferença"):** "coloquei óleo"/"completei o óleo" é só repor o nível
+       (não zera a contagem); "troquei o óleo" é tirar o velho e pôr novo (com o filtro de óleo, de preferência). Ele pergunta
+       qual dos dois quando não ficar claro, e só a troca recomeça a conta dos km.
+    6. **Etiqueta da última troca:** a pessoa pode contar o que está anotado no carro (data, km da troca, km do próximo
+       serviço, óleo usado, filtros) e ele guarda como ponto de partida. Exemplo inventado: troca com 22.000 km, próximo
+       serviço com 32.000; se o carro já está com 57.000, ele avisa com calma que passou bem do prazo e sugere levar a um
+       mecânico de confiança, com o custo médio pra já pôr no planejamento.
+    7. **Noções básicas de carro (JF: "isso ajuda a entender quanto o carro gasta")**: entram no glossário e no Chat, curtas
+       e sem jargão: completar × trocar óleo, o que é 5W30, filtro de óleo/ar/combustível, revisão, alinhamento ×
+       balanceamento, calibragem, correia dentada, IPVA × licenciamento × seguro, e "quanto custa manter um carro por mês".
+       Sempre puxando pro dinheiro (quanto custa, de quanto em quanto tempo, o que acontece se atrasar) e lembrando que o
+       manual e o mecânico mandam.
   - **C.A.O.S. único, etapa 1 (Code, 26/11; conversar com o JF depois de 03/12):** um "pacote" com o que é igual nos dois
     (núcleo, leis, emoções e a receita da voz), no formato `CaosPacote` (como o `CaosAvatar`), uma cópia em cada projeto
     com teste de versão. Começar pela voz: hoje a `VOZ_EMOCOES`/`vozSsml` está duplicada no servidor do Perfil e no
