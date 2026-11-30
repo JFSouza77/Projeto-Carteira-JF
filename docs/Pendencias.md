@@ -36,6 +36,16 @@ Atualizada pelo Wally a cada rodada.
     8. **Higienização (JF, 30/11):** lavagem, aspiração, polimento já caem em Transporte (2.3.6.16). Falta: quando aparecer
        pela 2ª vez, perguntar se é de rotina ("toda semana, a cada 15 dias, todo mês, a cada 2 meses?") e virar compromisso
        que se repete. Avatar próprio: não precisa (o Faz-Tudo cobre carro; o JF achou opcional).
+    9. **Lembrete de conferir o óleo (JF, 30/11):** depois de uma troca ou de completar, ele oferece: "quer um lembrete
+       semanal pra dar uma olhadinha no nível do óleo? Que tal toda quarta?" (a pessoa escolhe o dia; dá pra desligar).
+       Mesmo jeito pra calibragem dos pneus. Usa os lembretes que já existem (push vazio).
+    10. **Tudo que é veículo (carro, moto, bicicleta):** alinhamento, balanceamento, aro, freio, câmbio/marcha, corrente,
+       pneu, câmara de ar, suspensão, bateria. As categorias já caem em Transporte (2.3.6.17); falta o "caderno" guardar o
+       que foi feito e quando, e a explicação curta de cada peça no glossário (pra todas as idades).
+    11. **Criança ajudando os pais (JF, 30/11: "meu pai trocou o óleo do carro, quero ajudar ele a lembrar"):** com criança
+       (faixa etária do perfil), ele não anota como gasto dela: vira "anotação pra família" e ele ensina a perguntar,
+       passo a passo ("pergunta pro seu pai: quanto custou? ele trocou ou completou? com quantos km?"). Vale pra qualquer
+       aviso (conta, remédio, vacina, óleo). A criança nunca vê dinheiro dos pais que eles não mostrarem.
   - **Vacinação e saúde (JF, 30/11: "não quero que vire boletim, mas um parceiro completo"):** "me vacinei" → contra o quê?
     teve remédio receitado? quer anotar algum gasto? (vacina já cai em Saúde, 2.3.6.16). Guardar a vacina e a data num
     "caderno de saúde" curto, sem virar prontuário, e lembrar de dose de reforço quando a pessoa disser a data. Dado

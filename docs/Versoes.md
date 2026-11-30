@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.3.6.17 Alfa | 30/11/2026 | (JF) Peças e consertos de carro, moto e bicicleta (aro, câmbio do carro, embreagem, suspensão, marcha e corrente da bike, câmara de ar) vão pra Transporte; "consertei a marcha da bike 50" e "arrumei o freio 80" viram gasto; roda gigante vai pra Lazer. |
 | 2.3.6.16 Alfa | 30/11/2026 | (JF) Lava-jato, aspiração, higienização e "completei o óleo" vão pra Transporte (antes ficavam sem categoria); óleo de soja e azeite em Mercado; vacina em Saúde. |
 | 2.3.6.15 Alfa | 27/11/2026 | (janela de sexta, pausa de novembro: só o necessário) Núcleo do C.A.O.S. 2.0.1, igual ao do Perfil: a regra do "Rapaz…" (reticências e sem o nome logo depois) entrou no núcleo. Por dentro: nada muda pra quem usa (o app já fazia assim desde a 2.3.6.10). |
 | 2.3.6.14 Alfa | 26/11/2026 | (JF: "não é tão preto no branco: eu tenho dinheiro guardado em outras contas") Quando o mês não fecha, o "cabe?" e o "cabe no mês?" olham também o que está nas contas acima dos pisos: se cobre, ele diz que dá, saindo do guardado e não da renda; se não cobre, segura mesmo. "Posso gastar 300?", "dá pra gastar 300?" e "cabe 300?" viram a pergunta do cabe (antes caíam em orçamento ou viravam gasto). |
