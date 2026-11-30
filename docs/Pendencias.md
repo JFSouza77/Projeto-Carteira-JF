@@ -10,6 +10,17 @@ Atualizada pelo Wally a cada rodada.
 - Fica pra dezembro (a partir de quinta 03/12): conta Pessoal × Empresa; "Vida e datas" (presentes, família, conquistas,
   carteira digital, avatares de data); "rendeu desde que atualizou" (CDI) e os pedidos do André.
 - Anotados durante a pausa (sem código):
+  - **Quilometragem do carro: troca de óleo e revisões (JF, 30/11; começar na quinta 03/12, junto com a conta Pessoal ×
+    Empresa).** "Troquei o óleo do carro" → além das perguntas de sempre (quanto, como pagou), ele pergunta **com quantos km**
+    ("57.400"), guarda e calcula a próxima: óleo comum a cada ~5.000 km ou 6 meses, sintético ~10.000 km ou 12 meses (o
+    certo é o do manual; ele pergunta uma vez qual óleo/intervalo e usa o que a pessoa disser). Depois:
+    1. "Quando troco o óleo?" → "Trocou com 57.400; a próxima perto de 62.400 km (ou em maio, o que vier primeiro)".
+    2. Abastecendo ou pela conversa, quando a pessoa disser o km de hoje, ele avisa se falta pouco (até 500 km) e põe a
+       troca no planejamento do mês (custo pela última troca).
+    3. O mesmo pra revisão, pneu, correia, filtro e alinhamento (cada um com o seu intervalo), num "caderno do carro"
+       (fica em `meta`, sincroniza junto; a moto também).
+    4. Lembrete pela data quando a pessoa não informar km (6 meses), pra não depender de ela lembrar.
+    Base que já existe: `SERVICO_VEICULO`, o avatar Faz-Tudo e o km por litro (2.4.6).
   - **C.A.O.S. único, etapa 1 (Code, 26/11; conversar com o JF depois de 03/12):** um "pacote" com o que é igual nos dois
     (núcleo, leis, emoções e a receita da voz), no formato `CaosPacote` (como o `CaosAvatar`), uma cópia em cada projeto
     com teste de versão. Começar pela voz: hoje a `VOZ_EMOCOES`/`vozSsml` está duplicada no servidor do Perfil e no
