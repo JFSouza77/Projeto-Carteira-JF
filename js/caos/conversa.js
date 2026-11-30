@@ -53,6 +53,11 @@ const SINONIMOS = {
     'ipiranga', 'shell', 'posto br', 'posto ale', 'sem parar', 'conectcar', 'veloe', 'moto', 'motoboy'],
   moradia: ['moradia', 'aluguel', 'condominio', 'iptu', 'casa', 'armario', 'guarda roupa', 'sofa', 'colchao', 'estante', 'rack', 'movel', 'moveis', 'cortina', 'geladeira', 'fogao', 'maquina de lavar', 'micro ondas', 'tok stok', 'mobly', 'madeiramadeira'], // 2.3.4.9: móvel e eletrodoméstico são da casa
   contas: ['contas', 'conta de luz', 'luz', 'agua', 'internet', 'celular', 'telefone', 'gas', 'energia', 'boleto', 'pensao alimenticia', 'pensao', 'tv a cabo', 'sky', 'claro tv', 'recarga', 'recarga de celular', 'conta do celular',
+    // 2.3.6.18 (JF, 30/11: "casa de câmbio em moradia? isso é área de banco, finanças"): enquanto não existe a categoria
+    // "Banco e taxas" (dezembro), banco, câmbio e taxas ficam em Contas (o "casa" de "casa de câmbio" levava pra Moradia)
+    'casa de cambio', 'cambio', 'comprei dolar', 'comprei euro', 'compra de dolar', 'compra de euro', 'dolar', 'euro', 'tarifa do banco', 'tarifa bancaria',
+    'pacote de servicos', 'anuidade', 'anuidade do cartao', 'iof', 'juros', 'juros do cartao', 'cheque especial', 'taxa de saque', 'taxa do banco',
+    'multa do cartao', 'juros de atraso',
     // 2.3.6.11 (JF, 25/11: "seguro de vida, plano funerário, crediário, carnê… envolve dinheiro e a segurança da pessoa"):
     // proteção e prestação de loja são contas do mês ("carne" sem acento era carne de açougue e caía em Mercado)
     'seguro', 'seguro de vida', 'seguro residencial', 'seguro do celular', 'seguro celular', 'plano funerario', 'funeral', 'funeraria', 'assistencia funeral',

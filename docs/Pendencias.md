@@ -10,6 +10,12 @@ Atualizada pelo Wally a cada rodada.
 - Fica pra dezembro (a partir de quinta 03/12): conta Pessoal × Empresa; "Vida e datas" (presentes, família, conquistas,
   carteira digital, avatares de data); "rendeu desde que atualizou" (CDI) e os pedidos do André.
 - Anotados durante a pausa (sem código):
+  - **Categorias novas, de 20 pra 25 (JF, 30/11: "casa de câmbio é área de banco, finanças"; começar na quinta 03/12):**
+    a regra do 0 ou 5 vale pras categorias, então entram 5 juntas. Proposta do Wally: **Banco e taxas** (câmbio, tarifa,
+    anuidade, IOF, juros; hoje em Contas desde a 2.3.6.18), **Veículo** (manutenção do carro, moto e bike, separada do
+    Transporte do dia a dia; casa com o caderno do carro), **Impostos** (IPVA, IPTU, IR, taxas do governo), **Doações e
+    dízimo**, **Filhos e família** (escola, mesada, fralda, brinquedo). Quem já usa ganha as 5 sozinho (o app já completa as
+    que faltam, como nas 5 de 19/11), e o que foi pra Contas pode ser movido pela busca do extrato.
   - **Quilometragem do carro: troca de óleo e revisões (JF, 30/11; começar na quinta 03/12, junto com a conta Pessoal ×
     Empresa).** "Troquei o óleo do carro" → além das perguntas de sempre (quanto, como pagou), ele pergunta **com quantos km**
     ("57.400"), guarda e calcula a próxima: óleo comum a cada ~5.000 km ou 6 meses, sintético ~10.000 km ou 12 meses (o
