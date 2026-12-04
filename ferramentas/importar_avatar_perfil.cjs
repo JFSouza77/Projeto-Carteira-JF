@@ -1,0 +1,52 @@
+// 2.3.8 (04/12, pedido do JF: "temporada em todos os avatares"; regra do "C.A.O.S. vivo"): o avatar do Perfil é a fonte.
+// Este script traz o avatar do Perfil pra Carteira: tira o embrulho CaosAvatar (aqui é módulo), troca .caos-avatar por
+// .avatar e põe o rostoDaForma da Carteira (rostinho de texto, ainda usado no Chat e no Início).
+//
+// Uso (com o repositório do Perfil clonado ao lado):
+//   node ferramentas/importar_avatar_perfil.cjs ../projeto_perfil_jf
+// Gera js/avatar.js e css/avatar.css. Depois: npm test, npm run test:telas, subir o CACHE_VERSION e conferir por print.
+const fs = require('fs'), path = require('path');
+const PERFIL = path.resolve(process.argv[2] || path.join(__dirname, '../../projeto_perfil_jf'));
+const RAIZ = path.resolve(__dirname, '..');
+
+const js = fs.readFileSync(path.join(PERFIL, 'src/js/07-caos/17-avatar.js'), 'utf8').split('\n');
+const ini = js.findIndex(l => l.startsWith('const CaosAvatar = (() => {'));
+const fim = js.map(l => l.trim()).lastIndexOf('})();');
+const ret = js.findIndex((l, i) => i > ini && l.trim().startsWith('return { criarAvatar'));
+if (ini < 0 || fim < 0 || ret < 0) throw new Error('O formato do avatar do Perfil mudou: confira o embrulho CaosAvatar.');
+const corpo = js.slice(ini + 1, ret).join('\n').replace(/caos-avatar/g, 'avatar');
+
+const ROSTO = `
+// ---------- Carteira: rostinho de texto (kaomoji) da forma ----------
+/**
+ * Rostinho de texto que combina com a forma do avatar (função pura).
+ * Forma com rostinho próprio: usa o dele. Senão, mantém o rosto da fala se for da mesma emoção (guarda a intensidade);
+ * senão, o rostinho da emoção da forma. A emoção (cor, tremida) vem de EMO_DA_FORMA.
+ */
+// emoção do Perfil que a Carteira não tem nos rostinhos → a mais perto (o Apavorado do Perfil é "medo")
+const EMO_PERTO = { medo: 'preocupado' };
+function rostoDaForma(forma, rosto = null, semente = 0) {
+  const f = FORMAS[forma] ? forma : 'calmo';
+  const e0 = EMO_DA_FORMA[f] || 'calmo';
+  const emo = EMOS[e0] || ['espantado', 'analista'].includes(e0) ? e0 : EMO_PERTO[e0] || 'calmo';
+  const proprio = KAOMOJI_DA_FORMA[f];
+  if (!proprio && rosto?.quadros && rosto.emo === emo) return rosto;
+  const base = rostoDaEmo(emo, semente);
+  return proprio ? { ...base, quadros: [...proprio], forma: f } : { ...base, forma: f };
+}
+
+export { criarAvatar, configurarAvatar, formaPara, FORMAS, trocarCor, linhaDaFala, visemasDe, ANIM_ACC, VESTE_TEMPORADA, vesteDaTemporada,
+  EMO_DA_FORMA, KAOMOJI_DA_FORMA, rostoDaForma };
+`;
+
+const CAB = `// GERADO por ferramentas/importar_avatar_perfil.cjs a partir do Perfil (src/js/07-caos/17-avatar.js). Não edite aqui:
+// mude no Perfil (pelo correio com o Code) e importe de novo.
+// Avatar animado do C.A.O.S.: telinha neon que muda de forma com o humor, a roupa da temporada e a boca que fala.
+
+import { EMOS, rostoDaEmo } from './caos/rostos.js';
+`;
+fs.writeFileSync(path.join(RAIZ, 'js/avatar.js'), CAB + corpo + '\n' + ROSTO);
+
+const css = fs.readFileSync(path.join(PERFIL, 'src/css/12-avatar.css'), 'utf8').replace(/caos-avatar/g, 'avatar');
+fs.writeFileSync(path.join(RAIZ, 'css/avatar.css'), `/* GERADO por ferramentas/importar_avatar_perfil.cjs a partir do Perfil (src/css/12-avatar.css). */\n` + css);
+console.log('avatar.js e avatar.css importados do Perfil.');

@@ -7,6 +7,21 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.3.8 Alfa',
+    data: '04/12/2026',
+    nome: 'C.A.O.S. de Natal',
+    t: 'O C.A.O.S. entra no clima das festas: roupa de temporada em todas as formas e a boca falando junto.',
+    itens: [
+      '🎅 Roupa de temporada: no Natal, toda forma dele usa gorro, cachecol, rena ou orelha de duende.',
+      '🎃 O ano todo: Halloween, Festa Junina, Ano Novo, Carnaval, Páscoa e aniversários também vestem.',
+      '👄 Boca que fala de verdade: ela abre frase por frase e respira na vírgula, como quem conversa.',
+      '🦌 Formas novas: Papai Noel, Abóbora, Caipira, Folião e mais 30 jeitos dele aparecer.',
+    ],
+    qol: [
+      '🔕 Menos movimento: em Ajustes → Acessibilidade, deixa o C.A.O.S. parado, com roupa e tudo.',
+    ],
+  },
+  {
     v: '2.3.7 Alfa',
     ate: '2.3.7.1',
     data: '04/12/2026',

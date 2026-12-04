@@ -32,9 +32,11 @@ test('toda forma do POR_ASSUNTO existe (o balão e o topo usam a mesma forma do 
 test('todo avatar tem rostinho de texto que combina (13/11 à noite: rostinho no balão, sem emoji)', async () => {
   const { EMO_DA_FORMA } = await import('../js/avatar.js');
   const { EMOS, rostoDaEmo } = await import('../js/caos/rostos.js');
+  const { rostoDaForma } = await import('../js/avatar.js');
   for (const f of Object.keys(FORMAS)) {
-    const emo = EMO_DA_FORMA[f];
-    assert.ok(emo, `forma ${f} sem rostinho`);
+    assert.ok(EMO_DA_FORMA[f], `forma ${f} sem rostinho`);
+    // 2.3.8: o avatar vem do Perfil; emoção que a Carteira não tem (medo) usa o rostinho mais perto
+    const emo = rostoDaForma(f).emo;
     assert.ok(EMOS[emo] || ['espantado', 'analista'].includes(emo), `${f} → ${emo} não existe`);
     const r = rostoDaEmo(emo, 3);
     assert.ok(r.quadros.length > 0, f);
