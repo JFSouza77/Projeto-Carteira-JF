@@ -48,7 +48,8 @@ test('C.A.O.S. escolhe o avatar: farmácia pesando, conserto e compra demais', a
 // 2.3.4.4 (JF): Estudante, Cinéfilo, Cara do TI, Feirante e Salva-Vidas (60 → 65), e o tema escolhe o profissional
 test('os 5 avatares da 2.3.4.4 e o tema da conversa', async () => {
   const { FORMAS, formaPara } = await import('../js/avatar.js');
-  assert.equal(Object.keys(FORMAS).length, 65);
+  assert.equal(Object.keys(FORMAS).length % 5, 0); // 2.3.8: 100 formas, vindas do Perfil (regra do 0 ou 5)
+  assert.ok(Object.keys(FORMAS).length >= 100);
   for (const f of ['estudante', 'cinefilo', 'ti', 'feirante', 'salvavidas']) {
     for (const a of FORMAS[f].acc) assert.match(fonte, new RegExp(`data-acc="${a}"`), `${f}: acessório ${a} sem desenho`);
   }

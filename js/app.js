@@ -25,6 +25,7 @@ import * as ia from './ia.js';
 import * as lembretes from './notificacoes.js';
 import * as conta from './conta.js';
 import { criarAvatar, formaPara, configurarAvatar, FORMAS, rostoDaForma } from './avatar.js';
+import { temporadaAgora } from './temporada.js'; // 2.3.8: roupa da temporada em todos os avatares
 import { abrirBoasVindas } from './telas/tour.js';
 
 import { $, esc, cap, centsToInput, SERVIDOR_PADRAO, state, dados, catById, srcById, definirRender } from './estado.js';
@@ -66,7 +67,7 @@ export function setRosto(el, r) {
 export const avatares = {};
 function ligarAvatares() {
   try {
-    configurarAvatar({ menosMovimento: () => MENOS_MOVIMENTO.matches });
+    configurarAvatar({ menosMovimento: () => MENOS_MOVIMENTO.matches, temporada: temporadaAgora });
     for (const [nome, sel, tamanho] of [['caos', '#caos-avatar', 'pequeno'], ['chat', '#chat-avatar', 'pequeno'], ['painel', '#painel-avatar', 'medio'], ['espanto', '#espanto-avatar', 'pequeno']]) {
       const el = $(sel);
       if (el) avatares[nome] = criarAvatar(el, { tamanho });
@@ -153,15 +154,11 @@ function ligarBocaNaVoz() {
   for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) document.addEventListener(ev, destravarAudio, { capture: true, passive: true });
 }
 
-// 2.3.7.1 (regra do JF, 01/12: "acompanhar toda a fala"): a boca mexe pelo tamanho do texto, ≈ 60 ms por letra, de
-// 1,2 a 7 s (antes parava em 2,6 s, no meio das falas longas)
-export const tempoDaFala = t => Math.max(1200, Math.min(7000, String(t || '').length * 60));
-
-export function avatarFala(ms) {
+// 2.3.8 (avatar do Perfil): a boca fala o texto em pedaços, como a voz (respira na vírgula e no ponto); um número fala
+// direto por esse tempo. Com a voz ligada, quem manda na boca é a voz.
+export function avatarFala(textoOuMs) {
   if (falandoVoz) return;
-  clearTimeout(falaTimer);
-  for (const k of ['caos', 'chat', 'painel']) avatares[k]?.falando(true);
-  falaTimer = setTimeout(() => { for (const k of ['caos', 'chat', 'painel']) avatares[k]?.falando(false); }, ms);
+  for (const k of ['caos', 'chat', 'painel']) avatares[k]?.falarPor?.(textoOuMs);
 }
 
 // Bug do JF (13/11 à noite): o rostinho roxo do balão e o nome no topo ("deboche") não batiam com o avatar
@@ -229,7 +226,7 @@ export function narrate(events, { ignoreCooldown = false } = {}) {
   guardarMemoria({ ...memoria, lastAt: { ...state.caosMemory.lastAt, ...memoria.lastAt } });
   if (!fala) { pintarOlho(); return null; }
   pintarRosto(fala.rosto, fala.evento);
-  avatarFala(tempoDaFala(fala.texto));
+  avatarFala(fala.texto);
   const box = $('#caos');
   $('#caos-line').textContent = fala.texto;
   if ($('#painel-obs')) $('#painel-obs').textContent = fala.texto;
@@ -2070,7 +2067,7 @@ function comecarAbertura() {
   const entrar = lerModoAbertura() === 'entrar';
   if (entrar) ab.classList.add('esperando');
   try {
-    configurarAvatar({ menosMovimento: () => MENOS_MOVIMENTO.matches });
+    configurarAvatar({ menosMovimento: () => MENOS_MOVIMENTO.matches, temporada: temporadaAgora });
     avatares.abertura = criarAvatar($('#abertura-avatar'), { tamanho: 'grande', forma: entrar ? 'confiante' : ABERTURA_PASSOS[0][0] });
   } catch (e) { console.warn('avatar', e); }
   if (!entrar) passeioDaAbertura(ab);

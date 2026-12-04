@@ -1,3 +1,8 @@
+// GERADO por ferramentas/importar_avatar_perfil.cjs a partir do Perfil (src/js/07-caos/17-avatar.js). Não edite aqui:
+// mude no Perfil (pelo correio com o Code) e importe de novo.
+// Avatar animado do C.A.O.S.: telinha neon que muda de forma com o humor, a roupa da temporada e a boca que fala.
+
+import { EMOS, rostoDaEmo } from './caos/rostos.js';
 // Avatar animado do C.A.O.S. (pedido do JF, 13/11: "cadê os avatares?").
 // Veio do rascunho do Wally de 06/11 (caos-formas.html, mandado ao Perfil no PR #208), com as 44 formas: o C.A.O.S. é
 // uma telinha neon que flutua, com pedacinhos do "caos" girando em volta; cada humor, momento ou reação vira uma FORMA
@@ -7,7 +12,6 @@
 // Cuidados do Code (13/11): um SVG só por lugar, trocando classes (não recria a cada fala); pausa quando a tela
 // está escondida ou o avatar não aparece (bateria); "menos movimento" = parado. Um laço de animação só pra todos.
 
-import { rostoDaEmo } from './caos/rostos.js';
 
 // ---------- Que forma combina com o momento (função pura) ----------
 // rosto do C.A.O.S. (emo dos rostinhos) → forma do avatar
@@ -51,7 +55,7 @@ const POR_ASSUNTO = Object.freeze({
 });
 
 // forma do avatar → rostinho de texto que combina com ela (o balão mostra o rostinho, não emoji; JF, 13/11 à noite)
-export const EMO_DA_FORMA = Object.freeze({
+const EMO_DA_FORMA = Object.freeze({
   calmo: 'calmo', anjinho: 'carinho', feliz: 'festa', orgulhoso: 'orgulho', pensando: 'pensando', triste: 'triste',
   tentado: 'deboche', perturbado: 'raiva', alerta: 'preocupado', professor: 'pensando', parceiro: 'carinho', bronca: 'julgando',
   lembrete: 'preocupado', chocado: 'ombros', economista: 'orgulho', rico: 'festa', decepcionado: 'triste', nojinho: 'julgando',
@@ -64,12 +68,18 @@ export const EMO_DA_FORMA = Object.freeze({
   frentista: 'calmo', petlover: 'carinho', corretor: 'orgulho', turista: 'festa', chef: 'festa',
   farmaceutico: 'carinho', faztudo: 'pensando', sacoleiro: 'preocupado', sortudo: 'festa', trabalhador: 'orgulho', // 2.3.4.3
   estudante: 'pensando', cinefilo: 'festa', ti: 'analista', feirante: 'calmo', salvavidas: 'carinho', // 2.3.4.4
+  juiz: 'julgando', crupie: 'festa', apresentador: 'festa', noel: 'carinho', // 2.0 (Perfil, 30/11/2026)
+  campeao: 'orgulho', torcedor: 'festa', anoNovo: 'festa', aniversario: 'festa', carnaval: 'festa', maes: 'carinho', namorados: 'carinho', junina: 'festa', pais: 'carinho', criancas: 'festa', halloween: 'deboche', // 2.0.3 (Perfil)
+  pascoa: 'festa', folclore: 'pensando', independencia: 'festa', blackfriday: 'deboche', aniversarioCaos: 'festa', // 2.0.4 (Perfil, 30/11)
+  indigenas: 'calmo', professores: 'carinho', nerd: 'festa', consciencia: 'calmo', aniversarioJogo: 'festa', // 2.0.5 (Perfil, 30/11)
+  hardcore: 'deboche', varJuiz: 'julgando', vendado: 'deboche', cronometrista: 'pensando', relampago: 'festa', // 2.0.9.2 (Perfil, 01/12)
+  todoProsa: 'orgulho', apavorado: 'medo', ansioso: 'preocupado', entediado: 'ombros', estressado: 'raiva', // 2.0.9.2 (humores)
 });
 
 // 2.1.3.2 (JF, 16/11: "os rostinhos não acompanham os avatares; avatar pensador com rostinho tímido não dá"):
 // o AVATAR manda. Cada forma que não tinha um rostinho que combinasse ganhou o seu (2 quadros, que se alternam).
 // As formas que ficam fora daqui usam o rostinho da emoção de EMO_DA_FORMA, que já combina com elas.
-export const KAOMOJI_DA_FORMA = Object.freeze({
+const KAOMOJI_DA_FORMA = Object.freeze({
   anjinho: ['(◕‿◕✿)', '(◕ᴗ◕✿) ♡'],
   alerta: ['(⊙_⊙)!!', '(⊙△⊙)!!'],
   professor: ['(•_•)☝', '(•ᴗ•)☝ ✎'],
@@ -117,32 +127,24 @@ export const KAOMOJI_DA_FORMA = Object.freeze({
   farmaceutico: ['(•‿•)💊', '(•ᴗ•)✚'], faztudo: ['(•_•)🔧', '(•ᴗ•)🪛'], sacoleiro: ['(°o°)🛍️', '(•_•)🛍️🛍️'],
   sortudo: ['(•‿•)🍀', '(☆ᴗ☆)🍀'], trabalhador: ['(•_•)💼', '(•ᴗ•)💼 ✓'], // 2.3.4.3
   estudante: ['(•_•)📚', '(•ᴗ•)✏️'], cinefilo: ['(•‿•)🍿', '(⌐■‿■)🎬'], ti: ['[•_•]💻', '[•ᴗ•]⌨️'], feirante: ['(•‿•)🧺', '(•ᴗ•)🍅'], salvavidas: ['(•_•)🛟', '(•ᴗ•)🛟 ✓'], // 2.3.4.4
+  juiz: ['(￣ー￣)⚖️', '(•_•)⚖️'], crupie: ['(•‿•)🃏', '(•ᴗ<)🃏'], apresentador: ['(•▽•)🎙️', '(＾▽＾)🎙️'], noel: ['(ᵔᴥᵔ)🎅', '(＾ᴥ＾)🎄'], // 2.0 (Perfil)
+  campeao: ['(•̀ᴗ•́)🏆', '(＾▽＾)👑'], torcedor: ['(＾▽＾)📣', '(•̀ᴗ•́)و'], anoNovo: ['(＾▽＾)🥂', '(•ᴗ•)🎆'], aniversario: ['(＾▽＾)🎂', '(•ᴗ•)🎉'], carnaval: ['(＾▽＾)🎭', '(•ᴗ•)🎊'], maes: ['(ᵔᴗᵔ)💐', '(•‿•)🌷'], namorados: ['(♥‿♥)', '(♥ᴗ♥)💘'], junina: ['(＾▽＾)🌽', '(•ᴗ•)🔥'], pais: ['(•‿•)👔', '(ᵔᴗᵔ)☕'], criancas: ['(＾▽＾)🎈', '(•ᴗ•)🍭'], halloween: ['(▼▽▼)🎃', '(◣_◢)👻'], // 2.0.3 (Perfil)
+  pascoa: ['(＾ᴥ＾)🐣', '(•ᴗ•)🥚'], folclore: ['(¬‿¬)🌙', '(•_•)📜'], independencia: ['(＾▽＾)🇧🇷', '(•̀ᴗ•́)و'], blackfriday: ['($▽$)🏷️', '(◕‿◕)🛍️'], aniversarioCaos: ['(＾▽＾)🤖', '(•ᴗ•)🎂'], // 2.0.4 (Perfil)
+  indigenas: ['(ᵔᴗᵔ)🪶', '(•‿•)🌿'], professores: ['(ᵔᴗᵔ)🍎', '(•‿•)📚'], nerd: ['(⌐■_■)🎲', '(＾▽＾)🤓'], consciencia: ['(◕‿◕)', '(•ᴗ•)'], aniversarioJogo: ['(＾▽＾)🃏', '(•ᴗ•)🎉'], // 2.0.5 (Perfil)
+  hardcore: ['(▼皿▼)🔥', '(¬‿¬)😈'], varJuiz: ['(¬_•)📺', '(•_•)📺 ?'], vendado: ['(━‿━)🙈', '(━ᴗ━)'], cronometrista: ['(•_•)⏱️', '(•̀ᴗ•́)⏱️'], relampago: ['(•̀ᴗ•́)⚡', '(＞▽＜)⚡'], // 2.0.9.2 (Perfil)
+  todoProsa: ['(￣▽￣)✨', '(¬‿¬)👑'], apavorado: ['(⊙_⊙;)', '(°□°;)'], ansioso: ['(•_•;)💭', '(°ー°;)'], entediado: ['(－_－)', '(￣ー￣)…'], estressado: ['(╬ಠ益ಠ)', '(ಠ_ಠ)💢'], // 2.0.9.2 (humores)
   vovo: ['(ᵔ_ᵔ)', '(ᵔᴗᵔ) ~'],
 });
 
-/**
- * Rostinho de texto que combina com a forma do avatar (função pura).
- * Forma com rostinho próprio: usa o dele. Senão, mantém o rosto da fala se for da mesma emoção (guarda a intensidade);
- * senão, o rostinho da emoção da forma. A emoção (cor, tremida) vem de EMO_DA_FORMA.
- */
-export function rostoDaForma(forma, rosto = null, semente = 0) {
-  const f = FORMAS[forma] ? forma : 'calmo';
-  const emo = EMO_DA_FORMA[f] || 'calmo';
-  const proprio = KAOMOJI_DA_FORMA[f];
-  if (!proprio && rosto?.quadros && rosto.emo === emo) return rosto;
-  const base = rostoDaEmo(emo, semente);
-  return proprio ? { ...base, quadros: [...proprio], forma: f } : { ...base, forma: f };
-}
-
 /** Forma do avatar pro momento: o assunto (intenção ou evento) manda; senão, o rosto/emoção. */
-export function formaPara({ rosto = null, assunto = null } = {}) {
+function formaPara({ rosto = null, assunto = null } = {}) {
   if (assunto && POR_ASSUNTO[assunto]) return POR_ASSUNTO[assunto];
   const r = rosto && (POR_ROSTO[rosto.nome] || POR_ROSTO[rosto.emo]);
   return r || 'calmo';
 }
 
 // ---------- As formas (do rascunho, sem as falas de exemplo) ----------
-export const FORMAS = Object.freeze({
+const FORMAS = Object.freeze({
   anjinho:   { nome:'😇 Anjinho', quando:'calmo, carinhoso', cor:'#9fe8ff', modo:'lento',
     acc:['asas','aureola','bochechas'], corpo:'translateY(-6px)',
     olhoE:{ d:'M148 206 Q 161 196, 174 206', cheio:false }, olhoD:{ d:'M226 206 Q 239 196, 252 206', cheio:false },
@@ -398,7 +400,10 @@ export const FORMAS = Object.freeze({
     olhoE:{ d:'M148 190 L 176 202 V 216 H 148 Z', cheio:true }, olhoD:{ d:'M252 190 L 224 202 V 216 H 252 Z', cheio:true },
     sob:'M144 178 L 178 192 M256 178 L 222 192', boca:'M172 262 Q 200 238, 228 262', extra:'' },
   treinador: { nome:'🏋️ Treinador', quando:'ofensiva: dias seguidos anotando', cor:'#f97316', modo:'agitado', grupo:'gemini2',
-    acc:['chama','faixa','apito'], corpo:'translateY(-6px) rotate(-4deg)', anim:'ri',
+    // 2.0.9.5 (Perfil, print do JF no balão de "desafio": "não sei que diabo é aquele topete dele"): a chama com o "5"
+    // é a ofensiva da Carteira (dias seguidos anotando); no Perfil ela parecia um topete sem sentido. Aqui fica só a
+    // faixa e o apito (a Carteira continua com a chama).
+    acc:['faixa','apito'], corpo:'translateY(-6px) rotate(-4deg)', anim:'ri',
     olhoE:{ d:'M150 190 h22 v20 h-22 z', cheio:true }, olhoD:{ d:'M228 190 h22 v20 h-22 z', cheio:true },
     sob:'', boca:'M176 250 Q 190 256, 204 250', extra:'' },
   // 15/11 (JF): o C.A.O.S. Gamer, pra moedas de jogo e gastos com jogos. Fone com microfone e controle na mão.
@@ -410,24 +415,355 @@ export const FORMAS = Object.freeze({
     acc:['bengala','sobrancelhoes','bigodao','oculos'], corpo:'translateY(8px) rotate(-3deg)', anim:'balanca',
     olhoE:{ d:'M150 204 Q 161 196, 172 204', cheio:false }, olhoD:{ d:'M230 204 Q 241 196, 252 204', cheio:false },
     sob:'', boca:'', extra:'' },
+  // 2.0 (pedido do JF, 30/11/2026: "pode fazer todas"): as 4 formas do Perfil. Núcleo único: avisadas ao Wally no mesmo dia.
+  juiz:      { nome:'⚖️ Juiz', quando:'tirar teima: julga se a resposta vale', cor:'#f59e0b', modo:'lento', grupo:'casaPerfil',
+    acc:['balanca','terno','oculos'], corpo:'translateY(-2px)',
+    olhoE:{ d:'M156 194 h16 v14 h-16 z', cheio:true }, olhoD:{ d:'M236 194 h16 v14 h-16 z', cheio:true },
+    sob:'M148 182 L 176 182 M224 182 L 252 182', boca:'M184 250 L 216 250', extra:'' },
+  crupie:    { nome:'🃏 Crupiê', quando:'embaralhando: carregamento e sorteio de quem começa', cor:'#10b981', modo:'anel', grupo:'casaPerfil',
+    acc:['viseira','terno','baralho'], corpo:'rotate(-3deg)',
+    olhoE:{ d:'M150 204 Q 161 194, 172 204', cheio:false }, olhoD:{ d:'M230 196 h18 v16 h-18 z', cheio:true },
+    sob:'M226 182 L 252 176', boca:'M178 246 Q 202 258, 226 242', extra:'' },
+  apresentador:{ nome:'🎙️ Apresentador', quando:'abre e fecha a partida, chama o Mestre', cor:'#e879f9', modo:'festa', grupo:'casaPerfil',
+    acc:['microfone','terno','brilhoOlho'], corpo:'translateY(-8px) rotate(4deg)', anim:'pulo',
+    olhoE:{ d:'M148 206 Q 161 188, 174 206', cheio:false }, olhoD:{ d:'M226 206 Q 239 188, 252 206', cheio:false },
+    sob:'', boca:'M168 238 Q 200 274, 232 238 Z', extra:'' },
+  noel:      { nome:'🎅 Papai Noel', quando:'temporada de Natal', cor:'#ef4444', modo:'festa', grupo:'temporada',
+    // 2.0.8 (JF, 30/11/2026: "achei meio feinho, o gorro dele é preto, não tem tanto branco além do bigode"): gorro
+    // vermelho de verdade com a barra e o pompom brancos, e barba branca embaixo do bigode
+    // 2.0.9.6: bigode próprio (emenda na barba) e a boca logo abaixo dele, à vista entre o bigode e a barba
+    acc:['gorroNoel','barbaNoel','bigodeNoel','bochechas'], corpo:'translateY(-4px)', anim:'ri',
+    olhoE:{ d:'M150 202 Q 161 190, 172 202', cheio:false }, olhoD:{ d:'M228 202 Q 239 190, 250 202', cheio:false },
+    sob:'', boca:'M186 264 Q 200 274, 214 264', extra:'' },
+  // 2.0.3 (pedido do JF, 30/11/2026: "formas de temporada"): Campeão e Torcedor fecham as 5 da casa Perfil, e as 9 abaixo
+  // completam as 10 de temporada com o Papai Noel; o Torcedor também é da casa (regra do 0 ou 5: 64 + 5 + 10 + 1 = 80 formas; 85 com o lote da 2.0.4, 90 com o da 2.0.5). Wally avisado.
+  campeao:   { nome:'🏆 Campeão', quando:'quem venceu, Hall da Fama', cor:'#fbbf24', modo:'anel', grupo:'casaPerfil',
+    acc:['coroa','brilhoOlho','bochechas'], corpo:'translateY(-10px) scale(1.05)', anim:'pulo',
+    olhoE:{ d:'M148 208 Q 161 188, 174 208', cheio:false }, olhoD:{ d:'M226 208 Q 239 188, 252 208', cheio:false },
+    sob:'', boca:'M168 238 Q 200 272, 232 238 Z', extra:'' },
+  torcedor:  { nome:'📣 Torcedor', quando:'duelo da casa de bônus, final apertada', cor:'#22c55e', modo:'festa', grupo:'casaPerfil',
+    acc:['bandeira','cachecol'], corpo:'translateY(-8px) rotate(-5deg)', anim:'pulo',
+    olhoE:{ d:'M148 206 Q 161 188, 174 206', cheio:false }, olhoD:{ d:'M226 206 Q 239 188, 252 206', cheio:false },
+    sob:'M148 184 L 174 178 M226 178 L 252 184', boca:'M166 236 Q 200 276, 234 236 Z', extra:'' },
+  anoNovo:   { nome:'🥂 Ano Novo', quando:'temporada de Ano Novo', cor:'#fde68a', modo:'festa', grupo:'temporada',
+    acc:['cartola','oculosEscuros','brilhoOlho'], corpo:'translateY(-8px) rotate(-4deg)', anim:'pulo',
+    olhoE:{ d:'M148 206 Q 161 190, 174 206', cheio:false }, olhoD:{ d:'M226 206 Q 239 190, 252 206', cheio:false },
+    sob:'', boca:'M170 240 Q 200 270, 230 240 Z', extra:'' },
+  aniversario:{ nome:'🎂 Aniversariante', quando:'aniversários (do criador, do Perfil, do C.A.O.S.)', cor:'#f472b6', modo:'festa', grupo:'temporada',
+    acc:['chapeu','bochechas','brilhoOlho'], corpo:'translateY(-10px) scale(1.04)', anim:'pulo',
+    olhoE:{ d:'M148 208 Q 161 186, 174 208', cheio:false }, olhoD:{ d:'M226 208 Q 239 186, 252 208', cheio:false },
+    sob:'', boca:'M166 236 Q 200 276, 234 236 Z', extra:'' },
+  carnaval:  { nome:'🎭 Folião', quando:'temporada de Carnaval', cor:'#e879f9', modo:'festa', grupo:'temporada',
+    acc:['mascara','bochechas'], corpo:'rotate(5deg)', anim:'ri',
+    olhoE:{ d:'M150 206 Q 161 194, 172 206', cheio:false }, olhoD:{ d:'M228 206 Q 239 194, 250 206', cheio:false },
+    sob:'', boca:'M168 240 Q 200 274, 232 240 Z', extra:'' },
+  maes:      { nome:'💐 Florzinha', quando:'Dia das Mães e Dia da Mulher', cor:'#c084fc', modo:'abraco', grupo:'temporada',
+    acc:['flor','bochechas','coracao'], corpo:'translateY(-4px)',
+    olhoE:{ d:'M150 206 Q 161 194, 172 206', cheio:false }, olhoD:{ d:'M228 206 Q 239 194, 250 206', cheio:false },
+    sob:'', boca:'M182 244 Q 200 258, 218 244', extra:'' },
+  namorados: { nome:'💘 Apaixonado', quando:'Dia dos Namorados', cor:'#fb7185', modo:'abraco', grupo:'temporada',
+    acc:['coracao','corado'], corpo:'rotate(-4deg)',
+    olhoE:{ d:'M161 214 C 144 202, 148 186, 161 195 C 174 186, 178 202, 161 214 Z', cheio:true }, olhoD:{ d:'M239 214 C 222 202, 226 186, 239 195 C 252 186, 256 202, 239 214 Z', cheio:true },
+    sob:'', boca:'M182 246 Q 200 260, 218 246', extra:'' },
+  junina:    { nome:'🌽 Caipira', quando:'Festa Junina', cor:'#facc15', modo:'festa', grupo:'temporada',
+    acc:['chapeuPalha','bochechas','corado'], corpo:'rotate(-5deg)', anim:'ri',
+    olhoE:{ d:'M150 206 Q 161 194, 172 206', cheio:false }, olhoD:{ d:'M228 206 Q 239 194, 250 206', cheio:false },
+    sob:'', boca:'M172 242 Q 200 268, 228 242 Z', extra:'' },
+  pais:      { nome:'👔 Paizão', quando:'Dia dos Pais', cor:'#60a5fa', modo:'calmo', grupo:'temporada',
+    acc:['bigode','gravata','oculos'], corpo:'translateY(-4px)',
+    olhoE:{ d:'M156 194 h16 v14 h-16 z', cheio:true }, olhoD:{ d:'M236 194 h16 v14 h-16 z', cheio:true },
+    sob:'M150 182 L 176 180 M224 180 L 250 182', boca:'M184 252 Q 200 260, 216 252', extra:'' },
+  criancas:  { nome:'🎈 Criançona', quando:'Dia das Crianças', cor:'#38bdf8', modo:'festa', grupo:'temporada',
+    acc:['bone','bola','bochechas'], corpo:'translateY(-8px) rotate(4deg)', anim:'pulo',
+    olhoE:{ d:'M148 206 Q 161 188, 174 206', cheio:false }, olhoD:{ d:'M226 206 Q 239 188, 252 206', cheio:false },
+    sob:'', boca:'M166 238 Q 200 274, 234 238 Z', extra:'' },
+  halloween: { nome:'🎃 Abóbora', quando:'Halloween', cor:'#fb923c', modo:'agitado', grupo:'temporada',
+    acc:['chapeuBruxa'], corpo:'rotate(-3deg)',
+    olhoE:{ d:'M150 212 L 161 192 L 172 212 Z', cheio:true }, olhoD:{ d:'M228 212 L 239 192 L 250 212 Z', cheio:true },
+    sob:'', boca:'M170 244 L 180 256 L 190 244 L 200 256 L 210 244 L 220 256 L 230 244', extra:'' },
+  // 2.0.4 (pedido do JF, 30/11/2026: "Prossiga" no lote extra): as datas do calendário que ainda usavam as formas de sempre
+  // (Páscoa, Folclore, Independência, Black Friday) ganham roupa, e o aniversário do C.A.O.S. ganha a dele. Lote de 5
+  // (regra do 0 ou 5): 15 de temporada, 85 formas no total. Wally avisado pelo correio.
+  pascoa:    { nome:'🐣 Coelhinho', quando:'Páscoa', cor:'#f9a8d4', modo:'festa', grupo:'temporada',
+    acc:['orelhasCoelho','ovo','bochechas'], corpo:'translateY(-8px) rotate(-3deg)', anim:'pulo',
+    olhoE:{ d:'M148 206 Q 161 190, 174 206', cheio:false }, olhoD:{ d:'M226 206 Q 239 190, 252 206', cheio:false },
+    sob:'', boca:'M184 242 Q 192 252, 200 242 Q 208 252, 216 242', extra:'' },
+  folclore:  { nome:'🌙 Contador de Causos', quando:'Dia do Folclore', cor:'#34d399', modo:'calmo', grupo:'temporada',
+    acc:['livro','brilhoOlho'], corpo:'rotate(3deg)',
+    olhoE:{ d:'M150 204 Q 161 210, 172 204', cheio:false }, olhoD:{ d:'M228 200 Q 239 190, 250 200', cheio:false },
+    sob:'M226 182 L 252 176', boca:'M180 246 Q 204 256, 224 238', extra:'' },
+  independencia:{ nome:'🇧🇷 Patriota', quando:'Independência (7 de setembro)', cor:'#22c55e', modo:'festa', grupo:'temporada',
+    acc:['bandeiraBR','brilhoOlho'], corpo:'translateY(-8px) rotate(-4deg)', anim:'pulo',
+    olhoE:{ d:'M148 206 Q 161 188, 174 206', cheio:false }, olhoD:{ d:'M226 206 Q 239 188, 252 206', cheio:false },
+    sob:'', boca:'M166 238 Q 200 274, 234 238 Z', extra:'' },
+  blackfriday:{ nome:'🏷️ Caçador de Ofertas', quando:'Black Friday', cor:'#e2e8f0', modo:'agitado', grupo:'temporada',
+    acc:['etiqueta','sacolas'], corpo:'translateY(-6px) rotate(4deg)', anim:'pulo',
+    olhoE:{ d:'M150 204 a11 11 0 1 0 22 0 a11 11 0 1 0 -22 0', cheio:true }, olhoD:{ d:'M228 204 a11 11 0 1 0 22 0 a11 11 0 1 0 -22 0', cheio:true },
+    sob:'M148 180 L 174 186 M226 186 L 252 180', boca:'M172 238 Q 200 272, 228 238 Z', extra:'' },
+  aniversarioCaos:{ nome:'🤖 Dia do C.A.O.S.', quando:'aniversário do C.A.O.S. (20 de setembro)', cor:'#3ef0ff', modo:'festa', grupo:'temporada',
+    acc:['chapeu','bolo','brilhoOlho'], corpo:'translateY(-10px) scale(1.04)', anim:'pulo',
+    olhoE:{ d:'M148 208 Q 161 186, 174 208', cheio:false }, olhoD:{ d:'M226 208 Q 239 186, 252 208', cheio:false },
+    sob:'', boca:'M166 236 Q 200 276, 234 236 Z', extra:'' },
+  // 2.0.5 (pedido do JF, 30/11/2026: "só algumas datas realmente pontuais"): Dia dos Povos Indígenas (cocar), Dia dos
+  // Professores e Dia do Orgulho Nerd ganham forma; o aniversário do Perfil ganha a dele. Consciência Negra NÃO vira
+  // fantasia (JF: "evitar polêmicas e deixar normal"): é o Anjinho de sempre com um broche Sankofa discreto.
+  // Lote de 5 (regra do 0 ou 5): 20 de temporada, 90 formas. Wally avisado.
+  indigenas: { nome:'🪶 Cocar', quando:'Dia dos Povos Indígenas (19 de abril)', cor:'#84cc16', modo:'calmo', grupo:'temporada',
+    acc:['cocar','bochechas'], corpo:'translateY(-4px)',
+    olhoE:{ d:'M150 206 Q 161 194, 172 206', cheio:false }, olhoD:{ d:'M228 206 Q 239 194, 250 206', cheio:false },
+    sob:'', boca:'M180 244 Q 200 260, 220 244', extra:'' },
+  professores:{ nome:'🍎 Dia do Professor', quando:'Dia dos Professores (15 de outubro)', cor:'#4ade80', modo:'abraco', grupo:'temporada',
+    acc:['maca','oculos','bochechas'], corpo:'rotate(-3deg)',
+    olhoE:{ d:'M150 204 Q 161 192, 172 204', cheio:false }, olhoD:{ d:'M230 204 Q 241 192, 252 204', cheio:false },
+    sob:'', boca:'M180 244 Q 200 260, 220 244', extra:'' },
+  nerd:      { nome:'🤓 Nerd Orgulhoso', quando:'Dia do Orgulho Nerd (25 de maio)', cor:'#818cf8', modo:'festa', grupo:'temporada',
+    acc:['oculosNerd','dado'], corpo:'translateY(-8px) rotate(4deg)', anim:'pulo',
+    olhoE:{ d:'M150 204 Q 161 192, 172 204', cheio:false }, olhoD:{ d:'M230 204 Q 241 192, 252 204', cheio:false },
+    sob:'', boca:'M172 238 Q 200 268, 228 238 Z', extra:'' },
+  consciencia:{ nome:'✊🏾 Consciência Negra', quando:'Dia da Consciência Negra (20 de novembro): o calmo de sempre, com o broche', cor:'#9fe8ff', modo:'lento', grupo:'temporada',
+    acc:['asas','aureola','bochechas','sankofa'], corpo:'translateY(-6px)',
+    olhoE:{ d:'M148 206 Q 161 196, 174 206', cheio:false }, olhoD:{ d:'M226 206 Q 239 196, 252 206', cheio:false },
+    sob:'', boca:'M184 244 Q 200 256, 216 244', extra:'' },
+  aniversarioJogo:{ nome:'🃏 Aniversário do Perfil', quando:'aniversário do Perfil JF (6 de setembro)', cor:'#fde68a', // 2.0.6: colorido (traço arco-íris no CSS); o vermelho repetia a cor da Pessoa (JF)
+    modo:'festa', grupo:'temporada',
+    acc:['chapeu','cartasPerfil','brilhoOlho'], corpo:'translateY(-10px) scale(1.04)', anim:'pulo',
+    olhoE:{ d:'M148 208 Q 161 186, 174 208', cheio:false }, olhoD:{ d:'M226 208 Q 239 186, 252 208', cheio:false },
+    sob:'', boca:'M166 236 Q 200 276, 234 236 Z', extra:'' },
+  // 2.0.9.2 (pedido do JF, 01/12/2026: "no Hardcore o cartão vermelho não faz sentido; um diabinho vermelho ou um avatar
+  // novo. E um VAR: chama o VAR!"): 5 formas da casa Perfil, uma pra cada coisa que ainda não tinha cara própria.
+  // Núcleo único: avisadas ao Wally no mesmo dia.
+  hardcore:  { nome:'🔥 Capeta do Hardcore', quando:'modo Hardcore: sem dó, só 10 dicas', cor:'#ff2d4b', modo:'agitado', grupo:'casaPerfil',
+    acc:['chifres','rabo','fogo'], corpo:'rotate(-4deg) scale(1.04)',
+    olhoE:{ d:'M148 194 L 174 204 V 216 H 148 Z', cheio:true }, olhoD:{ d:'M252 194 L 226 204 V 216 H 252 Z', cheio:true },
+    sob:'', boca:'M166 244 Q 204 268, 236 236', extra:'' },
+  varJuiz:   { nome:'📺 VAR', quando:'contestaram a resposta: chama o VAR!', cor:'#a3e635', modo:'lento', grupo:'casaPerfil',
+    acc:['telaVar','apito'], corpo:'rotate(3deg)',
+    olhoE:{ d:'M150 204 h22 v7 h-22 z', cheio:true }, olhoD:{ d:'M228 190 h22 v24 h-22 z', cheio:true },
+    sob:'M146 196 L 174 200 M226 178 L 254 170', boca:'M184 250 L 216 250', extra:'' },
+  vendado:   { nome:'🙈 Vendado', quando:'Perfil às Cegas: ninguém vê a resposta', cor:'#a5b4fc', modo:'calmo', grupo:'casaPerfil',
+    acc:['venda'], corpo:'rotate(-3deg)',
+    olhoE:{ d:'M160 200 h2 v2 h-2 z', cheio:true }, olhoD:{ d:'M232 188 h16 v12 h-16 z', cheio:true }, // o olho que espia
+    sob:'', boca:'M172 244 Q 200 264, 228 244', extra:'' },
+  cronometrista:{ nome:'⏱️ Cronometrista', quando:'Corrida contra o Tempo: o relógio correndo', cor:'#22d3ee', modo:'agitado', grupo:'casaPerfil',
+    acc:['cronometro','faixa'], corpo:'translateY(-4px) rotate(-3deg)',
+    olhoE:{ d:'M150 196 h22 v16 h-22 z', cheio:true }, olhoD:{ d:'M228 196 h22 v16 h-22 z', cheio:true },
+    sob:'M146 184 L 174 190 M226 190 L 254 184', boca:'M180 252 h40', extra:'' },
+  relampago: { nome:'⚡ Relâmpago', quando:'Express: rápido e sem tabuleiro', cor:'#f97316', modo:'agitado', grupo:'casaPerfil',
+    acc:['raio','vento'], corpo:'rotate(6deg) translateX(6px)',
+    olhoE:{ d:'M150 198 h22 v14 h-22 z', cheio:true }, olhoD:{ d:'M228 198 h22 v14 h-22 z', cheio:true },
+    sob:'M146 190 L 176 184 M224 184 L 254 190', boca:'M172 242 Q 202 264, 230 240', extra:'' },
+  // 2.0.9.2 (pedido do JF, 01/12/2026: "ele precisa de avatares que correspondam aos demais humores, como o orgulho, o
+  // medo, a ansiedade, o tédio"): medo e ansiedade usavam a mesma Sirene e o tédio usava o Sonolento. Cada humor ganha
+  // a sua cara, na cor da emoção (a mesma do balão), e o Estressado é pra quando mexem demais com ele.
+  todoProsa: { nome:'🦚 Todo Prosa', quando:'orgulho: se achando, nariz empinado', cor:'#fbbf24', modo:'anel', grupo:'humores',
+    acc:['topete','brilhoOlho'], corpo:'translateY(-8px) rotate(-7deg) scale(1.03)',
+    olhoE:{ d:'M148 204 Q 161 196, 174 204', cheio:false }, olhoD:{ d:'M226 204 Q 239 196, 252 204', cheio:false },
+    sob:'M146 186 Q 160 178, 174 184 M226 184 Q 240 178, 254 186', boca:'M178 246 Q 206 258, 230 238', extra:'' },
+  apavorado: { nome:'😱 Apavorado', quando:'medo: assustado de verdade', cor:'#a855f7', modo:'medo', grupo:'humores',
+    acc:['arrepio','suor','pupilas'], corpo:'translateY(6px) scale(.96)', treme:true,
+    olhoE:{ d:'M146 186 h30 v32 h-30 z', cheio:false }, olhoD:{ d:'M224 186 h30 v32 h-30 z', cheio:false },
+    sob:'M146 174 L 172 166 M228 166 L 254 174', boca:'M186 246 Q 200 234, 214 246 Q 216 272, 200 272 Q 184 272, 186 246 Z', bocaTreme:true, extra:'' },
+  ansioso:   { nome:'😬 Ansioso', quando:'ansiedade: a cabeça a mil', cor:'#eab308', modo:'agitado', grupo:'humores',
+    acc:['pensamentos','suor'], corpo:'rotate(3deg)',
+    olhoE:{ d:'M150 196 h22 v18 h-22 z', cheio:true }, olhoD:{ d:'M228 196 h22 v18 h-22 z', cheio:true },
+    sob:'M146 186 L 174 180 M226 180 L 254 186', boca:'M176 244 h48 v14 h-48 Z M188 244 v14 M200 244 v14 M212 244 v14', extra:'' },
+  entediado: { nome:'😑 Entediado', quando:'tédio: nada acontece', cor:'#94a3b8', modo:'lento', grupo:'humores',
+    acc:['mosca'], corpo:'translateY(10px) rotate(-8deg)',
+    olhoE:{ d:'M150 206 h22 v6 h-22 z', cheio:true }, olhoD:{ d:'M228 206 h22 v6 h-22 z', cheio:true },
+    sob:'M148 200 h26 M226 200 h26', boca:'M182 256 Q 200 250, 218 256', extra:'' },
+  estressado:{ nome:'😤 Estressado', quando:'estressou: mexeram demais com ele', cor:'#f43f5e', modo:'agitado', grupo:'humores',
+    acc:['veia','fumaca'], corpo:'scale(1.04)', treme:true,
+    olhoE:{ d:'M148 194 L 174 202 V 214 H 148 Z', cheio:true }, olhoD:{ d:'M252 194 L 226 202 V 214 H 252 Z', cheio:true },
+    sob:'', boca:'M172 252 l 9 -7 l 9 7 l 9 -7 l 9 7 l 9 -7 l 9 7', extra:'' },
 });
 
 const ANIM_CORPO = ['nega', 'ri', 'levita', 'cambaleia', 'varre', 'respira', 'balanca', 'encolhe', 'trocaOlho', 'apitando', 'pulo'];
+// 2.0.9.4 (regra do JF, 01/12/2026: "tecido tem que parecer tecido; o que for objeto sólido a gente mantém sólido;
+// roupa tem que parecer que está se mexendo mesmo"): chapéu e o que fica na cabeça ASSENTA (inclina pela base, nunca
+// sai do lugar: o chapéu do Detetive "caía"); gravata, crachá e etiqueta são PÊNDULO (presos por cima); bandeira
+// TREMULA a partir do mastro; terno e faixa RESPIRAM com o corpo. Placa, apito, cartão e afins seguem sólidos.
 const ANIM_ACC = Object.freeze({
   cofrinho:'balanca', cartao:'vaivem', cartaoVermelho:'vaivem', meialua:'sobe', oculos:'sobe', oculosEscuros:'sobe', bengala:'bate',
   maleta:'balanca', lingua:'lingua', prancheta:'balanca', apito:'balanca', seta:'sobe', lousa:'pulsa', lotus:'pulsa', carimbo:'bate',
-  alvo:'pulsa', calendario:'balanca', cartola:'sobe', chapeuPraia:'balanca', touca:'balanca', corado:'pulsa', sobrancelhoes:'sobe',
-  bigodao:'bigode', bigode:'bigode', chapeu:'balanca', coroa:'balanca', gravata:'balanca', terno:'sobe', tesoura:'balanca',
-  boneCobrador:'sobe', faixa:'sobe', viseira:'sobe', chapeuDetetive:'balanca', turbante:'sobe', nariz:'pulsa', microfone:'balanca',
-  cruzFarmacia:'pulsa', pilula:'vaivem', capacete:'sobe', chaveInglesa:'balanca', sacolas:'balanca', trevo:'pulsa', cracha:'balanca', // 2.3.4.3
-  furadeira:'vaivem', mochila:'sobe', livro:'balanca', oculos3d:'sobe', pipoca:'balanca', notebook:'pulsa', chapeuPalha:'balanca', cesta:'balanca', boia:'balanca', // 2.3.4.4
-  bombaGas:'balanca', orelhasPet:'balanca', osso:'vaivem', casinha:'pulsa', chave:'balanca', camera:'balanca', mala:'vaivem', chapeuChef:'balanca', colher:'vaivem', // 17/11
-  chapeuGuia:'balanca', bandeira:'balanca', interrogacao:'pulsa', borboleta:'vaivem', formigas:'vaivem', binoculo:'sobe', // 17/11
-  medidor:'balanca', evolucao:'sobe', capelo:'balanca', bochechas:'pulsa', monoculo:'balanca', fone:'sobe', controle:'balanca', bilhete:'balanca', olheiras:'pulsa',
+  alvo:'pulsa', calendario:'balanca', cartola:'assenta', chapeuPraia:'assenta', touca:'assenta', corado:'pulsa', sobrancelhoes:'sobe',
+  bigodao:'bigode', bigode:'bigode', chapeu:'assenta', coroa:'assenta', gravata:'pendulo', terno:'respira', tesoura:'balanca',
+  boneCobrador:'assenta', faixa:'respira', viseira:'assenta', chapeuDetetive:'assenta', turbante:'assenta', nariz:'pulsa', microfone:'balanca',
+  cruzFarmacia:'pulsa', pilula:'vaivem', capacete:'assenta', chaveInglesa:'balanca', sacolas:'balanca', trevo:'pulsa', cracha:'pendulo', // 2.3.4.3
+  furadeira:'vaivem', mochila:'sobe', livro:'balanca', oculos3d:'sobe', pipoca:'balanca', notebook:'pulsa', chapeuPalha:'assenta', cesta:'balanca', boia:'balanca', // 2.3.4.4
+  bombaGas:'balanca', orelhasPet:'assenta', osso:'vaivem', casinha:'pulsa', chave:'balanca', camera:'balanca', mala:'vaivem', chapeuChef:'assenta', colher:'vaivem', // 17/11
+  chapeuGuia:'assenta', bandeira:'tremula', interrogacao:'pulsa', borboleta:'vaivem', formigas:'vaivem', binoculo:'sobe', // 17/11
+  baralho:'balanca', cartasPerfil:'balanca', gorroNoel:'assenta', cocar:'assenta', maca:'balanca', oculosNerd:'sobe', dado:'vaivem', sankofa:'pulsa', // 2.0.5 (Perfil)
+  telaVar:'balanca', cronometro:'vaivem', raio:'pulsa', topete:'assenta', // 2.0.9.2 (Perfil)
+  // 2.0.9.2 (regra do JF, 01/12/2026: "o C.A.O.S. vivo, tudo se mexendo"): os acessórios que ainda ficavam parados
+  // 2.0.9.4 (JF: "o cachecol não fica bem alinhado, fica meio travado"): ele não balança mais inteiro; a faixa segue o
+  // corpo e só a ponta balança, como tecido (CSS .av-cachecolPonta)
+  rabo:'balanca', chifres:'assenta', bone:'assenta', barbaNoel:'bigode', chapeuBruxa:'assenta', mascara:'assenta', flor:'balanca',
+  orelhasCoelho:'assenta', ovo:'balanca', bandeiraBR:'tremula', etiqueta:'pendulo', bolo:'pulsa', // 2.0.4 (Perfil)
+  medidor:'balanca', evolucao:'sobe', capelo:'assenta', bochechas:'pulsa', monoculo:'balanca', fone:'sobe', controle:'balanca', bilhete:'balanca', olheiras:'pulsa',
+  // 2.0.9.6 (Perfil, pedido do JF): o bigode do Papai Noel novo e as roupas de temporada (chapéu assenta, pano respira)
+  bigodeNoel:'bigode', tChifreRena:'assenta', tAbobora:'assenta', tPlumas:'assenta', tCachecolNatal:'respira', tLencoXadrez:'respira',
+  tTrancas:'respira', tSardas:'pulsa', tOculosEstrela:'sobe', tSerpentina:'balanca',
+  tFrank:'pulsa', tVampiro:'respira', tLinguaSogra:'vaivem', tAzevinho:'balanca',
+  // 2.0.9.7 (pedido do JF): duende e rena no Natal (gorro e touca assentam; a orelha pontuda pulsa de leve)
+  tGorroDuende:'assenta', tGorroRena:'assenta', tOrelhaDuende:'pulsa',
 });
+
+/* 2.0.9.6 · Roupa de temporada em TODAS as formas (pedido do JF, 02/12/2026)
+ * "Toda vez que o C.A.O.S. está calmo, ele está com o rosto do Papai Noel. Não era pra ser assim. Durante as temporadas,
+ * todos os avatares terão as características daquela temporada: o Diabinho no Natal fica com o gorro de Papai Noel. E
+ * com variações: no Halloween, cabeça de abóbora, dentes de vampiro, parafusos de Frankenstein; na Festa Junina, chapéu
+ * de palha, trancinhas. Datas temáticas (Dia das Mães, dos Pais…) não precisam de tanta firula."
+ *  · cada forma veste UMA roupa da temporada, sempre a mesma pra mesma forma (sorteio fixo pelo nome);
+ *  · a roupa ocupa uma vaga (cabeça, rosto, pescoço, boca, lados); se a forma já tem algo naquela vaga (chapéu, óculos,
+ *    gravata…), ela veste a próxima roupa da lista que caiba. Chifre e topete não contam: o gorro vai por cima;
+ *  · as formas da própria temporada (Papai Noel, Abóbora…) já são a roupa: ficam como estão;
+ *  · só nas temporadas de festa (Natal, Ano Novo, aniversários, Carnaval, Páscoa, Festa Junina, Halloween). */
+const VESTE_TEMPORADA = {
+  // o gorro é a cara do Natal: aparece mais (3 de 5); quem tem chifre usa o gorro (o exemplo do JF: o Diabinho de gorro de
+  // Papai Noel) e nunca a galhada de rena por cima do chifre. O nariz de rena saiu: nas formas de boca grande, caía em
+  // cima do sorriso.
+  natal: [{ acc: ['gorroNoel'], vaga: 'cabeca', prefere: ['chifres'] }, { acc: ['tCachecolNatal'], vaga: 'pescoco' }, { acc: ['gorroNoel'], vaga: 'cabeca' },
+    { acc: ['tChifreRena'], vaga: 'cabeca', evita: ['chifres'] }, { acc: ['gorroNoel'], vaga: 'cabeca' },
+    // 2.0.9.7 (pedido do JF, 03/12: "duendezinhos de Papai Noel, chapeuzinho de rena, tiarinha de rena"): o gorro de
+    // duende leva as orelhas pontudas junto quando os lados estão livres (extra); a touca de rena evita quem tem chifre
+    // 2.0.9.9 (JF, 03/12: "o cartão amarelo vai ter que pegar outro modelo; a orelha com o cartão fica conflitante"):
+    // duende sem orelha não existe. Quem não pode ter a orelha (Bronca, VAR…) veste outra peça do Natal
+    { acc: ['tGorroDuende'], vaga: 'cabeca', extra: { acc: ['tOrelhaDuende'], vaga: 'lados' }, soComExtra: true },
+    { acc: ['tGorroRena'], vaga: 'cabeca', evita: ['chifres'] }, { acc: ['gorroNoel'], vaga: 'cabeca' },
+    { acc: ['tAzevinho'], vaga: 'livre', reserva: true }], // reserva: quem já tem chapéu E gravata (Pomposo, Crupiê) fica com o raminho
+  halloween: [{ acc: ['tAbobora'], vaga: 'cabeca' }, { acc: ['tVampiro'], vaga: 'boca' }, { acc: ['tFrank'], vaga: 'lados' }, { acc: ['chapeuBruxa'], vaga: 'cabeca' }],
+  junina: [{ acc: ['chapeuPalha', 'tSardas'], vaga: 'cabeca' }, { acc: ['tTrancas', 'tSardas'], vaga: 'lados' }, { acc: ['tLencoXadrez', 'tSardas'], vaga: 'pescoco' }],
+  anoNovo: [{ acc: ['chapeu'], vaga: 'cabeca' }, { acc: ['tOculosEstrela'], vaga: 'rosto' }, { acc: ['tSerpentina'], vaga: 'livre' }],
+  aniversario: [{ acc: ['chapeu'], vaga: 'cabeca' }, { acc: ['tLinguaSogra'], vaga: 'boca' }, { acc: ['tSerpentina'], vaga: 'livre' }],
+  aniversarioJogo: [{ acc: ['chapeu'], vaga: 'cabeca' }, { acc: ['tLinguaSogra'], vaga: 'boca' }, { acc: ['tSerpentina'], vaga: 'livre' }],
+  aniversarioCaos: [{ acc: ['chapeu'], vaga: 'cabeca' }, { acc: ['tLinguaSogra'], vaga: 'boca' }, { acc: ['tSerpentina'], vaga: 'livre' }],
+  carnaval: [{ acc: ['tPlumas'], vaga: 'cabeca' }, { acc: ['mascara'], vaga: 'rosto' }, { acc: ['tSerpentina'], vaga: 'livre' }],
+  pascoa: [{ acc: ['orelhasCoelho'], vaga: 'cabeca' }, { acc: ['ovo'], vaga: 'livre' }], // (nariz de coelho saiu: caía no sorriso)
+};
+// a vaga de cada acessório que já existe nas formas (o que não está aqui não ocupa vaga nenhuma)
+const VAGA_DO_ACC = {};
+['cartola', 'chapeuPraia', 'touca', 'chapeu', 'coroa', 'boneCobrador', 'viseira', 'chapeuDetetive', 'turbante', 'capacete', 'chapeuPalha',
+  'chapeuChef', 'chapeuGuia', 'gorroNoel', 'cocar', 'chapeuBruxa', 'bone', 'capelo', 'aureola', 'orelhasCoelho', 'orelhasPet', 'faixa',
+  'tChifreRena', 'tGorroDuende', 'tGorroRena', 'tAbobora', 'tPlumas', 'nuvem', 'lampada', 'interrogacao', 'zzz'].forEach(a => { VAGA_DO_ACC[a] = 'cabeca'; }); // o que flutua em cima da cabeça também ocupa
+['oculos', 'oculosEscuros', 'oculos3d', 'oculosNerd', 'monoculo', 'mascara', 'venda', 'nariz', 'lupa', 'binoculo', 'tOculosEstrela'].forEach(a => { VAGA_DO_ACC[a] = 'rosto'; });
+['gravata', 'cachecol', 'cracha', 'terno', 'etiqueta', 'barbaNoel', 'tCachecolNatal', 'tLencoXadrez'].forEach(a => { VAGA_DO_ACC[a] = 'pescoco'; });
+['lingua', 'bigode', 'bigodao', 'bigodeNoel', 'apito', 'apitoVermelho', 'microfone', 'tVampiro', 'tLinguaSogra'].forEach(a => { VAGA_DO_ACC[a] = 'boca'; });
+['asas', 'fone', 'tFrank', 'tTrancas', 'tOrelhaDuende'].forEach(a => { VAGA_DO_ACC[a] = 'lados'; });
+// 2.0.9.7: objetos que ficam do lado da cabeça, na altura das orelhas de duende (medido pela caixa de cada desenho)
+const NA_ALTURA_DA_ORELHA = new Set(['asas', 'lousa', 'coracao', 'cartao', 'cofrinho', 'fedor', 'alvo', 'bilhete', 'microfone', 'fone',
+  'controle', 'maleta', 'seta', 'medidor', 'calculadora', 'baralho', 'cartoes', 'praia', 'tesoura', 'carimbo', 'prancheta', 'chama',
+  'bengala', 'calendario', 'cartaoVermelho', 'evolucao', 'fumaca', 'curto', 'gps', 'chapeuGuia', 'bandeira', 'borboleta', 'binoculo',
+  'bombaGas', 'orelhasPet', 'casinha', 'cruzFarmacia', 'chaveInglesa', 'trevo', 'pipoca', 'mascara', 'bandeiraBR', 'colher',
+  'chapeuPraia', 'faixa', 'venda', 'telaVar', 'cronometro', 'raio', 'vento', 'fogo', 'viseira', 'espanto']);
+// a temporada de agora (o app informa em configurarAvatar; no Perfil, lê a temporada do jogo se ninguém informar)
+let temporadaDoApp = null;
+function temporadaAgora() {
+  try {
+    if (temporadaDoApp) return temporadaDoApp() || null;
+    if (typeof temporadaAtual === 'function') { const t = temporadaAtual(); return t ? t.id : null; }
+  } catch (e) {}
+  return null;
+}
+function vesteDaTemporada(nome, f) {
+  const lista = VESTE_TEMPORADA[temporadaAgora()];
+  if (!lista || !f || f.grupo === 'temporada') return [];
+  const ocupadas = new Set(f.acc.map(x => VAGA_DO_ACC[x]).filter(Boolean));
+  const quer = lista.find(v => v.prefere && v.prefere.some(x => f.acc.includes(x)) && !ocupadas.has(v.vaga));
+  // 2.0.9.7: uma roupa pode levar um "extra" (ex.: orelha de duende) que só entra se a vaga dele estiver livre
+  // (e só se nenhum objeto da forma estiver no lugar dela: as orelhas batiam no cartão da Bronca e na tela do VAR)
+  const extraCabe = e => e && !ocupadas.has(e.vaga) && !f.acc.some(x => NA_ALTURA_DA_ORELHA.has(x));
+  const veste = v => v.acc.concat(extraCabe(v.extra) ? v.extra.acc : []).filter(x => !f.acc.includes(x));
+  if (quer) return veste(quer);
+  let h = 0;
+  for (const c of String(nome)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  for (let k = 0; k < lista.length; k++) {
+    const v = lista[(h + k) % lista.length];
+    if (v.reserva || (v.evita && v.evita.some(x => f.acc.includes(x)))) continue;
+    if (v.soComExtra && !extraCabe(v.extra)) continue; // 2.0.9.9: o duende só vai com as orelhas
+    if (v.vaga === 'livre' || !ocupadas.has(v.vaga)) return veste(v);
+  }
+  const reserva = lista.find(v => v.reserva);
+  return reserva ? reserva.acc.filter(x => !f.acc.includes(x)) : [];
+}
+
+/* 2.0.9.4 (JF: "a venda está muito curta pra cabeça; quando é puxada, desce como se fosse uma barra. Seria mais natural
+   se tivesse desnível, mais parecida com tecido"): a venda passa das bordas da cabeça (dá a volta, com o nó do lado) e
+   é desenhada em pedaços. q = o quanto o lado do nó escorregou (0 a 1); w = a fase da ondinha do pano. O lado preso
+   (esquerdo) fica quase parado; quanto mais perto do nó, mais o pano cai e ondula. */
+const VENDA_X0 = 90, VENDA_X1 = 310, VENDA_PEDACOS = 16;
+function vendaBorda(y0, cai, q, w, ondaMax) {
+  const pts = [];
+  for (let i = 0; i <= VENDA_PEDACOS; i++) {
+    const k = i / VENDA_PEDACOS, x = VENDA_X0 + (VENDA_X1 - VENDA_X0) * k;
+    const arco = -5 * Math.sin(Math.PI * k); // o pano contorna a cabeça
+    const queda = cai * q * Math.pow(k, 1.35);
+    const onda = (0.8 + ondaMax * q) * Math.sin(k * 7.5 - w) * k;
+    pts.push([x, y0 + arco + queda + onda]);
+  }
+  return pts;
+}
+const vendaP = ([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+function vendaPanoD(q, w) {
+  const cima = vendaBorda(178, 62, q, w, 3), baixo = vendaBorda(224, 50, q, w + 0.6, 3.5);
+  const fimC = cima[cima.length - 1], fimB = baixo[baixo.length - 1], iniC = cima[0], iniB = baixo[0];
+  return `M${vendaP(iniC)} ` + cima.slice(1).map((p) => 'L' + vendaP(p)).join(' ') +
+    ` Q ${(fimC[0] + 7).toFixed(1)} ${((fimC[1] + fimB[1]) / 2).toFixed(1)}, ${vendaP(fimB)} ` +
+    baixo.slice(0, -1).reverse().map((p) => 'L' + vendaP(p)).join(' ') +
+    ` Q ${(iniB[0] - 7).toFixed(1)} ${((iniC[1] + iniB[1]) / 2).toFixed(1)}, ${vendaP(iniC)} Z`;
+}
+function vendaDobraD(q, w) {
+  const m = vendaBorda(197, 56, q, w + 0.3, 3).slice(2, -2);
+  return 'M' + vendaP(m[0]) + ' ' + m.slice(1).map((p) => 'L' + vendaP(p)).join(' ');
+}
+function vendaNo(q) { return [312 + 2 * q, 202 + 56 * q]; }
+function vendaPontasD(q, w) {
+  const [x, y] = vendaNo(q), b = 4 * Math.sin(w * 0.8) + 10 * q;
+  return `M${x + 5} ${y - 3} q ${(22 - b * 0.4).toFixed(1)} ${(6 + b * 0.3).toFixed(1)} ${(30 - b).toFixed(1)} ${(28 + b * 0.5).toFixed(1)} M${x + 5} ${y + 5} q ${(12 - b * 0.2).toFixed(1)} ${(14 + b * 0.2).toFixed(1)} ${(14 - b * 0.6).toFixed(1)} ${(40 + b * 0.3).toFixed(1)}`;
+}
+// o ciclo do Vendado (7 s): o lado do nó escorrega, balança e assenta; ele olha pra um lado, pro outro, pisca e a venda sobe
+const VENDA_CICLO = 7000;
+function vendaQueda(fase) {
+  const sobe = (a, b) => Math.min(1, Math.max(0, (fase - a) / (b - a)));
+  if (fase < 0.52) return 0;
+  if (fase < 0.6) { const u = sobe(0.52, 0.6); return 1 - Math.pow(1 - u, 3); }
+  if (fase < 0.86) { const u = (fase - 0.6) * VENDA_CICLO / 1000; return 1 + 0.09 * Math.exp(-u * 2.2) * Math.sin(u * 9); } // o pano quica e assenta
+  if (fase < 0.93) { const u = sobe(0.86, 0.93); return 1 - (u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2); }
+  return 0;
+}
+function vendaAnimar(a, agora, q) {
+  const pano = q('vendaPano');
+  if (!pano) return;
+  const fase = (agora % VENDA_CICLO) / VENDA_CICLO, cai = vendaQueda(fase), w = agora / 260;
+  pano.setAttribute('d', vendaPanoD(cai, w));
+  q('vendaDobra').setAttribute('d', vendaDobraD(cai, w));
+  const [nx, ny] = vendaNo(cai);
+  q('vendaNo').setAttribute('cx', nx.toFixed(1));
+  q('vendaNo').setAttribute('cy', ny.toFixed(1));
+  q('vendaPonta').setAttribute('d', vendaPontasD(cai, w));
+  // os olhos: espia pra um lado, pro outro e pisca (com a venda caída)
+  const olhoE = q('olhoE'), olhoD = q('olhoD');
+  const dx = fase > 0.62 && fase < 0.7 ? -10 : fase > 0.72 && fase < 0.8 ? 10 : 0;
+  const pisca = fase > 0.82 && fase < 0.845;
+  const t = `${dx}px 0px`;
+  if (olhoE.style.translate !== t) { olhoE.style.translate = t; olhoD.style.translate = t; }
+  const sc = pisca ? '1 0.1' : '';
+  if (olhoD.style.scale !== sc) olhoD.style.scale = sc;
+}
+function vendaSoltar(a) {
+  // saiu do Vendado: os olhos voltam pro CSS de sempre
+  const e = a.el.querySelector('.av-olhoE'), d = a.el.querySelector('.av-olhoD');
+  if (e) e.style.translate = '';
+  if (d) { d.style.translate = ''; d.style.scale = ''; }
+}
 
 const SVG = `<g class="av-particulas"></g>
 <g class="av-flutua"><g class="av-forma">
+<!-- 2.0.9.8 (JF: "no cartão amarelo, a orelhinha de elfo ficou na frente do cartão"): a orelha de duende é o
+     primeiro acessório desenhado, então fica sempre ATRÁS de qualquer objeto que a forma segure -->
+<g class="acc" data-acc="tOrelhaDuende">
+<path class="neon" fill="color-mix(in srgb, var(--cor) 30%, #0f1320)" stroke-width="4" stroke-linejoin="round" d="M104 192 Q 82 176, 58 150 Q 66 196, 102 232 Z"/>
+<path class="neon" fill="color-mix(in srgb, var(--cor) 30%, #0f1320)" stroke-width="4" stroke-linejoin="round" d="M296 192 Q 318 176, 342 150 Q 334 196, 298 232 Z"/>
+</g>
 <g class="acc" data-acc="asas">
 <path class="av-asaE asa neon" fill="#0f1320" stroke-width="4" stroke-linejoin="round"
 d="M104 196 C 72 160, 34 168, 40 198 C 44 222, 72 232, 104 226 C 86 218, 74 210, 104 210 Z"/>
@@ -554,6 +890,19 @@ d="M150 96 C 136 96, 132 76, 148 72 C 150 56, 174 52, 182 66 C 192 50, 222 54, 2
 <rect class="neon" x="55" y="219" width="26" height="11" rx="2" fill="none" stroke-width="2"/>
 <rect class="tecla" x="54" y="236" width="8" height="6" rx="1.5" fill="var(--cor)" style="animation-delay:0.00s"/><rect class="tecla" x="64" y="236" width="8" height="6" rx="1.5" fill="var(--cor)" style="animation-delay:0.37s"/><rect class="tecla" x="74" y="236" width="8" height="6" rx="1.5" fill="var(--cor)" style="animation-delay:0.74s"/><rect class="tecla" x="54" y="246" width="8" height="6" rx="1.5" fill="var(--cor)" style="animation-delay:1.11s"/><rect class="tecla" x="64" y="246" width="8" height="6" rx="1.5" fill="var(--cor)" style="animation-delay:1.48s"/><rect class="tecla" x="74" y="246" width="8" height="6" rx="1.5" fill="var(--cor)" style="animation-delay:1.85s"/><rect class="tecla" x="54" y="256" width="8" height="6" rx="1.5" fill="var(--cor)" style="animation-delay:0.32s"/><rect class="tecla" x="64" y="256" width="8" height="6" rx="1.5" fill="var(--cor)" style="animation-delay:0.69s"/><rect class="tecla" x="74" y="256" width="8" height="6" rx="1.5" fill="var(--cor)" style="animation-delay:1.06s"/>
 </g>
+<!-- 2.0.5.2 (pedido do JF, 30/11/2026: "no dia do Perfil, é só colocar as mesmas cartas da tela de carregamento"):
+     as 4 cartas das categorias (Ano, Pessoa, Lugar, Coisa), escuras com a borda e a letra na cor de cada uma.
+     O Crupiê continua com o baralho de naipes. -->
+<g class="acc" data-acc="cartasPerfil"><g class="av-leque">
+<g transform="rotate(-33 338 352)"><rect x="321" y="262" width="34" height="50" rx="6" fill="#10102a" stroke="#3b82f6" stroke-width="3" filter="url(#av-brilho)"/><text x="338" y="295" text-anchor="middle" font-size="22" font-weight="800" font-family="'Baloo 2', sans-serif" fill="#3b82f6">A</text></g><g transform="rotate(-11 338 352)"><rect x="321" y="262" width="34" height="50" rx="6" fill="#10102a" stroke="#ef4444" stroke-width="3" filter="url(#av-brilho)"/><text x="338" y="295" text-anchor="middle" font-size="22" font-weight="800" font-family="'Baloo 2', sans-serif" fill="#ef4444">P</text></g><g transform="rotate(11 338 352)"><rect x="321" y="262" width="34" height="50" rx="6" fill="#10102a" stroke="#10b981" stroke-width="3" filter="url(#av-brilho)"/><text x="338" y="295" text-anchor="middle" font-size="22" font-weight="800" font-family="'Baloo 2', sans-serif" fill="#10b981">L</text></g><g transform="rotate(33 338 352)"><rect x="321" y="262" width="34" height="50" rx="6" fill="#10102a" stroke="#a855f7" stroke-width="3" filter="url(#av-brilho)"/><text x="338" y="295" text-anchor="middle" font-size="22" font-weight="800" font-family="'Baloo 2', sans-serif" fill="#a855f7">C</text></g>
+</g></g>
+<!-- 2.0.5.1 (pedido do JF, 30/11/2026: "as cartas mais parecem cartões de crédito"): baralho de verdade pras formas do
+     Perfil (Crupiê e Aniversário do Perfil): cartas em pé, brancas, com naipe. O "cartoes" fica pros cartões da Carteira. -->
+<g class="acc" data-acc="baralho"><g class="av-leque">
+<g transform="rotate(-36 331 300)"><rect x="312" y="222" width="38" height="54" rx="5" fill="#f1f5f9" stroke="var(--cor)" stroke-width="3"/><text x="318" y="237" font-size="12" font-weight="900" fill="#0f172a">♠</text></g><g transform="rotate(-12 331 300)"><rect x="312" y="222" width="38" height="54" rx="5" fill="#f1f5f9" stroke="var(--cor)" stroke-width="3"/><text x="318" y="237" font-size="12" font-weight="900" fill="#dc2626">♦</text></g><g transform="rotate(12 331 300)"><rect x="312" y="222" width="38" height="54" rx="5" fill="#f1f5f9" stroke="var(--cor)" stroke-width="3"/><text x="318" y="237" font-size="12" font-weight="900" fill="#0f172a">♣</text></g><g transform="rotate(36 331 300)"><rect x="312" y="222" width="38" height="54" rx="5" fill="#f1f5f9" stroke="var(--cor)" stroke-width="3"/>
+<text x="317" y="238" font-size="14" font-weight="900" fill="#dc2626">A</text>
+<text x="331" y="262" text-anchor="middle" font-size="22" fill="#dc2626">♥</text></g>
+</g></g>
 <g class="acc" data-acc="cartoes"><g class="av-leque">
 <rect class="neon" x="314" y="200" width="54" height="34" rx="6" fill="#0f1320" stroke-width="3" transform="rotate(-24 330 240)"/>
 <rect class="neon" x="314" y="200" width="54" height="34" rx="6" fill="#0f1320" stroke-width="3" transform="rotate(-8 330 240)"/>
@@ -628,8 +977,8 @@ d="M150 96 C 136 96, 132 76, 148 72 C 150 56, 174 52, 182 66 C 192 50, 222 54, 2
 </g>
 <g class="acc" data-acc="cachecol">
 <path class="neon" fill="#0f1320" stroke-width="4" stroke-linejoin="round" d="M112 274 Q 200 300, 288 274 L 290 290 Q 200 318, 110 290 Z"/>
-<path class="neon" fill="#0f1320" stroke-width="4" stroke-linejoin="round" d="M244 294 L 252 336 L 270 332 L 262 290"/>
-<path class="neon" fill="none" stroke-width="2" d="M150 286 v10 M180 292 v10 M210 294 v10 M240 290 v10"/>
+<path class="av-cachecolPonta neon" fill="#0f1320" stroke-width="4" stroke-linejoin="round" d="M244 294 L 252 336 L 270 332 L 262 290"/>
+<path class="av-cachecolListra neon" fill="none" stroke-width="2" d="M150 286 v10 M180 292 v10 M210 294 v10 M240 290 v10"/>
 </g>
 <g class="acc" data-acc="terno">
 <path class="neon" fill="#0f1320" stroke-width="4" stroke-linejoin="round" d="M128 282 L 112 344 H 288 L 272 282 Z"/>
@@ -694,6 +1043,23 @@ d="M150 96 C 136 96, 132 76, 148 72 C 150 56, 174 52, 182 66 C 192 50, 222 54, 2
 </g>
 <path class="av-rota neon" fill="none" stroke-width="4" stroke-linecap="round" stroke-dasharray="10 10" d="M56 360 C 110 320, 160 380, 214 346 S 312 318, 344 344"/>
 <path class="neon" fill="#0f1320" stroke-width="3" stroke-linejoin="round" d="M344 344 V 312 L 368 320 L 344 328"/>
+</g>
+<!-- 2.0.9.6 (JF, 02/12: "o gorro tá muito mal desenhado e não parece o gorro do Papai Noel; a barba deveria ser mais pra
+     baixo do queixo e o bigode acompanhar melhor a barba"): gorro de Papai Noel de verdade (cone vermelho que tomba pro
+     lado, barra de pelo branco grossa e pompom na ponta), barba que desce por baixo do queixo, com cachinhos, e bigode
+     que sai do meio e vai até os lados, emendando na barba. -->
+<g class="acc" data-acc="gorroNoel">
+<path fill="#dc2626" stroke="#ef4444" stroke-width="4" stroke-linejoin="round" filter="url(#av-brilho)" d="M104 140 C 108 86, 156 48, 212 46 C 262 46, 302 72, 322 114 C 326 124, 314 130, 306 122 C 290 98, 270 86, 252 88 C 272 106, 286 122, 294 140 Z"/>
+<!-- 2.0.9.8 (JF: "a dobrinha do gorro não ficou tão boa; pode deixar sem aquilo, como se fosse reto"): sem a linha escura da dobra -->
+<path fill="#f8fafc" stroke="#e2e8f0" stroke-width="2" stroke-linejoin="round" filter="url(#av-brilho)" d="M96 138 Q 200 114, 304 138 A 12 12 0 0 1 304 162 Q 200 138, 96 162 A 12 12 0 0 1 96 138 Z"/>
+<circle cx="322" cy="124" r="15" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2" filter="url(#av-brilho)"/>
+</g>
+<g class="acc" data-acc="barbaNoel">
+<path fill="#f8fafc" stroke="#e2e8f0" stroke-width="2" stroke-linejoin="round" filter="url(#av-brilho)" d="M108 222 C 100 282, 128 322, 158 330 Q 170 346, 186 337 Q 200 352, 214 337 Q 230 346, 242 330 C 272 322, 300 282, 292 222 Q 282 268, 244 278 Q 200 288, 156 278 Q 118 268, 108 222 Z"/>
+<path fill="none" stroke="#cbd5e1" stroke-width="2.5" stroke-linecap="round" d="M146 304 q 8 8 16 0 M184 316 q 8 8 16 0 M222 306 q 8 8 16 0 M128 274 q 6 8 14 2 M258 276 q 8 6 14 -2"/>
+</g>
+<g class="acc" data-acc="bigodeNoel">
+<path fill="#f8fafc" stroke="#e2e8f0" stroke-width="2" stroke-linejoin="round" filter="url(#av-brilho)" d="M200 242 C 188 230, 164 228, 146 240 C 132 250, 122 256, 112 252 C 116 270, 140 274, 160 266 C 178 262, 192 256, 200 252 C 208 256, 222 262, 240 266 C 260 274, 284 270, 288 252 C 278 256, 268 250, 254 240 C 236 228, 212 230, 200 242 Z"/>
 </g>
 <g class="acc" data-acc="touca">
 <path class="neon" fill="#0f1320" stroke-width="4" stroke-linejoin="round" d="M142 144 Q 160 98, 214 96 Q 262 98, 300 150 Q 270 128, 246 128 Q 210 126, 176 146 Z"/>
@@ -842,6 +1208,78 @@ d="M150 96 C 136 96, 132 76, 148 72 C 150 56, 174 52, 182 66 C 192 50, 222 54, 2
 <path class="neon" fill="color-mix(in srgb, #f5d77a 30%, #0f1320)" stroke-width="4" d="M112 140 Q 200 118, 288 140 Q 200 152, 112 140 Z"/>
 <path class="neon" fill="none" stroke-width="3" d="M164 124 h72"/>
 </g>
+<!-- 2.0.3 (Perfil, pedido do JF em 30/11/2026: formas de temporada): chapéu de bruxa, máscara de carnaval e flor -->
+<g class="acc" data-acc="chapeuBruxa">
+<path class="neon" fill="color-mix(in srgb, var(--cor) 22%, #0f1320)" stroke-width="4" stroke-linejoin="round" d="M150 132 L 206 44 Q 216 34, 226 48 L 232 60 L 222 58 L 250 132 Z"/>
+<path class="neon" fill="color-mix(in srgb, var(--cor) 22%, #0f1320)" stroke-width="4" d="M108 140 Q 200 118, 292 140 Q 200 154, 108 140 Z"/>
+<path class="neon" fill="none" stroke-width="3" d="M156 122 h88"/>
+</g>
+<g class="acc" data-acc="mascara">
+<path class="neon" fill="none" stroke-width="4" stroke-linejoin="round" d="M132 204 Q 138 176, 176 182 Q 200 190, 224 182 Q 262 176, 268 204 Q 260 228, 226 222 Q 200 214, 174 222 Q 140 228, 132 204 Z"/>
+<path class="neon" fill="none" stroke-width="3" stroke-linecap="round" d="M266 190 q 22 -26 12 -54 M272 196 q 30 -16 32 -44"/>
+<circle class="neon" cx="200" cy="196" r="3" fill="none" stroke-width="2"/>
+</g>
+<g class="acc" data-acc="flor">
+<g class="neon" fill="color-mix(in srgb, var(--cor) 30%, #0f1320)" stroke-width="3">
+<circle cx="262" cy="104" r="10"/><circle cx="280" cy="114" r="10"/><circle cx="276" cy="134" r="10"/><circle cx="256" cy="134" r="10"/><circle cx="250" cy="116" r="10"/>
+</g>
+<circle cx="264" cy="121" r="6" fill="#fde68a" stroke="#fde68a" stroke-width="2"/>
+</g>
+<!-- 2.0.5 (Perfil, pedido do JF em 30/11/2026: datas pontuais): cocar (penas de arara), maçã, óculos de nerd, dado de 20 lados
+     e o broche Sankofa (símbolo adinkra de "voltar às raízes", usado no Dia da Consciência Negra; discreto, sem fantasia) -->
+<g class="acc" data-acc="cocar"><g transform="translate(0 -16)">
+<path transform="rotate(-60 200 150)" fill="color-mix(in srgb, #ef4444 45%, #0f1320)" stroke="#ef4444" stroke-width="3" d="M200 146 C 188 112, 190 84, 200 64 C 210 84, 212 112, 200 146 Z"/><path transform="rotate(-40 200 150)" fill="color-mix(in srgb, #facc15 45%, #0f1320)" stroke="#facc15" stroke-width="3" d="M200 146 C 188 112, 190 84, 200 64 C 210 84, 212 112, 200 146 Z"/><path transform="rotate(-20 200 150)" fill="color-mix(in srgb, #22c55e 45%, #0f1320)" stroke="#22c55e" stroke-width="3" d="M200 146 C 188 112, 190 84, 200 64 C 210 84, 212 112, 200 146 Z"/><path transform="rotate(0 200 150)" fill="color-mix(in srgb, #3b82f6 45%, #0f1320)" stroke="#3b82f6" stroke-width="3" d="M200 146 C 188 112, 190 84, 200 64 C 210 84, 212 112, 200 146 Z"/><path transform="rotate(20 200 150)" fill="color-mix(in srgb, #22c55e 45%, #0f1320)" stroke="#22c55e" stroke-width="3" d="M200 146 C 188 112, 190 84, 200 64 C 210 84, 212 112, 200 146 Z"/><path transform="rotate(40 200 150)" fill="color-mix(in srgb, #facc15 45%, #0f1320)" stroke="#facc15" stroke-width="3" d="M200 146 C 188 112, 190 84, 200 64 C 210 84, 212 112, 200 146 Z"/><path transform="rotate(60 200 150)" fill="color-mix(in srgb, #ef4444 45%, #0f1320)" stroke="#ef4444" stroke-width="3" d="M200 146 C 188 112, 190 84, 200 64 C 210 84, 212 112, 200 146 Z"/>
+<path class="neon" fill="color-mix(in srgb, var(--cor) 25%, #0f1320)" stroke-width="4" stroke-linejoin="round" d="M128 146 Q 200 128, 272 146 L 272 158 Q 200 140, 128 158 Z"/>
+<path fill="none" stroke="#fde68a" stroke-width="2" d="M146 148 l 8 -6 l 8 6 l 8 -6 l 8 6 M222 142 l 8 6 l 8 -6 l 8 6 l 8 -6"/>
+</g></g>
+<g class="acc" data-acc="maca"><g class="av-maca">
+<path class="neon" fill="color-mix(in srgb, #ef4444 40%, #0f1320)" stroke="#ef4444" stroke-width="4" stroke-linejoin="round" d="M84 288 C 66 278, 54 296, 60 312 C 66 330, 80 332, 84 324 C 88 332, 102 330, 108 312 C 114 296, 102 278, 84 288 Z"/>
+<path fill="none" stroke="#a16207" stroke-width="4" stroke-linecap="round" d="M84 288 q 2 -10 8 -16"/>
+<path fill="#4ade80" d="M90 276 q 12 -10 20 -2 q -10 8 -20 2 z"/>
+</g></g>
+<g class="acc" data-acc="oculosNerd">
+<rect class="neon" x="136" y="178" width="50" height="40" rx="12" fill="none" stroke-width="6"/>
+<rect class="neon" x="216" y="178" width="50" height="40" rx="12" fill="none" stroke-width="6"/>
+<path class="neon" fill="none" stroke-width="5" d="M186 196 H 216"/>
+<rect x="194" y="189" width="14" height="14" rx="2" fill="#f8fafc"/>
+</g>
+<g class="acc" data-acc="dado"><g class="av-dado">
+<path class="neon" fill="color-mix(in srgb, var(--cor) 22%, #0f1320)" stroke-width="4" stroke-linejoin="round" d="M324 252 L 348 266 V 294 L 324 308 L 300 294 V 266 Z"/>
+<path class="neon" fill="none" stroke-width="2" d="M324 262 L 340 290 H 308 Z M324 252 V 262 M348 266 L 340 290 M300 266 L 308 290 M324 308 L 340 290 M324 308 L 308 290"/>
+<text x="324" y="285" text-anchor="middle" font-size="12" font-weight="900" fill="var(--cor)">20</text>
+</g></g>
+<g class="acc" data-acc="sankofa">
+<circle cx="266" cy="248" r="17" fill="#0f1320" stroke="#fde68a" stroke-width="2.5"/>
+<path fill="none" stroke="#fde68a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d="M266 260 C 254 252, 253 240, 259 238 C 264 236, 266 241, 266 245 C 266 241, 268 236, 273 238 C 279 240, 278 252, 266 260 Z M259 243 q 3 1 2 4 M273 243 q -3 1 -2 4"/>
+</g>
+<!-- 2.0.4 (Perfil, pedido do JF em 30/11/2026: lote extra de temporada): orelhas de coelho, ovo, bandeira do Brasil, etiqueta e bolo -->
+<g class="acc" data-acc="orelhasCoelho">
+<path class="neon" fill="#0f1320" stroke-width="4" stroke-linejoin="round" d="M160 142 Q 138 72, 158 42 Q 184 58, 184 140 Z"/>
+<path class="neon" fill="#0f1320" stroke-width="4" stroke-linejoin="round" d="M216 140 Q 220 60, 248 46 Q 264 80, 240 144 Z"/>
+<path fill="#f9a8d4" opacity=".55" d="M166 132 Q 152 84, 160 60 Q 174 76, 176 132 Z M226 132 Q 230 80, 246 64 Q 254 90, 236 134 Z"/>
+</g>
+<g class="acc" data-acc="ovo"><g class="av-ovo">
+<ellipse class="neon" cx="324" cy="282" rx="22" ry="28" fill="color-mix(in srgb, var(--cor) 25%, #0f1320)" stroke-width="4"/>
+<path class="neon" fill="none" stroke-width="3" stroke-linejoin="round" d="M304 276 l 8 -8 l 8 8 l 8 -8 l 8 8 l 8 -8 M304 292 h40"/>
+</g></g>
+<g class="acc" data-acc="bandeiraBR"><g class="av-bandeira">
+<path class="neon" fill="none" stroke-width="5" stroke-linecap="round" d="M80 336 L 80 118"/>
+<path fill="#16a34a" stroke="#22c55e" stroke-width="3" stroke-linejoin="round" d="M82 116 h50 v38 h-50 z"/>
+<path fill="#facc15" d="M107 120 L 128 135 L 107 150 L 86 135 Z"/>
+<circle cx="107" cy="135" r="7" fill="#2563eb"/>
+<circle class="neon" cx="80" cy="114" r="5" fill="var(--cor)" stroke-width="2"/>
+</g></g>
+<g class="acc" data-acc="etiqueta">
+<path class="neon" fill="color-mix(in srgb, var(--cor) 14%, #0f1320)" stroke-width="4" stroke-linejoin="round" d="M276 88 h56 v42 h-56 l -16 -21 z"/>
+<circle class="neon" cx="272" cy="109" r="4" fill="none" stroke-width="2"/>
+<text x="306" y="118" text-anchor="middle" font-size="24" font-weight="900" fill="var(--cor)">%</text>
+</g>
+<g class="acc" data-acc="bolo"><g class="av-bolo">
+<path class="neon" fill="color-mix(in srgb, #f472b6 25%, #0f1320)" stroke-width="4" stroke-linejoin="round" d="M54 298 h72 v36 h-72 z"/>
+<path class="neon" fill="none" stroke-width="3" d="M54 308 q 9 8 18 0 q 9 8 18 0 q 9 8 18 0 q 9 8 18 0"/>
+<path class="neon" fill="none" stroke-width="4" stroke-linecap="round" d="M90 296 v-20"/>
+<ellipse cx="90" cy="266" rx="5" ry="8" fill="#fde68a" filter="url(#av-brilho)"/>
+</g></g>
 <g class="acc" data-acc="cesta"><g class="av-cesta">
 <path class="neon" fill="none" stroke-width="4" d="M302 262 q 24 -40 48 0"/>
 <path class="neon" fill="color-mix(in srgb, var(--cor) 20%, #0f1320)" stroke-width="4" stroke-linejoin="round" d="M294 262 h64 l -8 44 h-48 z"/>
@@ -884,10 +1322,10 @@ d="M150 96 C 136 96, 132 76, 148 72 C 150 56, 174 52, 182 66 C 192 50, 222 54, 2
 <path class="av-trave neon" fill="none" stroke-width="4" stroke-linecap="round" d="M146 78 H 254"/>
 <g class="av-pratoE"><path class="neon" fill="none" stroke-width="2" d="M0 0 l -12 26 M0 0 l 12 26"/>
 <path class="neon" fill="#0f1320" stroke-width="3" d="M-18 26 h36 q -2 12 -18 12 q -16 0 -18 -12 z"/>
-<text x="0" y="20" text-anchor="middle" font-size="9" font-weight="900" fill="var(--cor)">AGORA</text></g>
+<text x="0" y="20" text-anchor="middle" font-size="9" font-weight="900" fill="var(--cor)" class="av-balE">AGORA</text></g>
 <g class="av-pratoD"><path class="neon" fill="none" stroke-width="2" d="M0 0 l -12 26 M0 0 l 12 26"/>
 <path class="neon" fill="#0f1320" stroke-width="3" d="M-18 26 h36 q -2 12 -18 12 q -16 0 -18 -12 z"/>
-<text x="0" y="20" text-anchor="middle" font-size="9" font-weight="900" fill="var(--cor)">ESPERAR</text></g>
+<text x="0" y="20" text-anchor="middle" font-size="9" font-weight="900" fill="var(--cor)" class="av-balD">ESPERAR</text></g>
 <g class="av-moedasBal"></g>
 <circle class="neon" cx="200" cy="76" r="5" fill="var(--cor)" stroke-width="1"/>
 </g>
@@ -912,7 +1350,7 @@ d="M150 96 C 136 96, 132 76, 148 72 C 150 56, 174 52, 182 66 C 192 50, 222 54, 2
 </g></g>
 <path class="av-sobrancelhas neon" fill="none" stroke-width="4" stroke-linecap="round"/>
 <path class="av-boca neon" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-<ellipse class="av-bocaFala neon" cx="200" cy="250" rx="16" ry="10" fill="#0f1320" stroke-width="4"/>
+<g class="av-bocaFala"><ellipse class="av-bocaFalaE neon" cx="200" cy="250" rx="16" ry="10" fill="#0f1320" stroke-width="4"/><ellipse class="av-bocaLingua" cx="200" cy="255" rx="9" ry="4" fill="var(--cor)" opacity=".45"/></g>
 <text class="av-extra" x="200" y="128" text-anchor="middle" font-size="34" font-weight="800" fill="var(--cor)" filter="url(#av-brilho)"></text>
 </g>
 <g class="acc" data-acc="oculosEscuros">
@@ -920,6 +1358,62 @@ d="M150 96 C 136 96, 132 76, 148 72 C 150 56, 174 52, 182 66 C 192 50, 222 54, 2
 <rect class="neon" x="216" y="186" width="44" height="30" rx="9" fill="#05070c" stroke-width="3"/>
 <path class="neon" fill="none" stroke-width="3" d="M184 196 Q 200 190, 216 196 M140 194 L 118 186 M260 194 L 282 186"/>
 <path fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-linecap="round" d="M150 194 l 8 -4 M226 194 l 8 -4"/>
+</g>
+<!-- 2.0.9.2 (Perfil, pedido do JF): acessórios das formas Capeta do Hardcore, VAR, Vendado, Cronometrista e Relâmpago -->
+<g class="acc" data-acc="venda"><g class="av-vendaFaixa">
+<path class="av-vendaPano neon" fill="#0f1320" stroke-width="4" stroke-linejoin="round" d="${vendaPanoD(0, 0)}"/>
+<path class="av-vendaDobra neon" fill="none" stroke-width="2" stroke-opacity=".5" d="${vendaDobraD(0, 0)}"/>
+<circle class="av-vendaNo neon" cx="312" cy="202" r="8" fill="#0f1320" stroke-width="3"/>
+<path class="av-vendaPonta neon" fill="none" stroke-width="5" stroke-linecap="round" d="${vendaPontasD(0, 0)}"/>
+</g></g>
+<g class="acc" data-acc="telaVar">
+<rect class="neon" x="300" y="170" width="84" height="60" rx="8" fill="#0f1320" stroke-width="4"/>
+<text x="342" y="203" text-anchor="middle" font-size="22" font-weight="900" fill="var(--cor)">VAR</text>
+<path class="neon" fill="none" stroke-width="3" stroke-linecap="round" d="M312 218 h60"/>
+<circle class="av-varPonto" cx="312" cy="218" r="4" fill="var(--cor)"/>
+<path class="neon" fill="none" stroke-width="4" stroke-linecap="round" d="M342 230 v14 M326 246 h32"/>
+<rect class="av-varQuadro neon" x="34" y="150" width="62" height="46" rx="4" fill="none" stroke-width="4" stroke-dasharray="10 8"/>
+</g>
+<g class="acc" data-acc="cronometro">
+<rect class="neon" x="66" y="170" width="16" height="12" rx="3" fill="#0f1320" stroke-width="3"/>
+<path class="neon" fill="none" stroke-width="3" stroke-linecap="round" d="M96 184 l 8 -8"/>
+<circle class="neon" cx="74" cy="214" r="30" fill="#0f1320" stroke-width="4"/>
+<path class="neon" fill="none" stroke-width="2" stroke-opacity=".6" stroke-linecap="round" d="M74 190 v5 M98 214 h-5 M74 238 v-5 M50 214 h5"/>
+<path class="av-ponteiro neon" fill="none" stroke-width="4" stroke-linecap="round" d="M74 214 V 194"/>
+<circle cx="74" cy="214" r="3.5" fill="var(--cor)"/>
+</g>
+<g class="acc" data-acc="raio">
+<path class="av-raio" fill="#facc15" stroke="#fde68a" stroke-width="3" stroke-linejoin="round" filter="url(#av-brilho)" d="M312 98 L 284 154 H 306 L 292 204 L 340 132 H 314 L 332 98 Z"/>
+</g>
+<g class="acc" data-acc="vento">
+<path class="av-vento neon" fill="none" stroke-width="4" stroke-linecap="round" d="M58 186 h36 M42 212 h50 M58 238 h36"/>
+</g>
+<g class="acc" data-acc="fogo"><g class="av-chama">
+<path fill="#ff5a1f" stroke="#ffb020" stroke-width="3" stroke-linejoin="round" filter="url(#av-brilho)" d="M80 306 C 56 280, 76 258, 74 232 C 96 248, 110 270, 104 306 Z"/>
+<path fill="#ffb020" d="M86 304 C 78 292, 84 282, 86 270 C 94 280, 100 292, 96 304 Z"/>
+</g><g class="av-chama" style="animation-delay:.35s">
+<path fill="#ff5a1f" stroke="#ffb020" stroke-width="3" stroke-linejoin="round" filter="url(#av-brilho)" d="M128 322 C 112 304, 124 290, 122 274 C 138 284, 146 300, 142 322 Z"/>
+</g></g>
+<!-- 2.0.9.2 (Perfil, pedido do JF): acessórios dos humores (Todo Prosa, Apavorado, Ansioso, Entediado, Estressado) -->
+<g class="acc" data-acc="topete">
+<path class="neon" fill="#0f1320" stroke-width="4" stroke-linejoin="round" d="M146 144 C 150 104, 214 84, 262 112 C 240 110, 220 116, 210 134 C 196 120, 170 124, 146 144 Z"/>
+<path class="brilhinho" fill="#fff" d="M236 100 l 2 5 l 5 2 l -5 2 l -2 5 l -2 -5 l -5 -2 l 5 -2 z"/>
+</g>
+<g class="acc" data-acc="arrepio">
+<path class="av-arrepio neon" fill="none" stroke-width="4" stroke-linecap="round" d="M148 134 l -8 -24 M174 128 l -3 -26 M200 126 v -28 M226 128 l 3 -26 M252 134 l 8 -24"/>
+</g>
+<g class="acc" data-acc="pensamentos">
+<circle class="neon" cx="270" cy="120" r="5" fill="none" stroke-width="3"/>
+<circle class="neon" cx="290" cy="100" r="8" fill="none" stroke-width="3"/>
+<path class="av-rabisco neon" fill="none" stroke-width="3" stroke-linecap="round" d="M316 76 c 14 -10, 30 4, 18 16 c -12 12, -30 -2, -16 -14 c 10 -8, 22 2, 12 10"/>
+</g>
+<g class="acc" data-acc="mosca"><g class="av-moscaVoa"><g class="av-mosca">
+<circle cx="0" cy="0" r="6" fill="var(--cor)"/>
+<ellipse class="av-asaMosca" cx="-6" cy="-8" rx="7" ry="4" fill="none" stroke="var(--cor)" stroke-width="2"/>
+<ellipse class="av-asaMosca" cx="6" cy="-8" rx="7" ry="4" fill="none" stroke="var(--cor)" stroke-width="2"/>
+</g></g></g>
+<g class="acc" data-acc="veia">
+<path class="av-veia" fill="none" stroke="#ff4d5e" stroke-width="5" stroke-linecap="round" filter="url(#av-brilho)" d="M240 150 q 8 -6 4 -16 M256 146 q -10 -4 -14 4 M228 140 q 10 2 12 10 M248 128 q 2 10 -6 14"/>
 </g>
 <g class="acc" data-acc="lupa"><g class="av-lupa">
 <circle class="neon" cx="241" cy="202" r="24" fill="color-mix(in srgb, var(--cor) 12%, transparent)" stroke-width="5"/>
@@ -965,6 +1459,97 @@ d="M150 96 C 136 96, 132 76, 148 72 C 150 56, 174 52, 182 66 C 192 50, 222 54, 2
 <path fill="#fff" d="M196 228 a 3 3 0 1 0 0.1 0 Z"/>
 <circle class="brilhinho" cx="168" cy="196" r="3" fill="#fff"/><circle class="brilhinho" cx="246" cy="196" r="3" fill="#fff" style="animation-delay:.4s"/>
 </g>
+<!-- 2.0.9.6 (pedido do JF, 02/12/2026: "durante as temporadas, todos os avatares terão as características daquela
+     temporada: Diabinho no Natal com gorro de Papai Noel; no Halloween cabeça de abóbora, dentes de vampiro, parafusos de
+     Frankenstein; na Festa Junina chapéu de palha, trancinhas"). Roupas que vestem QUALQUER forma (ver VESTE_TEMPORADA). -->
+<g class="acc" data-acc="tChifreRena">
+<path fill="none" stroke="#b07a4a" stroke-width="7" stroke-linecap="round" filter="url(#av-brilho)" d="M112 148 Q 200 122, 288 148"/>
+<path fill="none" stroke="#b07a4a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" filter="url(#av-brilho)" d="M140 138 C 132 112, 120 96, 112 72 M127 106 C 114 102, 104 94, 98 84 M119 88 C 127 78, 129 68, 127 60 M260 138 C 268 112, 280 96, 288 72 M273 106 C 286 102, 296 94, 302 84 M281 88 C 273 78, 271 68, 273 60"/>
+</g>
+<!-- 2.0.9.7 (pedido do JF, 03/12/2026: "pro Natal eu pensei também em duende, os duendezinhos de Papai Noel,
+     chapeuzinho de rena, tiarinha de rena"): gorro de duende (verde, ponta caída com guizo, barra listrada) com as
+     orelhas pontudas (só quando os lados estão livres), e a touca de rena (marrom, galhinhos e orelhinhas). A tiara
+     de rena é a tChifreRena aí de cima. -->
+<g class="acc" data-acc="tGorroDuende">
+<path fill="#15803d" stroke="#22c55e" stroke-width="4" stroke-linejoin="round" filter="url(#av-brilho)" d="M108 146 C 116 98, 160 62, 214 46 C 252 36, 290 42, 312 70 C 316 80, 306 86, 300 78 C 288 64, 272 62, 262 68 C 278 92, 288 120, 292 146 Z"/>
+<path fill="#dc2626" stroke="#ef4444" stroke-width="2" stroke-linejoin="round" filter="url(#av-brilho)" d="M98 138 Q 200 116, 302 138 L 302 156 Q 200 134, 98 156 Z"/>
+<path fill="none" stroke="#f8fafc" stroke-width="5" d="M124 150 l 8 -16 M156 143 l 8 -16 M188 139 l 8 -16 M220 138 l 8 -16 M252 141 l 8 -16 M284 146 l 8 -16"/>
+<path fill="#15803d" stroke="#22c55e" stroke-width="2.5" stroke-linejoin="round" d="M98 156 L 112 170 L 126 152 L 142 166 L 156 148 L 172 162 L 186 146 L 200 160 L 214 146 L 228 162 L 244 148 L 258 166 L 274 152 L 288 170 L 302 156 Q 200 134, 98 156 Z"/>
+<circle cx="306" cy="90" r="11" fill="#facc15" stroke="#fde68a" stroke-width="2" filter="url(#av-brilho)"/>
+<path fill="none" stroke="#a16207" stroke-width="2.5" stroke-linecap="round" d="M300 92 h 12 M306 94 v 5"/>
+</g>
+<g class="acc" data-acc="tGorroRena">
+<path fill="#b07a4a" stroke="#d6a575" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#av-brilho)" d="M174 102 C 164 74, 156 58, 146 46 M160 70 C 150 68, 142 62, 138 54 M226 102 C 236 74, 244 58, 254 46 M240 70 C 250 68, 258 62, 262 54" style="stroke-width:7"/>
+<path fill="#92400e" stroke="#c2410c" stroke-width="2" stroke-linejoin="round" d="M128 108 Q 108 96, 100 112 Q 112 124, 132 120 Z M272 108 Q 292 96, 300 112 Q 288 124, 268 120 Z"/>
+<path fill="#7c4a24" stroke="#b07a4a" stroke-width="4" stroke-linejoin="round" filter="url(#av-brilho)" d="M112 146 C 114 102, 154 80, 200 80 C 246 80, 286 102, 288 146 Z"/>
+<path fill="#f5e6d3" stroke="#e7d3bb" stroke-width="2" stroke-linejoin="round" d="M104 138 Q 200 118, 296 138 L 296 158 Q 200 138, 104 158 Z"/>
+<path fill="none" stroke="#d6bfa3" stroke-width="2" d="M128 146 v 10 M152 140 v 12 M176 137 v 12 M200 136 v 12 M224 137 v 12 M248 140 v 12 M272 146 v 10"/>
+</g>
+<g class="acc" data-acc="tAzevinho">
+<path fill="#16a34a" stroke="#4ade80" stroke-width="2" stroke-linejoin="round" filter="url(#av-brilho)" d="M282 150 Q 270 140, 256 146 Q 264 152, 260 162 Q 272 156, 282 150 Z M282 150 Q 292 138, 306 140 Q 300 148, 306 158 Q 292 156, 282 150 Z"/>
+<circle cx="278" cy="152" r="5" fill="#ef4444" stroke="#fca5a5" stroke-width="1.5"/><circle cx="287" cy="155" r="5" fill="#ef4444" stroke="#fca5a5" stroke-width="1.5"/><circle cx="282" cy="144" r="5" fill="#ef4444" stroke="#fca5a5" stroke-width="1.5"/>
+</g>
+<g class="acc" data-acc="tCachecolNatal">
+<path fill="#dc2626" stroke="#ef4444" stroke-width="3" stroke-linejoin="round" filter="url(#av-brilho)" d="M102 278 Q 200 304, 298 278 L 300 298 Q 200 326, 100 298 Z"/>
+<path fill="none" stroke="#f8fafc" stroke-width="4" d="M132 286 l -4 18 M166 292 l -3 19 M200 294 v 20 M234 292 l 3 19 M268 286 l 4 18"/>
+<path fill="#dc2626" stroke="#ef4444" stroke-width="3" stroke-linejoin="round" d="M258 296 L 266 352 L 290 348 L 280 290 Z"/>
+<path fill="none" stroke="#f8fafc" stroke-width="4" d="M262 318 L 284 314 M264 334 L 287 330"/>
+<path fill="none" stroke="#f8fafc" stroke-width="2.5" stroke-linecap="round" d="M270 353 l -2 9 M278 352 l 0 9 M286 350 l 2 9"/>
+</g>
+<g class="acc" data-acc="tAbobora">
+<path fill="#f97316" stroke="#fb923c" stroke-width="3" stroke-linejoin="round" filter="url(#av-brilho)" d="M146 142 C 134 104, 168 90, 200 96 C 232 90, 266 104, 254 142 Z"/>
+<path fill="none" stroke="#c2410c" stroke-width="3" stroke-linecap="round" d="M200 98 Q 192 120, 200 142 M176 100 Q 166 120, 176 142 M224 100 Q 234 120, 224 142"/>
+<path fill="#65a30d" stroke="#84cc16" stroke-width="2" stroke-linejoin="round" d="M195 97 Q 192 84, 202 76 L 208 80 Q 201 88, 204 97 Z M206 86 Q 222 72, 234 82 Q 220 92, 206 86 Z"/>
+</g>
+<g class="acc" data-acc="tVampiro">
+<path fill="#1f0a2e" stroke="#c026d3" stroke-width="3" stroke-linejoin="round" filter="url(#av-brilho)" d="M104 258 L 76 318 L 140 292 Z M296 258 L 324 318 L 260 292 Z"/>
+<g class="av-ancoraBoca" data-ancora="baixo"><path fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5" stroke-linejoin="round" d="M186 248 L 192 264 L 197 248 Z M203 248 L 208 264 L 214 248 Z"/></g>
+</g>
+<g class="acc" data-acc="tFrank">
+<rect x="82" y="214" width="18" height="16" rx="3" fill="#64748b" stroke="#cbd5e1" stroke-width="2"/>
+<rect x="72" y="217" width="10" height="10" rx="2" fill="#94a3b8" stroke="#cbd5e1" stroke-width="2"/>
+<rect x="300" y="214" width="18" height="16" rx="3" fill="#64748b" stroke="#cbd5e1" stroke-width="2"/>
+<rect x="318" y="217" width="10" height="10" rx="2" fill="#94a3b8" stroke="#cbd5e1" stroke-width="2"/>
+<path fill="none" stroke="#a3e635" stroke-width="3" stroke-linecap="round" filter="url(#av-brilho)" d="M116 270 L 156 260 M124 262 l 3 12 M136 259 l 3 12 M148 256 l 3 12"/>
+</g>
+<g class="acc" data-acc="tTrancas">
+<g fill="#a16207" stroke="#facc15" stroke-width="2.5">
+<ellipse cx="94" cy="172" rx="10" ry="13"/><ellipse cx="94" cy="196" rx="10" ry="13"/><ellipse cx="94" cy="220" rx="10" ry="13"/><ellipse cx="94" cy="244" rx="9" ry="12"/>
+<ellipse cx="306" cy="172" rx="10" ry="13"/><ellipse cx="306" cy="196" rx="10" ry="13"/><ellipse cx="306" cy="220" rx="10" ry="13"/><ellipse cx="306" cy="244" rx="9" ry="12"/>
+</g>
+<path fill="#ef4444" stroke="#fca5a5" stroke-width="2" stroke-linejoin="round" d="M94 262 l -16 -8 v 16 Z M94 262 l 16 -8 v 16 Z M306 262 l -16 -8 v 16 Z M306 262 l 16 -8 v 16 Z"/>
+</g>
+<g class="acc" data-acc="tLencoXadrez">
+<path fill="#dc2626" stroke="#f87171" stroke-width="3" stroke-linejoin="round" filter="url(#av-brilho)" d="M124 280 Q 200 300, 276 280 L 200 338 Z"/>
+<path fill="none" stroke="#fecaca" stroke-width="2" d="M160 290 L 184 320 M200 296 V 330 M240 290 L 216 320 M150 292 Q 200 306, 250 292 M172 312 Q 200 320, 228 312"/>
+</g>
+<g class="acc" data-acc="tSardas">
+<g fill="#c2410c" opacity=".8"><circle cx="136" cy="232" r="2.6"/><circle cx="146" cy="240" r="2.6"/><circle cx="128" cy="242" r="2.6"/><circle cx="264" cy="232" r="2.6"/><circle cx="254" cy="240" r="2.6"/><circle cx="272" cy="242" r="2.6"/></g>
+</g>
+<g class="acc" data-acc="tOculosEstrela">
+<path fill="#fde04755" stroke="#facc15" stroke-width="3" stroke-linejoin="round" filter="url(#av-brilho)" d="M161.0 168.0 L169.2 186.7 L189.5 188.7 L174.3 202.3 L178.6 222.3 L161.0 212.0 L143.4 222.3 L147.7 202.3 L132.5 188.7 L152.8 186.7 Z M241.0 168.0 L249.2 186.7 L269.5 188.7 L254.3 202.3 L258.6 222.3 L241.0 212.0 L223.4 222.3 L227.7 202.3 L212.5 188.7 L232.8 186.7 Z"/>
+<path fill="none" stroke="#facc15" stroke-width="3" d="M186 194 Q 201 186, 216 194"/>
+</g>
+<g class="acc" data-acc="tSerpentina">
+<path fill="none" stroke="#f472b6" stroke-width="4" stroke-linecap="round" d="M64 128 C 84 106, 104 146, 124 122 S 160 98, 178 114"/>
+<path fill="none" stroke="#22d3ee" stroke-width="4" stroke-linecap="round" d="M226 108 C 246 92, 266 124, 286 104 S 318 96, 336 118"/>
+<g stroke="none"><rect x="86" y="168" width="9" height="5" fill="#facc15" transform="rotate(30 90 170)"/><rect x="312" y="178" width="9" height="5" fill="#4ade80" transform="rotate(-25 316 180)"/><rect x="76" y="240" width="9" height="5" fill="#a78bfa" transform="rotate(60 80 242)"/><rect x="320" y="248" width="9" height="5" fill="#fb923c" transform="rotate(15 324 250)"/><rect x="128" y="86" width="9" height="5" fill="#22d3ee" transform="rotate(-40 132 88)"/><rect x="268" y="70" width="9" height="5" fill="#f472b6" transform="rotate(20 272 72)"/></g>
+</g>
+<g class="acc" data-acc="tLinguaSogra">
+<g class="av-ancoraBoca" data-ancora="direita"><path fill="#f472b6" stroke="#fbcfe8" stroke-width="2" stroke-linejoin="round" d="M0 -5 h 12 v 10 h -12 Z"/>
+<path fill="#22d3ee" stroke="#a5f3fc" stroke-width="2" stroke-linejoin="round" d="M12 -6 h 48 a 6 6 0 0 1 0 12 h -48 Z"/>
+<path fill="none" stroke="#fde047" stroke-width="2.5" d="M24 -6 v 12 M38 -6 v 12 M52 -6 v 12"/></g>
+</g>
+<g class="acc" data-acc="tPlumas">
+<g stroke-width="2.5" filter="url(#av-brilho)">
+<ellipse cx="200" cy="96" rx="10" ry="34" fill="#a855f7" stroke="#d8b4fe" transform="rotate(-50 200 138)"/>
+<ellipse cx="200" cy="96" rx="10" ry="34" fill="#22d3ee" stroke="#a5f3fc" transform="rotate(-25 200 138)"/>
+<ellipse cx="200" cy="92" rx="11" ry="38" fill="#facc15" stroke="#fef08a"/>
+<ellipse cx="200" cy="96" rx="10" ry="34" fill="#4ade80" stroke="#bbf7d0" transform="rotate(25 200 138)"/>
+<ellipse cx="200" cy="96" rx="10" ry="34" fill="#f472b6" stroke="#fbcfe8" transform="rotate(50 200 138)"/>
+</g>
+<path fill="#f59e0b" stroke="#fde68a" stroke-width="3" stroke-linejoin="round" d="M134 144 Q 200 124, 266 144 L 264 154 Q 200 136, 136 154 Z"/>
+</g>
 </g></g>`;
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -974,9 +1559,50 @@ const vivos = new Set();
 let laco = null;
 let parar = () => false; // "menos movimento" (o app informa)
 
+// 2.0.9 (pedido do JF, 30/11/2026: "do azul ele não vai direto pro vermelho: passa rapidinho pelo roxo"): a cor troca
+// em ~0,45 s andando pelo círculo das cores pelo caminho mais curto (azul → roxo → vermelho; azul → verde → amarelo).
+// Faz só no traço (uma variável CSS), num avatar pequeno: leve. Menos movimento: troca na hora.
+function hexHsl(hex) {
+  let h = String(hex || '').replace('#', '');
+  if (h.length === 3) h = h.split('').map(c => c + c).join('');
+  if (!/^[0-9a-f]{6}$/i.test(h)) return null;
+  const r = parseInt(h.slice(0, 2), 16) / 255, g = parseInt(h.slice(2, 4), 16) / 255, b = parseInt(h.slice(4, 6), 16) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
+  let hh = 0, s = 0;
+  if (mx !== mn) {
+    const d = mx - mn;
+    s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+    hh = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    hh *= 60;
+  }
+  return [hh, s * 100, l * 100];
+}
+function trocarCor(el, prop, para, ms = 450) {
+  if (!el) return;
+  const atual = el.style.getPropertyValue(prop).trim();
+  // no meio de uma troca a cor está em hsl(): continua de onde parou
+  const de = el._corHsl || hexHsl(atual), ate = hexHsl(para);
+  if (el._corAnim) cancelAnimationFrame(el._corAnim);
+  if (!de || !ate || parar() || typeof requestAnimationFrame !== 'function') { el.style.setProperty(prop, para); el._corHsl = ate; return; }
+  let dh = ate[0] - de[0];
+  if (dh > 180) dh -= 360;
+  if (dh < -180) dh += 360;
+  const t0 = performance.now();
+  const passo = agora => {
+    const k = Math.min(1, (agora - t0) / ms), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    if (k >= 1) { el.style.setProperty(prop, para); el._corAnim = null; el._corHsl = ate; return; }
+    const h = (de[0] + dh * e + 360) % 360, s = de[1] + (ate[1] - de[1]) * e, l = de[2] + (ate[2] - de[2]) * e;
+    el._corHsl = [h, s, l];
+    el.style.setProperty(prop, `hsl(${h.toFixed(1)} ${s.toFixed(1)}% ${l.toFixed(1)}%)`);
+    el._corAnim = requestAnimationFrame(passo);
+  };
+  el._corAnim = requestAnimationFrame(passo);
+}
+
 /** O app diz como saber se a pessoa quer menos movimento. */
-export function configurarAvatar({ menosMovimento } = {}) {
+function configurarAvatar({ menosMovimento, temporada } = {}) {
   if (typeof menosMovimento === 'function') parar = menosMovimento;
+  if (typeof temporada === 'function') temporadaDoApp = temporada; // 2.0.9.6: o id da temporada de agora (ou null)
 }
 
 function garantirFiltro() {
@@ -984,16 +1610,146 @@ function garantirFiltro() {
   const s = document.createElementNS(NS, 'svg');
   s.setAttribute('width', '0'); s.setAttribute('height', '0'); s.setAttribute('aria-hidden', 'true');
   s.style.position = 'absolute';
-  s.innerHTML = '<defs><filter id="av-brilho" filterUnits="userSpaceOnUse" x="-60" y="-60" width="520" height="520"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
+  s.innerHTML = '<defs><filter id="av-brilho" filterUnits="userSpaceOnUse" x="-60" y="-60" width="520" height="520"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'
+    // 2.0.6 (pedido do JF, 30/11/2026: "deixar ele colorido, já que o Perfil é bem colorido"): arco-íris com as cores das
+    // categorias (Ano, Coisa, Pessoa, Animal, Lugar), usado no traço do Aniversário do Perfil (12-avatar.css)
+    + '<linearGradient id="av-arcoiris" gradientUnits="userSpaceOnUse" x1="110" y1="90" x2="300" y2="290">'
+    + '<stop offset="0" stop-color="#3b82f6"/><stop offset=".25" stop-color="#a855f7"/><stop offset=".5" stop-color="#ef4444"/>'
+    + '<stop offset=".75" stop-color="#f59e0b"/><stop offset="1" stop-color="#10b981"/></linearGradient></defs>';
   document.body.appendChild(s);
 }
+
+// 2.0.9.2 (regra do JF, 01/12/2026: a boca acompanha a fala, milimetricamente): os trechos da fala, como a voz diz.
+// Devolve [[ms falando, ms de respiração depois], ...]. Teto de 9 s no total (fala longa fica proporcional).
+// 2.0.9.4 (pedido do JF): "não precisa falar C-A-O-S, pode ler como caos mesmo, não trava a fala". Os pontos do nome
+// viravam 4 pausas da boca no meio da frase; a boca e a voz leem "Caos"
+function nomeFalado(t) {
+  return String(t || '').replace(/^\s*\[C\.A\.O\.S\.\]\s*/, '').replace(/C\.\s?A\.\s?O\.\s?S\.?/g, 'Caos');
+}
+function linhaDaFala(texto) {
+  const t = nomeFalado(texto).replace(/\s+/g, ' ').trim();
+  const pedacos = t.match(/[^,;:.!?…]+[,;:.!?…]*/g) || [];
+  let trechos = pedacos.map(p => {
+    const letras = p.replace(/[^\p{L}\p{N}]/gu, '').length;
+    if (!letras) return null;
+    const fim = p.trim().slice(-1);
+    const pausa = /[.!?…]/.test(fim) ? 460 : /[;:]/.test(fim) ? 320 : fim === ',' ? 230 : 120;
+    return [Math.max(220, letras * 58), pausa, p];
+  }).filter(Boolean);
+  if (!trechos.length) return []; // sem letra nenhuma ("💭 ···"): não tem o que falar
+  const total = trechos.reduce((n, [f, p]) => n + f + p, 0);
+  if (total > 9000) trechos = trechos.map(([f, p, x]) => [Math.round(f * 9000 / total), Math.round(p * 9000 / total), x]);
+  return trechos;
+}
+// 2.0.9.2 (JF, 01/12/2026: "não basta a boca abrir e fechar, isso não é falar; a boca tem que estar sincronizada com
+// as palavras, como se estivesse realmente falando"): cada som vira um formato de boca (visema), na ordem das letras.
+// [largura, abertura] da boca de fala: A bem aberta, E aberta e larga, I esticada, O redonda, U biquinho, M/B/P lábios
+// fechados, F/V quase fechada, S/Z/X dentes, L/N/D/T meio aberta, R, as outras consoantes; "_" é boca fechada (espaço
+// curto entre palavras, respiração na vírgula, pausa maior no ponto).
+const VISEMA = { a: [1, 1], e: [1.15, 0.62], i: [1.25, 0.3], o: [0.72, 0.95], u: [0.55, 0.6], m: [1.02, 0.07], f: [1.05, 0.22],
+  s: [1.12, 0.26], l: [0.95, 0.52], r: [0.9, 0.46], c: [0.88, 0.42], _: [0.92, 0.08] };
+function visemaDaLetra(ch) {
+  const c = ch.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if ('aeiou'.includes(c)) return c;
+  if ('mbp'.includes(c)) return 'm';
+  if ('fv'.includes(c)) return 'f';
+  if ('szxç'.includes(c) || ch === 'ç') return 's';
+  if ('lndt'.includes(c)) return 'l';
+  if (c === 'r') return 'r';
+  if (/[a-z0-9]/.test(c)) return 'c';
+  return null;
+}
+// texto → [{v: visema, w: peso}] (vogal pesa mais que consoante; vírgula e ponto viram boca fechada mais longa)
+function visemasDe(texto) {
+  const seq = [];
+  const por = (v, w) => { const u = seq[seq.length - 1]; if (u && u.v === v) u.w += w; else seq.push({ v, w }); };
+  for (const ch of nomeFalado(texto)) {
+    if (/[.!?…]/.test(ch)) por('_', 5);
+    else if (/[,;:]/.test(ch)) por('_', 3);
+    else if (/\s/.test(ch)) por('_', 0.35);
+    else { const v = visemaDaLetra(ch); if (v) por(v, 'aeiou'.includes(v) ? 1.3 : 0.8); }
+  }
+  while (seq.length && seq[0].v === '_') seq.shift();
+  while (seq.length && seq[seq.length - 1].v === '_') seq.pop();
+  const total = seq.reduce((n, x) => n + x.w, 0);
+  return total ? { seq, total } : null;
+}
+// o formato da boca agora: tempo desde o começo / duração → visema da vez
+function visemaAgora(vis, agora) {
+  if (!vis || !vis.seq) return null;
+  const alvo = Math.max(0, Math.min(1, (agora - vis.t0) / vis.dur)) * vis.seq.total;
+  if (agora - vis.t0 >= vis.dur) return '_';
+  let n = 0;
+  for (const x of vis.seq.seq) { n += x.w; if (alvo < n) return x.v; }
+  return '_';
+}
+// quem está seguindo a voz agora (o avatar que mostra a fala que está sendo dita)
+const vozOuvintes = new Set();
+const vozPendentes = new Map(); // avatar → quando começou a mostrar uma fala (a voz pode pedir logo em seguida)
+let vozUltimoPedido = 0;
+function vozSeguir(a) {
+  a._pararLinha();
+  a._boca(false); // boca fechada até o som começar
+  a._voz = { nivel: false, silencioDesde: 0, soou: false };
+  vozOuvintes.add(a);
+  // a voz não começou em 4,5 s (sem som, sem internet): fala pelo texto, pra não ficar de boca fechada
+  clearTimeout(a._vozEspera);
+  a._vozEspera = setTimeout(() => { if (vozOuvintes.has(a)) { vozLargar(a); a._falarEstimado(a._falaTexto); } }, 4500);
+}
+function vozLargar(a) {
+  clearTimeout(a._vozEspera);
+  clearTimeout(a._vozRespira);
+  vozOuvintes.delete(a);
+  vozPendentes.delete(a);
+  a._voz = null;
+}
+if (typeof window !== 'undefined') window.addEventListener('caos-voz', ev => {
+  const d = ev.detail || {};
+  if (d.fase === 'pedido') {
+    vozUltimoPedido = d.t;
+    for (const a of [...vozOuvintes]) { vozLargar(a); a._boca(false); }
+    for (const [a, quando] of [...vozPendentes]) {
+      vozPendentes.delete(a);
+      if (d.t - quando < 900 && a.el.isConnected) vozSeguir(a);
+    }
+    return;
+  }
+  for (const a of [...vozOuvintes]) {
+    if (!a.el.isConnected) { vozLargar(a); continue; }
+    const v = a._voz;
+    if (d.fase === 'inicio') { v.soou = true; clearTimeout(a._vozEspera); a._boca(true, d.texto != null ? d.texto : a._falaTexto, d.dur); }
+    else if (d.fase === 'palavra') {
+      // voz do aparelho: cada palavra reabre a boca; palavra com vírgula fecha logo depois dela (respiração)
+      clearTimeout(a._vozRespira);
+      a._boca(true, d.palavra, d.dur); // a boca diz ESTA palavra, no tempo dela
+      if (d.fecharEm) a._vozRespira = setTimeout(() => a._voz && a._boca(false), d.fecharEm);
+    }
+    else if (d.fase === 'pausa') { clearTimeout(a._vozRespira); a._boca(false); }
+    else if (d.fase === 'fim') {
+      a._boca(false);
+      vozLargar(a);
+      // a voz acabou sem ter soado (erro, aparelho sem voz): o texto continua no balão, então a boca fala pelo texto
+      if (!v.soou && d.t - vozUltimoPedido < 6000) a._falarEstimado(a._falaTexto);
+    }
+    else if (d.fase === 'nivel') {
+      v.soou = true;
+      // voz natural: o volume manda. Silêncio por 90 ms (fim de frase, respiração) fecha a boca; o som volta, abre.
+      v.nivel = true;
+      // voz natural: o volume abre a boca na medida do som; silêncio por 90 ms (respiração) fecha só a abertura,
+      // e os formatos seguem andando no tempo do áudio
+      if (d.n > 0.07) { v.silencioDesde = 0; a._volume = Math.min(1, d.n * 1.6); }
+      else if (!v.silencioDesde) v.silencioDesde = d.t;
+      else if (d.t - v.silencioDesde > 90) a._volume = 0;
+    }
+  }
+});
 
 /**
  * Cria um avatar dentro de `el`. Devolve { mostrar(nome), falando(sim), forma, destruir() }.
  * tamanho: 'grande' (abertura), 'medio' (painel) ou 'pequeno' (Início, conversa): o pequeno usa menos pedacinhos
  * e um brilho só no conjunto, que pesa menos no celular.
  */
-export function criarAvatar(el, { tamanho = 'pequeno', forma = 'calmo' } = {}) {
+function criarAvatar(el, { tamanho = 'pequeno', forma = 'calmo' } = {}) {
   garantirFiltro();
   el.classList.add('avatar', `avatar-${tamanho}`);
   el.setAttribute('aria-hidden', 'true');
@@ -1024,8 +1780,8 @@ export function criarAvatar(el, { tamanho = 'pequeno', forma = 'calmo' } = {}) {
   const a = { el, atual: null, pedacos, moedas, proximaMoeda: 0, piscaEm: 0, olhaEm: 0, lado: 1 };
 
   function desenharRosto(f) {
-    // 2.3.6.7 (achado do teste do macaco, 25/11): a troca espera 150 ms; se a tela trocou o avatar nesse meio-tempo,
-    // os pedaços do rosto não existem mais e o setAttribute quebrava. Sem rosto, não desenha.
+    // 1.9.8 (pedido do JF, 29/11/2026: trazer o avatar da Carteira pra cá): a mesma correção da Carteira 2.3.6.7. A troca
+    // espera 150 ms; se a tela trocou o avatar nesse meio-tempo, os pedaços do rosto não existem mais. Sem rosto, não desenha.
     if (!q('olhoE') || !q('boca')) return;
     for (const lado of ['olhoE', 'olhoD']) {
       q(lado).setAttribute('d', f[lado].d);
@@ -1040,24 +1796,52 @@ export function criarAvatar(el, { tamanho = 'pequeno', forma = 'calmo' } = {}) {
     q('boca').classList.toggle('oscila', !parar() && !f.bocaTreme);
     q('boca').classList.toggle('tremula', !parar() && !!f.bocaTreme);
     q('extra').textContent = f.extra;
+    // 2.0.9.6: o que vai na boca (dente de vampiro, língua de sogra) acompanha a boca desta forma
+    el.querySelectorAll('.av-ancoraBoca').forEach(g => {
+      let x = 200, y = 250;
+      try {
+        const bb = q('boca').getBBox();
+        if (bb && bb.width > 2) { x = g.dataset.ancora === 'direita' ? bb.x + bb.width : bb.x + bb.width / 2; y = g.dataset.ancora === 'direita' ? bb.y + bb.height / 2 : bb.y + bb.height; }
+      } catch (e) {}
+      g.setAttribute('transform', g.dataset.ancora === 'direita' ? `translate(${x.toFixed(1)} ${y.toFixed(1)})` : `translate(${(x - 200).toFixed(1)} ${(y - 250).toFixed(1)})`);
+    });
+    // 2.0.9.2: trocou o rosto no meio da fala: a boca de fala vai pro lugar da boca nova
+    if (a._bocaPos && q('rosto').classList.contains('fala')) a._bocaPos();
   }
 
   a.mostrar = (nome, { imediato = false } = {}) => {
     const f = FORMAS[nome] || FORMAS.calmo;
     if (a.atual === nome) return;
     a.atual = FORMAS[nome] ? nome : 'calmo';
-    el.style.setProperty('--cor', f.cor);
+    trocarCor(el, '--cor', f.cor); // 2.0.9: suave, pelo círculo das cores
     el.dataset.forma = a.atual;
-    el.querySelectorAll('.acc').forEach(g => g.classList.toggle('on', f.acc.includes(g.dataset.acc)));
+    // 2.0.9.6 (pedido do JF): na temporada, a forma veste também a roupa da temporada
+    const veste = vesteDaTemporada(a.atual, f);
+    el.dataset.veste = veste.join(' ');
+    el.querySelectorAll('.acc').forEach(g => g.classList.toggle('on', f.acc.includes(g.dataset.acc) || veste.includes(g.dataset.acc)));
     corpo.style.transform = f.corpo;
     corpo.classList.toggle('treme', !!f.treme);
     for (const x of ANIM_CORPO) corpo.classList.toggle(x, f.anim === x);
+    // 2.0 (Perfil): os pratos da balança só eram postos pelo laço de animação; parado (Menos movimento) ficavam sem prato
+    if (f.acc.includes('balanca')) balanca(a, 0, q, true);
+    // o Juiz pesa "VALE" e "NÃO VALE"; o Simulador (Carteira) continua com "AGORA" e "ESPERAR"
+    if (q('balE')) { q('balE').textContent = a.atual === 'juiz' ? 'VALE' : 'AGORA'; q('balD').textContent = a.atual === 'juiz' ? 'NÃO VALE' : 'ESPERAR'; }
     if (imediato || parar()) desenharRosto(f);
-    else { q('rosto').classList.add('troca'); setTimeout(() => { desenharRosto(f); q('rosto')?.classList.remove('troca'); }, 150); }
+    else { q('rosto').classList.add('troca'); setTimeout(() => { desenharRosto(f); q('rosto').classList.remove('troca'); }, 150); }
   };
-  // 2.3.7.1 (regra do JF, 01/12, núcleo 2.1.0 "C.A.O.S. vivo": "as bocas têm que abrir, mexer, acompanhar toda a fala";
-  // receita do Code): falando, a boca da forma some e entra uma boca aberta no lugar e na largura dela, que abre e fecha
-  // sem ritmo de metrônomo. Antes ela só achatava, e nas bocas retas quase não aparecia.
+  // 2.0.8 (pedido do JF, 30/11/2026: "vários rostinhos diferentes para a mesma emoção"): troca só o ROSTO (olhos,
+  // sobrancelha e boca) pelo de outra forma, mantendo corpo, cor e acessórios. O balão usa pra variar a cara enquanto fala.
+  a.rosto = nome => {
+    const f = FORMAS[nome];
+    if (!f || !q('olhoE')) return;
+    const base = FORMAS[a.atual] || FORMAS.calmo;
+    if (parar()) return desenharRosto({ ...base, ...f, cor: base.cor });
+    q('rosto').classList.add('troca');
+    setTimeout(() => { desenharRosto({ ...base, olhoE: f.olhoE, olhoD: f.olhoD, sob: f.sob, boca: f.boca, gira: f.gira, bocaTreme: f.bocaTreme, extra: base.extra, cor: base.cor }); q('rosto').classList.remove('troca'); }, 300); // 2.0.9: troca no fundo do esmaecer (mais orgânico)
+  };
+  // 2.0.9.2 (regra do JF, 01/12/2026: "as bocas têm que abrir, mexer, acompanhar toda a fala"): falando, a boca vira
+  // uma boca aberta (no lugar e na largura da boca da forma) que abre e fecha sem ritmo de metrônomo. Antes ela só
+  // achatava, e nas bocas retas (VAR, Juiz) nem dava pra ver.
   const bocaFalaPosicionar = () => {
     const b = q('boca'), e = q('bocaFala');
     if (!b || !e) return;
@@ -1065,31 +1849,69 @@ export function criarAvatar(el, { tamanho = 'pequeno', forma = 'calmo' } = {}) {
     try {
       const bb = b.getBBox();
       if (bb && bb.width > 2) { cx = bb.x + bb.width / 2; cy = bb.y + bb.height / 2; w = bb.width; }
-    } catch { /* fora da tela o getBBox falha: fica no meio */ }
-    const rx = Math.max(12, Math.min(24, w * 0.4));
-    e.setAttribute('cx', cx.toFixed(1)); e.setAttribute('cy', cy.toFixed(1));
-    e.setAttribute('rx', rx.toFixed(1)); e.setAttribute('ry', (rx * 0.78).toFixed(1));
+    } catch (err) {}
+    // 2.0.9.2: boca de fala do tamanho de uma boca de verdade no rosto, com a língua no fundo (aparece quando abre bem)
+    const rx = Math.max(14, Math.min(30, w * 0.5)), ry = rx * 0.85;
+    const oval = e.querySelector('.av-bocaFalaE'), lingua = e.querySelector('.av-bocaLingua');
+    oval.setAttribute('cx', cx.toFixed(1)); oval.setAttribute('cy', cy.toFixed(1));
+    oval.setAttribute('rx', rx.toFixed(1)); oval.setAttribute('ry', ry.toFixed(1));
+    lingua.setAttribute('cx', cx.toFixed(1)); lingua.setAttribute('cy', (cy + ry * 0.5).toFixed(1));
+    lingua.setAttribute('rx', (rx * 0.55).toFixed(1)); lingua.setAttribute('ry', (ry * 0.32).toFixed(1));
   };
-  a.falando = sim => {
+  a._bocaPos = bocaFalaPosicionar;
+  // a boca aberta agora? (só a boca; quem decide QUANDO é a fala abaixo)
+  // boca(sim, texto, ms): abre falando ESTE texto em ms (os formatos de boca seguem as letras); sem texto, mexe solta
+  const boca = (sim, texto, ms) => {
     const fala = !!sim && !parar();
-    if (fala) bocaFalaPosicionar();
+    if (fala && !q('rosto')?.classList.contains('fala')) bocaFalaPosicionar();
     q('rosto')?.classList.toggle('fala', fala);
     q('bigodeVivo')?.classList.toggle('falando', fala);
+    const seq = fala && texto != null ? visemasDe(texto) : null;
+    a._vis = seq ? { seq, t0: performance.now(), dur: Math.max(120, ms || seq.total * 70) } : null;
+    q('rosto')?.classList.toggle('fala-livre', fala && !seq);
+    if (!fala) { a._volume = null; const e = q('bocaFala'); if (e) e.style.scale = ''; }
   };
-  // 2.1.7 (JF, 17/11: "seria muito legal se a boca dele mexesse quando a voz estivesse ligada"): com a voz natural, a
-  // boca abre na medida do volume da fala (0 a 1); null volta ao normal. "Menos movimento" deixa a boca parada.
+  const pararLinha = () => { (a._linha || []).forEach(clearTimeout); a._linha = []; clearTimeout(a._falaAte); a._falaAte = null; };
+  // falando(true/false) de fora: liga ou desliga na hora (e larga a voz que estava seguindo)
+  a.falando = sim => {
+    pararLinha();
+    if (!sim) vozLargar(a);
+    boca(sim);
+  };
+  // 2.0.9.2 (regra do JF, 01/12/2026: "parou de falar ou foi respirar, a boca para junto; tudo milimetricamente
+  // sincronizado"): a fala é dita em pedaços, como a voz faz. Cada trecho até a vírgula ou o ponto mexe a boca pelo
+  // tamanho dele (≈ 58 ms por letra) e, entre os trechos, a boca fecha pra respirar (vírgula 0,23 s; ponto-e-vírgula e
+  // dois-pontos 0,32 s; ponto, exclamação e pergunta 0,46 s). Passa um número pra falar direto por esse tempo.
+  const falarEstimado = t => {
+    pararLinha();
+    const trechos = typeof t === 'number' ? [[t, 0]] : linhaDaFala(t);
+    let em = 0;
+    trechos.forEach(([fala, pausa, texto], k) => {
+      a._linha.push(setTimeout(() => boca(true, texto, fala), em));
+      em += fala;
+      a._linha.push(setTimeout(() => boca(false), em));
+      if (k < trechos.length - 1) em += pausa;
+    });
+    a._falaAte = setTimeout(() => { a._falaAte = null; }, em);
+  };
+  a.falarPor = t => {
+    a._falaTexto = t;
+    // com a voz ligada, quem manda é a voz: a boca espera o som começar (o "pedido" chega logo depois, no mesmo
+    // instante; se já chegou há pouco, segue a voz direto)
+    if (Date.now() - vozUltimoPedido < 900) return vozSeguir(a);
+    vozPendentes.set(a, Date.now());
+    falarEstimado(t);
+  };
+  a._falarEstimado = falarEstimado;
+  a._boca = boca;
+  a._pararLinha = pararLinha;
+  // 2.1.7 (JF, 17/11) / 2.0.9.2: com a voz natural, a boca abre na medida do volume do som (0 a 1); null fecha
   a.nivel = x => {
-    const e = q('bocaFala'), r = q('rosto');
-    if (!e || !r) return;
-    // 2.3.7.1: com a voz natural, a mesma boca aberta segue o volume de cada instante (sem a animação por cima)
-    if (x == null || parar()) { e.style.scale = ''; r.classList.remove('voz'); return; }
-    if (!r.classList.contains('voz')) bocaFalaPosicionar();
-    r.classList.add('fala', 'voz');
-    e.style.transformBox = 'fill-box';
-    e.style.transformOrigin = 'center';
-    e.style.scale = `${(0.9 + x * 0.2).toFixed(3)} ${(0.15 + x * 1.1).toFixed(3)}`;
+    if (x == null || parar()) return boca(false);
+    a._volume = x; // a abertura do formato da vez acompanha o volume do som (o laço do avatar aplica)
+    if (!q('rosto')?.classList.contains('fala')) boca(true, a._falaTexto, 2500);
   };
-  a.destruir = () => { vivos.delete(a); el.innerHTML = ''; };
+  a.destruir = () => { vivos.delete(a); vozLargar(a); pararLinha(); el.innerHTML = ''; };
   a.mostrar(forma, { imediato: true });
   vivos.add(a);
   if (!laco) laco = requestAnimationFrame(quadro);
@@ -1135,6 +1957,18 @@ function quadro(agora) {
     });
     if (quieto) continue;
     const q = n => a.el.querySelector(`.av-${n}`);
+    // 2.0.9.4: a venda do Vendado é pano (desenhada a cada quadro)
+    if (a.atual === 'vendado') { vendaAnimar(a, agora, q); a._vendaOn = true; }
+    else if (a._vendaOn) { a._vendaOn = false; vendaSoltar(a); }
+    // 2.0.9.2: a boca de fala no formato do som da vez (e, com a voz natural, aberta na medida do volume)
+    if (a._vis) {
+      const vz = visemaAgora(a._vis, agora);
+      const [lx, ly] = VISEMA[vz] || VISEMA._;
+      const vol = a._volume == null ? 1 : Math.max(0.12, Math.min(1, a._volume));
+      const e = q('bocaFala');
+      const sc = `${lx.toFixed(2)} ${(vz === '_' || vz === 'm' ? ly : ly * vol).toFixed(2)}`;
+      if (e && e.style.scale !== sc) e.style.scale = sc;
+    }
     // piscar e olhar em volta (com a sobrancelha acompanhando)
     if (agora > a.piscaEm) {
       a.piscaEm = agora + 2500 + Math.random() * 2500;
@@ -1156,7 +1990,8 @@ function quadro(agora) {
         e.setAttribute('transform', `translate(${200 + Math.cos(ang) * 62} ${112 + Math.sin(ang) * 14}) scale(${0.8 + (Math.sin(ang) + 1) * 0.25})`);
       });
     }
-    if (a.atual === 'simulador') balanca(a, agora, q);
+    // 2.0 (Perfil, 30/11/2026): o Juiz também balança a trave, mas sem moedas (ele julga, não compara preço)
+    if (a.atual === 'simulador' || a.atual === 'juiz') balanca(a, agora, q, a.atual === 'juiz');
     const faisca = q('faisca');
     if (faisca) faisca.style.opacity = Math.random() < (modo === 'agitado' ? 0.5 : 0.15) ? 1 : 0.2;
   }
@@ -1164,14 +1999,14 @@ function quadro(agora) {
 }
 
 // balança do Simulador: a trave sobe e desce e a moeda cai no prato mais baixo
-function balanca(a, agora, q) {
+function balanca(a, agora, q, semMoeda) {
   const ang = Math.sin(agora / 900) * 0.16;
   const dx = 54 * Math.cos(ang), dy = 54 * Math.sin(ang);
   q('trave').setAttribute('transform', `rotate(${(ang * 180 / Math.PI).toFixed(2)} 200 78)`);
   const pE = { x: 200 - dx, y: 78 - dy }, pD = { x: 200 + dx, y: 78 + dy };
   q('pratoE').setAttribute('transform', `translate(${pE.x} ${pE.y})`);
   q('pratoD').setAttribute('transform', `translate(${pD.x} ${pD.y})`);
-  if (agora > a.proximaMoeda) {
+  if (!semMoeda && agora > a.proximaMoeda) {
     a.proximaMoeda = agora + 700 + Math.random() * 500;
     const c = document.createElementNS(NS, 'circle');
     c.setAttribute('r', '5.5'); c.setAttribute('fill', '#ffd400'); c.setAttribute('stroke', '#b8860b'); c.setAttribute('stroke-width', '1');
@@ -1187,3 +2022,26 @@ function balanca(a, agora, q) {
     else if (m.parada) m.el.setAttribute('opacity', String(1 - (agora - m.parada) / 1200));
   }
 }
+
+  // 2.0.9.2: os trechos e os sons da fala (pro teste); 2.0.9.4: a venda de pano e o jeito de mexer de cada acessório
+
+// ---------- Carteira: rostinho de texto (kaomoji) da forma ----------
+/**
+ * Rostinho de texto que combina com a forma do avatar (função pura).
+ * Forma com rostinho próprio: usa o dele. Senão, mantém o rosto da fala se for da mesma emoção (guarda a intensidade);
+ * senão, o rostinho da emoção da forma. A emoção (cor, tremida) vem de EMO_DA_FORMA.
+ */
+// emoção do Perfil que a Carteira não tem nos rostinhos → a mais perto (o Apavorado do Perfil é "medo")
+const EMO_PERTO = { medo: 'preocupado' };
+function rostoDaForma(forma, rosto = null, semente = 0) {
+  const f = FORMAS[forma] ? forma : 'calmo';
+  const e0 = EMO_DA_FORMA[f] || 'calmo';
+  const emo = EMOS[e0] || ['espantado', 'analista'].includes(e0) ? e0 : EMO_PERTO[e0] || 'calmo';
+  const proprio = KAOMOJI_DA_FORMA[f];
+  if (!proprio && rosto?.quadros && rosto.emo === emo) return rosto;
+  const base = rostoDaEmo(emo, semente);
+  return proprio ? { ...base, quadros: [...proprio], forma: f } : { ...base, forma: f };
+}
+
+export { criarAvatar, configurarAvatar, formaPara, FORMAS, trocarCor, linhaDaFala, visemasDe, ANIM_ACC, VESTE_TEMPORADA, vesteDaTemporada,
+  EMO_DA_FORMA, KAOMOJI_DA_FORMA, rostoDaForma };
