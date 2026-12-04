@@ -137,6 +137,8 @@
       <a href="#ajustes" class="ajustes-btn" id="abrir-ajustes" aria-label="Ajustes"><svg class="ico" aria-hidden="true"><use href="#i-ajustes"/></svg><small>Ajustes</small></a>
     </header>
     <main>
+      <!-- 2.4.1 (JF: Pessoal × Empresa): deixa claro quando o app está no espaço da Empresa -->
+      <button type="button" class="espaco-faixa" id="espaco-faixa" hidden>🏢 <span><strong>Espaço Empresa</strong> · o dinheiro da empresa, separado do seu. Toque pra trocar.</span></button>
       <button type="button" class="novidade-aviso" id="novidade-aviso" hidden>🆕 <span>Tem novidade no app! Toque pra ver.</span></button>
       <button class="caos" id="caos" aria-live="polite" type="button" aria-label="Conversar com o C.A.O.S.">
         <span class="caos-avatar" id="caos-avatar"></span>
@@ -648,8 +650,19 @@
       <!-- 17/11 (JF): o tutorial guiado, estilo jogo, pra rever quando quiser -->
       <button type="button" class="card novidades-btn" data-tour-abrir>🧭 <span><strong>Tutorial do app</strong><small class="muted">O C.A.O.S. te mostra tudo, passo a passo</small></span><span aria-hidden="true">›</span></button>
       <p class="aj-grupo">Você</p>
+      <!-- 2.4.1 (JF, 17/11 e 04/12): Pessoal × Empresa, cada um com os seus bancos e lançamentos -->
+      <details class="card" id="espaco-card">
+        <summary><h2><svg class="ico" aria-hidden="true"><use href="#i-contas"/></svg> <span class="aj-tit">Espaço<small class="aj-sub" id="espaco-res">🏠 Pessoal</small></span></h2></summary>
+        <p class="muted small">O dinheiro da empresa fica num espaço separado do seu: bancos, cartões, lançamentos e planejamento de cada um. Troque quando quiser; nada se mistura.</p>
+        <div class="segmented espaco-opcoes" role="group" aria-label="Espaço">
+          <button type="button" data-espaco="pessoal" aria-pressed="true">🏠 Pessoal</button>
+          <button type="button" data-espaco="empresa" aria-pressed="false">🏢 Empresa</button>
+        </div>
+        <p class="muted small">A Empresa, por enquanto, fica só neste aparelho: a conta e a sincronização são do Pessoal.</p>
+      </details>
       <details class="card" id="conta-card">
         <summary><h2><svg class="ico" aria-hidden="true"><use href="#i-nuvem"/></svg> <span class="aj-tit">Sua conta<small class="aj-sub">Usar em vários aparelhos, com senha</small></span></h2></summary>
+        <p class="muted small" id="conta-empresa" hidden>Você está no espaço da Empresa. A conta e a sincronização são do espaço Pessoal: os dados da Empresa ficam só neste aparelho por enquanto (faça backup em Exportar).</p>
         <div id="conta-fora">
           <p class="muted small">Crie uma conta pra ver seus gastos no celular, no tablet e no computador. O que você anota num aparelho aparece nos outros sozinho. Sem internet, ele guarda e manda depois.</p>
           <label class="field-label" for="conta-apelido">Apelido da conta <small class="muted">(um nome curto que você inventa, não o e-mail)</small></label>

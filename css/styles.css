@@ -1620,3 +1620,12 @@ li.feito .passo-n { background: transparent; color: var(--ok); box-shadow: inset
 .limite-bar.fina { height: 5px; }
 .cartao-linha .limite-bar > i { background: var(--banco-cor); }
 .cartao-linha .limite-bar.alto > i { background: var(--warn); } .cartao-linha .limite-bar.cheio > i { background: var(--danger); }
+
+/* 2.4.1 (JF: Pessoal × Empresa): faixa do espaço Empresa no Início e o seletor em Ajustes */
+.espaco-faixa { width: 100%; display: flex; gap: 10px; align-items: center; text-align: left; font: inherit; color: inherit; cursor: pointer;
+  padding: 10px 14px; margin-bottom: 10px; border-radius: var(--radius); background: var(--card-2); border: 1px solid var(--accent); }
+.espaco-faixa[hidden] { display: none; }
+.espaco-opcoes { margin: 10px 0; grid-template-columns: 1fr 1fr; }
+.espaco-opcoes button { font: inherit; color: inherit; background: none; border: 0; padding: 8px; border-radius: 9px; cursor: pointer; }
+.espaco-opcoes button[aria-pressed="true"] { background: var(--caos); color: #fff; font-weight: 600; }
+.espaco-opcoes button:focus-visible { outline: 2px solid var(--accent); }

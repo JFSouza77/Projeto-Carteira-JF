@@ -110,6 +110,8 @@ O JF quer alternar entre "meu dinheiro" e "dinheiro da empresa" no mesmo app. É
 3. **O C.A.O.S. sabe em qual espaço está**: avisa quando a pessoa mistura ("isso foi da empresa ou seu?") e sugere o
    pró-labore como transferência da empresa pro pessoal.
 
+✅ **Etapa 1 no ar (2.4.1, 04/12):** espaços separados no aparelho; a sincronia da Empresa fica pra depois (hoje ela é só local).
+
 Já entrou (2.3.4): a pergunta "você trabalha com quê?" guarda se a pessoa tem empresa e o ramo, e o glossário tem
 conta PJ, MEI e fluxo de caixa. Próximo passo quando o JF der o ok: a etapa 1.
 

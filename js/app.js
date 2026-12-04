@@ -4,6 +4,7 @@
 import { normalizarApelido } from './sincronia.js';
 import { intensidade } from './caos/emocoes.js';
 import * as db from './db.js';
+import { ESPACOS, espacoAtual, escolherEspaco } from './espaco.js';
 import {
   DEFAULT_CATEGORIES, INCOME_SOURCES, BANKS, formatBRL, parseAmount, parseSignedAmount, toISODate, monthKey,
   shiftMonth, monthLabel, createExpense, createIncome, createAccount, summarizeMonth, detectExpenseEvents,
@@ -876,6 +877,7 @@ function quandoFoi(ms) {
 }
 
 async function renderConta() {
+  $('#conta-empresa').hidden = espacoAtual() === 'pessoal';
   const c = await conta.contaAtual().catch(() => null);
   if (!!c !== state.temConta) { state.temConta = !!c; renderComece(); }
   ia.definirCriador(c?.token && state.perfil?.seloCriador ? c.token : null); // criador sem limite na IA (JF, 16/11)
@@ -918,6 +920,8 @@ function sincronizarLogo() {
 async function entrarNaConta(criar, campos = { apelido: '#conta-apelido', senha: '#conta-senha', erro: '#conta-erro', entrar: '#conta-entrar', criar: '#conta-criar' }) {
   const err = $(campos.erro);
   err.hidden = true;
+  // 2.4.1: a conta é do espaço Pessoal; na Empresa ela não liga (senão os dados da empresa subiriam pra conta pessoal)
+  if (espacoAtual() !== 'pessoal') { err.textContent = 'A conta funciona no espaço Pessoal. Troque o espaço em Ajustes → Espaço pra entrar.'; err.hidden = false; return false; }
   const apelido = $(campos.apelido).value.trim();
   const senha = $(campos.senha).value;
   if (!servidor()) { err.textContent = 'Primeiro coloque o endereço do servidor do C.A.O.S. Finanças em "IA online e servidor".'; err.hidden = false; return false; }
@@ -1734,6 +1738,8 @@ function bind() {
   $('#perfil-refazer').addEventListener('click', () => iniciarOnboarding());
   $('#novidade-aviso').addEventListener('click', abrirNovidades);
   $('#conta-entrar').addEventListener('click', () => entrarNaConta(false));
+  for (const b of document.querySelectorAll('[data-espaco]')) b.addEventListener('click', () => trocarEspaco(b.dataset.espaco));
+  $('#espaco-faixa').addEventListener('click', () => { location.hash = '#ajustes'; });
   $('#conta-criar').addEventListener('click', () => entrarNaConta(true));
   // trocar o nick (14/11, JF): só o nome que aparece; o login continua igual
   $('#conta-nick').addEventListener('click', async () => {
@@ -1872,6 +1878,30 @@ async function limparFotosOrfas() {
   } catch {}
 }
 
+// 2.4.1 (JF: Pessoal × Empresa): o espaço aberto aparece no Início e em Ajustes; trocar recarrega o app no outro banco
+function renderEspaco() {
+  const e = espacoAtual();
+  document.body.classList.toggle('espaco-empresa', e === 'empresa');
+  $('#espaco-faixa').hidden = e === 'pessoal';
+  for (const b of document.querySelectorAll('[data-espaco]')) b.setAttribute('aria-pressed', String(b.dataset.espaco === e));
+  $('#espaco-res').textContent = `${ESPACOS[e].emoji} ${ESPACOS[e].nome}`;
+}
+
+async function trocarEspaco(e) {
+  if (e === espacoAtual()) return;
+  const msg = e === 'empresa'
+    ? 'Abrir o espaço da Empresa? Ele tem bancos, cartões e lançamentos separados do seu dinheiro pessoal. Por enquanto fica só neste aparelho (a conta e a sincronização são do Pessoal). Seus dados pessoais continuam guardados.'
+    : 'Voltar pro seu espaço Pessoal? O que você anotou na Empresa continua guardado lá.';
+  if (!confirm(msg)) return;
+  try {
+    await db.levarPerfilPara(e);
+    escolherEspaco(e);
+    location.reload();
+  } catch (er) {
+    toast(er.message || 'Não deu pra trocar de espaço agora.');
+  }
+}
+
 async function init() {
   comecarAbertura();
   ligarAvatares();
@@ -1962,6 +1992,7 @@ async function init() {
   const fraseDia = hora >= 5 && hora < 12 ? [{ type: 'frase_do_dia' }] : [];
   narrate([...closing, ...radar, ...especial, ...dicaMeta, ...(fato ? [fato] : []), ...fraseDia, { type: 'boas_vindas' }]);
   if ($('#caos-line').textContent === 'Iniciando…') $('#caos-line').textContent = 'De olho nos seus gastos. Toque aqui pra conversar.';
+  renderEspaco();
   pintarOlho();
 
   await mostrarAbertura();

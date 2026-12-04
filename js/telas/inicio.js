@@ -9,6 +9,7 @@ import * as db from '../db.js';
 import { emocaoDoMomento, nomeAlerta } from '../caos/index.js';
 import { formaPara, rostoDaForma } from '../avatar.js';
 import { intensidade } from '../caos/emocoes.js';
+import { espacoAtual } from '../espaco.js';
 import { perguntarContaDoPix, renderLancar } from './lancar.js';
 import { MENOS_MOVIMENTO, barStyle, ic, icCat, icFonte, narrate, nomeForma, setRosto, toast } from '../app.js';
 
@@ -360,8 +361,11 @@ export function atalhoLancar(tipo) {
 export function renderComece() {
   const temBanco = state.accounts.some(a => a.tipo !== 'cartao');
   const passos = [
-    { feito: !!state.temConta || !!state.settings.pulouConta, txt: 'Crie sua conta no app (ou pule)', ir: 'conta' },
-    { feito: temBanco, txt: 'Cadastre a conta do seu banco', ir: 'banco' },
+    // 2.4.1: na Empresa a conta não liga (é do Pessoal), então o 1º passo já vem feito e o banco é o da empresa
+    espacoAtual() === 'empresa'
+      ? { feito: true, txt: 'A conta fica no espaço Pessoal', ir: 'conta' }
+      : { feito: !!state.temConta || !!state.settings.pulouConta, txt: 'Crie sua conta no app (ou pule)', ir: 'conta' },
+    { feito: temBanco, txt: espacoAtual() === 'empresa' ? 'Cadastre a conta do banco da empresa' : 'Cadastre a conta do seu banco', ir: 'banco' },
     { feito: state.incomes.length > 0 || state.previstas.length > 0 || (state.perfil?.mesesSemEntrada || []).length > 0, txt: 'Lance o que você recebe', ir: 'entrada' },
     { feito: state.expenses.length > 0 || (state.perfil?.diasSemGasto || []).length > 0, txt: 'Anote seu primeiro gasto', ir: 'gasto' },
     { feito: state.chat.some(m => m.de === 'eu'), txt: 'Converse com o C.A.O.S.', ir: 'chat' },

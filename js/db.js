@@ -1,6 +1,8 @@
 // Persistência local (IndexedDB). Único módulo que lê e grava dados.
+import { ESPACOS, espacoAtual } from './espaco.js';
 
-const DB_NAME = 'carteira-jf';
+// 2.4.1 (JF: Pessoal × Empresa): cada espaço tem o seu banco; o Pessoal continua no "carteira-jf"
+const DB_NAME = ESPACOS[espacoAtual()].db;
 const DB_VERSION = 3;
 export const STORES = Object.freeze({
   expenses: 'expenses', categories: 'categories', meta: 'meta',
@@ -14,8 +16,15 @@ export function openDB() {
   if (dbPromise) return dbPromise;
   dbPromise = new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
-    req.onupgradeneeded = () => {
-      const db = req.result;
+    req.onupgradeneeded = () => criarStores(req.result);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+    req.onblocked = () => reject(new Error('Feche outras abas do app e tente de novo.'));
+  });
+  return dbPromise;
+}
+
+function criarStores(db) {
       if (!db.objectStoreNames.contains(STORES.expenses)) {
         const s = db.createObjectStore(STORES.expenses, { keyPath: 'id' });
         s.createIndex('month', 'month');
@@ -31,12 +40,33 @@ export function openDB() {
       // v3: compromissos (contas fixas, faturas, assinaturas, planos que se repetem) e planos do mês
       if (!db.objectStoreNames.contains(STORES.compromissos)) db.createObjectStore(STORES.compromissos, { keyPath: 'id' });
       if (!db.objectStoreNames.contains(STORES.planos)) db.createObjectStore(STORES.planos, { keyPath: 'id' }).createIndex('month', 'month');
-    };
+}
+
+/**
+ * 2.4.1: antes de abrir outro espaço pela 1ª vez, leva o perfil (nome, como chama, humor, aniversário…) pra ele não
+ * refazer a apresentação. Só copia se lá ainda não tiver perfil; a conta e o caderno do carro ficam onde estão.
+ */
+export async function levarPerfilPara(espaco) {
+  const destino = ESPACOS[espaco]?.db;
+  if (!destino || destino === DB_NAME) return;
+  const perfil = await getMeta('perfil', null);
+  if (!perfil) return;
+  const outro = await new Promise((resolve, reject) => {
+    const req = indexedDB.open(destino, DB_VERSION);
+    req.onupgradeneeded = () => criarStores(req.result);
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
-    req.onblocked = () => reject(new Error('Feche outras abas do app e tente de novo.'));
   });
-  return dbPromise;
+  try {
+    const ja = await request(outro.transaction(STORES.meta).objectStore(STORES.meta).get('perfil'));
+    if (ja) return;
+    const { carro, ...resto } = perfil;
+    const tx = outro.transaction(STORES.meta, 'readwrite');
+    tx.objectStore(STORES.meta).put({ key: 'perfil', value: resto });
+    await done(tx);
+  } finally {
+    outro.close();
+  }
 }
 
 function done(tx) {

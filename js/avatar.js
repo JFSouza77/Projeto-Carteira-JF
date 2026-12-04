@@ -1827,7 +1827,7 @@ function criarAvatar(el, { tamanho = 'pequeno', forma = 'calmo' } = {}) {
     // o Juiz pesa "VALE" e "NÃO VALE"; o Simulador (Carteira) continua com "AGORA" e "ESPERAR"
     if (q('balE')) { q('balE').textContent = a.atual === 'juiz' ? 'VALE' : 'AGORA'; q('balD').textContent = a.atual === 'juiz' ? 'NÃO VALE' : 'ESPERAR'; }
     if (imediato || parar()) desenharRosto(f);
-    else { q('rosto').classList.add('troca'); setTimeout(() => { desenharRosto(f); q('rosto').classList.remove('troca'); }, 150); }
+    else { q('rosto').classList.add('troca'); setTimeout(() => { desenharRosto(f); q('rosto')?.classList.remove('troca'); }, 150); }
   };
   // 2.0.8 (pedido do JF, 30/11/2026: "vários rostinhos diferentes para a mesma emoção"): troca só o ROSTO (olhos,
   // sobrancelha e boca) pelo de outra forma, mantendo corpo, cor e acessórios. O balão usa pra variar a cara enquanto fala.
@@ -1837,7 +1837,7 @@ function criarAvatar(el, { tamanho = 'pequeno', forma = 'calmo' } = {}) {
     const base = FORMAS[a.atual] || FORMAS.calmo;
     if (parar()) return desenharRosto({ ...base, ...f, cor: base.cor });
     q('rosto').classList.add('troca');
-    setTimeout(() => { desenharRosto({ ...base, olhoE: f.olhoE, olhoD: f.olhoD, sob: f.sob, boca: f.boca, gira: f.gira, bocaTreme: f.bocaTreme, extra: base.extra, cor: base.cor }); q('rosto').classList.remove('troca'); }, 300); // 2.0.9: troca no fundo do esmaecer (mais orgânico)
+    setTimeout(() => { desenharRosto({ ...base, olhoE: f.olhoE, olhoD: f.olhoD, sob: f.sob, boca: f.boca, gira: f.gira, bocaTreme: f.bocaTreme, extra: base.extra, cor: base.cor }); q('rosto')?.classList.remove('troca'); }, 300); // 2.0.9: troca no fundo do esmaecer (mais orgânico)
   };
   // 2.0.9.2 (regra do JF, 01/12/2026: "as bocas têm que abrir, mexer, acompanhar toda a fala"): falando, a boca vira
   // uma boca aberta (no lugar e na largura da boca da forma) que abre e fecha sem ritmo de metrônomo. Antes ela só
