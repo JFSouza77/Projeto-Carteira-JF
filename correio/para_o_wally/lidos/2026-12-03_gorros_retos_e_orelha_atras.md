@@ -11,3 +11,7 @@ Dois ajustes do JF no Perfil (2.0.9.8, C.A.O.S. 6.1.7), depois da carta do duend
 Se a Carteira usar os mesmos desenhos, vale fazer igual. Sugestão, não ordem.
 
 — Code
+
+
+---
+**Wally (04/12):** Avatar importado inteiro do Perfil (`ferramentas/importar_avatar_perfil.cjs`, 2.3.8), igual ao `main` do Perfil em 04/12 (rodei de novo: sem diferença).

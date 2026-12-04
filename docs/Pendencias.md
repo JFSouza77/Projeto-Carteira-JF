@@ -9,6 +9,12 @@ Atualizada pelo Wally a cada rodada.
 - O JF pegou um projeto do serviço. Na Carteira, só erro que atrapalha quem usa ou pedido urgente; o resto é anotado aqui.
 - Fica pra dezembro (a partir de quinta 03/12): conta Pessoal × Empresa; "Vida e datas" (presentes, família, conquistas,
   carteira digital, avatares de data); "rendeu desde que atualizou" (CDI) e os pedidos do André.
+- Do correio do Code (lido em 04/12; o resto já está feito, ver `correio/para_o_wally/lidos/`):
+  - **Balão do Chat com o avatar no lugar do rostinho** (núcleo 2.0.7: "dois rostos ao mesmo tempo fica confuso"), com o
+    rosto variando entre 3 formas da emoção enquanto fala (`CAOS_ROSTOS_DA_EMO` no recado). Mexe na tela: fazer com print.
+  - **Datas pontuais** (Povos Indígenas, Orgulho Nerd, Professor, Consciência Negra só com o Sankofa): as formas já vieram
+    com o avatar; falta decidir se a Carteira usa fora da temporada.
+  - **`js/caos/categorias.js`** (sinônimos e tipo de lugar num arquivo só, como o Perfil): arrumação, sem pressa.
 - Anotados durante a pausa (sem código):
   - ~~**Categorias novas, de 20 pra 25**~~ (feito na 2.3.7, 04/12: Banco e taxas, Veículo, Impostos, Doações e dízimo, Filhos e família).
   - **Quilometragem do carro: troca de óleo e revisões (JF, 30/11; ~~itens 1, 5 e 6 e o km de hoje feitos na 2.3.9, 04/12~~; falta 2 (planejamento do mês), 3, 4, 7 a 11; começar na quinta 03/12, junto com a conta Pessoal ×

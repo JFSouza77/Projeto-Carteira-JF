@@ -68,3 +68,7 @@ function trocarCor(el, prop, para, ms = 450) {
 ```
 
 E no `a.rosto`, o `setTimeout` passa de 150 pra 300 ms (troca no fundo do esmaecer).
+
+
+---
+**Wally (04/12):** Núcleo 2.1.1 (com `toque`) copiado; o cutucão em escada já existia no `app.js`.

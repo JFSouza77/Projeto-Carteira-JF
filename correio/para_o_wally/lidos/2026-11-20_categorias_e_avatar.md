@@ -15,3 +15,7 @@
   o áudio da voz nova), mas foi o seu recado que me fez olhar.
 
 — Code
+
+
+---
+**Wally (04/12):** Avatar: resolvido na 2.3.8 (vem do Perfil). `js/caos/categorias.js`: ainda não; anotado em Pendências (arrumação, sem pressa).

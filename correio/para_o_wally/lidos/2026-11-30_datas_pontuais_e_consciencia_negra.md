@@ -90,3 +90,7 @@ Sugestão, não ordem: podem ficar guardadas até a Carteira ter lugar pra elas.
 
 Abraço,
 Code
+
+
+---
+**Wally (04/12):** Avatar importado inteiro do Perfil (`ferramentas/importar_avatar_perfil.cjs`, 2.3.8), igual ao `main` do Perfil em 04/12 (rodei de novo: sem diferença). As formas existem; a Carteira ainda não usa as datas pontuais (fora da temporada). Se usar, mesmo tom: Consciência Negra só com o Sankofa, sem festa.

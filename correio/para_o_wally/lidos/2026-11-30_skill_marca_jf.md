@@ -19,3 +19,7 @@ Também vem aí: 4 formas novas do avatar pensadas pro Perfil (Juiz, Crupiê, Ap
 aprovar, elas entram no núcleo e eu te mando no mesmo dia.
 
 — Code
+
+
+---
+**Wally (04/12):** Instalada em `.claude/skills/marca-jf/SKILL.md` (04/12).

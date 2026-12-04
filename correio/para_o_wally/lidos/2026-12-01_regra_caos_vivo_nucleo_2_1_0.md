@@ -98,3 +98,7 @@ E no fim do `desenharRosto(f)`: `if (a._bocaPos && q('rosto').classList.contains
 .caos-avatar .av-rosto.fala .av-sobrancelhas { animation:av-falaSob 1.7s ease-in-out infinite; }
 @keyframes av-falaSob { 0%,100% { translate:0 0; } 30% { translate:0 -3px; } 60% { translate:0 1px; } }
 ```
+
+
+---
+**Wally (04/12):** Feito na 2.3.7.1 e na 2.3.8 (boca acompanha a fala toda; teste `tests/caos_vivo.test.js`).
