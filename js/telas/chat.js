@@ -408,6 +408,16 @@ export async function confirmarAcao(i, ok) {
       addMsg({ de: 'caos', texto: `Pronto: agora está no dia ${Number(a.date.slice(8, 10))}/${Number(a.date.slice(5, 7))}.` });
       return;
     }
+    if (a.tipo === 'carro_oleo' || a.tipo === 'carro_km') {
+      // 2.3.9 (JF, 30/11): o caderno do carro fica no perfil (já sincroniza entre aparelhos)
+      const carro = { ...(state.perfil?.carro || {}) };
+      if (a.tipo === 'carro_oleo') carro.oleo = { ...(carro.oleo || {}), km: a.km, data: a.data };
+      else carro.kmAtual = { km: a.km, data: a.data };
+      state.perfil = { ...(state.perfil || {}), carro };
+      await db.setMeta('perfil', state.perfil);
+      addMsg({ de: 'caos', texto: a.tipo === 'carro_oleo' ? 'Pronto, guardei no caderno do carro. Pergunta "quando troco o óleo?" quando quiser.' : 'Pronto, km anotado.' });
+      return;
+    }
     if (a.tipo === 'parcelar_lancamento') {
       // 2.3.6.13 (JF: "lembrando que eu parcelei"): o gasto já anotado vira as parcelas (conta a pagar com fim); a entrada,
       // se teve, fica como gasto. Assim cada parcela só conta quando for paga (sem contar duas vezes)
@@ -502,6 +512,17 @@ export async function confirmarAcao(i, ok) {
       : await registrarGasto({ amountCents: a.amountCents, categoryId: a.categoryId, note: a.note, date: a.date, imageId: a.imageId || fotoDaLegenda(a.amountCents), compromissoId: a.compromissoId, accountId: a.accountId,
           forma: a.forma || null, parcelas: a.parcelas || 1, limiteModo: a.limiteModo || 'total' });
     if (a.compromissoId) renderMes();
+    // 2.3.9: sem o km, a pergunta vem agora, depois do Confirmar; a resposta ("57.400") volta pro C.A.O.S. pela memória
+    if (a.pedirKmOleo) {
+      guardarMemoria({ ...(state.caosMemory || {}), aguardando: { tipo: 'km_oleo', em: Date.now() } });
+      setTimeout(() => addMsg({ de: 'caos', texto: 'Com quantos km você trocou o óleo? Me fala tipo "57.400 km" (tá no painel do carro) que eu guardo e te aviso da próxima.' }), 600);
+    }
+    // 2.3.9: troca de óleo com o km na mesma frase vai junto pro caderno do carro
+    if (a.carroOleo) {
+      const carro = { ...(state.perfil?.carro || {}), oleo: { ...(state.perfil?.carro?.oleo || {}), km: a.carroOleo.km, data: a.date || toISODate() } };
+      state.perfil = { ...(state.perfil || {}), carro };
+      await db.setMeta('perfil', state.perfil);
+    }
     // 2.3.6.5 (JF): o gasto confirmado fecha o plano do mês (a mesma marca do ✓ em Mês → Planos)
     if (a.planoId) {
       const p = state.planos.find(x => x.id === a.planoId);
@@ -516,7 +537,7 @@ export async function confirmarAcao(i, ok) {
     }
     if (state.settings.voice && fala) falar(fala.texto, fala.emocao);
     // 2.1.4 (JF, 16/11): pergunta curiosa de amigo depois do gasto ("valeu a pena?"), às vezes e nunca junto de alerta
-    if (a.tipo === 'registrar_gasto' && !fala?.alerta) {
+    if (a.tipo === 'registrar_gasto' && !fala?.alerta && !a.pedirKmOleo) { // 2.3.9: a pergunta do km vem no lugar
       const c = curiosidadeDoGasto({ categoryId: a.categoryId, amountCents: a.amountCents, compromissoId: a.compromissoId || null },
         { memory: state.caosMemory, now: Date.now() });
       if (c.fala) {

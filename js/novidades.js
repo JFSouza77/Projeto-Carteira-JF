@@ -7,6 +7,22 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.3.9 Alfa',
+    data: '04/12/2026',
+    nome: 'Caderno do Carro',
+    t: 'O C.A.O.S. guarda a troca de óleo e diz quando vem a próxima.',
+    itens: [
+      '🛢️ Troca de óleo com km: no Chat, diga "troquei o óleo 250"; depois do Confirmar ele pergunta a quilometragem.',
+      '📅 Quando troco o óleo?: pergunte no Chat e ele diz a próxima, pelo km e pela data, o que vier primeiro.',
+      '🏷️ Etiqueta do carro: conte a última troca ("troquei o óleo 02/06/2023 com 22.619 km") e ele parte dali.',
+      '🔧 Completar não é trocar: "completei o óleo" só repõe o nível e não zera a conta dos km.',
+      '🚗 Km de hoje: diga "meu carro está com 60 mil km" e ele conta quanto falta pra próxima troca.',
+    ],
+    qol: [
+      '🧾 Descrição pronta: a troca de óleo já entra com o nome "Troca de óleo" no lançamento.',
+    ],
+  },
+  {
     v: '2.3.8 Alfa',
     ate: '2.3.8.1',
     data: '04/12/2026',
