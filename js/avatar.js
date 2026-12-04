@@ -912,6 +912,7 @@ d="M150 96 C 136 96, 132 76, 148 72 C 150 56, 174 52, 182 66 C 192 50, 222 54, 2
 </g></g>
 <path class="av-sobrancelhas neon" fill="none" stroke-width="4" stroke-linecap="round"/>
 <path class="av-boca neon" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse class="av-bocaFala neon" cx="200" cy="250" rx="16" ry="10" fill="#0f1320" stroke-width="4"/>
 <text class="av-extra" x="200" y="128" text-anchor="middle" font-size="34" font-weight="800" fill="var(--cor)" filter="url(#av-brilho)"></text>
 </g>
 <g class="acc" data-acc="oculosEscuros">
@@ -1054,18 +1055,39 @@ export function criarAvatar(el, { tamanho = 'pequeno', forma = 'calmo' } = {}) {
     if (imediato || parar()) desenharRosto(f);
     else { q('rosto').classList.add('troca'); setTimeout(() => { desenharRosto(f); q('rosto')?.classList.remove('troca'); }, 150); }
   };
-  a.falando = sim => { for (const b of [q('boca'), q('bigodeVivo')]) b?.classList.toggle('falando', !!sim && !parar()); };
+  // 2.3.7.1 (regra do JF, 01/12, núcleo 2.1.0 "C.A.O.S. vivo": "as bocas têm que abrir, mexer, acompanhar toda a fala";
+  // receita do Code): falando, a boca da forma some e entra uma boca aberta no lugar e na largura dela, que abre e fecha
+  // sem ritmo de metrônomo. Antes ela só achatava, e nas bocas retas quase não aparecia.
+  const bocaFalaPosicionar = () => {
+    const b = q('boca'), e = q('bocaFala');
+    if (!b || !e) return;
+    let cx = 200, cy = 250, w = 32;
+    try {
+      const bb = b.getBBox();
+      if (bb && bb.width > 2) { cx = bb.x + bb.width / 2; cy = bb.y + bb.height / 2; w = bb.width; }
+    } catch { /* fora da tela o getBBox falha: fica no meio */ }
+    const rx = Math.max(12, Math.min(24, w * 0.4));
+    e.setAttribute('cx', cx.toFixed(1)); e.setAttribute('cy', cy.toFixed(1));
+    e.setAttribute('rx', rx.toFixed(1)); e.setAttribute('ry', (rx * 0.78).toFixed(1));
+  };
+  a.falando = sim => {
+    const fala = !!sim && !parar();
+    if (fala) bocaFalaPosicionar();
+    q('rosto')?.classList.toggle('fala', fala);
+    q('bigodeVivo')?.classList.toggle('falando', fala);
+  };
   // 2.1.7 (JF, 17/11: "seria muito legal se a boca dele mexesse quando a voz estivesse ligada"): com a voz natural, a
   // boca abre na medida do volume da fala (0 a 1); null volta ao normal. "Menos movimento" deixa a boca parada.
   a.nivel = x => {
-    const b = q('boca');
-    if (!b) return;
-    if (x == null || parar()) { b.style.scale = ''; b.classList.remove('voz'); return; }
-    b.classList.remove('falando');
-    b.classList.add('voz'); // tira a "respiração" da boca enquanto a voz natural fala
-    b.style.transformBox = 'fill-box';
-    b.style.transformOrigin = 'center';
-    b.style.scale = `${(1 + x * 0.15).toFixed(3)} ${(0.5 + x * 1.1).toFixed(3)}`;
+    const e = q('bocaFala'), r = q('rosto');
+    if (!e || !r) return;
+    // 2.3.7.1: com a voz natural, a mesma boca aberta segue o volume de cada instante (sem a animação por cima)
+    if (x == null || parar()) { e.style.scale = ''; r.classList.remove('voz'); return; }
+    if (!r.classList.contains('voz')) bocaFalaPosicionar();
+    r.classList.add('fala', 'voz');
+    e.style.transformBox = 'fill-box';
+    e.style.transformOrigin = 'center';
+    e.style.scale = `${(0.9 + x * 0.2).toFixed(3)} ${(0.15 + x * 1.1).toFixed(3)}`;
   };
   a.destruir = () => { vivos.delete(a); el.innerHTML = ''; };
   a.mostrar(forma, { imediato: true });

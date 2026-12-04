@@ -153,6 +153,10 @@ function ligarBocaNaVoz() {
   for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) document.addEventListener(ev, destravarAudio, { capture: true, passive: true });
 }
 
+// 2.3.7.1 (regra do JF, 01/12: "acompanhar toda a fala"): a boca mexe pelo tamanho do texto, ≈ 60 ms por letra, de
+// 1,2 a 7 s (antes parava em 2,6 s, no meio das falas longas)
+export const tempoDaFala = t => Math.max(1200, Math.min(7000, String(t || '').length * 60));
+
 export function avatarFala(ms) {
   if (falandoVoz) return;
   clearTimeout(falaTimer);
@@ -225,7 +229,7 @@ export function narrate(events, { ignoreCooldown = false } = {}) {
   guardarMemoria({ ...memoria, lastAt: { ...state.caosMemory.lastAt, ...memoria.lastAt } });
   if (!fala) { pintarOlho(); return null; }
   pintarRosto(fala.rosto, fala.evento);
-  avatarFala(Math.min(2600, 400 + fala.texto.length * 22));
+  avatarFala(tempoDaFala(fala.texto));
   const box = $('#caos');
   $('#caos-line').textContent = fala.texto;
   if ($('#painel-obs')) $('#painel-obs').textContent = fala.texto;

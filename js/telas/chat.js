@@ -13,7 +13,7 @@ import { falar, falaTerminou } from '../voz.js';
 import { fraseDoPrint, resumoDoPrint } from '../caos/ofertas.js';
 import * as ia from '../ia.js';
 import * as imagens from '../imagens.js';
-import { MENOS_MOVIMENTO, avatarFala, formaDaMsg, guardarMemoria, ic, narrate, onboardingResposta, pintarRosto, renderPerfil, setRosto } from '../app.js';
+import { MENOS_MOVIMENTO, avatarFala, tempoDaFala, formaDaMsg, guardarMemoria, ic, narrate, onboardingResposta, pintarRosto, renderPerfil, setRosto } from '../app.js';
 import { onDelete, registrarEntrada, registrarGasto } from './lancar.js';
 import { guardarEmMeta, iniciarMeta, metaResposta, renderMes, salvarMetas } from './mes.js';
 import { renderContas } from './contas.js';
@@ -228,7 +228,7 @@ export async function enviarPergunta(texto, { doPrint = false } = {}) {
   await respiro(fala.texto);
   addMsg({ de: 'caos', texto: fala.texto, sugestoes: fala.sugestoes, acao: fala.acao, rosto: fala.rosto, assunto: fala.avatar || fala.intent });
   pintarRosto(fala.rosto, fala.avatar || fala.intent);
-  avatarFala(Math.min(2600, 400 + fala.texto.length * 22));
+  avatarFala(tempoDaFala(fala.texto));
   if (state.settings.voice) falar(fala.texto, fala.emocao);
   // 2º balão (JF, 16/11): "digitando…" de novo e o "ah, e…" logo depois, como amigo no WhatsApp
   if (fala.posTexto) {
@@ -238,7 +238,7 @@ export async function enviarPergunta(texto, { doPrint = false } = {}) {
     await respiro(fala.posTexto);
     addMsg({ de: 'caos', texto: fala.posTexto, rosto: fala.rosto, assunto: fala.posAssunto || fala.intent });
     pintarRosto(fala.rosto, fala.posAssunto || fala.intent); // 2.1.3.2: o "digitando…" deixava o topo preso no pensador
-    avatarFala(Math.min(2000, 400 + fala.posTexto.length * 22));
+    avatarFala(tempoDaFala(fala.posTexto));
     if (state.settings.voice) falar(fala.posTexto, fala.emocao, { emenda: true });
   }
   if (fala.filaIA) await perguntaPraDepois(fala.filaIA);
