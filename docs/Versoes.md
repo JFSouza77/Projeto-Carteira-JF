@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.3.6.19 Alfa | 04/12/2026 | (janela de sexta) Núcleo do C.A.O.S. 2.1.1, igual ao do Perfil: a cópia do app tinha ficado na 2.0.1 depois que o Code atualizou o kit, e 2 testes da main falhavam. Por dentro: nada muda pra quem usa ainda (as regras novas do núcleo, como o C.A.O.S. vivo, entram aos poucos). |
 | 2.3.6.18 Alfa | 30/11/2026 | (JF: "casa de câmbio em moradia? isso tá errado") Casa de câmbio, compra de dólar e euro, tarifa do banco, anuidade, IOF, juros e cheque especial vão pra Contas (antes "casa de câmbio" caía em Moradia pelo "casa", e o resto ficava sem categoria). Em dezembro entra a categoria "Banco e taxas". |
 | 2.3.6.17 Alfa | 30/11/2026 | (JF) Peças e consertos de carro, moto e bicicleta (aro, câmbio do carro, embreagem, suspensão, marcha e corrente da bike, câmara de ar) vão pra Transporte; "consertei a marcha da bike 50" e "arrumei o freio 80" viram gasto; roda gigante vai pra Lazer. |
 | 2.3.6.16 Alfa | 30/11/2026 | (JF) Lava-jato, aspiração, higienização e "completei o óleo" vão pra Transporte (antes ficavam sem categoria); óleo de soja e azeite em Mercado; vacina em Saúde. |
