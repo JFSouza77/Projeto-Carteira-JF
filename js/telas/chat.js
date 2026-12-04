@@ -413,9 +413,23 @@ export async function confirmarAcao(i, ok) {
       const carro = { ...(state.perfil?.carro || {}) };
       if (a.tipo === 'carro_oleo') carro.oleo = { ...(carro.oleo || {}), km: a.km, data: a.data };
       else carro.kmAtual = { km: a.km, data: a.data };
+      // 2.3.9.1 (JF, 30/11, item 9): depois da 1ª troca guardada, oferece (uma vez) o lembrete semanal de olhar o óleo
+      const oferece = a.tipo === 'carro_oleo' && carro.lembreteOleo == null && !carro.ofereceuLembrete;
+      if (oferece) { carro.ofereceuLembrete = true; }
       state.perfil = { ...(state.perfil || {}), carro };
       await db.setMeta('perfil', state.perfil);
       addMsg({ de: 'caos', texto: a.tipo === 'carro_oleo' ? 'Pronto, guardei no caderno do carro. Pergunta "quando troco o óleo?" quando quiser.' : 'Pronto, km anotado.' });
+      if (oferece) setTimeout(() => addMsg({ de: 'caos', texto: 'Quer um lembrete semanal pra dar uma olhadinha no nível do óleo? Que tal toda quarta?',
+        sugestoes: ['Lembrete toda quarta', 'Lembrete todo sábado', 'Não precisa'] }), 700);
+      return;
+    }
+    if (a.tipo === 'carro_lembrete') {
+      const carro = { ...(state.perfil?.carro || {}), lembreteOleo: a.dia };
+      state.perfil = { ...(state.perfil || {}), carro };
+      await db.setMeta('perfil', state.perfil);
+      const cfg = await db.getMeta('lembrete', null).catch(() => null);
+      addMsg({ de: 'caos', texto: a.dia == null ? 'Lembrete do óleo desligado.'
+        : `Anotado.${cfg?.ativo ? '' : ' Só falta ligar os lembretes: ⚙️ Ajustes → Lembretes.'}` });
       return;
     }
     if (a.tipo === 'parcelar_lancamento') {

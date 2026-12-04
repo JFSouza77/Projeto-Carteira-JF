@@ -1,6 +1,6 @@
 // Service worker: app shell em cache para funcionar offline + lembretes.
 // Mudou algum arquivo abaixo? Suba CACHE_VERSION.
-const CACHE_VERSION = 'v216';
+const CACHE_VERSION = 'v217';
 const CACHE = `carteira-jf-${CACHE_VERSION}`;
 const APP_SHELL = [
   './',
@@ -167,7 +167,10 @@ async function textoDoLembrete(db) {
   const hoje = hojeISO();
   const todos = await lerTudo(db, 'expenses');
   const venc = await vencendo(db, todos).catch(() => []);
-  const aviso = venc.length ? ` E não esquece: ${venc.slice(0, 2).join('; ')}.` : '';
+  // 2.3.9.1 (JF, 30/11): no dia escolhido, o lembrete da noite também pede pra olhar o óleo (perfil.carro.lembreteOleo)
+  const carro = (await lerMeta(db, 'perfil').catch(() => null))?.carro;
+  const oleo = carro?.lembreteOleo === new Date().getDay() ? ' Hoje é dia de dar uma olhadinha no nível do óleo do carro.' : '';
+  const aviso = (venc.length ? ` E não esquece: ${venc.slice(0, 2).join('; ')}.` : '') + oleo;
   const gastos = todos.filter(e => e.date === hoje);
   if (!gastos.length) return `Nenhum gasto anotado hoje. Teve alguma despesa? Leva 10 segundos.${aviso}`;
   const total = gastos.reduce((s, e) => s + e.amountCents, 0);

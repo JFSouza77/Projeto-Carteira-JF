@@ -1525,6 +1525,14 @@ function entenderSimples(t, { categories = [], anterior = null } = {}) {
   // ("a última troca foi com 22.619 km") vira registro no caderno, não gasto
   if (/\b(quando|qual km|com quantos km|que km|falta quanto|quanto falta)\b.*\b(tro[cq]\w* (o |de )?oleo|troca de oleo|proxima troca)\b|\bproxima troca de oleo\b|\b(ta|esta) na hora de trocar o oleo\b/.test(t))
     return { ...r, valor: null, categoria: null, intent: 'quando_oleo' };
+  // 2.3.9.1: recusa curta a uma oferta ("Não precisa", "agora não", "deixa pra lá") não é "não entendi"
+  if (/^(nao precisa|agora nao|deixa pra la|deixa quieto|nao quero|dispenso|nao, obrigad[oa]|nao precisa,? obrigad[oa])[.!]?$/.test(t)) return { ...r, valor: null, categoria: null, intent: 'recusa' };
+  // 2.3.9.1 (JF, 30/11, item 9): lembrete semanal de olhar o nível do óleo ("lembrete do óleo toda quarta", "desliga…")
+  if (/\blembr\w*\b/.test(t) && /\boleo\b/.test(t) || /^lembrete tod[ao] (o |a )?(domingo|segunda|terca|quarta|quinta|sexta|sabado)( feira)?$/.test(t)) {
+    const sem = t.match(/\b(domingo|segunda|terca|quarta|quinta|sexta|sabado)\b/);
+    const desliga = /\b(desliga|desligar|para de|parar|tira|tirar|cancela|cancelar|nao quero|sem)\b/.test(t);
+    return { ...r, valor: null, categoria: null, intent: 'lembrete_oleo', desliga, dia: sem ? DIAS_SEM.indexOf(sem[1]) : null };
+  }
   const kmDito = lerKm(t);
   if (kmDito && /\b(carro|moto|painel|hodometro|odometro)\b/.test(t) && /\b(esta|ta|estou|com|marca|marcando|rodou|rodado)\b/.test(t) && !TROCA_OLEO.test(t) && !COMPLETA_OLEO.test(t))
     return { ...r, valor: null, categoria: null, intent: 'km_carro', km: kmDito };
@@ -1937,7 +1945,9 @@ export function esperaDoParcelado(e, nome, { n, parcelaCents }) {
 // "Troquei o óleo com 57.400 km" → ele guarda e calcula a próxima (10.000 km ou 12 meses, o que vier primeiro; o manual
 // manda: dá pra mudar o intervalo). "Completei o óleo" só repõe o nível: a contagem não recomeça. Guardado no perfil
 // (perfil.carro), que já sincroniza entre aparelhos.
-export const OLEO_PADRAO = Object.freeze({ km: 10000, meses: 12 });
+export const DIAS_SEM = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'];
+const DIA_NOME = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+const OLEO_PADRAO = Object.freeze({ km: 10000, meses: 12 });
 /** "57.400 km", "57400 km", "57 mil km", "com 22.619 quilômetros" → número de km (ou null). */
 export function lerKm(texto) {
   const t = norm(texto);
@@ -1962,12 +1972,13 @@ export function proximaTrocaOleo(carro, today) {
   const venceuData = !!mesLimite && today.slice(0, 7) > mesLimite;
   return { proximaKm, mesLimite, kmAtual, faltaKm, venceuData, intervalo, meses };
 }
-export function textoProximaOleo(carro, today) {
+// 2.3.9.1: { recemGuardado } tira o "a última troca foi com X km" quando a frase de antes já disse o km (não repete)
+export function textoProximaOleo(carro, today, { recemGuardado = false } = {}) {
   const p = proximaTrocaOleo(carro, today);
   if (!p) return 'Ainda não sei da última troca de óleo. Me fala tipo "troquei o óleo com 57.400 km" (o km fica na etiqueta do para-brisa ou da porta) que eu guardo e te aviso da próxima.';
   const [a, m] = (p.mesLimite || '').split('-').map(Number);
   const quando = p.mesLimite ? ` ou em ${MES_NOME[m - 1]} de ${a}, o que vier primeiro` : '';
-  const base = `A última troca foi com ${kmTxt(carro.oleo.km)}: a próxima fica perto de ${kmTxt(p.proximaKm)}${quando}.`;
+  const base = `${recemGuardado ? 'A próxima' : `A última troca foi com ${kmTxt(carro.oleo.km)}: a próxima`} fica perto de ${kmTxt(p.proximaKm)}${quando}.`;
   if (p.faltaKm != null && p.faltaKm <= 0 || p.venceuData) {
     const passou = p.faltaKm != null && p.faltaKm < 0 ? ` Já passou ${kmTxt(-p.faltaKm)} do ponto.` : p.venceuData ? ' Já passou do prazo pela data.' : '';
     return `${base}${passou} Vale levar num mecânico de confiança logo: óleo vencido gasta o motor, e o conserto sai bem mais caro que a troca.`;
@@ -2270,13 +2281,24 @@ export function responder(intencao, dados, { today = toISODate(), emocao = 'calm
       return { fato: `Anotado: ${kmTxt(intencao.km)} hoje. ${perfil?.carro?.oleo ? textoProximaOleo(carro, today) : 'Me conta também o km da última troca de óleo (fica na etiqueta do para-brisa) que eu calculo a próxima.'}`,
         cru: true, sugestoes: [], acao: { tipo: 'carro_km', km: intencao.km, data: today } };
     }
+    case 'recusa':
+      return { fato: 'Tranquilo! Se mudar de ideia, é só pedir.', cru: true, sugestoes: [] };
+    case 'lembrete_oleo': {
+      const ja = perfil?.carro?.lembreteOleo;
+      if (intencao.desliga) return { fato: ja != null ? 'Pronto, desliguei o lembrete do óleo.' : 'O lembrete do óleo já está desligado.', cru: true, sugestoes: [],
+        acao: ja != null ? { tipo: 'carro_lembrete', dia: null } : undefined };
+      if (intencao.dia == null) return { fato: 'Boa! Qual dia da semana eu te lembro de dar uma olhadinha no nível do óleo? Com o motor frio e o carro no plano, leva 1 minuto.', cru: true,
+        sugestoes: ['Lembrete toda quarta', 'Lembrete todo sábado', 'Lembrete todo domingo'] };
+      return { fato: `Combinado: ${intencao.dia % 6 === 0 ? 'todo' : 'toda'} ${DIA_NOME[intencao.dia]} eu lembro de olhar o óleo, junto com o lembrete da noite. Pra desligar, é só dizer "desliga o lembrete do óleo". Confirma aí embaixo.`,
+        cru: true, sugestoes: [], acao: { tipo: 'carro_lembrete', dia: intencao.dia } };
+    }
     case 'oleo_trocado': {
       // a data da etiqueta ("em 02/06/2023"); sem data dita numa troca antiga ("a última foi…"), ele não chuta a data
       const dm = intencao.t.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{2,4})\b/);
       const data = dm ? `${dm[3].length === 2 ? `20${dm[3]}` : dm[3]}-${dm[2].padStart(2, '0')}-${dm[1].padStart(2, '0')}`
         : /\b(ultima|etiqueta|anotad[oa])\b/.test(intencao.t) ? null : dataDoTexto(intencao.t, today);
       const carro = { ...(perfil?.carro || {}), oleo: { ...(perfil?.carro?.oleo || {}), km: intencao.km, data } };
-      return { fato: `Guardado no caderno do carro: troca de óleo com ${kmTxt(intencao.km)}. ${textoProximaOleo(carro, today)} Confirma aí embaixo.`,
+      return { fato: `Guardado no caderno do carro: troca de óleo com ${kmTxt(intencao.km)}. ${textoProximaOleo(carro, today, { recemGuardado: true })} Confirma aí embaixo.`,
         cru: true, sugestoes: [], acao: { tipo: 'carro_oleo', km: intencao.km, data } };
     }
     case 'parcelei': {
