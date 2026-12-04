@@ -906,6 +906,10 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; }
 .banco-sigla { display: inline-grid; place-items: center; min-width: 34px; height: 34px; padding: 0 6px; border-radius: 10px; font-size: .78rem; font-weight: 800;
   letter-spacing: -.01em; color: var(--banco-letra, #fff); background: var(--banco-fundo, var(--indigo));
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), 0 0 12px -4px var(--banco-cor); }
+/* 2.5.1: marquinha de traço do banco no lugar da sigla */
+.banco-sigla.com-marca { padding: 0; }
+.banco-marca { width: 24px; height: 24px; display: block; }
+.cartao-mini .banco-marca { width: 22px; height: 22px; }
 .cartao-item { position: relative; overflow: hidden; border-radius: 12px; padding-top: 14px !important; }
 .cartao-item::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 4px; background: linear-gradient(90deg, var(--banco-cor), var(--banco-apoio)); }
 .cartao-item .limite-bar > i { background: linear-gradient(90deg, var(--banco-cor), var(--banco-apoio)); }

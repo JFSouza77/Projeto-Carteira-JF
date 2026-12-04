@@ -7,6 +7,19 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.5.1 Alfa',
+    data: '04/12/2026',
+    nome: 'Marquinhas dos Bancos',
+    t: 'Cada banco ganhou uma marquinha com a cara dele.',
+    itens: [
+      '🏦 Marquinha do banco: em 🏦 Contas e no resumo dos Cartões, um desenho simples na cor de cada banco.',
+      '🔤 Banco sem desenho: continua com as letras do nome, como antes.',
+    ],
+    qol: [
+      '🎨 No claro e no escuro: as marquinhas seguem a cor do banco nos dois temas.',
+    ],
+  },
+  {
     v: '2.5.0 Alfa',
     data: '04/12/2026',
     nome: 'Modo Empresa',

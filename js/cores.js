@@ -72,11 +72,38 @@ export const corCategoria = id => CATEGORIA[id] || 'var(--cyan)';
 export const corFonte = id => FONTE[id] || 'var(--indigo)';
 export const corForma = id => FORMA[id] || 'var(--cyan)';
 
+// 2.5.1 (JF, 04/12: "desenhar algumas logos dos bancos, mas sem ser tão parecido… usar algumas formas pra deixar
+// parecido"): uma marquinha de traço, feita de formas simples que lembram o banco (onda, chama, losangos, X…), na
+// cor que o banco usa. Nada copiado do logotipo de verdade. Banco sem marquinha continua com a sigla.
+// Desenho em 32×32; "L" é a cor da letra do banco (currentColor) e "A" a cor de apoio.
+const T = 'fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"';
+const MARCAS = Object.freeze([
+  [/nubank|roxinho/i, () => `<path ${T} d="M8 23v-8a4.5 4.5 0 0 1 9 0v2a4.5 4.5 0 0 0 9 0V9"/>`], // onda que lembra "nu"
+  [/ita[úu]/i, () => `<rect ${T} x="7" y="7" width="18" height="18" rx="5"/><circle cx="16" cy="16" r="3" fill="currentColor"/>`], // moldura
+  [/bradesco/i, () => `<path ${T} d="M7 20c3-9 15-9 18 0"/><path ${T} d="M10 24h12"/>`], // arco sobre a base
+  [/banco do brasil|^bb$/i, () => `<path ${T} d="M12 7l6 6-6 6-6-6z"/><path ${T} d="M20 13l6 6-6 6-6-6z"/>`], // dois losangos
+  [/caixa/i, a => `<path d="M7 8l9 8-9 8z" fill="currentColor"/><path d="M25 8l-9 8 9 8z" fill="${a}"/>`], // dois triângulos
+  [/santander/i, () => '<path d="M16 5c4 5 6 8 3 12 2-1 3-3 3-3 2 5-1 12-6 12s-9-4-7-9c1 2 2 3 3 3-2-5 0-10 4-15z" fill="currentColor"/>'], // chama
+  [/\binter\b/i, () => `<circle ${T} cx="16" cy="16" r="8"/><circle cx="16" cy="16" r="2.6" fill="currentColor"/>`], // alvo
+  [/picpay/i, () => `<path ${T} d="M9 9h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H9a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z"/>`], // balão de conversa
+  [/mercado pago/i, () => `<ellipse ${T} cx="12.5" cy="16" rx="6" ry="4.5"/><ellipse ${T} cx="19.5" cy="16" rx="6" ry="4.5"/>`], // aperto de mão
+  [/pagbank|pagseguro/i, a => `<rect x="9" y="9" width="14" height="14" rx="4" fill="${a}"/>`], // quadrado amarelo
+  [/^xp\b/i, () => '<path d="M9 9l14 14M23 9L9 23" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>'], // X grosso
+  [/neon/i, () => `<path ${T} d="M10 23V9l12 14V9"/>`], // N de traço
+  [/carteira|dinheiro/i, () => `<rect ${T} x="5" y="10" width="22" height="13" rx="2.5"/><circle ${T} cx="16" cy="16.5" r="2.8"/>`], // cédula
+]);
+
+/** 2.5.1: marquinha do banco (SVG em texto) ou null. Usa currentColor = cor da letra do banco. */
+export function marcaBanco(nome, apoio = '#FFFFFF') {
+  const m = MARCAS.find(([re]) => re.test(String(nome || '')));
+  return m ? `<svg viewBox="0 0 32 32" class="banco-marca" aria-hidden="true" focusable="false">${m[1](apoio)}</svg>` : null;
+}
+
 /** Tema do banco: { fundo, letra, cor (faixas), apoio, sigla }. Banco que não está na lista: sigla das iniciais e índigo. */
 export function temaBanco(nome) {
   const limpo = String(nome || 'Conta').trim() || 'Conta';
   const r = BANCOS.find(b => b.re.test(limpo));
-  if (r) return { fundo: r.fundo, letra: r.letra, cor: r.linha, apoio: r.apoio, sigla: r.sigla };
+  if (r) { const marca = marcaBanco(limpo, r.apoio); return { fundo: r.fundo, letra: r.letra, cor: r.linha, apoio: r.apoio, sigla: r.sigla, ...(marca ? { marca } : {}) }; }
   const palavras = limpo.replace(/[()]/g, '').split(/\s+/).filter(Boolean);
   const sigla = palavras.length >= 2 ? `${palavras[0][0]}${palavras[1][0]}`.toUpperCase() : limpo.slice(0, 2).toUpperCase();
   return { fundo: 'var(--indigo)', letra: '#FFFFFF', cor: 'var(--indigo)', apoio: 'var(--cyan)', sigla };
