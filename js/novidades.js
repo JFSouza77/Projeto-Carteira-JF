@@ -7,6 +7,20 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.4.0 Alfa',
+    data: '04/12/2026',
+    nome: 'Todos os Cartões',
+    t: 'O limite de todos os cartões num lugar só.',
+    itens: [
+      '💳 Resumo dos cartões: em 🏦 Contas → Cartões, quanto você usou do limite somando todos os cartões.',
+      '📊 Cada cartão na sua barra: com a cor do banco, o usado e o limite; toque nele pra abrir a fatura.',
+      '💬 Pergunte no Chat: "como está meu cartão?" agora começa pelo total de todos os cartões.',
+    ],
+    qol: [
+      '👁️ Valores escondidos: com o olho fechado em Contas, o resumo dos cartões também esconde os números.',
+    ],
+  },
+  {
     v: '2.3.9 Alfa',
     ate: '2.3.9.1',
     data: '04/12/2026',

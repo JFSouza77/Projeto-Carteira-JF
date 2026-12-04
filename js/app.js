@@ -1634,6 +1634,15 @@ function bind() {
   $('#transf-form').addEventListener('submit', onTransferir);
   $('#inv-form').addEventListener('submit', onAddInvestimento);
   $('#inv-list').addEventListener('click', acaoInvestimento);
+  // 2.4.0: tocar num cartão do resumo abre o banco dele na lista (lá ficam a fatura e os botões)
+  $('#cartoes-resumo').addEventListener('click', e => {
+    const b = e.target.closest('[data-cartao-banco]')?.dataset.cartaoBanco;
+    if (!b) return;
+    bancosAbertos.add(b); raioXAberto.delete(b);
+    $('#bancos-card').open = true;
+    renderContas();
+    document.querySelector(`[data-banco-abre="${CSS.escape(b)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
   $('#account-list').addEventListener('click', e => {
     const u = e.target.closest('[data-acc-update]');
     if (u) return onUpdateAccount(u.dataset.accUpdate);

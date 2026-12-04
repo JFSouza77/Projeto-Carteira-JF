@@ -6,7 +6,7 @@ import {
   formatBRL, parseAmount, periodRange, ofensiva, aReceber, comReforco, sumInRange, topCategories, summarizeMonth, forecastMonth,
   incomeIn, monthKey, shiftMonth, monthLabel, accountBalance, accountLabel, totalBalance, analyze, folgaDoPiso, dividirEntrePisos, resumoPisos, sugerirTransferencias,
   spentIn, toISODate, faturasFuturas, parcelasDe, INCOME_SOURCES, idadeDe, faixaEtaria, situacaoCompromissos, analisarPlanejamento, cabeNoMes, sugerirCategoria, palavrasDe, faturaDoCartao, progressoMeta, resumoInvestimentos,
-  formiguinhas, FORMIGA_LIMITE_CENTS,
+  formiguinhas, FORMIGA_LIMITE_CENTS, resumoCartoes,
 } from '../engine.js';
 import { IDENTIDADE, textoPodeNaoPode, textoVida, textoComoFunciona, textoPrivacidade } from './identidade.js';
 import { acharTermo, ATUALIZADO_EM, GLOSSARIO } from './glossario.js';
@@ -2701,7 +2701,10 @@ export function responder(intencao, dados, { today = toISODate(), emocao = 'calm
         }
         return `${f.nome}: ${formatBRL(f.usadoCents)} de ${formatBRL(f.limiteCents)} do limite (${f.pct}%), sobram ${formatBRL(f.disponivelCents)}. A fatura aberta está em ${formatBRL(f.abertaCents)} e ${fech}.${venc}${futuro}`;
       });
-      return { fato: partes.join(' '), sugestoes: ['O que tenho parcelado?', 'O que tenho pra pagar?', 'Cabe no mês?'] };
+      // 2.4.0 (JF, 04/12, ideia do Mercado Pago): com 2 cartões ou mais, começa pelo total ("usou X do limite em N bancos")
+      const rc = resumoCartoes(accounts, expenses, incomes, dados.transferencias || [], today);
+      const topo = cartoes.length > 1 ? `Somando os ${cartoes.length} cartões: você usou ${formatBRL(rc.usadoCents)} de ${formatBRL(rc.limiteCents)} (${rc.pct}%), ${rc.bancos === 1 ? 'num banco só' : `em ${rc.bancos} bancos`}; sobram ${formatBRL(rc.disponivelCents)}. ` : '';
+      return { fato: topo + partes.join(' '), sugestoes: ['O que tenho parcelado?', 'O que tenho pra pagar?', 'Cabe no mês?'] };
     }
     case 'parcelados': { // 2.3.5.9 (André): cada compra parcelada, quantas faltam e até quando
       const hoje = today;
