@@ -33,9 +33,9 @@ const BANCOS = Object.freeze([
   B(/banco do brasil|^bb$/i, 'BB', '#FCFC30', '#465EFF', '#E8D200', '#465EFF'),
   B(/caixa/i, 'CX', '#005CA9', '#F39200', '#1A73C9', '#F39200'),
   B(/santander/i, 'S', '#EC0000', '#FFFFFF', '#F02B2B', '#FF7070'),
-  B(/\binter\b/i, 'in', '#FF7A00', '#FFFFFF', '#FF7A00', '#FFB066'),
+  B(/\binter\b/i, 'inter', '#FF7A00', '#FFFFFF', '#FF7A00', '#FFB066'),
   B(/c6/i, 'C6', '#1E1E1E', '#FFFFFF', '#8A8F98', '#C9CDD3'),
-  B(/picpay/i, 'Pic', '#21C25E', '#FFFFFF', '#21C25E', '#7BE3A4'),
+  B(/picpay/i, 'pic', '#21C25E', '#FFFFFF', '#21C25E', '#7BE3A4'),
   B(/mercado pago/i, 'MP', '#00B1EA', '#FFFFFF', '#00B1EA', '#7FD8F5'),
   B(/pagbank|pagseguro/i, 'PB', '#00A868', '#FFFFFF', '#00A868', '#F5D300'),
   B(/btg/i, 'BTG', '#0A1E3F', '#FFFFFF', '#3C5A9A', '#8FA6D6'),
@@ -77,20 +77,16 @@ export const corForma = id => FORMA[id] || 'var(--cyan)';
 // cor que o banco usa. Nada copiado do logotipo de verdade. Banco sem marquinha continua com a sigla.
 // Desenho em 32×32; "L" é a cor da letra do banco (currentColor) e "A" a cor de apoio.
 const T = 'fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"';
+// 2.5.2.1 (JF, 04/12: "Nubank, Caixa, Santander, Neon, XP, Bradesco e PagBank ficaram legais; o resto não parece"):
+// ficam só essas. Itaú, BB, Inter, PicPay, Mercado Pago e dinheiro voltam pras letras, que lembram mais o nome do banco.
 const MARCAS = Object.freeze([
   [/nubank|roxinho/i, () => `<path ${T} d="M8 23v-8a4.5 4.5 0 0 1 9 0v2a4.5 4.5 0 0 0 9 0V9"/>`], // onda que lembra "nu"
-  [/ita[úu]/i, () => `<rect ${T} x="7" y="7" width="18" height="18" rx="5"/><circle cx="16" cy="16" r="3" fill="currentColor"/>`], // moldura
   [/bradesco/i, () => `<path ${T} d="M7 20c3-9 15-9 18 0"/><path ${T} d="M10 24h12"/>`], // arco sobre a base
-  [/banco do brasil|^bb$/i, () => `<path ${T} d="M12 7l6 6-6 6-6-6z"/><path ${T} d="M20 13l6 6-6 6-6-6z"/>`], // dois losangos
   [/caixa/i, a => `<path d="M7 8l9 8-9 8z" fill="currentColor"/><path d="M25 8l-9 8 9 8z" fill="${a}"/>`], // dois triângulos
   [/santander/i, () => '<path d="M16 5c4 5 6 8 3 12 2-1 3-3 3-3 2 5-1 12-6 12s-9-4-7-9c1 2 2 3 3 3-2-5 0-10 4-15z" fill="currentColor"/>'], // chama
-  [/\binter\b/i, () => `<circle ${T} cx="16" cy="16" r="8"/><circle cx="16" cy="16" r="2.6" fill="currentColor"/>`], // alvo
-  [/picpay/i, () => `<path ${T} d="M9 9h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H9a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z"/>`], // balão de conversa
-  [/mercado pago/i, () => `<ellipse ${T} cx="12.5" cy="16" rx="6" ry="4.5"/><ellipse ${T} cx="19.5" cy="16" rx="6" ry="4.5"/>`], // aperto de mão
   [/pagbank|pagseguro/i, a => `<rect x="9" y="9" width="14" height="14" rx="4" fill="${a}"/>`], // quadrado amarelo
   [/^xp\b/i, () => '<path d="M9 9l14 14M23 9L9 23" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>'], // X grosso
   [/neon/i, () => `<path ${T} d="M10 23V9l12 14V9"/>`], // N de traço
-  [/carteira|dinheiro/i, () => `<rect ${T} x="5" y="10" width="22" height="13" rx="2.5"/><circle ${T} cx="16" cy="16.5" r="2.8"/>`], // cédula
 ]);
 
 /** 2.5.1: marquinha do banco (SVG em texto) ou null. Usa currentColor = cor da letra do banco. */

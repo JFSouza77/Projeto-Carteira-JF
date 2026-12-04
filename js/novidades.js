@@ -8,6 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.5.2 Alfa',
+    ate: '2.5.2.1',
     data: '04/12/2026',
     nome: 'Cada Conta no seu Papel',
     t: 'O trocadinho que já estava na conta e o papel de cada cartão.',
@@ -22,6 +23,7 @@ export const NOVIDADES = Object.freeze([
     qol: [
       '🔁 Saldo que sobra: atualizou o saldo de uma conta zerada e sobrou dinheiro? Eu pergunto se é o que já estava lá.',
       '🗣️ Pelo chat: "eu já tinha 230 no Nubank" também guarda o ponto de partida.',
+      '🏦 Marquinhas revistas: Itaú, BB, Inter, PicPay e Mercado Pago voltam com as letras do nome, mais fáceis de reconhecer.',
     ],
   },
   {
