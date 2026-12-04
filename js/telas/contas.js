@@ -51,7 +51,7 @@ export function renderContas() {
     return `
     <li class="banco-grupo" style="--banco-cor:${tema.cor};--banco-apoio:${tema.apoio};--banco-fundo:${tema.fundo};--banco-letra:${tema.letra}">
       <button type="button" class="banco-head" data-banco-abre="${esc(g.bank)}" aria-expanded="${bancosAbertos.has(g.bank)}">
-        <strong><span class="banco-sigla" aria-hidden="true">${esc(tema.sigla)}</span>${esc(g.bank === 'Outro' ? 'Outros' : g.bank)}</strong>
+        <strong><span class="banco-sigla${tema.marca ? ' com-marca' : ''}" aria-hidden="true">${tema.marca || esc(tema.sigla)}</span>${esc(g.bank === 'Outro' ? 'Outros' : g.bank)}</strong>
         <span class="banco-dir">${temDinheiro ? `<span class="num muted">${saldoTxt(dinheiro)}</span>` : ''}<span class="rx-seta" aria-hidden="true">${bancosAbertos.has(g.bank) ? '▴' : '▾'}</span></span>
       </button>
       ${bancosAbertos.has(g.bank) ? `<button type="button" class="ghost small raiox-btn" data-raiox="${esc(g.bank)}" aria-expanded="${raioXAberto.has(g.bank)}">${raioXAberto.has(g.bank) ? 'Fechar o raio-X' : 'Ver por dentro (raio-X)'}</button>` : ''}
@@ -323,7 +323,7 @@ function renderResumoCartoes() {
     <ul class="cartoes-lista">${r.itens.map(i => {
       const tema = temaBanco(i.bank === 'Outro' ? i.nome : i.bank);
       return `<li><button type="button" class="cartao-linha" data-cartao-banco="${esc(i.bank)}" style="--banco-cor:${tema.cor};--banco-fundo:${tema.fundo};--banco-letra:${tema.letra}">
-        <span class="cartao-mini" aria-hidden="true">${esc(tema.sigla)}</span>
+        <span class="cartao-mini" aria-hidden="true">${tema.marca || esc(tema.sigla)}</span>
         <span class="cartao-info"><strong>${esc(i.nome.replace(/ · Cartão$/, ''))}</strong>${i.atrasada ? '<small class="bad">Fatura vencida</small>' : `<small class="muted">${i.pct}% usado</small>`}</span>
         <span class="cartao-num"><strong class="num">${saldoTxt(i.usadoCents)}</strong><small class="muted">de ${saldoTxt(i.limiteCents)}</small></span>
         <span class="limite-bar fina ${cls(i.pct)}" aria-hidden="true"><i style="width:${Math.min(100, i.pct)}%"></i></span>
