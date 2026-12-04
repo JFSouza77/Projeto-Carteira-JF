@@ -46,23 +46,92 @@ function criarStores(db) {
  * 2.4.1: antes de abrir outro espaço pela 1ª vez, leva o perfil (nome, como chama, humor, aniversário…) pra ele não
  * refazer a apresentação. Só copia se lá ainda não tiver perfil; a conta e o caderno do carro ficam onde estão.
  */
-export async function levarPerfilPara(espaco) {
-  const destino = ESPACOS[espaco]?.db;
-  if (!destino || destino === DB_NAME) return;
-  const perfil = await getMeta('perfil', null);
-  if (!perfil) return;
-  const outro = await new Promise((resolve, reject) => {
+function abrirOutro(destino) {
+  return new Promise((resolve, reject) => {
     const req = indexedDB.open(destino, DB_VERSION);
     req.onupgradeneeded = () => criarStores(req.result);
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
+}
+
+/**
+ * 2.5.0 (JF, 04/12: sincronia da Empresa): a conta mora no Pessoal. Ao abrir a Empresa, o app copia a sessão e a
+ * chave de lá (a chave nunca sai do aparelho). Saiu da conta no Pessoal? A Empresa sai também. Devolve true quando a
+ * Empresa acabou de ser ligada à conta (aí tudo o que já estava nela é marcado pra subir).
+ */
+export async function espelharContaDoPessoal() {
+  const origem = ESPACOS.pessoal.db;
+  if (origem === DB_NAME) return false;
+  const outro = await abrirOutro(origem);
+  let contaP, chaveP;
   try {
-    const ja = await request(outro.transaction(STORES.meta).objectStore(STORES.meta).get('perfil'));
-    if (ja) return;
-    const { carro, ...resto } = perfil;
+    const st = outro.transaction(STORES.meta).objectStore(STORES.meta);
+    contaP = (await request(st.get('conta')))?.value || null;
+    chaveP = (await request(outro.transaction(STORES.meta).objectStore(STORES.meta).get('contaChave')))?.value || null;
+  } finally {
+    outro.close();
+  }
+  const minha = await getMetaCru('conta');
+  if (!contaP?.token || !chaveP) {
+    if (minha) { await putCru(STORES.meta, { key: 'conta', value: null }); await putCru(STORES.meta, { key: 'contaChave', value: null }); }
+    rastrear = false;
+    return false;
+  }
+  const mesma = minha?.apelido === contaP.apelido;
+  // a versão (cursor) é da Empresa: o pacote dela no servidor conta as versões à parte
+  const nova = { ...contaP, versao: mesma ? (minha.versao || 0) : 0, ultimaSync: mesma ? minha.ultimaSync : null };
+  await putCru(STORES.meta, { key: 'conta', value: nova });
+  await putCru(STORES.meta, { key: 'contaChave', value: chaveP });
+  rastrear = true;
+  if (mesma) return false;
+  await putCru(STORES.meta, { key: 'contaDona', value: contaP.apelido });
+  await marcarTudo();
+  return true;
+}
+
+/**
+ * 2.5.0 (JF, pró-labore): a Empresa deixa um "recado" no banco do Pessoal; quando o Pessoal abre, o app transforma em
+ * entrada de verdade (aí ela sincroniza como qualquer outra). Nunca grava direto nas listas do outro espaço.
+ */
+export async function deixarNoPessoal(item) {
+  const destino = ESPACOS.pessoal.db;
+  if (destino === DB_NAME) throw new Error('Você já está no Pessoal.');
+  const outro = await abrirOutro(destino);
+  try {
+    const st = outro.transaction(STORES.meta).objectStore(STORES.meta);
+    const lista = (await request(st.get('daEmpresa')))?.value || [];
+    if (lista.some(x => x.deId === item.deId)) return;
     const tx = outro.transaction(STORES.meta, 'readwrite');
-    tx.objectStore(STORES.meta).put({ key: 'perfil', value: resto });
+    tx.objectStore(STORES.meta).put({ key: 'daEmpresa', value: [...lista, item] });
+    await done(tx);
+  } finally {
+    outro.close();
+  }
+}
+
+/** 2.5.0: o Pessoal pega (e limpa) os recados que a Empresa deixou. */
+export async function pegarDaEmpresa() {
+  if (ESPACOS.pessoal.db !== DB_NAME) return [];
+  const lista = (await getMetaCru('daEmpresa')) || [];
+  if (lista.length) await putCru(STORES.meta, { key: 'daEmpresa', value: [] });
+  return lista;
+}
+
+export async function levarPerfilPara(espaco) {
+  const destino = ESPACOS[espaco]?.db;
+  if (!destino || destino === DB_NAME) return;
+  const perfil = await getMeta('perfil', null);
+  const settings = await getMeta('settings', null);
+  const outro = await abrirOutro(destino);
+  try {
+    const st = outro.transaction(STORES.meta).objectStore(STORES.meta);
+    const ja = await request(st.get('perfil'));
+    const jaSet = await request(outro.transaction(STORES.meta).objectStore(STORES.meta).get('settings'));
+    const tx = outro.transaction(STORES.meta, 'readwrite');
+    if (perfil && !ja) { const { carro, ...resto } = perfil; tx.objectStore(STORES.meta).put({ key: 'perfil', value: resto }); }
+    // 2.5.0: na 1ª vez, a Empresa herda os ajustes do aparelho (tema, humor, voz, servidor); depois cada uma tem os seus
+    if (settings && !jaSet) tx.objectStore(STORES.meta).put({ key: 'settings', value: settings });
     await done(tx);
   } finally {
     outro.close();

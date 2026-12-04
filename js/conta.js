@@ -7,6 +7,7 @@
 
 import * as db from './db.js';
 import { derivarChaves, cifrarMudancas, decifrarMudancas } from './cripto.js';
+import { espacoAtual } from './espaco.js';
 
 const LOTE = 300; // mudanças por pedido (a primeira sincronização de quem tem muita coisa vai em partes)
 
@@ -126,8 +127,11 @@ export async function sincronizar(base) {
     const lote = pendentes.slice(i, i + LOTE);
     let r;
     try {
-      r = await chamar(base, '/sync', { desde: c.versao || 0, mudancas: await cifrarMudancas(chave, lote) }, c.token);
+      // 2.5.0: a Empresa tem rota e pacote próprios no servidor (nunca cai no Pessoal)
+      r = await chamar(base, espacoAtual() === 'empresa' ? '/sync/empresa' : '/sync', { desde: c.versao || 0, mudancas: await cifrarMudancas(chave, lote) }, c.token);
     } catch (e) {
+      // servidor de antes da 2.5.0: não conhece a Empresa; a fila fica guardada aqui até ele ser publicado de novo
+      if (e.status === 404 && espacoAtual() === 'empresa') throw new Error('O servidor ainda não guarda a Empresa: falta publicar a versão nova dele. Seus dados da Empresa esperam aqui no aparelho.');
       if (e.status === 401) { await guardar(null, null); throw new Error('Sua sessão expirou. Entre na conta de novo em Ajustes.'); }
       throw e;
     }

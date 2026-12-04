@@ -1327,6 +1327,11 @@ body.teclado .chat-anexo { bottom: 64px; }
 .falta-receber .pode-valor strong { color: var(--accent); }
 
 /* fileira de baixo com ícone (15/11, rascunho do GPT) */
+/* 2.5.0: caixa da empresa (Início, só no espaço Empresa) */
+.caixa-card h2 { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.caixa-stats strong.bom { color: var(--ok, #3ddc97); }
+.caixa-stats strong.ruim { color: var(--warn); }
+#caixa-das-btn { margin-top: 6px; }
 .stats-ico small { display: inline-flex; align-items: center; justify-content: center; gap: 4px; flex-wrap: wrap; }
 .stats-ico small .ico { width: 15px; height: 15px; color: var(--muted); }
 .stats-ico small .sub { flex-basis: 100%; font-size: .72rem; }

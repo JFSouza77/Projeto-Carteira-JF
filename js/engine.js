@@ -31,6 +31,30 @@ export const DEFAULT_CATEGORIES = Object.freeze([
   { id: 'outros', name: 'Outros', emoji: '📦', budgetCents: 0 },
 ].map(c => Object.freeze(c)));
 
+// 2.5.0 (JF, 17/11 e 04/12: "conta pessoal × empresa", etapa 2): o espaço da Empresa nasce com categorias de empresa
+// (15, regra do 0 ou 5). Ids que já existem no Pessoal (moradia, contas, impostos, banco, transporte, mercado, outros)
+// foram reaproveitados de propósito: o C.A.O.S. já reconhece "aluguel", "luz", "DAS", "taxa", "Uber" por eles.
+export const CATEGORIAS_EMPRESA = Object.freeze([
+  { id: 'fornecedores', name: 'Fornecedores e estoque', emoji: '🚚', budgetCents: 0 },
+  { id: 'moradia', name: 'Aluguel e condomínio', emoji: '🏬', budgetCents: 0 },
+  { id: 'contas', name: 'Luz, água e internet', emoji: '💡', budgetCents: 0 },
+  { id: 'folha', name: 'Funcionários', emoji: '👷', budgetCents: 0 },
+  { id: 'prolabore', name: 'Pró-labore', emoji: '🧑‍💼', budgetCents: 0 },
+  { id: 'impostos', name: 'Impostos e DAS', emoji: '🧾', budgetCents: 0 },
+  { id: 'banco', name: 'Banco, taxas e maquininha', emoji: '🏦', budgetCents: 0 },
+  { id: 'transporte', name: 'Transporte e frete', emoji: '🚗', budgetCents: 0 },
+  { id: 'marketing', name: 'Marketing e anúncios', emoji: '📣', budgetCents: 0 },
+  { id: 'equipamentos', name: 'Equipamentos', emoji: '🖥️', budgetCents: 0 },
+  { id: 'servicos', name: 'Contador e sistemas', emoji: '🧑‍💻', budgetCents: 0 },
+  { id: 'material', name: 'Material e escritório', emoji: '🗂️', budgetCents: 0 },
+  { id: 'manutencao', name: 'Manutenção', emoji: '🛠️', budgetCents: 0 },
+  { id: 'mercado', name: 'Alimentação', emoji: '🥪', budgetCents: 0 },
+  { id: 'outros', name: 'Outros', emoji: '📦', budgetCents: 0 },
+].map(c => Object.freeze(c)));
+
+/** 2.5.0: categorias de fábrica de cada espaço. */
+export const categoriasDoEspaco = espaco => (espaco === 'empresa' ? CATEGORIAS_EMPRESA : DEFAULT_CATEGORIES);
+
 export const ALERT_RATIO = 0.8;
 export const DELIVERY_WINDOW_DAYS = 7;
 export const DELIVERY_REPEAT_COUNT = 3;
@@ -491,7 +515,43 @@ export const INCOME_SOURCES = Object.freeze([
   { id: 'rendimento', name: 'Rendimentos', emoji: '📈' },
   { id: 'presente', name: 'Presente / Pix recebido', emoji: '🎁' },
   { id: 'outros', name: 'Outros', emoji: '💰' },
+  // 2.5.0 (JF, 04/12: espaço da Empresa): entradas de empresa (15, regra do 0 ou 5); só aparecem na Empresa
+  { id: 'vendas', name: 'Vendas', emoji: '🛍️', espaco: 'empresa' },
+  { id: 'servicos', name: 'Serviços prestados', emoji: '🧰', espaco: 'empresa' },
+  { id: 'aporte', name: 'Aporte do dono', emoji: '🧑‍💼', espaco: 'empresa' },
+  { id: 'emprestimo', name: 'Empréstimo recebido', emoji: '🏦', espaco: 'empresa' },
+  { id: 'reembolso', name: 'Reembolso / estorno', emoji: '↩️', espaco: 'empresa' },
 ].map(s => Object.freeze(s)));
+
+/** 2.5.0: de onde vem o dinheiro em cada espaço (na Empresa: as de empresa + rendimentos + outros). */
+export function fontesDoEspaco(espaco) {
+  return espaco === 'empresa'
+    ? INCOME_SOURCES.filter(s => s.espaco === 'empresa' || s.id === 'rendimento' || s.id === 'outros')
+    : INCOME_SOURCES.filter(s => !s.espaco);
+}
+
+/**
+ * 2.5.0 (JF, etapa 2 da Empresa): fluxo de caixa do mês. Entrou (todas as entradas), saiu (todos os gastos, pelo valor
+ * que é da empresa), sobrou (resultado), quanto foi de pró-labore e de imposto, e a comparação com o mês anterior.
+ */
+export function fluxoDeCaixa(expenses = [], incomes = [], month) {
+  const doMes = (lista, m) => lista.filter(x => x.month === m && !x.prevista);
+  const conta = m => {
+    const g = doMes(expenses, m), e = doMes(incomes, m);
+    const saiu = g.reduce((t, x) => t + valorProprio(x), 0);
+    const entrou = e.reduce((t, x) => t + x.amountCents, 0);
+    return {
+      entrou, saiu, resultado: entrou - saiu,
+      prolabore: g.filter(x => x.categoryId === 'prolabore').reduce((t, x) => t + valorProprio(x), 0),
+      impostos: g.filter(x => x.categoryId === 'impostos').reduce((t, x) => t + valorProprio(x), 0),
+    };
+  };
+  const atual = conta(month);
+  const [a, mm] = month.split('-').map(Number);
+  const ant = mm === 1 ? `${a - 1}-12` : `${a}-${String(mm - 1).padStart(2, '0')}`;
+  const anterior = conta(ant);
+  return { ...atual, margemPct: atual.entrou > 0 ? Math.round((atual.resultado / atual.entrou) * 100) : null, anterior, mesAnterior: ant };
+}
 
 // Bancos mais usados no Brasil. Só o nome: o app não se conecta ao banco, o saldo é você que informa.
 const BANCOS_AZ = [

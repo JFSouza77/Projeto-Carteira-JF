@@ -7,7 +7,7 @@ Atualizada pelo Wally a cada rodada.
 ## Pausa de novembro (JF, 20/11): até 03/12, só o necessário
 
 - O JF pegou um projeto do serviço. Na Carteira, só erro que atrapalha quem usa ou pedido urgente; o resto é anotado aqui.
-- Fica pra dezembro (a partir de quinta 03/12): conta Pessoal × Empresa (etapa 1 no ar na 2.4.1, 04/12; falta a 2: categorias e cara de empresa, fluxo de caixa, pró-labore, DAS; a 3: o C.A.O.S. sabendo o espaço; e a sincronia da Empresa); "Vida e datas" (presentes, família, conquistas,
+- Fica pra dezembro (a partir de quinta 03/12): conta Pessoal × Empresa (etapas 1 a 3 e sincronia no ar, 2.4.1 e 2.5.0, 04/12; **falta o JF publicar o servidor** pra Empresa sincronizar); "Vida e datas" (presentes, família, conquistas,
   carteira digital, avatares de data); "rendeu desde que atualizou" (CDI) e os pedidos do André.
 - Do correio do Code (lido em 04/12; o resto já está feito, ver `correio/para_o_wally/lidos/`):
   - **Balão do Chat com o avatar no lugar do rostinho** (núcleo 2.0.7: "dois rostos ao mesmo tempo fica confuso"), com o

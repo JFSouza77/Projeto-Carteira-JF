@@ -131,3 +131,20 @@ test('excluir conta: pede a senha, apaga conta e dados, e as sessões param de v
   await chamar(env, '/conta/criar', { apelido: 'apaga.teste', senha: A('outra-senha') });
   assert.equal((await chamar(env, '/sync', { desde: 0, mudancas: [] }, outra.j.token)).status, 401);
 });
+
+// 2.5.0 (JF, 04/12): a Empresa tem o pacote dela; o Pessoal nunca recebe registro da Empresa (e vice-versa)
+test('sincronia da Empresa fica separada da do Pessoal', async () => {
+  const env = envBase();
+  const c = await chamar(env, '/conta/criar', { apelido: 'dona.loja', senha: A('senha-de-mentira') });
+  const t = c.j.token;
+  await chamar(env, '/sync', { desde: 0, mudancas: [{ store: 'expenses', id: 'p1', em: 10, rec: C('pessoal') }] }, t);
+  const e = await chamar(env, '/sync/empresa', { desde: 0, mudancas: [{ store: 'expenses', id: 'e1', em: 10, rec: C('empresa') }] }, t);
+  assert.equal(e.status, 200);
+  assert.deepEqual(e.j.mudancas.map(m => m.id), ['e1']);
+  const p = await chamar(env, '/sync', { desde: 0, mudancas: [] }, t);
+  assert.deepEqual(p.j.mudancas.map(m => m.id), ['p1']);
+  assert.ok(env.CARTEIRA_KV.m.has('dados:dona.loja:empresa'));
+  assert.equal((await chamar(env, '/sync/empresa', { desde: 0, mudancas: [] })).status, 401);
+  await chamar(env, '/conta/apagar', { apelido: 'dona.loja', senha: A('senha-de-mentira') }, t);
+  assert.ok(!env.CARTEIRA_KV.m.has('dados:dona.loja:empresa'));
+});

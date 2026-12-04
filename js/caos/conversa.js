@@ -5,7 +5,7 @@
 import {
   formatBRL, parseAmount, periodRange, ofensiva, aReceber, comReforco, sumInRange, topCategories, summarizeMonth, forecastMonth,
   incomeIn, monthKey, shiftMonth, monthLabel, accountBalance, accountLabel, totalBalance, analyze, folgaDoPiso, dividirEntrePisos, resumoPisos, sugerirTransferencias,
-  spentIn, toISODate, faturasFuturas, parcelasDe, INCOME_SOURCES, idadeDe, faixaEtaria, situacaoCompromissos, analisarPlanejamento, cabeNoMes, sugerirCategoria, palavrasDe, faturaDoCartao, progressoMeta, resumoInvestimentos,
+  fluxoDeCaixa, spentIn, toISODate, faturasFuturas, parcelasDe, INCOME_SOURCES, idadeDe, faixaEtaria, situacaoCompromissos, analisarPlanejamento, cabeNoMes, sugerirCategoria, palavrasDe, faturaDoCartao, progressoMeta, resumoInvestimentos,
   formiguinhas, FORMIGA_LIMITE_CENTS, resumoCartoes,
 } from '../engine.js';
 import { IDENTIDADE, textoPodeNaoPode, textoVida, textoComoFunciona, textoPrivacidade } from './identidade.js';
@@ -1271,6 +1271,15 @@ function entenderSimples(t, { categories = [], anterior = null } = {}) {
   const pergunta = /\b(quanto|qual|quais|onde|como|tive|teve|tenho|vai|posso|consigo|algum|alguma)\b|\?/.test(t);
 
   if (!t) return { ...r, intent: 'nao_entendi' };
+  // 2.9.7 (JF, 04/12, etapa 3 da Empresa): "como está o caixa da empresa?", "quanto a empresa lucrou?", "faturamento do mês"
+  // (o "o que é fluxo de caixa?" continua no glossário)
+  if (!/^(o que|oq|que) (e|significa)\b/.test(t) && !r.valor && (/\b(caixa da (empresa|loja)|fluxo de caixa)\b/.test(t)
+    || /\b(quanto|como)\b.*\b(a|minha) (empresa|loja|negocio)\b.*\b(lucr\w*|fatur\w*|vendeu|vend\w*|ta|esta|anda|sobrou)\b/.test(t)
+    || /\b(lucro|faturamento) (do|deste|desse|este|esse) mes\b|\bquanto (eu )?(lucrei|faturei)\b/.test(t)))
+    return { ...r, categoria: null, intent: 'caixa_empresa' };
+  // 2.9.7: na Empresa, "tirei 1500 de pró-labore" é a saída do pró-labore (categoria da Empresa)
+  if (r.valor && /\bpro.?labore\b/.test(t) && categories.some(c => c.id === 'prolabore') && !/^(o que|oq|que) (e|significa)\b/.test(t))
+    return { ...r, categoria: categories.find(c => c.id === 'prolabore'), intent: 'registrar_gasto' };
   if (/^(so|era so|e so) (curiosidade|pra saber|informacao)$/.test(t)) return { ...r, categoria: null, intent: 'so_curiosidade' };
   // Fezinha (2.3.0.1): pergunta de loteria; "joguei 6 na mega" continua sendo gasto (vai pra Lazer)
   if (LOTERIA.test(t) && !(r.valor && /\b(joguei|apostei|gastei|paguei|comprei|fiz)\b/.test(t)) && !/raspadinha de (gelo|morango|uva|limao|groselha|frutas?)/.test(t)) {
@@ -2180,6 +2189,21 @@ const pct = (a, b) => (b > 0 ? Math.round((a / b) * 100) : 0);
  * Monta o FATO da resposta (com os números) para a intenção. Só leitura dos dados.
  * @returns {{ gatilho?: string, fato?: string, sugestoes?: string[], acao?: object, eventos?: string[] }}
  */
+// 2.9.7 (JF, 04/12, etapa 3 da Empresa): palavras que denunciam gasto da empresa no espaço Pessoal, e o contrário
+const COISA_DE_EMPRESA = /\b(fornecedor\w*|estoque|mercadorias?|pra revender|revenda|das do mei|boleto do das|guia do das|nota fiscal|maquininha|cnpj|da empresa|pra empresa|da loja|pra loja|do negocio|pro negocio|funcionari[oa]s?|pro.?labore)\b/;
+const COISA_PESSOAL = /\b(ifood|cinema|netflix|spotify|academia|roupa pra mim|pra mim|minha casa|meu aluguel|minha mae|meu filho|minha filha|presente pr[ao])\b/;
+
+/** 2.9.7: texto do caixa da empresa (entrou × saiu × sobrou), pro Chat. */
+export function textoCaixa(f) {
+  if (!f.entrou && !f.saiu) return 'Ainda não tem nada anotado na Empresa neste mês. Anote as vendas como entrada e as despesas como gasto que eu te mostro quanto sobrou.';
+  const res = f.resultado >= 0 ? `sobraram ${formatBRL(f.resultado)}` : `faltaram ${formatBRL(-f.resultado)}`;
+  const partes = [`Neste mês a empresa recebeu ${formatBRL(f.entrou)} e gastou ${formatBRL(f.saiu)}: ${res}${f.margemPct != null && f.resultado > 0 ? ` (${f.margemPct}% do que entrou)` : ''}.`];
+  if (f.prolabore || f.impostos) partes.push(`Dentro disso, ${[f.prolabore ? `${formatBRL(f.prolabore)} de pró-labore` : null, f.impostos ? `${formatBRL(f.impostos)} de impostos` : null].filter(Boolean).join(' e ')}.`);
+  if (f.anterior.entrou || f.anterior.saiu) partes.push(`No mês passado ${f.anterior.resultado >= 0 ? `sobraram ${formatBRL(f.anterior.resultado)}` : `faltaram ${formatBRL(-f.anterior.resultado)}`}.`);
+  if (f.resultado < 0) partes.push('Saiu mais do que entrou: vale olhar as maiores despesas e segurar o pró-labore até o caixa respirar.');
+  return partes.join(' ');
+}
+
 export function responder(intencao, dados, { today = toISODate(), emocao = 'calmo', perfil = null, now = Date.now() } = {}) {
   const { expenses = [], incomes = [], categories = [], accounts = [], compromissos = [], planos = [] } = dados;
   const range = periodRange(intencao.periodo, today);
@@ -2263,6 +2287,10 @@ export function responder(intencao, dados, { today = toISODate(), emocao = 'calm
           ILICITO.test(intencao.t) ? 'Anoto porque o controle é seu, mas não compactuo: preço e lugar disso eu não passo. Se quiser ajuda pra parar, o CAPS AD do SUS atende de graça.' : null,
           TABACO.test(intencao.t) && !ILICITO.test(intencao.t) ? 'Anotado. O máximo que eu faço é te lembrar de cuidar da saúde, que ela vale mais que qualquer economia.' : null,
           (() => { const kg = intencao.t.match(/\b(\d{2,4}) ?(kg|quilos?)\b/); return kg && Number(kg[1]) >= 50 ? `${kg[1]} quilos?! 😂 Com isso dá pra alimentar a ninhada inteira dos 101 dálmatas. Se foi pra revender ou pra festa, beleza; se não, confere se não digitou errado.` : null; })(),
+          // 2.9.7 (JF, etapa 3 da Empresa): ele sabe em que espaço está e pergunta quando parece misturado
+          dados.espaco !== 'empresa' && COISA_DE_EMPRESA.test(intencao.t) ? 'Isso foi da empresa ou seu? Se foi da empresa, anote no espaço Empresa (⚙️ Ajustes → Espaço), pra não misturar com o seu dinheiro.' : null,
+          dados.espaco === 'empresa' && (cat?.id === 'prolabore') ? 'Pró-labore é o seu "salário" saindo da empresa. Depois do Confirmar eu ofereço levar pro seu espaço Pessoal, como entrada.' : null,
+          dados.espaco === 'empresa' && COISA_PESSOAL.test(intencao.t) ? 'Isso parece gasto seu, não da empresa. Se foi pessoal, anote no espaço Pessoal; se a empresa pagou pra você, o certo é pró-labore.' : null,
           ...cuidados.textos].filter(Boolean).join(' ') || null,
         avatar: cuidados.assunto || (FAZ_TUDO.test(intencao.t) ? 'faz_tudo' : null),
         vars: { valor: formatBRL(intencao.valor), categoria: cat?.name ?? 'Outros' },
@@ -2283,6 +2311,9 @@ export function responder(intencao, dados, { today = toISODate(), emocao = 'calm
     }
     case 'recusa':
       return { fato: 'Tranquilo! Se mudar de ideia, é só pedir.', cru: true, sugestoes: [] };
+    case 'caixa_empresa':
+      if (dados.espaco !== 'empresa') return { fato: 'O caixa da empresa fica no espaço Empresa, separado do seu dinheiro. Troque em ⚙️ Ajustes → Espaço que eu te mostro quanto entrou, saiu e sobrou.', cru: true, sugestoes: ['O que é pró-labore?', 'O que é fluxo de caixa?'] };
+      return { fato: textoCaixa(fluxoDeCaixa(expenses, incomes, mes)), cru: true, sugestoes: ['Onde estou gastando mais?', 'O que é pró-labore?'] };
     case 'lembrete_oleo': {
       const ja = perfil?.carro?.lembreteOleo;
       if (intencao.desliga) return { fato: ja != null ? 'Pronto, desliguei o lembrete do óleo.' : 'O lembrete do óleo já está desligado.', cru: true, sugestoes: [],
