@@ -1280,6 +1280,9 @@ function entenderSimples(t, { categories = [], anterior = null } = {}) {
   // 2.9.8 (JF, 04/12): "pra onde vai o gasto de cada cartão?" e "eu já tinha 230 no Nubank antes" (saldo de partida)
   if (!r.valor && /\b(pra onde|onde)\b.*\b(vai|vao|foi|foram)\b.*\b(gasto|dinheiro)\b.*\b(cada|meus?|dos?)\b.*\b(cartao|cartoes|conta|contas|banco|bancos)\b|\b(como|pra que|para que) (eu )?(uso|to usando|estou usando) (cada|meus|os meus) (cartoes|cartao|bancos|contas)\b|\buso (de cada|dos meus) (cartao|cartoes|banco|bancos|conta|contas)\b/.test(t))
     return { ...r, categoria: null, intent: 'uso_contas' };
+  // 2.9.9 (JF, 04/12): "como importo o extrato?"
+  if (!r.valor && (/\b(importar|importo|importa|puxar|puxo|subir|subo|carregar|trazer|baixar|baixo|colocar|jogar)\b.*\bextratos?\b/.test(t) || /\bextratos?\b.*\b(importar|ofx|csv|arquivo)\b/.test(t) || /\b(ofx|arquivo ofx)\b/.test(t)))
+    return { ...r, categoria: null, intent: 'importar_extrato' };
   if (r.valor && /\b(ja tinha|ja estava|ja tava|tinha antes|ja havia|sobrou de antes|sobra de antes|saldo de partida|saldo inicial|trocadinho)\b/.test(t)
     && !/\b(gastei|paguei|comprei|recebi|caiu|ganhei|tinha que|tinha pra)\b/.test(t))
     return { ...r, categoria: null, intent: 'saldo_partida' };
@@ -2333,6 +2336,8 @@ export function responder(intencao, dados, { today = toISODate(), emocao = 'calm
     }
     case 'recusa':
       return { fato: 'Tranquilo! Se mudar de ideia, é só pedir.', cru: true, sugestoes: [] };
+    case 'importar_extrato': return { fato: 'Dá sim! No app do seu banco, procure "Exportar extrato" (ou "Baixar extrato") e escolha OFX ou CSV, o período que quiser. Depois, aqui em 🏦 Contas, abra o banco e toque em "Importar extrato" na conta ou no cartão. Eu leio tudo, separo gasto e entrada, sugiro a categoria e te mostro a lista pra conferir: só grava o que ficar marcado, e o que já estava anotado eu não repito. O arquivo não sai do seu celular. PDF eu ainda não leio.',
+      cru: true, sugestoes: ['Pra onde vai o gasto de cada cartão?', 'Como estão meus cartões?'] };
     case 'uso_contas': return { fato: textoUsoContas(accounts, expenses, categories, today), cru: true,
       sugestoes: ['Onde estou gastando mais?', 'Como estão meus cartões?'] };
     case 'saldo_partida': {

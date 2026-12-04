@@ -12,7 +12,7 @@ Atualizada pelo Wally a cada rodada.
 - **Bancos sem digitar (JF, 04/12):** Open Finance direto custa caro hoje (Pluggy a partir de uns R$ 2.500/mês,
   Belvo uns US$ 1.000/mês, preços de terceiros, sob consulta) e pede contrato e cuidado de LGPD. Recomendação do Wally:
   primeiro **importar o extrato (OFX/CSV)** que o app do banco exporta, de graça e sem dado saindo do aparelho; o
-  C.A.O.S. sugere a categoria e a pessoa confirma. Open Finance fica pra quando houver muita gente usando. Esperando o ok do JF.
+  C.A.O.S. sugere a categoria e a pessoa confirma. Open Finance fica pra quando houver muita gente usando. **Importar extrato feito na 2.5.3** (ok do JF em 04/12; bancos dele: C6, Mercado Pago, PicPay, Inter, Banestes). Falta: conferir com um arquivo de verdade de cada banco (no aparelho do JF, sem subir pro repositório) e, se algum só soltar PDF, ler PDF.
 - Do correio do Code (lido em 04/12; o resto já está feito, ver `correio/para_o_wally/lidos/`):
   - **Balão do Chat com o avatar no lugar do rostinho** (núcleo 2.0.7: "dois rostos ao mesmo tempo fica confuso"), com o
     rosto variando entre 3 formas da emoção enquanto fala (`CAOS_ROSTOS_DA_EMO` no recado). Mexe na tela: fazer com print.

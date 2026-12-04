@@ -1,6 +1,6 @@
 // Service worker: app shell em cache para funcionar offline + lembretes.
 // Mudou algum arquivo abaixo? Suba CACHE_VERSION.
-const CACHE_VERSION = 'v224';
+const CACHE_VERSION = 'v225';
 const CACHE = `carteira-jf-${CACHE_VERSION}`;
 const APP_SHELL = [
   './',
@@ -20,6 +20,8 @@ const APP_SHELL = [
   './js/telas/lancar.js',
   './js/telas/inicio.js',
   './js/telas/ajustes.js',
+  './js/telas/extrato.js',
+  './js/extrato.js',
   './js/engine.js',
   './js/db.js',
   './js/espaco.js',

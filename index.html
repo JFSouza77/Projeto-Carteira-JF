@@ -896,6 +896,20 @@
     </form>
   </dialog>
 
+  <!-- 2.5.3 (JF, 04/12): importar o extrato baixado do app do banco (OFX ou CSV); o arquivo não sai do aparelho -->
+  <input type="file" id="extrato-arquivo" accept=".ofx,.csv,.txt,.pdf,.xls,.xlsx,application/x-ofx,text/csv,text/plain" hidden>
+  <dialog id="extrato-dialog" class="novidades-dialog pix-dialog extrato-dialog" aria-labelledby="extrato-titulo">
+    <form method="dialog" id="extrato-form">
+      <header><h2 id="extrato-titulo">Extrato</h2></header>
+      <div class="pix-corpo">
+        <p class="muted small" id="extrato-aviso"></p>
+        <ul class="extrato-lista" id="extrato-lista"></ul>
+        <p class="small" id="extrato-total"></p>
+        <menu class="pix-botoes"><button value="" class="ghost" formnovalidate>Cancelar</button><button value="ok" class="primary" id="extrato-ok">Importar</button></menu>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="conta-dialog" class="novidades-dialog pix-dialog" aria-labelledby="cd-titulo">
     <form method="dialog" id="conta-form" novalidate>
       <header><h2 id="cd-titulo">Editar conta</h2></header>
