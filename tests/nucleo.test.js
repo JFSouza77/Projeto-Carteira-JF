@@ -105,8 +105,9 @@ test('núcleo 1.9.0+: jeito de reagir fecha em 5 e tem o 2º balão, a emoção 
 });
 
 // Núcleo 2.0.0 (JF, 17/11): o bordão do criador, "Rapaz…", virou jeito de falar do C.A.O.S.
-test('núcleo 2.0.1: o bordão "Rapaz…" do criador, com reticências e sem o nome logo depois', async () => {
-  assert.equal(NUCLEO.versao, '2.0.1');
+// 2.3.6.19: confere a regra (desde o núcleo 2.0.1), não o número da versão, que sobe a cada mudança do Perfil
+test('núcleo: o bordão "Rapaz…" do criador, com reticências e sem o nome logo depois', async () => {
+  assert.ok(NUCLEO.versao.localeCompare('2.0.1', undefined, { numeric: true }) >= 0);
   assert.match(NUCLEO.fala.bordao, /Rapaz…/);
   assert.match(NUCLEO.fala.bordao, /sem o nome ou o apelido logo depois/);
   const { conversar } = await import('../js/caos/index.js');
