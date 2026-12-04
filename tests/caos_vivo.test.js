@@ -38,3 +38,19 @@ test('no Natal, uma forma comum veste uma peça natalina; fora da temporada, nad
   configurarAvatar({ temporada: () => null });
   assert.deepEqual(vesteDaTemporada('calmo', FORMAS.calmo), []);
 });
+
+// 2.3.8.1 (Code, 02/12; a Anne notou que faltava): "Ho, ho, ho!" no Natal, de vez em quando e nunca fora dele
+test('"Ho, ho, ho!" só no Natal, no máximo 1 a cada 3 falas, e nunca junto do "Rapaz…"', async () => {
+  const { conversar } = await import('../js/caos/index.js');
+  const d = { expenses: [], incomes: [], categories: [] };
+  const roda = (dia, n) => {
+    let mem = null; const out = [];
+    for (let i = 0; i < n; i++) { const r = conversar('o que você pode fazer?', d, { memory: mem, now: Date.parse(`${dia}T15:00:00Z`), today: dia, rng: () => 0.1 }); mem = r.memoria; out.push(r.fala.texto); }
+    return out;
+  };
+  const natal = roda('2026-12-10', 9);
+  const ho = natal.filter(t => t.startsWith('Ho, ho, ho!'));
+  assert.ok(ho.length >= 1 && ho.length <= 3, String(ho.length));
+  assert.ok(!natal.some(t => /^Ho, ho, ho! Rapaz|^Rapaz… Ho/.test(t)));
+  assert.equal(roda('2026-08-10', 9).filter(t => t.startsWith('Ho, ho, ho!')).length, 0);
+});

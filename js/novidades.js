@@ -8,6 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.3.8 Alfa',
+    ate: '2.3.8.1',
     data: '04/12/2026',
     nome: 'C.A.O.S. de Natal',
     t: 'O C.A.O.S. entra no clima das festas: roupa de temporada em todas as formas e a boca falando junto.',
@@ -15,6 +16,7 @@ export const NOVIDADES = Object.freeze([
       '🎅 Roupa de temporada: no Natal, toda forma dele usa gorro, cachecol, rena ou orelha de duende.',
       '🎃 O ano todo: Halloween, Festa Junina, Ano Novo, Carnaval, Páscoa e aniversários também vestem.',
       '👄 Boca que fala de verdade: ela abre frase por frase e respira na vírgula, como quem conversa.',
+      '🎄 Ho, ho, ho!: no Natal, de vez em quando o C.A.O.S. começa a conversa no clima.',
       '🦌 Formas novas: Papai Noel, Abóbora, Caipira, Folião e mais 30 jeitos dele aparecer.',
     ],
     qol: [
