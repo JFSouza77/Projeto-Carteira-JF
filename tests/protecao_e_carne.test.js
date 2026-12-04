@@ -10,7 +10,7 @@ test('plano de saúde, seguro, funerário e carnê', () => {
   const casos = {
     saude: ['paguei 450 da unimed', 'unimed senior 600', 'banescaixa 300', 'hapvida 250', 'plano odontológico 40'],
     contas: ['seguro de vida 60', 'plano funerário 40', 'parcela do carnê 120', 'prestação da loja 150'],
-    transporte: ['seguro do carro 180', 'seguro da moto 90'],
+    veiculo: ['seguro do carro 180', 'seguro da moto 90'], // 2.3.7: Veículo
     mercado: ['carne 45 no açougue', 'comprei carne 50'],
   };
   for (const [id, frases] of Object.entries(casos)) for (const f of frases) assert.equal(cat(f), id, f);

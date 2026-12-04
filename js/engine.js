@@ -21,7 +21,13 @@ export const DEFAULT_CATEGORIES = Object.freeze([
   { id: 'joias', name: 'Joias e acessórios', emoji: '💍', budgetCents: 0 },
   { id: 'presentes', name: 'Presentes', emoji: '🎁', budgetCents: 0 },
   { id: 'utilidades', name: 'Utilidades', emoji: '🔧', budgetCents: 0 },
-  { id: 'educacao', name: 'Educação', emoji: '🎓', budgetCents: 0 }, // 13/11 (JF): faculdade, curso, escola, material
+  { id: 'educacao', name: 'Educação', emoji: '🎓', budgetCents: 0 },
+  // 2.3.7 (JF, 30/11: "casa de câmbio é área de banco"; aprovadas as 5 em 30/11): 25 categorias (regra do 0 ou 5)
+  { id: 'banco', name: 'Banco e taxas', emoji: '🏦', budgetCents: 0 },
+  { id: 'veiculo', name: 'Veículo', emoji: '🛠️', budgetCents: 0 },
+  { id: 'impostos', name: 'Impostos', emoji: '🧾', budgetCents: 0 },
+  { id: 'doacoes', name: 'Doações e dízimo', emoji: '🤲', budgetCents: 0 },
+  { id: 'familia', name: 'Filhos e família', emoji: '👨‍👩‍👧', budgetCents: 0 }, // 13/11 (JF): faculdade, curso, escola, material
   { id: 'outros', name: 'Outros', emoji: '📦', budgetCents: 0 },
 ].map(c => Object.freeze(c)));
 

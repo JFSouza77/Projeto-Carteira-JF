@@ -7,6 +7,23 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.3.7 Alfa',
+    data: '04/12/2026',
+    nome: 'Cada Coisa na Sua Gaveta',
+    t: 'Mais 5 categorias, pra banco, carro, impostos, doações e família não se misturarem com o resto.',
+    itens: [
+      '🏦 Banco e taxas: câmbio, tarifa, anuidade, IOF e juros ganham categoria própria.',
+      '🛠️ Veículo: óleo, pneu, revisão, lavagem e peças do carro, da moto e da bike ficam juntos.',
+      '🧾 Impostos: IPVA, IPTU, imposto de renda, guia do MEI e multa de trânsito.',
+      '🤲 Doações e dízimo: oferta, dízimo, doação e vaquinha solidária têm o seu lugar.',
+      '👨‍👩‍👧 Filhos e família: fralda, creche, pediatra, brinquedo e pensão alimentícia.',
+      '🚌 Transporte do dia a dia: combustível, app, ônibus e pedágio continuam em Transporte.',
+    ],
+    qol: [
+      '📂 Quem já usa ganha as 5 sozinho: em Mês → Análise dá pra ver cada uma.',
+    ],
+  },
+  {
     v: '2.3.6 Alfa',
     ate: '2.3.6.19',
     data: '25/11/2026',

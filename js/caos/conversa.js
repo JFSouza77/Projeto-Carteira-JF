@@ -39,9 +39,17 @@ const SINONIMOS = {
     'distribuidora', 'distribuidora de bebidas', 'adega', 'deposito de bebidas', 'conveniencia', 'loja de conveniencia', 'emporio', 'quitanda', 'mercearia', 'sacolao', 'panificadora', 'panificacao'],
   delivery: ['delivery', 'ifood', 'i food', 'rappi', 'pedido de comida', 'pedi comida', 'lanche em casa'],
   restaurante: ['restaurante', 'almoco', 'jantar', 'lanche', 'lanchonete', 'bar', 'cafe', 'pizza', 'pizzaria', 'hamburguer', 'sorvete', 'casquinha', 'acai', 'picole', 'sorveteria', 'milkshake', 'milk shake', 'gelato', 'acaiteria', 'cacau show', 'kopenhagen', 'chocolate', 'doceria', 'confeitaria', 'cafeteria', 'starbucks', 'habibs', 'giraffas', 'spoleto', 'outback', 'pastel', 'salgado', 'coxinha', 'mcdonalds', 'mcdonald s', 'mc donalds', 'burger king', 'subway', 'bobs'],
-  transporte: ['seguro do carro', 'seguro da moto', 'seguro auto', 'seguro do veiculo', 'transporte', 'uber', '99', 'onibus', 'metro', 'gasolina', 'combustivel', 'estacionamento', 'pedagio', 'taxi', 'carro', 'posto', 'etanol', 'alcool', 'diesel',
-    // 2.3.5.10 (JF, no posto): cuidados com o carro e a moto também são Transporte
-    'gnv', 'gas natural', 'troca de oleo', 'oleo do carro', 'oleo da moto', 'lavagem', 'lavagem do carro', 'lava jato', 'lavajato', 'lava rapido', 'lava car',
+  transporte: ['transporte', 'uber', '99', 'onibus', 'metro', 'gasolina', 'combustivel', 'estacionamento', 'pedagio', 'taxi', 'carro', 'posto', 'etanol', 'alcool', 'diesel',
+    'gnv', 'gas natural',
+    'ipiranga', 'shell', 'posto br', 'posto ale', 'sem parar', 'conectcar', 'veloe', 'moto', 'motoboy'],
+  // 2.3.7 (JF, 30/11, as 5 aprovadas): Banco e taxas (antes em Contas, 2.3.6.18), Veículo (manutenção do carro, moto e
+  // bike, antes em Transporte; Transporte fica com o ir e vir: combustível, app, ônibus, pedágio), Impostos, Doações e
+  // dízimo, Filhos e família
+  banco: ['banco e taxas', 'casa de cambio', 'cambio', 'comprei dolar', 'comprei euro', 'compra de dolar', 'compra de euro', 'dolar', 'euro', 'tarifa do banco',
+    'tarifa bancaria', 'pacote de servicos', 'anuidade', 'anuidade do cartao', 'iof', 'juros', 'juros do cartao', 'cheque especial', 'taxa de saque',
+    'taxa do banco', 'multa do cartao', 'juros de atraso', 'cesta de servicos', 'manutencao de conta', 'taxa de manutencao'],
+  veiculo: ['veiculo', 'seguro do carro', 'seguro da moto', 'seguro auto', 'seguro do veiculo', 'manutencao do carro', 'manutencao da moto',
+    'troca de oleo', 'oleo do carro', 'oleo da moto', 'lavagem', 'lavagem do carro', 'lava jato', 'lavajato', 'lava rapido', 'lava car',
     // 2.3.6.16 (JF, 30/11: "higienização do carro: lavagem, aspiração, lava-jato")
     'lava-jato', 'lava-rapido', 'aspiracao', 'aspiracao do carro', 'higienizacao', 'higienizacao do carro', 'polimento', 'cristalizacao', 'estetica automotiva',
     // 2.3.6.17 (JF, 30/11: "aro, câmbio, marcha, bicicleta… tudo entra na questão veicular"); "câmbio" sozinho é moeda,
@@ -50,14 +58,16 @@ const SINONIMOS = {
     'corrente da bike', 'corrente da bicicleta', 'camara de ar', 'raio da roda', 'selim', 'bicicletaria', 'suspensao', 'amortecedor', 'escapamento', 'bateria do carro',
     'completar oleo', 'completei o oleo', 'completar o oleo', 'coloquei oleo', 'oleo no carro', 'oleo 5w30', 'higienizacao',
     'pneu', 'pneus', 'borracharia', 'alinhamento', 'balanceamento', 'mecanico', 'oficina', 'revisao do carro', 'revisao da moto', 'freio', 'pastilha de freio', 'bateria do carro', 'filtro de oleo',
-    'ipiranga', 'shell', 'posto br', 'posto ale', 'sem parar', 'conectcar', 'veloe', 'moto', 'motoboy'],
-  moradia: ['moradia', 'aluguel', 'condominio', 'iptu', 'casa', 'armario', 'guarda roupa', 'sofa', 'colchao', 'estante', 'rack', 'movel', 'moveis', 'cortina', 'geladeira', 'fogao', 'maquina de lavar', 'micro ondas', 'tok stok', 'mobly', 'madeiramadeira'], // 2.3.4.9: móvel e eletrodoméstico são da casa
-  contas: ['contas', 'conta de luz', 'luz', 'agua', 'internet', 'celular', 'telefone', 'gas', 'energia', 'boleto', 'pensao alimenticia', 'pensao', 'tv a cabo', 'sky', 'claro tv', 'recarga', 'recarga de celular', 'conta do celular',
-    // 2.3.6.18 (JF, 30/11: "casa de câmbio em moradia? isso é área de banco, finanças"): enquanto não existe a categoria
-    // "Banco e taxas" (dezembro), banco, câmbio e taxas ficam em Contas (o "casa" de "casa de câmbio" levava pra Moradia)
-    'casa de cambio', 'cambio', 'comprei dolar', 'comprei euro', 'compra de dolar', 'compra de euro', 'dolar', 'euro', 'tarifa do banco', 'tarifa bancaria',
-    'pacote de servicos', 'anuidade', 'anuidade do cartao', 'iof', 'juros', 'juros do cartao', 'cheque especial', 'taxa de saque', 'taxa do banco',
-    'multa do cartao', 'juros de atraso',
+    'revisao', 'mecanica', 'funilaria', 'lanternagem', 'vidro do carro', 'troca de pneu', 'calibragem', 'correia dentada', 'filtro de ar', 'filtro de combustivel'],
+  impostos: ['impostos', 'imposto', 'ipva', 'iptu', 'imposto de renda', 'irpf', 'darf', 'das do mei', 'guia do mei', 'licenciamento', 'taxa do detran',
+    'multa de transito', 'multa', 'itbi', 'iss', 'inss autonomo', 'carne do inss', 'gps do inss', 'taxa do lixo', 'taxa de lixo'],
+  doacoes: ['doacao', 'doacoes', 'doei', 'dizimo', 'oferta da igreja', 'oferta na igreja', 'ofertas', 'igreja', 'caridade', 'ong', 'vaquinha solidaria',
+    'esmola', 'contribuicao', 'campanha solidaria', 'cesta basica pra doar', 'ajuda humanitaria', 'teleton', 'crianca esperanca'],
+  familia: ['filhos e familia', 'familia', 'fralda', 'fraldas', 'mesada do filho', 'mesada da filha', 'mesada dos filhos', 'creche', 'baba', 'bercario',
+    'brinquedo', 'brinquedos', 'roupa de bebe', 'enxoval', 'leite em po', 'formula infantil', 'pediatra', 'material escolar do filho', 'lanche da escola',
+    'festa infantil', 'aniversario do filho', 'aniversario da filha', 'pensao alimenticia', 'pensao do filho'],
+  moradia: ['moradia', 'aluguel', 'condominio', 'casa', 'armario', 'guarda roupa', 'sofa', 'colchao', 'estante', 'rack', 'movel', 'moveis', 'cortina', 'geladeira', 'fogao', 'maquina de lavar', 'micro ondas', 'tok stok', 'mobly', 'madeiramadeira'], // 2.3.4.9: móvel e eletrodoméstico são da casa
+  contas: ['contas', 'conta de luz', 'luz', 'agua', 'internet', 'celular', 'telefone', 'gas', 'energia', 'boleto', 'pensao', 'tv a cabo', 'sky', 'claro tv', 'recarga', 'recarga de celular', 'conta do celular',
     // 2.3.6.11 (JF, 25/11: "seguro de vida, plano funerário, crediário, carnê… envolve dinheiro e a segurança da pessoa"):
     // proteção e prestação de loja são contas do mês ("carne" sem acento era carne de açougue e caía em Mercado)
     'seguro', 'seguro de vida', 'seguro residencial', 'seguro do celular', 'seguro celular', 'plano funerario', 'funeral', 'funeraria', 'assistencia funeral',

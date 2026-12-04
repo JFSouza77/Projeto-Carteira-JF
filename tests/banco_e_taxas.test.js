@@ -7,10 +7,10 @@ import { DEFAULT_CATEGORIES } from '../js/engine.js';
 
 const cat = t => entender(t, { categories: DEFAULT_CATEGORIES }).categoria?.id || null;
 
-test('câmbio e taxas de banco não vão pra Moradia', () => {
+test('câmbio e taxas de banco vão pra Banco e taxas, não pra Moradia', () => {
   for (const f of ['casa de cambio 500', 'comprei euro na casa de cambio 1000', 'comprei dolar 500', 'tarifa do banco 30', 'anuidade do cartao 40', 'iof 12', 'juros do cheque especial 80', 'taxa de saque 6'])
-    assert.equal(cat(f), 'contas', f);
+    assert.equal(cat(f), 'banco', f); // 2.3.7: categoria própria (antes em Contas)
   assert.equal(cat('aluguel da casa 1200'), 'moradia');
-  assert.equal(cat('troquei o cambio 900'), 'transporte');
+  assert.equal(cat('troquei o cambio 900'), 'veiculo');
   assert.equal(cat('tarifa do onibus 5'), 'transporte');
 });
