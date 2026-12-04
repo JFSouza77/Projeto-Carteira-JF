@@ -23,6 +23,7 @@ Depois de cada correção, escreva no Registro: o que o JF viu, a causa, o que m
 
 | Data | O que o JF viu | Causa | O que mudou | Teste que segura |
 | --- | --- | --- | --- | --- |
+| 04/12 | (pedido de 30/11) "Troquei o óleo 57.400 km": queria que ele perguntasse o km | Não existia caderno do carro; e no teste: "troquei" (com q) escapava de `troc\w*`, o km virava o valor e a pergunta do km brigava com o "Pagou como?" | `tro[cq]`, o km sai da frase antes do `acharValor`, a pergunta do km vem depois do Confirmar (memória `aguardando: km_oleo`), data da etiqueta lida da frase | `tests/caderno_carro.test.js` |
 | 12/11 | "Cabe no mês" sem renda: "sobram R$ 0,00 do orçamento (R$ 0,00)" | `null >= 0` verdadeiro | `textoSobra` pede a renda quando não há base | `tests/conversa_1_14.test.js` |
 | 12/11 | Pílula vazia em cima do botão Lançar | `.toast { display:flex }` vencia o `hidden` | `.toast[hidden] { display: none }` | `npm run test:telas` (print) |
 | 12/11 | "C6 Bank" duas vezes (conta e cartão) | rótulo não dizia o tipo | `accountLabel` com "Cartão", "Poupança", "Cofrinho" | `tests/engine.test.js` (apelido da conta) |
