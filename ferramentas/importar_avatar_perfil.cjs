@@ -14,7 +14,11 @@ const ini = js.findIndex(l => l.startsWith('const CaosAvatar = (() => {'));
 const fim = js.map(l => l.trim()).lastIndexOf('})();');
 const ret = js.findIndex((l, i) => i > ini && l.trim().startsWith('return { criarAvatar'));
 if (ini < 0 || fim < 0 || ret < 0) throw new Error('O formato do avatar do Perfil mudou: confira o embrulho CaosAvatar.');
-const corpo = js.slice(ini + 1, ret).join('\n').replace(/caos-avatar/g, 'avatar');
+let corpo = js.slice(ini + 1, ret).join('\n').replace(/caos-avatar/g, 'avatar');
+// 2.4.1 (Wally, 04/12; o teste do macaco achou com a semente 11): 150 ms depois de trocar de forma, o rosto às vezes já
+// saiu da tela e o q('rosto') vem vazio ("Cannot read properties of null"). Proteção até o Perfil corrigir na fonte
+// (recado em correio/para_o_code/2026-12-04_rosto_sumido.md); se o Perfil já trouxer o "?.", isto não muda nada.
+corpo = corpo.replace(/q\('rosto'\)\.classList\.remove\('troca'\)/g, "q('rosto')?.classList.remove('troca')");
 
 const ROSTO = `
 // ---------- Carteira: rostinho de texto (kaomoji) da forma ----------

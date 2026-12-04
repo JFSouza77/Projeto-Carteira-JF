@@ -77,7 +77,7 @@ que escuta, presta atenção, reage com emoção ao que acontece, incentiva, aco
 | Persistência | `js/db.js` | Único lugar que lê e grava no IndexedDB. |
 | Narrador | `js/caos/` | Espinha, emoções, gerador de falas, conversa. Funções puras. |
 | UI | `js/app.js`, `js/estado.js`, `js/telas/` | O `app.js` liga tudo (começo, navegação, botões); cada tela mora em `js/telas/` (início, lançar, mês, análise, chat, contas, ajustes) e o estado compartilhado em `js/estado.js` (as telas pedem o render pelo `renderizar()`). Só a UI grava (via `db.js`). |
-| Navegador | `js/voz.js`, `js/imagens.js`, `js/ia.js`, `js/notificacoes.js`, `js/conta.js` | Voz, fotos, IA online, lembretes, conta. |
+| Navegador | `js/voz.js`, `js/imagens.js`, `js/ia.js`, `js/notificacoes.js`, `js/conta.js`, `js/espaco.js` | Voz, fotos, IA online, lembretes, conta, espaço (Pessoal × Empresa: um banco IndexedDB por espaço; a conta só no Pessoal, por enquanto). |
 | Servidor (opcional) | `servidor/` | Cloudflare Worker: IA online, push dos lembretes, conta e sincronização. |
 
 **O C.A.O.S. NUNCA altera dados** (1ª lei da espinha, `js/caos/espinha.js`):

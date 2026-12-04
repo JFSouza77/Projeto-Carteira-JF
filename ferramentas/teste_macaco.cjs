@@ -37,7 +37,7 @@ function aleatorio(semente) { let s = semente >>> 0; return () => ((s = (s * 166
     await ctx.route(/workers\.dev/, r => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
     await p.addInitScript(() => { window.print = () => {}; }); // o PDF abriria a janela de impressão
     let ultimo = "(início)";
-    p.on("pageerror", (e) => erros.push(`[${rod.nome}] erro depois de ${ultimo}: ${e.message}`));
+    p.on("pageerror", (e) => erros.push(`[${rod.nome}] erro depois de ${ultimo}: ${e.message}${process.env.PILHA ? "\n" + e.stack : ""}`));
     p.on("console", (m) => m.type() === "error" && erros.push(`[${rod.nome}] console depois de ${ultimo}: ${m.text()}`));
     p.on("dialog", (d) => (d.type() === "prompt" ? d.accept("10") : sorte() < 0.5 ? d.accept() : d.dismiss()).catch(() => {}));
     p.on("popup", (w) => w.close().catch(() => {}));

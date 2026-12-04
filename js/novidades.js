@@ -7,6 +7,20 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.4.1 Alfa',
+    data: '04/12/2026',
+    nome: 'Pessoal e Empresa',
+    t: 'O dinheiro da empresa ganhou um espaço só dele, separado do seu.',
+    itens: [
+      '🏢 Espaço da Empresa: em ⚙️ Ajustes → Espaço, toque em Empresa e anote bancos e gastos dela à parte.',
+      '🏠 Nada se mistura: volte pro Pessoal quando quiser; cada espaço guarda os seus dados.',
+      '🪧 Sempre à vista: no espaço da Empresa, uma faixa no Início avisa onde você está.',
+    ],
+    qol: [
+      '☁️ Conta no Pessoal: por enquanto a Empresa fica só neste aparelho; use o backup pra guardar.',
+    ],
+  },
+  {
     v: '2.4.0 Alfa',
     data: '04/12/2026',
     nome: 'Todos os Cartões',
