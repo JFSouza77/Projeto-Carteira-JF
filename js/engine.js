@@ -1503,6 +1503,19 @@ export function zerarSaldos(accounts, { now = new Date() } = {}) {
   return accounts.map(a => (a.tipo === 'cartao' ? { ...a, usadoInicialCents: 0, balanceAt: em } : { ...a, balanceCents: 0, balanceAt: em }));
 }
 
+/**
+ * 2.4.2 (JF, 04/12: vai recomeçar o mês e precisa pôr o que cada cartão já tem usado): acerta o cartão com o que o app do
+ * banco mostra hoje. O "já usado" informado é o total; o que já foi lançado neste cartão é descontado, pra não contar
+ * duas vezes. Muda também o limite, se a pessoa disser outro. O motor só devolve o cartão novo; quem grava é a UI.
+ */
+export function ajustarCartao(cartao, { usadoCents, limiteCents = cartao.limiteCents }, expenses = [], { now = new Date() } = {}) {
+  if (!Number.isInteger(usadoCents) || usadoCents < 0) throw new Error('Quanto está usado do limite? Ex.: 431,00.');
+  if (!Number.isInteger(limiteCents) || limiteCents <= 0) throw new Error('Qual o limite do cartão?');
+  const base = { ...cartao, limiteCents, usadoInicialCents: 0, balanceAt: now.getTime() };
+  const lancado = Math.max(0, faturaDoCartao(base, expenses, toISODate(now)).usadoCents);
+  return { ...base, usadoInicialCents: Math.max(0, usadoCents - lancado) };
+}
+
 // 2.3.6.13 (JF, 25/11: "tem bancos e lojas com mercado parcelado, Shopee, Mercado Livre… na hora de cadastrar também tem
 // que ter, com o saldo"): crédito parcelado da loja ou do banco (Mercado Crédito, SParcelado, carnê digital) funciona
 // igual ao cartão (limite, vencimento todo mês, parcelas); só muda o nome que aparece

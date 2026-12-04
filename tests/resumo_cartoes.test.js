@@ -24,3 +24,17 @@ test('o C.A.O.S. começa pelo total quando há 2 cartões ou mais', () => {
   const r = conversar('como está meu cartão?', { expenses: [g], incomes: [], accounts: [a, b], categories: DEFAULT_CATEGORIES }, { today: hoje, now: Date.parse(`${hoje}T15:00:00Z`) });
   assert.match(r.fala.texto, /Somando os 2 cartões: você usou R\$\s?400,00 de R\$\s?1\.500,00 \(27%\), em 2 bancos/);
 });
+
+// 2.4.2 (JF, 04/12: vai recomeçar o mês): acertar o cartão com o que o app do banco mostra, sem contar duas vezes.
+import { ajustarCartao, faturaDoCartao } from '../js/engine.js';
+
+test('acerta o já usado e o limite do cartão pelo app do banco', () => {
+  const agora = new Date('2026-12-04T18:00:00');
+  const zerado = ajustarCartao(a, { usadoCents: 43100, limiteCents: 120000 }, [], { now: agora });
+  assert.equal(zerado.limiteCents, 120000);
+  assert.equal(faturaDoCartao(zerado, [], hoje).usadoCents, 43100);
+  const comGasto = ajustarCartao(a, { usadoCents: 43100 }, [g], { now: agora });
+  assert.equal(faturaDoCartao(comGasto, [g], hoje).usadoCents, 43100, 'o total bate com o banco, com ou sem o gasto já lançado');
+  assert.throws(() => ajustarCartao(a, { usadoCents: -1 }, []));
+  assert.throws(() => ajustarCartao(a, { usadoCents: 100, limiteCents: 0 }, []));
+});

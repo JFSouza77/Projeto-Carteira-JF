@@ -31,7 +31,7 @@ import { abrirBoasVindas } from './telas/tour.js';
 
 import { $, esc, cap, centsToInput, SERVIDOR_PADRAO, state, dados, catById, srcById, definirRender } from './estado.js';
 import { addMsg, confirmarAcao, enviarPergunta, fotoNoChat, ligarTeclado, processarFila, renderChat, tirarAnexo } from './telas/chat.js';
-import { abrirEditarConta, acaoInvestimento, bancosAbertos, compraNoCartao, contasAbertas, informarCdi, marcarFaturaPaga, mostrarCamposConta, onAddAccount, onAddCartao, onAddInvestimento, onRemoveAccount, onTransferir, onUpdateAccount, opcoesDeConta, raioXAberto, renderContas, renderFormConta, renderInvestimentos, salvarConta } from './telas/contas.js';
+import { abrirEditarConta, ajustarCartaoPeloBanco, acaoInvestimento, bancosAbertos, compraNoCartao, contasAbertas, informarCdi, marcarFaturaPaga, mostrarCamposConta, onAddAccount, onAddCartao, onAddInvestimento, onRemoveAccount, onTransferir, onUpdateAccount, opcoesDeConta, raioXAberto, renderContas, renderFormConta, renderInvestimentos, salvarConta } from './telas/contas.js';
 import { guardarEmMeta, iniciarMeta, lancarCompromisso, marcarPlano, onAddCompromisso, onAddPlano, onSimular, prepararFormCompromisso, removerCompromisso, removerPlano, renderMes, renderMetas, salvarMetas } from './telas/mes.js';
 import { exportarCSV, exportarPDF, filtroDeBusca, grafico, lancamentosDoMes, marcarSeg, renderGraficos, renderMeses, renderRitmo, renderRosca } from './telas/analise.js';
 import { editar, lerFotoComIA, limparFoto, mostrarFoto, onDelete, onFoto, onSubmit, perguntarContaDoPix, previaParcelas, previaRacha, renderLancar, salvarEdicao, verFoto } from './telas/lancar.js';
@@ -1652,6 +1652,8 @@ function bind() {
     if (u) return onUpdateAccount(u.dataset.accUpdate);
     const fp = e.target.closest('[data-fatura-paga]');
     if (fp) return marcarFaturaPaga(fp.dataset.faturaPaga);
+    const aj = e.target.closest('[data-cartao-ajustar]');
+    if (aj) return ajustarCartaoPeloBanco(aj.dataset.cartaoAjustar);
     const cc = e.target.closest('[data-compra-cartao]');
     if (cc) return compraNoCartao(cc.dataset.compraCartao);
     const rx = e.target.closest('[data-raiox]');

@@ -7,6 +7,19 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.4.2 Alfa',
+    data: '04/12/2026',
+    nome: 'Cartão em Dia',
+    t: 'Acerte cada cartão com o que o app do banco mostra.',
+    itens: [
+      '🔄 Atualizar o cartão: em 🏦 Contas, abra o banco e toque em "Atualizar com o app do banco"; diga quanto está usado e o limite.',
+      '🧮 Sem contar duas vezes: o que você já lançou no cartão entra no total que o banco mostra.',
+    ],
+    qol: [
+      '🆕 Bom pra recomeçar: depois do "Começar do zero", acerte os cartões por aqui.',
+    ],
+  },
+  {
     v: '2.4.1 Alfa',
     data: '04/12/2026',
     nome: 'Pessoal e Empresa',
