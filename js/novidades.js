@@ -8,6 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.3.7 Alfa',
+    ate: '2.3.7.1',
     data: '04/12/2026',
     nome: 'Cada Coisa na Sua Gaveta',
     t: 'Mais 5 categorias, pra banco, carro, impostos, doações e família não se misturarem com o resto.',
@@ -21,6 +22,7 @@ export const NOVIDADES = Object.freeze([
     ],
     qol: [
       '📂 Quem já usa ganha as 5 sozinho: em Mês → Análise dá pra ver cada uma.',
+      '👄 Boca que fala: quando o C.A.O.S. fala, a boca dele abre e fecha até o fim da frase.',
     ],
   },
   {
