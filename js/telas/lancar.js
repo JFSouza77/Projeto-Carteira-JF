@@ -2,14 +2,14 @@
 // Mudou só de arquivo. Quem grava continua sendo a UI (via db.js).
 
 import { $, catById, centsToInput, esc, state, renderizar } from '../estado.js';
-import { fontesDoEspaco, transferenciasNaDataDoGasto, FORMAS_PAGAMENTO, INCOME_SOURCES, accountBalance, accountLabel, comReforco, createExpense, createIncome, createTransferencia, guardarACadaCompra, depoisDoSaldo, detectExpenseEvents, dividirIgual, editarLancamento, faturaDoCartao, formatBRL, juntarNomes, parseAmount, toISODate, valorForaDoComum, valorProprio } from '../engine.js';
+import { contaDoPapel, definirPapel, pedeSaldoDePartida, sugestaoDePapel, textoPapel, fontesDoEspaco, transferenciasNaDataDoGasto, FORMAS_PAGAMENTO, INCOME_SOURCES, accountBalance, accountLabel, comReforco, createExpense, createIncome, createTransferencia, guardarACadaCompra, depoisDoSaldo, detectExpenseEvents, dividirIgual, editarLancamento, faturaDoCartao, formatBRL, juntarNomes, parseAmount, toISODate, valorForaDoComum, valorProprio } from '../engine.js';
 import * as conta from '../conta.js';
 import { corCategoria, corFonte, corForma } from '../cores.js';
 import * as db from '../db.js';
 import * as ia from '../ia.js';
 import * as imagens from '../imagens.js';
 import { espacoAtual } from '../espaco.js';
-import { opcoesDeConta, renderContas } from './contas.js';
+import { informarPartida, opcoesDeConta, renderContas } from './contas.js';
 import { rostoEspantado } from '../caos/index.js';
 import { ICONE_FORMA, avatares, ic, icCat, icFonte, narrate, setRosto, toast } from '../app.js';
 import { eventoOfensiva, ofensivaAgora } from './inicio.js';
@@ -185,7 +185,49 @@ export async function registrarGasto({ amountCents, categoryId, note, date, acco
   state.viewMonth = expense.month;
   renderizar();
   levarProlabore(expense);
+  if (!perguntarPartida(expense)) sugerirPapel();
   return events;
+}
+
+// 2.5.2 (JF, 04/12: "eu já tinha um trocadinho na conta; esse saldo não é lançamento"): conta zerada (conta nova ou
+// depois do "Começar do zero") recebendo o 1º lançamento: pergunta quanto já tinha nela antes. Uma vez por conta.
+// 2.5.2: escolheu o tipo de gasto e ainda não escolheu a conta → já deixa marcada a conta/cartão daquele papel
+export function contaPeloPapel() {
+  if (state.kind !== 'gasto' || $('#account-select').value || !state.selectedCategory) return;
+  const c = contaDoPapel(state.accounts, state.selectedCategory);
+  if (!c || ![...$('#account-select').options].some(o => o.value === c.id)) return;
+  $('#account-select').value = c.id;
+  $('#account-select').dispatchEvent(new Event('change', { bubbles: true }));
+  toast(`Deixei ${accountLabel(c)} marcado: é ${textoPapel(c, state.categories)}.`);
+}
+
+export function perguntarPartida(item) {
+  const conta = item.accountId && state.accounts.find(a => a.id === item.accountId);
+  if (!pedeSaldoDePartida(conta, item, state)) return false;
+  setTimeout(() => informarPartida(conta.id, { item, perguntando: true }).catch(e => toast(e.message)), 800);
+  return true;
+}
+
+// 2.5.2 (JF, 04/12: "o C.A.O.S. pode perceber: tenho notado que você usa muito esse cartão pro mercado, quer
+// cadastrar ele como seu cartão de mercado?"). Cada conta é sugerida uma vez só (perfil.papeisOferecidos).
+export function sugerirPapel() {
+  const ja = state.perfil?.papeisOferecidos || [];
+  const s = sugestaoDePapel(state.accounts, state.expenses, toISODate(), ja);
+  if (!s) return;
+  const a = state.accounts.find(x => x.id === s.accountId);
+  const cat = catById(s.categoryId);
+  const oQue = a.tipo === 'cartao' ? 'esse cartão' : 'essa conta';
+  setTimeout(async () => {
+    const sim = confirm(`C.A.O.S.: tenho percebido que você usa muito ${accountLabel(a)} pra ${cat?.name?.toLowerCase() || 'uma coisa só'} (${s.pct}% das ${s.n} últimas compras nele). Quer marcar ${oQue} como ${a.tipo === 'cartao' ? 'seu cartão' : 'sua conta'} de ${cat?.name?.toLowerCase() || 'uma coisa só'}? Assim eu te mostro pra onde vai o gasto de cada um.`);
+    state.perfil = { ...(state.perfil || {}), papeisOferecidos: [...ja, a.id] };
+    await db.setMeta('perfil', state.perfil);
+    if (!sim) return toast('Combinado, não pergunto mais desse. Dá pra marcar depois em Contas, no "Editar".');
+    const novo = definirPapel(a, { papel: 'categoria', papelCat: s.categoryId, papelNota: a.papelNota || '' }, { categories: state.categories });
+    await db.put(db.STORES.accounts, novo);
+    state.accounts = state.accounts.map(x => (x.id === novo.id ? novo : x));
+    renderContas(); renderizar();
+    toast(`Pronto: ${accountLabel(novo)} agora é ${textoPapel(novo, state.categories)}.`);
+  }, 1500);
 }
 
 // 2.5.0 (JF, etapa 2 da Empresa): pró-labore é o "salário" que sai da empresa pro dono. Na Empresa, depois de anotar,
@@ -224,6 +266,7 @@ export async function registrarEntrada({ amountCents, sourceId, note, date, acco
   avisarAntesDoSaldo(income);
   state.viewMonth = income.month;
   renderizar();
+  perguntarPartida(income); // 2.5.2: salário caindo numa conta zerada → "quanto já tinha antes?"
   return [{ type: 'entrada_cadastrada', amountCents, sourceId }, ...eventoOfensiva(ofAntes)];
 }
 

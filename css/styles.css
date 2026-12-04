@@ -972,6 +972,8 @@ button.banco-head:hover { background: color-mix(in srgb, var(--banco-cor) 8%, tr
 .tag.rende { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); }
 .tag.reforca { color: var(--violet); background: color-mix(in srgb, var(--violet) 16%, transparent); }
 .tag.outro { color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, transparent); }
+/* 2.5.2: o papel da conta/cartão ("seu cartão de mercado", "o coringa") */
+.tag.papel { color: var(--cyan); background: color-mix(in srgb, var(--cyan) 14%, transparent); font-weight: 600; white-space: nowrap; }
 .banco-partes > li.de-outro { border-left-style: dashed; }
 [data-acc-edit] { color: var(--cyan); border-color: color-mix(in srgb, var(--cyan) 45%, var(--line)) !important; }
 #conta-dialog .erro { color: var(--danger); margin: 0; }
@@ -1429,6 +1431,9 @@ button.perigo { color: var(--danger); box-shadow: inset 0 0 0 1px color-mix(in s
 .guarda-campo { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 0; display: grid; gap: 8px; min-width: 0; }
 .guarda-campo #cd-guarda-det { display: grid; gap: 8px; }
 .guarda-campo #cd-guarda-det[hidden] { display: none; }
+.papel-campo { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 0; display: grid; gap: 8px; min-width: 0; }
+#cd-so-conta { display: grid; gap: 10px; }
+#cd-so-conta[hidden], #cd-papel-cat-campo[hidden] { display: none; }
 .rx-dica { margin: 8px 0 0; }
 
 /* 2.1.5 (JF, 16/11: "quero melhorar essas telas"): Ajustes em grupos, cada item com ícone e o que tem dentro */

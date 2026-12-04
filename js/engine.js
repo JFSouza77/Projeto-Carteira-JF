@@ -814,6 +814,109 @@ export function comReforco(cartao, accounts = [], expenses = [], incomes = [], t
  * de novo um dinheiro que já estava no saldo"). Vale a DATA do lançamento, não a hora em que foi anotado:
  * data antes do dia do saldo = já está dentro dele; data depois = conta; mesmo dia = vale a ordem em que foi anotado.
  */
+/**
+ * 2.5.2 (JF, 04/12: "eu já tinha um trocadinho na conta e somou ao salário; esse saldo não é lançamento, ele já
+ * existia"): saldo de partida. Diz quanto já estava na conta ANTES do primeiro lançamento que conta no saldo dela
+ * (ou de hoje, se não tem nenhum). O saldo informado passa a valer do fim do dia anterior a esse lançamento, então tudo
+ * o que já foi anotado continua somando por cima. Não muda nenhum lançamento.
+ */
+export function saldoDePartida(conta, valorCents, { expenses = [], incomes = [], transferencias = [], today = toISODate(), desde = null } = {}) {
+  if (!conta || conta.tipo === 'cartao') throw new Error('Saldo de partida é de conta, não de cartão.');
+  if (!Number.isInteger(valorCents)) throw new Error('Quanto já tinha na conta? Ex.: 230,00.');
+  const datas = [
+    ...[...incomes, ...expenses].filter(x => x.accountId === conta.id && depoisDoSaldo(x, conta)),
+    ...transferencias.filter(t => (t.deId === conta.id || t.paraId === conta.id) && depoisDoSaldo(t, conta)),
+  ].map(x => x.date).filter(Boolean).concat(desde ? [desde] : []).sort();
+  // `desde`: o lançamento que puxou a pergunta (ex.: salário de dia 2 anotado depois do "Começar do zero")
+  const inicio = datas[0] || today;
+  const [y, m, d] = inicio.split('-').map(Number);
+  return { ...conta, balanceCents: valorCents, balanceAt: new Date(y, m - 1, d).getTime() - 1 };
+}
+
+/** 2.5.2: a conta está "do zero" (saldo 0 informado) e este é o único lançamento contando nela? Aí vale perguntar o saldo de partida. */
+export function pedeSaldoDePartida(conta, item, { expenses = [], incomes = [], transferencias = [] } = {}) {
+  if (!conta || conta.tipo === 'cartao' || conta.balanceCents !== 0 || conta.partidaPerguntada || conta.paraQuem) return false;
+  const outros = [...incomes, ...expenses].filter(x => x.accountId === conta.id && x.id !== item.id && depoisDoSaldo(x, conta)).length
+    + transferencias.filter(t => (t.deId === conta.id || t.paraId === conta.id) && depoisDoSaldo(t, conta)).length;
+  return outros === 0;
+}
+
+// 2.5.2 (JF, 04/12: "o Inter eu uso como cartão alimentação… o Mercado Pago pra compras do dia a dia no Mercado Livre…
+// o C6 é faz tudo… o Banestes é só meu laranja… o PicPay é um coringa"): o papel de cada conta ou cartão.
+export const PAPEIS_CONTA = Object.freeze({
+  principal: 'Faz tudo (o principal)',
+  categoria: 'Pra uma coisa só (ex.: mercado)',
+  coringa: 'Coringa (uso no que precisar)',
+  passagem: 'De passagem (o dinheiro entra e já sai)',
+  reserva: 'Reserva (quase não mexo)',
+});
+
+/** Grava (ou tira) o papel. papel '' tira. Na "categoria", diz qual. A nota é livre ("compras do Mercado Livre"). */
+export function definirPapel(conta, { papel = '', papelCat = null, papelNota = '' } = {}, { categories = [] } = {}) {
+  const novo = { ...conta };
+  if (!papel) { delete novo.papel; delete novo.papelCat; } else {
+    if (!PAPEIS_CONTA[papel]) throw new Error('Escolha pra que você usa.');
+    if (papel === 'categoria' && !categories.some(c => c.id === papelCat)) throw new Error('Pra qual tipo de gasto? Ex.: Mercado.');
+    novo.papel = papel;
+    if (papel === 'categoria') novo.papelCat = papelCat; else delete novo.papelCat;
+  }
+  const nota = String(papelNota || '').trim().slice(0, 60);
+  if (nota) novo.papelNota = nota; else delete novo.papelNota;
+  return novo;
+}
+
+/** Papel em poucas palavras: "seu cartão de mercado", "o faz tudo", "o coringa", "de passagem", "a reserva". */
+export function textoPapel(conta, categories = []) {
+  if (!conta?.papel) return conta?.papelNota || '';
+  const cartao = conta.tipo === 'cartao' ? 'cartão' : 'conta';
+  const cat = categories.find(c => c.id === conta.papelCat);
+  const base = { principal: 'o faz tudo', coringa: 'o coringa', passagem: 'de passagem', reserva: 'a reserva',
+    categoria: `${cartao === 'cartão' ? 'seu cartão' : 'sua conta'} de ${(cat?.name || 'uma coisa só').toLowerCase()}` }[conta.papel];
+  return conta.papelNota ? `${base} (${conta.papelNota})` : base;
+}
+
+/** 2.5.2: a conta/cartão marcado "pra uma coisa só" daquele tipo de gasto (ex.: o cartão de mercado), se houver um só. */
+export function contaDoPapel(accounts = [], categoryId) {
+  const c = accounts.filter(a => a.papel === 'categoria' && a.papelCat === categoryId && !a.paraQuem);
+  return c.length === 1 ? c[0] : null;
+}
+
+/**
+ * 2.5.2: pra onde vai o gasto de cada conta/cartão nos últimos `dias`. Por conta: total, compras, as categorias
+ * (com a fatia de cada uma) e a "loja" que mais aparece na descrição. Só contas com gasto, da que mais gasta pra menos.
+ */
+export function usoDasContas(accounts = [], expenses = [], today = toISODate(), dias = 60) {
+  const ini = toISODate(new Date(new Date(`${today}T12:00:00`).getTime() - dias * 864e5));
+  const out = [];
+  for (const a of accounts) {
+    const g = expenses.filter(e => e.accountId === a.id && e.date >= ini && e.date <= today);
+    if (!g.length) continue;
+    const total = g.reduce((t, e) => t + valorProprio(e), 0);
+    const porCat = new Map();
+    for (const e of g) { const c = porCat.get(e.categoryId) || { categoryId: e.categoryId, total: 0, n: 0 }; c.total += valorProprio(e); c.n += 1; porCat.set(e.categoryId, c); }
+    const cats = [...porCat.values()].map(c => ({ ...c, pct: Math.round((c.n / g.length) * 100) })).sort((x, y) => y.n - x.n || y.total - x.total);
+    const notas = new Map();
+    for (const e of g) { const k = String(e.note || '').trim().toLowerCase(); if (k) notas.set(k, (notas.get(k) || 0) + 1); }
+    const [lojaK, lojaN] = [...notas.entries()].sort((x, y) => y[1] - x[1])[0] || [];
+    const loja = lojaK && lojaN >= 3 && lojaN / g.length >= 0.3 ? g.find(e => String(e.note || '').trim().toLowerCase() === lojaK).note.trim() : null;
+    out.push({ id: a.id, total, n: g.length, cats, top: cats[0], loja });
+  }
+  return out.sort((x, y) => y.total - x.total);
+}
+
+/**
+ * 2.5.2: o C.A.O.S. percebe o jeito de usar. Conta/cartão sem papel, com 6 compras ou mais nos últimos 60 dias e
+ * 60% delas num tipo de gasto só → sugere marcar como "o cartão de X". Cada conta é sugerida uma vez só.
+ */
+export function sugestaoDePapel(accounts = [], expenses = [], today = toISODate(), jaOferecidas = []) {
+  for (const u of usoDasContas(accounts, expenses, today)) {
+    const a = accounts.find(x => x.id === u.id);
+    if (!a || a.papel || jaOferecidas.includes(a.id) || u.n < 6 || u.top.pct < 60 || u.top.categoryId === 'outros') continue;
+    return { accountId: a.id, categoryId: u.top.categoryId, pct: u.top.pct, n: u.n, total: u.total };
+  }
+  return null;
+}
+
 export function depoisDoSaldo(item, account) {
   const diaSaldo = toISODate(new Date(account.balanceAt));
   if (!item.date || item.date === diaSaldo) return (item.createdAt || 0) > account.balanceAt;
@@ -1560,7 +1663,8 @@ export function lerAniversario(texto, today = toISODate()) {
  */
 export function zerarSaldos(accounts, { now = new Date() } = {}) {
   const em = now.getTime();
-  return accounts.map(a => (a.tipo === 'cartao' ? { ...a, usadoInicialCents: 0, balanceAt: em } : { ...a, balanceCents: 0, balanceAt: em }));
+  // 2.5.2: recomeçou, a pergunta do saldo de partida volta a valer
+  return accounts.map(a => (a.tipo === 'cartao' ? { ...a, usadoInicialCents: 0, balanceAt: em } : { ...a, balanceCents: 0, balanceAt: em, partidaPerguntada: false }));
 }
 
 /**

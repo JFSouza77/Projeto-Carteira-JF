@@ -6,7 +6,7 @@ import {
   formatBRL, parseAmount, periodRange, ofensiva, aReceber, comReforco, sumInRange, topCategories, summarizeMonth, forecastMonth,
   incomeIn, monthKey, shiftMonth, monthLabel, accountBalance, accountLabel, totalBalance, analyze, folgaDoPiso, dividirEntrePisos, resumoPisos, sugerirTransferencias,
   fluxoDeCaixa, spentIn, toISODate, faturasFuturas, parcelasDe, INCOME_SOURCES, idadeDe, faixaEtaria, situacaoCompromissos, analisarPlanejamento, cabeNoMes, sugerirCategoria, palavrasDe, faturaDoCartao, progressoMeta, resumoInvestimentos,
-  formiguinhas, FORMIGA_LIMITE_CENTS, resumoCartoes,
+  formiguinhas, FORMIGA_LIMITE_CENTS, resumoCartoes, usoDasContas, textoPapel, sugestaoDePapel,
 } from '../engine.js';
 import { IDENTIDADE, textoPodeNaoPode, textoVida, textoComoFunciona, textoPrivacidade } from './identidade.js';
 import { acharTermo, ATUALIZADO_EM, GLOSSARIO } from './glossario.js';
@@ -1277,6 +1277,12 @@ function entenderSimples(t, { categories = [], anterior = null } = {}) {
     || /\b(quanto|como)\b.*\b(a|minha) (empresa|loja|negocio)\b.*\b(lucr\w*|fatur\w*|vendeu|vend\w*|ta|esta|anda|sobrou)\b/.test(t)
     || /\b(lucro|faturamento) (do|deste|desse|este|esse) mes\b|\bquanto (eu )?(lucrei|faturei)\b/.test(t)))
     return { ...r, categoria: null, intent: 'caixa_empresa' };
+  // 2.9.8 (JF, 04/12): "pra onde vai o gasto de cada cartão?" e "eu já tinha 230 no Nubank antes" (saldo de partida)
+  if (!r.valor && /\b(pra onde|onde)\b.*\b(vai|vao|foi|foram)\b.*\b(gasto|dinheiro)\b.*\b(cada|meus?|dos?)\b.*\b(cartao|cartoes|conta|contas|banco|bancos)\b|\b(como|pra que|para que) (eu )?(uso|to usando|estou usando) (cada|meus|os meus) (cartoes|cartao|bancos|contas)\b|\buso (de cada|dos meus) (cartao|cartoes|banco|bancos|conta|contas)\b/.test(t))
+    return { ...r, categoria: null, intent: 'uso_contas' };
+  if (r.valor && /\b(ja tinha|ja estava|ja tava|tinha antes|ja havia|sobrou de antes|sobra de antes|saldo de partida|saldo inicial|trocadinho)\b/.test(t)
+    && !/\b(gastei|paguei|comprei|recebi|caiu|ganhei|tinha que|tinha pra)\b/.test(t))
+    return { ...r, categoria: null, intent: 'saldo_partida' };
   // 2.9.7: na Empresa, "tirei 1500 de pró-labore" é a saída do pró-labore (categoria da Empresa)
   if (r.valor && /\bpro.?labore\b/.test(t) && categories.some(c => c.id === 'prolabore') && !/^(o que|oq|que) (e|significa)\b/.test(t))
     return { ...r, categoria: categories.find(c => c.id === 'prolabore'), intent: 'registrar_gasto' };
@@ -2204,6 +2210,22 @@ export function textoCaixa(f) {
   return partes.join(' ');
 }
 
+/** 2.9.8 (JF, 04/12): pra onde vai o gasto de cada conta/cartão nos últimos 60 dias, com o papel de cada um. */
+export function textoUsoContas(accounts = [], expenses = [], categories = [], today = toISODate()) {
+  const uso = usoDasContas(accounts, expenses, today);
+  if (!uso.length) return 'Ainda não tenho gastos com conta ou cartão escolhido nos últimos 60 dias. Quando você anotar dizendo onde pagou ("no Inter", "no crédito do C6"), eu te mostro pra onde vai o gasto de cada um.';
+  const nomeCat = id => (categories.find(c => c.id === id)?.name || 'Outros').toLowerCase();
+  const linhas = uso.slice(0, 5).map(u => {
+    const a = accounts.find(x => x.id === u.id);
+    const papel = textoPapel(a, categories);
+    const cats = u.cats.slice(0, 2).map(c => `${c.pct}% ${nomeCat(c.categoryId)}`).join(', ');
+    return `${accountLabel(a)}${papel ? ` (${papel})` : ''}: ${formatBRL(u.total)} em ${u.n} ${u.n === 1 ? 'compra' : 'compras'}, ${cats}${u.loja ? `, mais em ${u.loja}` : ''}.`;
+  });
+  const s = sugestaoDePapel(accounts, expenses, today);
+  const dica = s ? ` Percebi que ${accountLabel(accounts.find(a => a.id === s.accountId))} vai quase todo pra ${nomeCat(s.categoryId)}: dá pra marcar como "Pra uma coisa só" em Contas → Editar, que eu já deixo ele escolhido quando você lançar ${nomeCat(s.categoryId)}.` : '';
+  return `Nos últimos 60 dias: ${linhas.join(' ')}${dica}`.trim();
+}
+
 export function responder(intencao, dados, { today = toISODate(), emocao = 'calmo', perfil = null, now = Date.now() } = {}) {
   const { expenses = [], incomes = [], categories = [], accounts = [], compromissos = [], planos = [] } = dados;
   const range = periodRange(intencao.periodo, today);
@@ -2311,6 +2333,15 @@ export function responder(intencao, dados, { today = toISODate(), emocao = 'calm
     }
     case 'recusa':
       return { fato: 'Tranquilo! Se mudar de ideia, é só pedir.', cru: true, sugestoes: [] };
+    case 'uso_contas': return { fato: textoUsoContas(accounts, expenses, categories, today), cru: true,
+      sugestoes: ['Onde estou gastando mais?', 'Como estão meus cartões?'] };
+    case 'saldo_partida': {
+      const contas = accounts.filter(a => a.tipo !== 'cartao' && !a.paraQuem);
+      const a = acharConta(intencao.t, contas) || (contas.length === 1 ? contas[0] : null);
+      if (!a) return { fato: `Entendi: ${formatBRL(intencao.valor)} que já estavam na conta antes. Em qual conta? Fala de novo com o banco, tipo "já tinha ${formatBRL(intencao.valor)} no Nubank".`, cru: true, sugestoes: [] };
+      return { fato: `Combinado: ${formatBRL(intencao.valor)} é o que já tinha em ${accountLabel(a)} antes dos lançamentos. Isso não vira entrada: é o ponto de partida, e o que você anotou soma por cima. Confirma aí embaixo.`,
+        cru: true, sugestoes: [], acao: { tipo: 'saldo_partida', accountId: a.id, valorCents: intencao.valor } };
+    }
     case 'caixa_empresa':
       if (dados.espaco !== 'empresa') return { fato: 'O caixa da empresa fica no espaço Empresa, separado do seu dinheiro. Troque em ⚙️ Ajustes → Espaço que eu te mostro quanto entrou, saiu e sobrou.', cru: true, sugestoes: ['O que é pró-labore?', 'O que é fluxo de caixa?'] };
       return { fato: textoCaixa(fluxoDeCaixa(expenses, incomes, mes)), cru: true, sugestoes: ['Onde estou gastando mais?', 'O que é pró-labore?'] };

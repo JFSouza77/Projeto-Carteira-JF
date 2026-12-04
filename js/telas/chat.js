@@ -5,7 +5,7 @@
 import { $, catById, dados, esc, renderizar, state } from '../estado.js';
 import { FORMAS, formaPara, rostoDaForma } from '../avatar.js';
 import { IDENTIDADE, SUGESTOES, ajeitarRapaz, comoChamar, conversar, curiosidadeDoGasto, humorParaIA, emocaoDoMomento, rostoAvulso } from '../caos/index.js';
-import { createCompromisso, transferenciasNaDataDoGasto, accountLabel, createTransferencia, depoisDoSaldo, marcarRecebido, editarConta, editarLancamento, formatBRL, sugerirCategoria, toISODate } from '../engine.js';
+import { accountBalance, saldoDePartida, contaDoPapel, textoPapel, createCompromisso, transferenciasNaDataDoGasto, accountLabel, createTransferencia, depoisDoSaldo, marcarRecebido, editarConta, editarLancamento, formatBRL, sugerirCategoria, toISODate } from '../engine.js';
 import * as conta from '../conta.js';
 import { assuntoDeDinheiro, categoriaPeloNome, lerPagamento, perguntaDePesquisaGeral, MEDIA_ESGOTADA, MEDIA_POR_DIA, PESADA_ESGOTADA, PESADA_USADA, respostaAcordando, respostaTextoLongo, textoLongoDemais, respostaForaDoFoco, respostaPapoLivre, seguirPagamento } from '../caos/conversa.js';
 import * as db from '../db.js';
@@ -340,7 +340,7 @@ export async function confirmarAcao(i, ok) {
     return;
   }
   try {
-    const a = m.acao;
+    let a = m.acao;
     // sem conta cadastrada, gasto e entrada esperam (Anne, 15/11): primeiro a conta
     if (['registrar_gasto', 'registrar_entrada', 'registrar_varios'].includes(a.tipo) && !state.accounts.some(x => x.tipo !== 'cartao')) {
       m.acaoFeita = false;
@@ -351,6 +351,16 @@ export async function confirmarAcao(i, ok) {
       const { marcarDiaSemGasto } = await import('./inicio.js');
       const fala = await marcarDiaSemGasto(a.date);
       addMsg({ de: 'caos', texto: fala ? fala.texto : 'Anotado: dia sem gasto. Economia de quem tem bons amigos!', rosto: fala?.rosto });
+      return;
+    }
+    if (a.tipo === 'saldo_partida') { // 2.9.8 (JF, 04/12): o que já estava na conta antes; quem grava é a UI
+      const c = state.accounts.find(x => x.id === a.accountId);
+      if (!c) return addMsg({ de: 'caos', texto: 'Não achei essa conta. Confere em Contas?' });
+      const upd = { ...saldoDePartida(c, a.valorCents, state), partidaPerguntada: true };
+      await db.put(db.STORES.accounts, upd);
+      state.accounts = state.accounts.map(x => (x.id === upd.id ? upd : x));
+      renderContas(); renderizar();
+      addMsg({ de: 'caos', texto: `Pronto! ${accountLabel(upd)} agora fica com ${formatBRL(accountBalance(upd, state.expenses, state.incomes, state.transferencias))}: o trocadinho de antes mais o que você anotou.` });
       return;
     }
     if (a.tipo === 'criar_meta') {
@@ -520,6 +530,12 @@ export async function confirmarAcao(i, ok) {
         : a.itens.length === 1 ? `Anotado: ${formatBRL(total)}.` : `Anotei os ${a.itens.length} pagamentos (${formatBRL(total)}).`;
       addMsg({ de: 'caos', texto: `${abre}${fala ? ` ${fala.texto}` : ''}`, rosto: fala?.rosto });
       return;
+    }
+    // 2.5.2 (JF, 04/12): gasto sem conta dita vai pra conta/cartão marcado pra aquele tipo de gasto (o "cartão de mercado")
+    const doPapel = a.tipo === 'registrar_gasto' && !a.accountId ? contaDoPapel(state.accounts, a.categoryId) : null;
+    if (doPapel && (doPapel.tipo === 'cartao' ? !a.forma || a.forma === 'credito' : a.forma !== 'credito')) {
+      a = { ...a, accountId: doPapel.id };
+      setTimeout(() => addMsg({ de: 'caos', texto: `Anotei em ${accountLabel(doPapel)}, ${textoPapel(doPapel, state.categories)}. Se foi em outro, é só editar no Mês.` }), 400);
     }
     const events = a.tipo === 'registrar_entrada'
       ? await registrarEntrada({ amountCents: a.amountCents, sourceId: a.sourceId, note: a.note, date: a.date, accountId: a.accountId || null, prevista: !!a.prevista })

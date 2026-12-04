@@ -7,6 +7,24 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.5.2 Alfa',
+    data: '04/12/2026',
+    nome: 'Cada Conta no seu Papel',
+    t: 'O trocadinho que já estava na conta e o papel de cada cartão.',
+    itens: [
+      '🪙 Já tinha antes: em 🏦 Contas, o botão "Já tinha antes" guarda o dinheiro que já estava na conta. Não vira entrada.',
+      '💬 Pergunta na hora: conta zerada recebendo o 1º lançamento? Eu pergunto quanto já tinha nela antes.',
+      '🎯 Pra que você usa: em Contas, no "Editar" (no cartão, "Pra que uso?"), marque faz tudo, só mercado, coringa, de passagem ou reserva.',
+      '🛒 Cartão de mercado: escolheu Mercado no Lançar? O cartão marcado pra mercado já vem escolhido.',
+      '👀 Eu percebo: se um cartão vai quase todo pra uma coisa só, eu pergunto se quer marcar ele assim.',
+      '🧭 Pra onde vai: no Chat, "pra onde vai o gasto de cada cartão?" mostra cada um, com a loja que mais aparece.',
+    ],
+    qol: [
+      '🔁 Saldo que sobra: atualizou o saldo de uma conta zerada e sobrou dinheiro? Eu pergunto se é o que já estava lá.',
+      '🗣️ Pelo chat: "eu já tinha 230 no Nubank" também guarda o ponto de partida.',
+    ],
+  },
+  {
     v: '2.5.1 Alfa',
     data: '04/12/2026',
     nome: 'Marquinhas dos Bancos',
