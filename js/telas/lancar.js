@@ -2,12 +2,13 @@
 // Mudou só de arquivo. Quem grava continua sendo a UI (via db.js).
 
 import { $, catById, centsToInput, esc, state, renderizar } from '../estado.js';
-import { transferenciasNaDataDoGasto, FORMAS_PAGAMENTO, INCOME_SOURCES, accountBalance, accountLabel, comReforco, createExpense, createIncome, createTransferencia, guardarACadaCompra, depoisDoSaldo, detectExpenseEvents, dividirIgual, editarLancamento, faturaDoCartao, formatBRL, juntarNomes, parseAmount, toISODate, valorForaDoComum, valorProprio } from '../engine.js';
+import { fontesDoEspaco, transferenciasNaDataDoGasto, FORMAS_PAGAMENTO, INCOME_SOURCES, accountBalance, accountLabel, comReforco, createExpense, createIncome, createTransferencia, guardarACadaCompra, depoisDoSaldo, detectExpenseEvents, dividirIgual, editarLancamento, faturaDoCartao, formatBRL, juntarNomes, parseAmount, toISODate, valorForaDoComum, valorProprio } from '../engine.js';
 import * as conta from '../conta.js';
 import { corCategoria, corFonte, corForma } from '../cores.js';
 import * as db from '../db.js';
 import * as ia from '../ia.js';
 import * as imagens from '../imagens.js';
+import { espacoAtual } from '../espaco.js';
 import { opcoesDeConta, renderContas } from './contas.js';
 import { rostoEspantado } from '../caos/index.js';
 import { ICONE_FORMA, avatares, ic, icCat, icFonte, narrate, setRosto, toast } from '../app.js';
@@ -66,7 +67,7 @@ export function renderLancar() {
   $('#entry-form').closest('.card').hidden = semConta;
   $('#mes-sem-entrada').hidden = gasto;
   $('#dia-sem-gasto').hidden = !gasto;
-  const opcoes = gasto ? state.categories : INCOME_SOURCES;
+  const opcoes = gasto ? state.categories : fontesDoEspaco(espacoAtual()); // 2.5.0: a Empresa tem as entradas dela
   const sel = gasto ? state.selectedCategory : state.selectedSource;
   $('#category-chips').setAttribute('aria-label', gasto ? 'Categoria' : 'De onde veio');
   $('#racha-box').hidden = !gasto;
@@ -183,7 +184,23 @@ export async function registrarGasto({ amountCents, categoryId, note, date, acco
   }
   state.viewMonth = expense.month;
   renderizar();
+  levarProlabore(expense);
   return events;
+}
+
+// 2.5.0 (JF, etapa 2 da Empresa): pró-labore é o "salário" que sai da empresa pro dono. Na Empresa, depois de anotar,
+// o app oferece mandar a mesma quantia como entrada no Pessoal (chega lá na próxima vez que o Pessoal abrir).
+export function levarProlabore(expense) {
+  if (espacoAtual() !== 'empresa' || expense.categoryId !== 'prolabore') return;
+  setTimeout(async () => {
+    if (!confirm(`Pró-labore de ${formatBRL(valorProprio(expense))} anotado na Empresa. Quer que ele chegue também no seu espaço Pessoal, como entrada (salário)?`)) return;
+    try {
+      await db.deixarNoPessoal({ tipo: 'prolabore', amountCents: valorProprio(expense), date: expense.date, deId: expense.id });
+      toast('Combinado: quando você abrir o Pessoal, o pró-labore já vai estar lá como entrada.');
+    } catch (e) {
+      toast(e.message || 'Não deu pra mandar pro Pessoal agora.');
+    }
+  }, 700);
 }
 
 export function avisarAntesDoSaldo(item) {
@@ -311,7 +328,7 @@ export async function editar(id, kind) {
   $('#ed-data').value = x.date;
   $('#ed-nota').value = x.note || '';
   $('#ed-cat-rotulo').textContent = entrada ? 'De onde veio' : 'Categoria';
-  $('#ed-cat').innerHTML = (entrada ? INCOME_SOURCES : state.categories).map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  $('#ed-cat').innerHTML = (entrada ? fontesDoEspaco(espacoAtual()) : state.categories).map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
   $('#ed-cat').value = entrada ? x.sourceId : x.categoryId;
   const avisos = [];
   if (rachada) avisos.push('Essa conta foi dividida com amigos: o valor fica travado (pra mudar, apague e lance de novo).');

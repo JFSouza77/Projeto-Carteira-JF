@@ -24,9 +24,14 @@ test('sem storage (ou com valor estranho) abre o Pessoal', () => {
   }
 });
 
-test('o db.js abre o banco do espaço, e a conta não liga fora do Pessoal', () => {
+test('o db.js abre o banco do espaço; na Empresa entra-se pelo Pessoal e a sincronia vai pela rota dela', () => {
   const db = readFileSync(new URL('../js/db.js', import.meta.url), 'utf8');
   assert.match(db, /const DB_NAME = ESPACOS\[espacoAtual\(\)\]\.db;/);
   const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
-  assert.match(app, /if \(espacoAtual\(\) !== 'pessoal'\) \{ err\.textContent = 'A conta funciona no espaço Pessoal/);
+  assert.match(app, /if \(espacoAtual\(\) !== 'pessoal'\) \{ err\.textContent = 'Entre na conta pelo espaço Pessoal/);
+  // 2.5.0: a Empresa usa a conta do Pessoal, mas o pacote no servidor é outro (rota própria; servidor velho dá 404)
+  assert.match(app, /espelharContaDoPessoal/);
+  const conta = readFileSync(new URL('../js/conta.js', import.meta.url), 'utf8');
+  assert.match(conta, /espacoAtual\(\) === 'empresa' \? '\/sync\/empresa' : '\/sync'/);
+  assert.match(conta, /e\.status === 404 && espacoAtual\(\) === 'empresa'/);
 });

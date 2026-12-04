@@ -23,6 +23,7 @@
  *   POST /conta/sair      → (Authorization: Bearer token) → { ok }
  *   POST /conta/apagar    → { apelido, senha } → { ok }   (19/11: exclui a conta e os dados dela no servidor)
  *   POST /sync            → (Authorization) { desde, mudancas:[{store,id,em,rec}] } → { versao, mudancas }
+ *   POST /sync/empresa    → o mesmo, no pacote do espaço Empresa (2.5.0)
  *   cron (15 em 15 min)   → manda os lembretes do horário e, em dia útil depois das 10h, atualiza o mercado
  *
  * Segredos (npx wrangler secret put NOME): ANTHROPIC_API_KEY, VAPID_PRIVATE_JWK; voz (17/11): AZURE_SPEECH_KEY +
@@ -859,7 +860,7 @@ async function contaApagar(req, env) {
   await limiteTentativas(req, env, apelido);
   const conta = JSON.parse((await env.CARTEIRA_KV.get(`conta:${apelido}`)) || 'null');
   if (!conta || !igual(await hashSenha(senha, conta.sal), conta.hash)) throw new ErroHttp(401, 'Apelido ou senha não conferem.');
-  await Promise.all([env.CARTEIRA_KV.delete(`conta:${apelido}`), env.CARTEIRA_KV.delete(`dados:${apelido}`)]);
+  await Promise.all([env.CARTEIRA_KV.delete(`conta:${apelido}`), env.CARTEIRA_KV.delete(`dados:${apelido}`), env.CARTEIRA_KV.delete(`dados:${apelido}:empresa`)]);
   const m = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.get('authorization') || '');
   if (m) await env.CARTEIRA_KV.delete(`sessao:${await sha256(m[1])}`);
   return { ok: true };
@@ -871,7 +872,12 @@ async function contaSair(req, env) {
   return { ok: true };
 }
 
-async function sincronizar(req, env) {
+// 2.5.0 (JF, 04/12: "senta a mão e faz tudo", sincronia da Empresa): o espaço da Empresa tem o seu próprio pacote
+// (dados:<apelido>:empresa), com versão própria. Rota separada de propósito: app velho nunca vê dado da empresa, e
+// app novo falando com servidor velho recebe 404 (não mistura nada no Pessoal; a fila fica guardada no aparelho).
+const sincronizarEmpresa = (req, env) => sincronizar(req, env, ':empresa');
+
+async function sincronizar(req, env, espaco = '') {
   const s = await sessaoDe(req, env);
   const corpo = await lerCorpo(req);
   const desde = Number.isInteger(corpo.desde) && corpo.desde >= 0 ? corpo.desde : 0;
@@ -881,7 +887,7 @@ async function sincronizar(req, env) {
   if (mudancas.some(m => m && typeof m === 'object' && 'rec' in m && !recCifrado(m.rec))) {
     throw new ErroHttp(400, 'Os dados precisam chegar embaralhados. Atualize o app.');
   }
-  const chave = `dados:${s.apelido}`;
+  const chave = `dados:${s.apelido}${espaco}`;
   const atual = JSON.parse((await env.CARTEIRA_KV.get(chave)) || 'null') || estadoVazio();
   const { estado, aceitas } = mesclar(atual, mudancas);
   if (aceitas) await env.CARTEIRA_KV.put(chave, JSON.stringify(estado));
@@ -916,7 +922,7 @@ export default {
       }
       if (req.method === 'POST') {
         const rotas = { '/ia/perguntar': iaPerguntar, '/ia/imagem': iaImagem, '/ia/ofertas': iaOfertas, '/ia/explicar': iaExplicar, '/ia/bancos': iaBancos, '/push/inscrever': pushInscrever, '/push/sair': pushSair,
-          '/conta/criar': contaCriar, '/conta/entrar': contaEntrar, '/conta/sair': contaSair, '/conta/apagar': contaApagar, '/sync': sincronizar };
+          '/conta/criar': contaCriar, '/conta/entrar': contaEntrar, '/conta/sair': contaSair, '/conta/apagar': contaApagar, '/sync': sincronizar, '/sync/empresa': sincronizarEmpresa };
         const rota = rotas[url.pathname];
         if (rota) return json(await rota(req, env), 200, h);
       }

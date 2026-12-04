@@ -110,7 +110,12 @@ O JF quer alternar entre "meu dinheiro" e "dinheiro da empresa" no mesmo app. É
 3. **O C.A.O.S. sabe em qual espaço está**: avisa quando a pessoa mistura ("isso foi da empresa ou seu?") e sugere o
    pró-labore como transferência da empresa pro pessoal.
 
-✅ **Etapa 1 no ar (2.4.1, 04/12):** espaços separados no aparelho; a sincronia da Empresa fica pra depois (hoje ela é só local).
+✅ **Etapa 1 no ar (2.4.1, 04/12):** espaços separados no aparelho.
+✅ **Etapas 2 e 3 e a sincronia no ar (2.5.0, 04/12):** categorias e entradas de empresa, caixa do mês no Início
+(entrou × saiu × sobrou), DAS como conta fixa do dia 20, pró-labore que chega no Pessoal como entrada; o C.A.O.S.
+pergunta "foi da empresa ou seu?" e responde o caixa; a Empresa sincroniza com a conta do Pessoal num pacote
+separado no servidor (rota `/sync/empresa`; **precisa publicar o servidor de novo**: até lá, a fila fica no aparelho).
+Depois, se precisar: nota fiscal, contas a receber de cliente, relatório pro contador.
 
 Já entrou (2.3.4): a pergunta "você trabalha com quê?" guarda se a pessoa tem empresa e o ramo, e o glossário tem
 conta PJ, MEI e fluxo de caixa. Próximo passo quando o JF der o ok: a etapa 1.

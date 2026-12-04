@@ -9,6 +9,9 @@ lembretes no Android (pelo navegador). Com ele, o app também tem:
   peso argentino, bitcoin, Ibovespa, Selic, CDI e IPCA em fontes públicas e gratuitas (AwesomeAPI, Yahoo Finance e
   Banco Central). O app baixa quando tem internet e guarda pra usar offline. Não precisa de chave nenhuma.
 
+- **Empresa (2.5.0, 04/12):** a rota `/sync/empresa` guarda o espaço da Empresa num pacote separado
+  (`dados:<apelido>:empresa`). Precisa publicar o servidor de novo (`npx wrangler deploy`); até lá o app guarda a fila
+  da Empresa no aparelho e avisa.
 - **Conta e sincronização:** a pessoa cria uma conta (apelido + senha) em Ajustes → Sua conta e o que ela anota num
   aparelho aparece nos outros sozinho. Usa o mesmo KV (`CARTEIRA_KV`): não precisa de nada a mais. Desde 07/11 é de
   ponta a ponta: o servidor recusa registro que não chegue embaralhado.

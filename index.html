@@ -156,6 +156,19 @@
         <ol class="comece-lista" id="comece-lista"></ol>
       </section>
 
+      <!-- 2.5.0 (JF, etapa 2 da Empresa): na Empresa, o Início mostra o fluxo de caixa do mês e o lembrete do DAS -->
+      <section class="card caixa-card" id="caixa-card" hidden>
+        <h2>💼 Caixa da empresa <small class="muted" id="caixa-mes"></small></h2>
+        <div class="mini-stats caixa-stats">
+          <div><small>Entrou</small><strong class="num" id="caixa-entrou">R$ 0,00</strong></div>
+          <div><small>Saiu</small><strong class="num" id="caixa-saiu">R$ 0,00</strong></div>
+          <div><small id="caixa-res-tit">Sobrou</small><strong class="num" id="caixa-res">R$ 0,00</strong></div>
+        </div>
+        <p class="muted small" id="caixa-detalhe"></p>
+        <p class="small" id="caixa-das"></p>
+        <button type="button" class="ghost" id="caixa-das-btn" hidden>🧾 Lembrar do DAS todo mês</button>
+      </section>
+
       <!-- 15/11 (Anne): alerta em cima do gasto do mês -->
       <section class="card alertas-card" id="alerts-card" hidden>
         <!-- 2.3.2 (JF): os alertas recolhem com um toque no título -->
@@ -662,7 +675,7 @@
       </details>
       <details class="card" id="conta-card">
         <summary><h2><svg class="ico" aria-hidden="true"><use href="#i-nuvem"/></svg> <span class="aj-tit">Sua conta<small class="aj-sub">Usar em vários aparelhos, com senha</small></span></h2></summary>
-        <p class="muted small" id="conta-empresa" hidden>Você está no espaço da Empresa. A conta e a sincronização são do espaço Pessoal: os dados da Empresa ficam só neste aparelho por enquanto (faça backup em Exportar).</p>
+        <p class="muted small" id="conta-empresa" hidden>Você está no espaço da Empresa. Ela usa a conta do Pessoal (entre, saia ou troque a conta por lá) e sincroniza os dados dela à parte, sem misturar com os seus.</p>
         <div id="conta-fora">
           <p class="muted small">Crie uma conta pra ver seus gastos no celular, no tablet e no computador. O que você anota num aparelho aparece nos outros sozinho. Sem internet, ele guarda e manda depois.</p>
           <label class="field-label" for="conta-apelido">Apelido da conta <small class="muted">(um nome curto que você inventa, não o e-mail)</small></label>

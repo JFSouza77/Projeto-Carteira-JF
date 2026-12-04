@@ -6,7 +6,7 @@ import { intensidade } from './caos/emocoes.js';
 import * as db from './db.js';
 import { ESPACOS, espacoAtual, escolherEspaco } from './espaco.js';
 import {
-  DEFAULT_CATEGORIES, INCOME_SOURCES, BANKS, formatBRL, parseAmount, parseSignedAmount, toISODate, monthKey,
+  DEFAULT_CATEGORIES, categoriasDoEspaco, fontesDoEspaco, fluxoDeCaixa, INCOME_SOURCES, BANKS, formatBRL, parseAmount, parseSignedAmount, toISODate, monthKey,
   shiftMonth, monthLabel, createExpense, createIncome, createAccount, summarizeMonth, detectExpenseEvents,
   detectMonthClose, incomeIn, accountBalance, accountLabel, totalBalance, analyze,
   TIPOS_COMPROMISSO, createCompromisso, situacaoCompromissos, createPlano, analisarPlanejamento, sugerirCategoria, validarBackup, lerAniversario, idadeDe, faixaEtaria, ehAniversario, createCartao, faturaDoCartao, createMeta, progressoMeta, guardarNaMeta, lerMesAlvo,
@@ -35,7 +35,7 @@ import { abrirEditarConta, ajustarCartaoPeloBanco, acaoInvestimento, bancosAbert
 import { guardarEmMeta, iniciarMeta, lancarCompromisso, marcarPlano, onAddCompromisso, onAddPlano, onSimular, prepararFormCompromisso, removerCompromisso, removerPlano, renderMes, renderMetas, salvarMetas } from './telas/mes.js';
 import { exportarCSV, exportarPDF, filtroDeBusca, grafico, lancamentosDoMes, marcarSeg, renderGraficos, renderMeses, renderRitmo, renderRosca } from './telas/analise.js';
 import { editar, lerFotoComIA, limparFoto, mostrarFoto, onDelete, onFoto, onSubmit, perguntarContaDoPix, previaParcelas, previaRacha, renderLancar, salvarEdicao, verFoto } from './telas/lancar.js';
-import { abrirLimiteDiario, atalho, fecharGuia, guiar, hojeNaoGastei, mostrarEntradas, recebi, renderAReceber, renderComece, renderHoje, renderOfensiva, renderPainel, renderPodeGastar, renderResumoEntradas, renderUltimos, salvarLimiteDiario } from './telas/inicio.js';
+import { lembrarDoDAS, renderCaixa, abrirLimiteDiario, atalho, fecharGuia, guiar, hojeNaoGastei, mostrarEntradas, recebi, renderAReceber, renderComece, renderHoje, renderOfensiva, renderPainel, renderPodeGastar, renderResumoEntradas, renderUltimos, salvarLimiteDiario } from './telas/inicio.js';
 import { ESTILO_DESC, FOCO_DESC, abrirNovidades, alternarAntigas, alternarEstudio, comecarDoZero, exportBackup, importBackup, montarInfoCaos, onBudgetChange, onRemindTime, onRemindToggle, renderAvisoNovidade, renderBudgets, renderCalculadora, renderGlossario, renderSettings, zerarSaldosDosBancos } from './telas/ajustes.js';
 
 definirRender(render);
@@ -300,7 +300,7 @@ const CAT_COM_ICONE = new Set(['mercado', 'delivery', 'restaurante', 'transporte
 const FONTE_COM_ICONE = new Set(['salario', 'aposentadoria', 'beneficio', 'decimo', 'ferias', 'fgts', 'freela', 'rendimento', 'presente', 'outros']);
 /** Ícone da categoria: as que vêm com o app têm desenho próprio; a criada pela pessoa mantém o emoji dela. */
 export const icCat = c => (c && CAT_COM_ICONE.has(c.id) ? ic(`c-${c.id}`) : esc(c?.emoji ?? '') || ic('c-outros'));
-export const icFonte = f => (f && FONTE_COM_ICONE.has(f.id) ? ic(`e-${f.id}`) : ic('e-outros'));
+export const icFonte = f => (f && FONTE_COM_ICONE.has(f.id) ? ic(`e-${f.id}`) : esc(f?.emoji ?? '') || ic('e-outros')); // 2.5.0: fontes da Empresa usam o emoji
 export const ICONE_FORMA = { dinheiro: 'f-dinheiro', pix: 'f-pix', debito: 'a-cartao', credito: 'a-cartao' };
 
 const ICONE_ALERTA = {
@@ -347,6 +347,7 @@ export function render() {
 
   renderPodeGastar(isCurrent);
   renderResumoEntradas();
+  renderCaixa();
   const inc = incomeIn(state.incomes, state.viewMonth);
   $('#stat-in').textContent = formatBRL(inc);
   // o 3º quadrinho (Sobra/Déficit) agora depende da aba: fica no renderResumoEntradas (telas/inicio.js, 16/11)
@@ -859,7 +860,7 @@ async function recarregarDoBanco() {
   ]);
   state.investimentos = await db.getMeta('investimentos', []);
   state.transferencias = await db.getMeta('transferencias', []);
-  const order = DEFAULT_CATEGORIES.map(c => c.id);
+  const order = categoriasDoEspaco(espacoAtual()).map(c => c.id);
   Object.assign(state, {
     categories: cats.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)), expenses, incomes: incomes.filter(i => !i.prevista), previstas: incomes.filter(i => i.prevista),
     accounts: accounts.sort((a, b) => a.createdAt - b.createdAt), compromissos, planos, perfil: perfil || state.perfil, metas: metas || [],
@@ -878,6 +879,8 @@ function quandoFoi(ms) {
 
 async function renderConta() {
   $('#conta-empresa').hidden = espacoAtual() === 'pessoal';
+  // 2.5.0: na Empresa a conta é a do Pessoal; entrar, sair e excluir ficam lá (senão uma ponta perde a outra)
+  for (const id of ['#conta-sair', '#conta-nick', '#conta-apagar-esta']) $(id).hidden = espacoAtual() !== 'pessoal';
   const c = await conta.contaAtual().catch(() => null);
   if (!!c !== state.temConta) { state.temConta = !!c; renderComece(); }
   ia.definirCriador(c?.token && state.perfil?.seloCriador ? c.token : null); // criador sem limite na IA (JF, 16/11)
@@ -920,8 +923,8 @@ function sincronizarLogo() {
 async function entrarNaConta(criar, campos = { apelido: '#conta-apelido', senha: '#conta-senha', erro: '#conta-erro', entrar: '#conta-entrar', criar: '#conta-criar' }) {
   const err = $(campos.erro);
   err.hidden = true;
-  // 2.4.1: a conta é do espaço Pessoal; na Empresa ela não liga (senão os dados da empresa subiriam pra conta pessoal)
-  if (espacoAtual() !== 'pessoal') { err.textContent = 'A conta funciona no espaço Pessoal. Troque o espaço em Ajustes → Espaço pra entrar.'; err.hidden = false; return false; }
+  // 2.4.1/2.5.0: entra-se pelo Pessoal; a Empresa usa a mesma conta sozinha, num pacote separado no servidor
+  if (espacoAtual() !== 'pessoal') { err.textContent = 'Entre na conta pelo espaço Pessoal (Ajustes → Espaço). Depois a Empresa usa a mesma conta sozinha, com os dados dela separados.'; err.hidden = false; return false; }
   const apelido = $(campos.apelido).value.trim();
   const senha = $(campos.senha).value;
   if (!servidor()) { err.textContent = 'Primeiro coloque o endereço do servidor do C.A.O.S. Finanças em "IA online e servidor".'; err.hidden = false; return false; }
@@ -1742,6 +1745,7 @@ function bind() {
   $('#conta-entrar').addEventListener('click', () => entrarNaConta(false));
   for (const b of document.querySelectorAll('[data-espaco]')) b.addEventListener('click', () => trocarEspaco(b.dataset.espaco));
   $('#espaco-faixa').addEventListener('click', () => { location.hash = '#ajustes'; });
+  $('#caixa-das-btn').addEventListener('click', lembrarDoDAS);
   $('#conta-criar').addEventListener('click', () => entrarNaConta(true));
   // trocar o nick (14/11, JF): só o nome que aparece; o login continua igual
   $('#conta-nick').addEventListener('click', async () => {
@@ -1880,6 +1884,24 @@ async function limparFotosOrfas() {
   } catch {}
 }
 
+// 2.5.0 (JF, pró-labore): o que a Empresa mandou pro Pessoal vira entrada aqui, na conta onde caiu o último salário
+async function receberDaEmpresa() {
+  const lista = await db.pegarDaEmpresa().catch(() => []);
+  if (!lista.length) return;
+  const ultimoSalario = [...state.incomes].filter(i => i.sourceId === 'salario' && i.accountId).sort((a, b) => b.createdAt - a.createdAt)[0];
+  const conta = ultimoSalario?.accountId && state.accounts.some(a => a.id === ultimoSalario.accountId) ? ultimoSalario.accountId : null;
+  let total = 0;
+  for (const it of lista) {
+    try {
+      const inc = createIncome({ amountCents: it.amountCents, sourceId: 'salario', note: 'Pró-labore da empresa', date: it.date, accountId: conta });
+      await db.put(db.STORES.incomes, inc);
+      state.incomes.push(inc);
+      total += it.amountCents;
+    } catch {}
+  }
+  if (total) setTimeout(() => toast(`Chegou da Empresa: pró-labore de ${formatBRL(total)} anotado como entrada${conta ? ` em ${accountLabel(state.accounts.find(a => a.id === conta))}` : ' (escolha a conta em Entradas)'}.`), 2500);
+}
+
 // 2.4.1 (JF: Pessoal × Empresa): o espaço aberto aparece no Início e em Ajustes; trocar recarrega o app no outro banco
 function renderEspaco() {
   const e = espacoAtual();
@@ -1892,7 +1914,7 @@ function renderEspaco() {
 async function trocarEspaco(e) {
   if (e === espacoAtual()) return;
   const msg = e === 'empresa'
-    ? 'Abrir o espaço da Empresa? Ele tem bancos, cartões e lançamentos separados do seu dinheiro pessoal. Por enquanto fica só neste aparelho (a conta e a sincronização são do Pessoal). Seus dados pessoais continuam guardados.'
+    ? 'Abrir o espaço da Empresa? Ele tem bancos, cartões e lançamentos separados do seu dinheiro pessoal. Se você tem conta, a Empresa sincroniza com ela também, num lugar separado. Seus dados pessoais continuam guardados.'
     : 'Voltar pro seu espaço Pessoal? O que você anotou na Empresa continua guardado lá.';
   if (!confirm(msg)) return;
   try {
@@ -1927,16 +1949,18 @@ async function init() {
     ]);
     Object.assign(state, { compromissos, planos, perfil: perfil || null, mercado: await db.getMeta('mercado'), metas: await db.getMeta('metas', []), investimentos: await db.getMeta('investimentos', []), transferencias: await db.getMeta('transferencias', []) });
     if (cats.length === 0) {
-      state.categories = DEFAULT_CATEGORIES.map(c => ({ ...c }));
+      // 2.5.0: a Empresa nasce com as categorias de empresa
+      state.categories = categoriasDoEspaco(espacoAtual()).map(c => ({ ...c }));
       await db.putMany(db.STORES.categories, state.categories, { padrao: true });
     } else {
       // categoria nova do app (ex.: Streaming, 06/11) entra pra quem já usava, sem mexer nas que a pessoa tem
-      const faltam = DEFAULT_CATEGORIES.filter(d => !cats.some(c => c.id === d.id)).map(c => ({ ...c }));
+      const faltam = categoriasDoEspaco(espacoAtual()).filter(d => !cats.some(c => c.id === d.id)).map(c => ({ ...c }));
       if (faltam.length) { await db.putMany(db.STORES.categories, faltam, { padrao: true }); cats.push(...faltam); }
-      const order = DEFAULT_CATEGORIES.map(c => c.id);
+      const order = categoriasDoEspaco(espacoAtual()).map(c => c.id);
       state.categories = cats.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
     }
     Object.assign(state, { expenses, incomes: incomes.filter(i => !i.prevista), previstas: incomes.filter(i => i.prevista), accounts: accounts.sort((a, b) => a.createdAt - b.createdAt) });
+    await receberDaEmpresa();
     if (settings) state.settings = { ...state.settings, ...settings };
     // escuro por padrão (JF + Code, 12/11): quem nunca escolheu tema ("do aparelho" de fábrica) passa pro escuro, uma vez só
     // quem já usava o app sem servidor ganha o servidor padrão uma vez (14/11); quem pôs outro endereço fica com o seu
@@ -1997,6 +2021,9 @@ async function init() {
   renderEspaco();
   pintarOlho();
 
+  // 2.5.0 (JF, 04/12): na Empresa, a conta vem do Pessoal (mesma pessoa, pacote separado no servidor). Antes da
+  // abertura, senão a 1ª vez na Empresa pediria login (e o login fica no Pessoal)
+  if (espacoAtual() === 'empresa') await db.espelharContaDoPessoal().catch(() => false);
   await mostrarAbertura();
 
   // Conta: liga o registro de mudanças, sincroniza ao abrir, quando a internet volta, ao voltar pro app e a cada minuto

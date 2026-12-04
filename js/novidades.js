@@ -7,6 +7,24 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.5.0 Alfa',
+    data: '04/12/2026',
+    nome: 'Modo Empresa',
+    t: 'O espaço da Empresa ganhou cara de empresa, e o C.A.O.S. sabe onde está.',
+    itens: [
+      '💼 Caixa da empresa: no Início da Empresa, quanto entrou, saiu e sobrou no mês, com o mês passado.',
+      '🗂️ Categorias de empresa: fornecedores, funcionários, pró-labore, impostos, maquininha e mais.',
+      '🛍️ Entradas de empresa: vendas, serviços, aporte do dono, empréstimo e reembolso, em Lançar.',
+      '🧑‍💼 Pró-labore: anote na Empresa e ele chega no seu Pessoal como entrada, na conta do salário.',
+      '🧾 DAS lembrado: no caixa, toque em "Lembrar do DAS" e ele vira conta fixa do dia 20.',
+      '🤖 C.A.O.S. de olho: pergunta "foi da empresa ou seu?" e responde "como está o caixa?".',
+      '☁️ Empresa na conta: ela usa a conta do Pessoal e sincroniza à parte, sem misturar.',
+    ],
+    qol: [
+      '🎨 Ajustes junto: na 1ª vez, a Empresa já abre com o seu tema, humor e voz.',
+    ],
+  },
+  {
     v: '2.4.2 Alfa',
     data: '04/12/2026',
     nome: 'Cartão em Dia',

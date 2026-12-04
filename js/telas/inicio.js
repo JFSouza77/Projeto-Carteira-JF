@@ -2,7 +2,7 @@
 // orçamento do dia, últimos lançamentos, a receber, ofensiva e o passo a passo. Mudou só de arquivo.
 
 import { $, cap, catById, centsToInput, dados, esc, srcById, state, renderizar } from '../estado.js';
-import { MARCOS_OFENSIVA, aReceber, accountLabel, analyze, calendarioOfensiva, formatBRL, marcarRecebido, mensagemCobranca, monthKey, ofensiva, podeGastar, progressoOrcamentoDiario, resumoEntradas, toISODate, totalBalance } from '../engine.js';
+import { createCompromisso, fluxoDeCaixa, monthLabel, parseAmount, MARCOS_OFENSIVA, aReceber, accountLabel, analyze, calendarioOfensiva, formatBRL, marcarRecebido, mensagemCobranca, monthKey, ofensiva, podeGastar, progressoOrcamentoDiario, resumoEntradas, toISODate, totalBalance } from '../engine.js';
 import * as conta from '../conta.js';
 import { corCategoria } from '../cores.js';
 import * as db from '../db.js';
@@ -11,9 +11,51 @@ import { formaPara, rostoDaForma } from '../avatar.js';
 import { intensidade } from '../caos/emocoes.js';
 import { espacoAtual } from '../espaco.js';
 import { perguntarContaDoPix, renderLancar } from './lancar.js';
-import { MENOS_MOVIMENTO, barStyle, ic, icCat, icFonte, narrate, nomeForma, setRosto, toast } from '../app.js';
+import { MENOS_MOVIMENTO, barStyle, ic, icCat, icFonte, narrate, nomeForma, saldoTxt, setRosto, toast } from '../app.js';
 
 export const PERGUNTAS_PAINEL = ['Vai dar até o fim do mês?', 'Onde estou gastando mais?', 'O que tenho pra pagar?'];
+
+// 2.5.0 (JF, etapa 2 da Empresa): fluxo de caixa do mês (entrou × saiu × sobrou), pró-labore, impostos e o DAS
+export function renderCaixa() {
+  const card = $('#caixa-card');
+  if (!card) return;
+  card.hidden = espacoAtual() !== 'empresa';
+  if (card.hidden) return;
+  const f = fluxoDeCaixa(state.expenses, state.incomes, state.viewMonth);
+  $('#caixa-mes').textContent = monthLabel(state.viewMonth);
+  $('#caixa-entrou').textContent = saldoTxt(f.entrou);
+  $('#caixa-saiu').textContent = saldoTxt(f.saiu);
+  $('#caixa-res-tit').textContent = f.resultado >= 0 ? 'Sobrou' : 'Faltou';
+  const res = $('#caixa-res');
+  res.textContent = saldoTxt(Math.abs(f.resultado));
+  res.className = `num ${f.resultado > 0 ? 'bom' : f.resultado < 0 ? 'ruim' : ''}`;
+  const partes = [];
+  if (f.margemPct != null) partes.push(`Sobrou ${f.margemPct}% do que entrou`);
+  if (f.anterior.entrou || f.anterior.saiu) partes.push(`mês passado ${f.anterior.resultado >= 0 ? 'sobrou' : 'faltou'} ${saldoTxt(Math.abs(f.anterior.resultado))}`);
+  if (f.prolabore) partes.push(`pró-labore ${saldoTxt(f.prolabore)}`);
+  if (f.impostos) partes.push(`impostos ${saldoTxt(f.impostos)}`);
+  $('#caixa-detalhe').textContent = partes.length ? `${cap(partes.join(' · '))}.` : 'Anote vendas em Entradas e as despesas em Gasto: aqui aparece quanto sobrou no mês.';
+  const das = state.compromissos.find(c => c.ativo && /\bdas\b/i.test(c.nome));
+  $('#caixa-das').textContent = das ? `🧾 DAS lembrado todo dia ${das.dia}${das.valorCents ? ` (${saldoTxt(das.valorCents)})` : ''}.` : '';
+  $('#caixa-das-btn').hidden = !!das;
+}
+
+// 2.5.0: o DAS do MEI vence todo dia 20; vira uma conta fixa (com lembrete, como as outras)
+export async function lembrarDoDAS() {
+  const r = prompt('Quanto é o seu DAS por mês? (ex.: 81,05; olhe no app do MEI ou no boleto)', '');
+  if (r == null) return;
+  const valorCents = r.trim() ? parseAmount(r) : 0;
+  if (r.trim() && !valorCents) return toast('Digite só o valor, ex.: 81,05.');
+  try {
+    const c = createCompromisso({ nome: 'DAS do MEI', valorCents: valorCents || 0, tipo: 'conta', categoryId: 'impostos', dia: 20 }, { categories: state.categories });
+    await db.put(db.STORES.compromissos, c);
+    state.compromissos.push(c);
+    renderizar();
+    toast('Pronto: o DAS entrou nas contas fixas, com vencimento todo dia 20.');
+  } catch (e) {
+    toast(e.message);
+  }
+}
 
 export function renderPainel() {
   if (!$('#painel-caos')) return;

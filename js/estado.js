@@ -3,6 +3,7 @@
 // Aqui não tem gravação: quem grava continua sendo o app (via db.js).
 
 import { INCOME_SOURCES, monthKey, toISODate } from './engine.js';
+import { espacoAtual } from './espaco.js';
 import { DEFAULT_MOOD, memoriaInicial } from './caos/index.js';
 
 export const $ = sel => document.querySelector(sel);
@@ -45,6 +46,7 @@ export const dados = () => ({
   expenses: state.expenses, incomes: state.incomes, previstas: state.previstas, categories: state.categories, accounts: state.accounts,
   diasSemGasto: state.perfil?.diasSemGasto || [], mesesSemEntrada: state.perfil?.mesesSemEntrada || [],
   compromissos: state.compromissos, planos: state.planos, mercado: state.mercado, metas: state.metas, investimentos: state.investimentos, transferencias: state.transferencias,
+  espaco: espacoAtual(), // 2.5.0 (etapa 3 da Empresa): o C.A.O.S. sabe em que espaço está (só lê)
 });
 export const catById = id => state.categories.find(c => c.id === id);
 export const srcById = id => INCOME_SOURCES.find(s => s.id === id);
