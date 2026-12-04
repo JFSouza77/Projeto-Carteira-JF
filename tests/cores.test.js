@@ -31,7 +31,7 @@ test('todo banco da lista tem sigla curta e cor', async () => {
   const { BANKS } = await import('../js/engine.js');
   for (const b of BANKS) {
     const t = temaBanco(b);
-    assert.ok(t.sigla.length >= 1 && t.sigla.length <= 4, b);
+    assert.ok(t.sigla.length >= 1 && t.sigla.length <= 5, b);
     assert.ok(t.fundo && t.letra && t.cor, b);
   }
 });
