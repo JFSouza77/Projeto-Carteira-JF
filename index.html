@@ -901,6 +901,13 @@
       <header><h2 id="cd-titulo">Editar conta</h2></header>
       <div class="pix-corpo">
         <label class="field"><span>Apelido</span><input id="cd-apelido" type="text" maxlength="30" placeholder="ex.: Reserva, Viagem"></label>
+        <!-- 2.5.2 (JF, 04/12): pra que você usa essa conta ou cartão (o C.A.O.S. também sugere sozinho) -->
+        <fieldset class="papel-campo">
+          <label class="field"><span>Pra que você usa?</span><select id="cd-papel"></select></label>
+          <label class="field" id="cd-papel-cat-campo" hidden><span>Pra qual tipo de gasto?</span><select id="cd-papel-cat"></select></label>
+          <label class="field"><span>Detalhe (opcional)</span><input id="cd-papel-nota" type="text" maxlength="60" placeholder="ex.: compras do Mercado Livre"></label>
+        </fieldset>
+        <div id="cd-so-conta">
         <label class="field"><span>O que é?</span><select id="cd-tipo"><option value="corrente">Conta corrente</option><option value="poupanca">Poupança</option><option value="cofrinho">Cofrinho / caixinha</option></select></label>
         <label class="field" id="cd-reforca-campo"><span>Esse cofrinho aumenta o limite de qual cartão?</span><select id="cd-reforca"></select></label>
         <!-- 16/11 (JF): guardar a cada compra, como no Mercado Pago -->
@@ -917,6 +924,7 @@
         <label class="field"><span>Piso de segurança (opcional): o mínimo que você quer manter nessa conta</span><input id="cd-piso" type="text" inputmode="decimal" placeholder="ex.: 2.000,00"></label>
         <label class="check"><input type="checkbox" id="cd-outro"> Esse dinheiro é de outra pessoa (estou guardando pra alguém)</label>
         <label class="field" id="cd-quem-campo" hidden><span>De quem?</span><input id="cd-quem" type="text" maxlength="40" placeholder="ex.: Léo"></label>
+        </div>
         <p class="erro" id="cd-erro" role="alert" hidden></p>
         <menu class="pix-botoes"><button value="" class="ghost" formnovalidate>Cancelar</button><button value="ok" class="primary">Salvar</button></menu>
       </div>

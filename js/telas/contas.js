@@ -2,7 +2,7 @@
 // entre contas. Mudou só de arquivo, o jeito de funcionar é o mesmo.
 
 import { $, centsToInput, esc, state, renderizar } from '../estado.js';
-import { ajustarCartao, resumoCartoes, faturasFuturas, monthLabel, BANKS, TIPOS_CONTA, TIPOS_INVESTIMENTO, accountBalance, accountLabel, agruparPorBanco, atualizarInvestimento, comReforco, createAccount, createCartao, createExpense, createIncome, createInvestimento, createTransferencia, diferencaDoSaldo, editarConta, faturaDoCartao, folgaDoPiso, formatBRL, parseAmount, parseSignedAmount, raioXCartao, rendimentoEstimado, QUANDO_GUARDA, resumoInvestimentos, toISODate, totalBalance } from '../engine.js';
+import { PAPEIS_CONTA, definirPapel, saldoDePartida, textoPapel, ajustarCartao, resumoCartoes, faturasFuturas, monthLabel, BANKS, TIPOS_CONTA, TIPOS_INVESTIMENTO, accountBalance, accountLabel, agruparPorBanco, atualizarInvestimento, comReforco, createAccount, createCartao, createExpense, createIncome, createInvestimento, createTransferencia, diferencaDoSaldo, editarConta, faturaDoCartao, folgaDoPiso, formatBRL, parseAmount, parseSignedAmount, raioXCartao, rendimentoEstimado, QUANDO_GUARDA, resumoInvestimentos, toISODate, totalBalance } from '../engine.js';
 import * as db from '../db.js';
 import { temaBanco } from '../cores.js';
 import { ic, narrate, pintarOlhos, saldoTxt, saldoVisivel, toast } from '../app.js';
@@ -156,6 +156,7 @@ export function itemConta(a) {
     a.rendeCdiPct ? `<span class="tag rende">rende ${String(a.rendeCdiPct).replace('.', ',')}% do CDI</span>` : '',
     reforca ? `<span class="tag reforca">aumenta o limite do ${esc(accountLabel(reforca))}</span>` : '',
     a.paraQuem ? `<span class="tag outro">guardado pra ${esc(a.paraQuem)}</span>` : '',
+    a.papel || a.papelNota ? `<span class="tag papel">${esc(textoPapel(a, state.categories))}</span>` : '', // 2.5.2
     (() => { const p = folgaDoPiso(a, bal); if (!p) return '';
       return `<span class="tag ${p.abaixo ? 'piso-abaixo' : p.perto ? 'piso-perto' : 'piso-ok'}">${p.abaixo ? 'abaixo do piso' : `piso ${saldoVisivel() ? formatBRL(p.pisoCents) : '••••'}`}${!p.abaixo && saldoVisivel() ? ` · folga ${formatBRL(p.folgaCents)}` : ''}</span>`; })(),
   ].join('');
@@ -166,6 +167,7 @@ export function itemConta(a) {
       <small class="muted">${saldoVisivel() ? `Saldo informado ${formatBRL(a.balanceCents)} em ${desde}${bal !== a.balanceCents ? ', mais os lançamentos desde então' : ''}.` : `Saldo atualizado em ${desde}. Toque no olhinho pra ver os valores.`}${a.paraQuem ? ' Não entra no seu saldo total.' : ''}</small>
       <div class="account-actions">
         <button class="ghost" data-acc-update="${esc(a.id)}">Atualizar saldo</button>
+        <button class="ghost" data-acc-partida="${esc(a.id)}">Já tinha antes</button>
         <button class="ghost" data-acc-edit="${esc(a.id)}">Editar</button>
         <button class="ghost" data-acc-del="${esc(a.id)}">Remover</button>
       </div>
@@ -230,8 +232,15 @@ export function abrirEditarConta(id) {
   if (!a) return;
   const dlg = $('#conta-dialog');
   dlg.dataset.id = id;
-  $('#cd-titulo').textContent = `Editar ${accountLabel(a)}`;
+  $('#cd-titulo').textContent = a.tipo === 'cartao' ? `${accountLabel(a)}: pra que uso?` : `Editar ${accountLabel(a)}`;
   $('#cd-apelido').value = a.nickname || '';
+  // 2.5.2 (JF, 04/12): o papel (faz tudo, só mercado, coringa…); no cartão, só isso e o apelido
+  $('#cd-papel').innerHTML = '<option value="">Não sei / sem papel</option>' + Object.entries(PAPEIS_CONTA).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+  $('#cd-papel').value = a.papel || '';
+  $('#cd-papel-cat').innerHTML = state.categories.filter(c => c.id !== 'outros').map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  $('#cd-papel-cat').value = a.papelCat || 'mercado';
+  $('#cd-papel-nota').value = a.papelNota || '';
+  $('#cd-so-conta').hidden = a.tipo === 'cartao';
   $('#cd-tipo').value = a.subtipo || 'corrente';
   const cartoes = state.accounts.filter(c => c.tipo === 'cartao');
   $('#cd-reforca').innerHTML = '<option value="">Não aumenta limite</option>' + cartoes.map(c => `<option value="${esc(c.id)}">${esc(accountLabel(c))}</option>`).join('');
@@ -255,6 +264,7 @@ export function abrirEditarConta(id) {
 }
 
 export function mostrarCamposConta() {
+  $('#cd-papel-cat-campo').hidden = $('#cd-papel').value !== 'categoria';
   $('#cd-reforca-campo').hidden = $('#cd-tipo').value !== 'cofrinho' || !state.accounts.some(c => c.tipo === 'cartao');
   $('#cd-guarda-campo').hidden = $('#cd-tipo').value !== 'cofrinho' || !$('#cd-guarda-origem').options.length;
   $('#cd-guarda-det').hidden = !$('#cd-guarda').checked;
@@ -268,6 +278,16 @@ export async function salvarConta(ev) {
   const a = state.accounts.find(x => x.id === dlg.dataset.id);
   if (!a) return dlg.close();
   try {
+    const papel = { papel: $('#cd-papel').value, papelCat: $('#cd-papel-cat').value, papelNota: $('#cd-papel-nota').value };
+    if (a.tipo === 'cartao') { // 2.5.2: cartão só muda apelido e papel
+      const novo = definirPapel({ ...a, nickname: $('#cd-apelido').value.trim().slice(0, 30) || undefined }, papel, { categories: state.categories });
+      if (!novo.nickname) delete novo.nickname;
+      await db.put(db.STORES.accounts, novo);
+      state.accounts = state.accounts.map(x => (x.id === novo.id ? novo : x));
+      dlg.close();
+      renderContas(); renderLancar(); renderizar();
+      return toast(novo.papel ? `Anotado: ${accountLabel(novo)} é ${textoPapel(novo, state.categories)}.` : `${accountLabel(novo)} atualizado.`);
+    }
     const cdiTxt = $('#cd-cdi').value.trim().replace(',', '.').replace('%', '');
     if (cdiTxt && !Number.isFinite(Number(cdiTxt))) throw new Error('Rendimento: só o número, ex.: 102.');
     if ($('#cd-outro').checked && !$('#cd-quem').value.trim()) throw new Error('De quem é esse dinheiro?');
@@ -280,11 +300,11 @@ export async function salvarConta(ev) {
       if (v == null || v <= 0) throw new Error('Quanto guardar a cada compra? Ex.: 5,00.');
       guardaCompra = { valorCents: v, origemId: $('#cd-guarda-origem').value, quando: $('#cd-guarda-quando').value };
     }
-    const novo = editarConta(a, {
+    const novo = definirPapel(editarConta(a, {
       pisoCents: piso, guardaCompra,
       nickname: $('#cd-apelido').value, subtipo: $('#cd-tipo').value, reforcaCartaoId: $('#cd-reforca').value || null,
       rendeCdiPct: cdiTxt ? Number(cdiTxt) : null, paraQuem: $('#cd-outro').checked ? $('#cd-quem').value : '',
-    }, { accounts: state.accounts });
+    }, { accounts: state.accounts }), papel, { categories: state.categories });
     await db.put(db.STORES.accounts, novo);
     state.accounts = state.accounts.map(x => (x.id === novo.id ? novo : x));
     dlg.close();
@@ -340,7 +360,7 @@ export function itemCartao(a) {
   const sit = f.pct >= 100 ? ['critico', 'Limite crítico'] : f.pct >= 80 ? ['atencao', 'Atenção'] : ['saudavel', 'Saudável'];
   return `
     <li class="cartao-item">
-      <div class="account-head"><strong>${ic('a-cartao')} ${esc(accountLabel(a))} <span class="sit-limite ${sit[0]}">${sit[1]}</span></strong><span class="num ${f.pct >= 100 ? 'bad' : ''}">${formatBRL(f.disponivelCents)} livre</span></div>${f.reforcoCents ? `<small class="muted">Limite ${formatBRL(a.limiteCents)} + ${formatBRL(f.reforcoCents)} do cofrinho.</small>` : ''}
+      <div class="account-head"><strong>${ic('a-cartao')} ${esc(accountLabel(a))} <span class="sit-limite ${sit[0]}">${sit[1]}</span>${a.papel || a.papelNota ? ` <span class="tag papel">${esc(textoPapel(a, state.categories))}</span>` : ''}</strong><span class="num ${f.pct >= 100 ? 'bad' : ''}">${formatBRL(f.disponivelCents)} livre</span></div>${f.reforcoCents ? `<small class="muted">Limite ${formatBRL(a.limiteCents)} + ${formatBRL(f.reforcoCents)} do cofrinho.</small>` : ''}
       <div class="limite-bar ${cls}" role="img" aria-label="${f.pct}% do limite usado"><i style="width:${Math.min(100, Math.max(0, f.pct))}%"></i></div>
       <small class="muted">Usado ${formatBRL(f.usadoCents)} de ${formatBRL(f.limiteCents)} (${f.pct}%). Fatura aberta ${formatBRL(f.abertaCents)}, fecha ${dia(f.fechamento)}.${f.fechadaCents ? ` Fatura fechada ${formatBRL(f.fechadaCents)} vence ${dia(f.vencimento)}.` : ''}${f.futurasCents ? ` Parcelas das próximas faturas: ${formatBRL(f.futurasCents)}${f.presoFuturoCents ? ` (${formatBRL(f.presoFuturoCents)} preso no limite)` : ''}.` : ''}</small>
       ${proximas.length ? `<small class="muted proximas-faturas">Próximas faturas (já parcelado): ${proximas.map(p => `${esc(monthLabel(p.mes).split(' ')[0].slice(0, 3))} ${formatBRL(p.valorCents)}`).join(' · ')}</small>` : ''}
@@ -348,6 +368,7 @@ export function itemCartao(a) {
       <div class="account-actions">
         <button class="ghost" data-compra-cartao="${esc(a.id)}">＋ Lançar compra neste cartão</button>
         <button class="ghost" data-cartao-ajustar="${esc(a.id)}">Atualizar com o app do banco</button>
+        <button class="ghost" data-acc-edit="${esc(a.id)}">Pra que uso?</button>
         ${f.fechadaCents > 0 ? `<button class="ghost" data-fatura-paga="${esc(a.id)}">Paguei a fatura</button>` : ''}
         <button class="ghost" data-acc-del="${esc(a.id)}">Remover</button>
       </div>
@@ -480,6 +501,16 @@ export async function onUpdateAccount(id) {
   // A diferença é anotada ANTES do saldo novo, pra já ficar dentro dele (sem contar duas vezes).
   const dif = diferencaDoSaldo(atual, bal);
   let anotou = false;
+  // 2.5.2 (JF, 04/12: "eu já tinha um trocadinho na conta… esse saldo não é lançamento"): conta zerada (recomeço) que
+  // aparece com mais dinheiro do que o anotado: pergunta primeiro se é o que já estava lá antes (saldo de partida)
+  if (dif && dif.tipo !== 'saldo_sem_gasto' && a.balanceCents === 0 && !a.paraQuem
+    && confirm(`${accountLabel(a)} tem ${formatBRL(dif.valorCents)} a mais do que o anotado.\n\nEsse dinheiro já estava na conta antes dos seus lançamentos (um trocadinho que sobrou)? Se sim, eu guardo como saldo de partida, sem virar entrada.`)) {
+    const upd = { ...saldoDePartida(a, dif.valorCents, { expenses: state.expenses, incomes: state.incomes, transferencias: state.transferencias }), partidaPerguntada: true };
+    await db.put(db.STORES.accounts, upd);
+    state.accounts = state.accounts.map(x => (x.id === id ? upd : x));
+    renderContas(); renderizar();
+    return toast(`Pronto: ${formatBRL(dif.valorCents)} de saldo de partida em ${accountLabel(a)}. Agora o saldo bate com o banco.`);
+  }
   if (dif) {
     narrate([{ type: dif.tipo, accountName: accountLabel(a), valorCents: dif.valorCents }], { ignoreCooldown: true });
     const gasto = dif.tipo === 'saldo_sem_gasto';
@@ -506,6 +537,26 @@ export async function onUpdateAccount(id) {
   renderContas();
   renderizar();
   toast(anotou ? 'Saldo atualizado, e a diferença ficou anotada.' : 'Saldo atualizado.');
+}
+
+// 2.5.2 (JF, 04/12): "quanto já tinha antes?" — o dinheiro que já estava na conta antes do 1º lançamento (não é entrada)
+export async function informarPartida(id, { item = null, perguntando = false } = {}) {
+  const a = state.accounts.find(x => x.id === id);
+  if (!a || a.tipo === 'cartao') return;
+  const texto = perguntando
+    ? `${accountLabel(a)} estava zerada aqui no app. Antes desse lançamento, quanto já tinha nela? (um trocadinho que sobrou; deixe vazio se não tinha nada)`
+    : `Quanto já tinha em ${accountLabel(a)} antes dos seus lançamentos? (não vira entrada; é o ponto de partida)`;
+  const r = prompt(texto, perguntando ? '' : centsToInput(a.balanceCents));
+  let upd = { ...a, partidaPerguntada: true };
+  if (r != null && r.trim()) {
+    const v = parseSignedAmount(r);
+    if (v == null) return toast('Digite só o valor, ex.: 230,00.');
+    upd = { ...saldoDePartida(a, v, { expenses: state.expenses, incomes: state.incomes, transferencias: state.transferencias, desde: item?.date || null }), partidaPerguntada: true };
+  }
+  await db.put(db.STORES.accounts, upd);
+  state.accounts = state.accounts.map(x => (x.id === id ? upd : x));
+  renderContas(); renderizar();
+  if (upd.balanceCents !== a.balanceCents || r?.trim()) toast(`Anotado: ${formatBRL(upd.balanceCents)} já estavam em ${accountLabel(a)}. Saldo agora: ${formatBRL(accountBalance(upd, state.expenses, state.incomes, state.transferencias))}.`);
 }
 
 export async function onRemoveAccount(id) {
