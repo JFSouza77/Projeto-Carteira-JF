@@ -9,6 +9,10 @@ Atualizada pelo Wally a cada rodada.
 - O JF pegou um projeto do serviço. Na Carteira, só erro que atrapalha quem usa ou pedido urgente; o resto é anotado aqui.
 - Fica pra dezembro (a partir de quinta 03/12): conta Pessoal × Empresa (etapas 1 a 3 e sincronia no ar, 2.4.1 e 2.5.0, 04/12; **falta o JF publicar o servidor** pra Empresa sincronizar); "Vida e datas" (presentes, família, conquistas,
   carteira digital, avatares de data); "rendeu desde que atualizou" (CDI) e os pedidos do André.
+- **Bancos sem digitar (JF, 04/12):** Open Finance direto custa caro hoje (Pluggy a partir de uns R$ 2.500/mês,
+  Belvo uns US$ 1.000/mês, preços de terceiros, sob consulta) e pede contrato e cuidado de LGPD. Recomendação do Wally:
+  primeiro **importar o extrato (OFX/CSV)** que o app do banco exporta, de graça e sem dado saindo do aparelho; o
+  C.A.O.S. sugere a categoria e a pessoa confirma. Open Finance fica pra quando houver muita gente usando. Esperando o ok do JF.
 - Do correio do Code (lido em 04/12; o resto já está feito, ver `correio/para_o_wally/lidos/`):
   - **Balão do Chat com o avatar no lugar do rostinho** (núcleo 2.0.7: "dois rostos ao mesmo tempo fica confuso"), com o
     rosto variando entre 3 formas da emoção enquanto fala (`CAOS_ROSTOS_DA_EMO` no recado). Mexe na tela: fazer com print.
