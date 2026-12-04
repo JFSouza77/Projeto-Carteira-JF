@@ -9,7 +9,9 @@ const cat = t => entender(t, { categories: DEFAULT_CATEGORIES }).categoria?.id |
 
 test('categoria pelo nome da loja ou do produto', () => {
   const casos = {
-    transporte: ['gastei 80 de GNV', 'troca de óleo 150', 'lava jato 30', 'gastei 40 na lavagem do carro', 'etanol 100', 'pneu 400', 'mecânico 300'],
+    transporte: ['gastei 80 de GNV', 'etanol 100'],
+    // 2.3.7: manutenção do carro saiu de Transporte e foi pra Veículo
+    veiculo: ['troca de óleo 150', 'lava jato 30', 'gastei 40 na lavagem do carro', 'pneu 400', 'mecânico 300'],
     mercado: ['guaraná 6', 'gastei 7 numa coca-cola', 'fanta 6', 'gastei 300 no carrefour'],
     restaurante: ['gastei 12 no sorvete', 'açaí 18', 'gastei 30 no picolé', 'sorveteria 25'],
     compras: ['americanas 45', 'casas bahia 900', 'magalu 400'],

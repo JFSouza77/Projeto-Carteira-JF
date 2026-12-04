@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.3.7 Alfa | 04/12/2026 | (janela de sexta; as 5 aprovadas pelo JF em 30/11) Cada Coisa na Sua Gaveta: 25 categorias. Banco e taxas (câmbio, tarifa, anuidade, IOF, juros; antes em Contas), Veículo (manutenção do carro, moto e bike; antes em Transporte, que fica com combustível, app, ônibus e pedágio), Impostos (IPVA, IPTU, IR, MEI, multa), Doações e dízimo, Filhos e família (fralda, creche, pensão alimentícia). Ícone e cor próprios; quem já usa ganha as 5 sozinho. |
 | 2.3.6.19 Alfa | 04/12/2026 | (janela de sexta) Núcleo do C.A.O.S. 2.1.1, igual ao do Perfil: a cópia do app tinha ficado na 2.0.1 depois que o Code atualizou o kit, e 2 testes da main falhavam. Por dentro: nada muda pra quem usa ainda (as regras novas do núcleo, como o C.A.O.S. vivo, entram aos poucos). |
 | 2.3.6.18 Alfa | 30/11/2026 | (JF: "casa de câmbio em moradia? isso tá errado") Casa de câmbio, compra de dólar e euro, tarifa do banco, anuidade, IOF, juros e cheque especial vão pra Contas (antes "casa de câmbio" caía em Moradia pelo "casa", e o resto ficava sem categoria). Em dezembro entra a categoria "Banco e taxas". |
 | 2.3.6.17 Alfa | 30/11/2026 | (JF) Peças e consertos de carro, moto e bicicleta (aro, câmbio do carro, embreagem, suspensão, marcha e corrente da bike, câmara de ar) vão pra Transporte; "consertei a marcha da bike 50" e "arrumei o freio 80" viram gasto; roda gigante vai pra Lazer. |

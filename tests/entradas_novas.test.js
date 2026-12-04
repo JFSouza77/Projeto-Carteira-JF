@@ -37,10 +37,11 @@ test('o Chat entende de onde veio, com o valor certo', () => {
   assert.equal(acao('gastei 13 no mercado').amountCents, 1300);
 });
 
-test('pensão paga vai pra Contas', () => {
+// 2.3.7: pensão alimentícia agora é de Filhos e família
+test('pensão paga vai pra Filhos e família', () => {
   const a = acao('paguei 600 de pensão alimentícia');
   assert.equal(a.tipo, 'registrar_gasto');
-  assert.equal(a.categoryId, 'contas');
+  assert.equal(a.categoryId, 'familia');
 });
 
 // 2.3.5.8 (JF): auxílio sem dizer qual → ele pergunta; o tipo vira a descrição. Glossário com os termos de renda.

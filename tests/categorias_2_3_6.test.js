@@ -10,7 +10,8 @@ const ent = t => entender(t, { categories: DEFAULT_CATEGORIES });
 const d = { expenses: [], incomes: [], accounts: [], categories: DEFAULT_CATEGORIES, budgets: {}, compromissos: [] };
 const now = Date.UTC(2026, 10, 19, 15);
 
-test('20 categorias (regra do 0 ou 5), com as 5 novas', () => {
+test('25 categorias (regra do 0 ou 5), com as 5 de 19/11 e as 5 de 04/12', () => {
+  for (const id of ['banco', 'veiculo', 'impostos', 'doacoes', 'familia']) assert.ok(DEFAULT_CATEGORIES.some(c => c.id === id), id);
   assert.equal(DEFAULT_CATEGORIES.length % 5, 0);
   for (const id of ['roupas', 'beleza', 'joias', 'presentes', 'utilidades']) assert.ok(DEFAULT_CATEGORIES.some(c => c.id === id), id);
 });
