@@ -34,6 +34,7 @@ import { addMsg, confirmarAcao, enviarPergunta, fotoNoChat, ligarTeclado, proces
 import { abrirEditarConta, informarPartida, ajustarCartaoPeloBanco, acaoInvestimento, bancosAbertos, compraNoCartao, contasAbertas, informarCdi, marcarFaturaPaga, mostrarCamposConta, onAddAccount, onAddCartao, onAddInvestimento, onRemoveAccount, onTransferir, onUpdateAccount, opcoesDeConta, raioXAberto, renderContas, renderFormConta, renderInvestimentos, salvarConta } from './telas/contas.js';
 import { guardarEmMeta, iniciarMeta, lancarCompromisso, marcarPlano, onAddCompromisso, onAddPlano, onSimular, prepararFormCompromisso, removerCompromisso, removerPlano, renderMes, renderMetas, salvarMetas } from './telas/mes.js';
 import { exportarCSV, exportarPDF, filtroDeBusca, grafico, lancamentosDoMes, marcarSeg, renderGraficos, renderMeses, renderRitmo, renderRosca } from './telas/analise.js';
+import { abrirImportar, arquivoEscolhido, confirmarImportacao, mexeuNaLista } from './telas/extrato.js';
 import { contaPeloPapel, editar, lerFotoComIA, limparFoto, mostrarFoto, onDelete, onFoto, onSubmit, perguntarContaDoPix, previaParcelas, previaRacha, renderLancar, salvarEdicao, verFoto } from './telas/lancar.js';
 import { lembrarDoDAS, renderCaixa, abrirLimiteDiario, atalho, fecharGuia, guiar, hojeNaoGastei, mostrarEntradas, recebi, renderAReceber, renderComece, renderHoje, renderOfensiva, renderPainel, renderPodeGastar, renderResumoEntradas, renderUltimos, salvarLimiteDiario } from './telas/inicio.js';
 import { ESTILO_DESC, FOCO_DESC, abrirNovidades, alternarAntigas, alternarEstudio, comecarDoZero, exportBackup, importBackup, montarInfoCaos, onBudgetChange, onRemindTime, onRemindToggle, renderAvisoNovidade, renderBudgets, renderCalculadora, renderGlossario, renderSettings, zerarSaldosDosBancos } from './telas/ajustes.js';
@@ -1440,7 +1441,11 @@ function bind() {
   $('#conta-form').addEventListener('submit', ev => { salvarConta(ev).catch(er => toast(er.message)); });
   $('#cd-tipo').addEventListener('change', mostrarCamposConta);
   $('#cd-outro').addEventListener('change', mostrarCamposConta);
-  $('#cd-papel').addEventListener('change', mostrarCamposConta); // 2.5.2: papel "pra uma coisa só" pede a categoria
+  $('#cd-papel').addEventListener('change', mostrarCamposConta);
+  // 2.5.3 (JF): importar extrato (OFX/CSV)
+  $('#extrato-arquivo').addEventListener('change', ev => { arquivoEscolhido(ev).catch(er => toast(er.message)); });
+  $('#extrato-lista').addEventListener('change', mexeuNaLista);
+  $('#extrato-form').addEventListener('submit', ev => { confirmarImportacao(ev).catch(er => toast(er.message)); }); // 2.5.2: papel "pra uma coisa só" pede a categoria
   $('#cd-guarda').addEventListener('change', mostrarCamposConta); // 16/11: guardar a cada compra
   // 17/11 (JF: "a voz tá robótica ainda"): testa a voz natural e diz o motivo, se não der
   $('#voz-testar').addEventListener('click', async () => {
@@ -1656,6 +1661,8 @@ function bind() {
   $('#account-list').addEventListener('click', e => {
     const u = e.target.closest('[data-acc-update]');
     if (u) return onUpdateAccount(u.dataset.accUpdate);
+    const ex = e.target.closest('[data-extrato]'); // 2.5.3: importar o extrato do banco
+    if (ex) return abrirImportar(ex.dataset.extrato);
     const pt = e.target.closest('[data-acc-partida]'); // 2.5.2: saldo de partida
     if (pt) return informarPartida(pt.dataset.accPartida).catch(er => toast(er.message));
     const fp = e.target.closest('[data-fatura-paga]');

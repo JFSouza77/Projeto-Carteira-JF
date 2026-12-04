@@ -7,6 +7,23 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.5.3 Alfa',
+    data: '04/12/2026',
+    nome: 'Extrato do Banco',
+    t: 'Traga o extrato do app do banco pra cá, sem digitar um por um.',
+    itens: [
+      '📥 Importar extrato: em 🏦 Contas, abra o banco e toque em "Importar extrato" na conta ou no cartão.',
+      '📄 Arquivo OFX ou CSV: no app do banco, use "Exportar extrato" e escolha um desses. Vale pra qualquer banco.',
+      '✅ Você confere antes: eu mostro a lista com a categoria sugerida; só entra o que ficar marcado.',
+      '🔁 Sem repetir: o que você já tinha anotado, ou importado antes, vem desmarcado.',
+      '🔒 Fica no celular: o arquivo é lido aqui mesmo, não vai pra internet.',
+    ],
+    qol: [
+      '💳 Fatura paga: o pagamento da fatura do cartão vem desmarcado, pra não contar duas vezes.',
+      '💬 No Chat: "como importo o extrato?" ganha o passo a passo.',
+    ],
+  },
+  {
     v: '2.5.2 Alfa',
     ate: '2.5.2.1',
     data: '04/12/2026',

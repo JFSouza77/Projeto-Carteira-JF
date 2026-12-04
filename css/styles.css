@@ -1643,3 +1643,14 @@ li.feito .passo-n { background: transparent; color: var(--ok); box-shadow: inset
 .espaco-opcoes button { font: inherit; color: inherit; background: none; border: 0; padding: 8px; border-radius: 9px; cursor: pointer; }
 .espaco-opcoes button[aria-pressed="true"] { background: var(--caos); color: #fff; font-weight: 600; }
 .espaco-opcoes button:focus-visible { outline: 2px solid var(--accent); }
+
+/* 2.5.3 (JF, 04/12): importar extrato — lista pra conferir antes de gravar */
+.extrato-dialog { width: min(560px, calc(100vw - 24px)); }
+.extrato-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 55vh; overflow-y: auto; }
+.extrato-item { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: start; padding: 8px; border: 1px solid var(--line); border-radius: 10px; }
+.extrato-item.desmarcado { opacity: .6; }
+.extrato-check input { width: 22px; height: 22px; margin-top: 2px; }
+.extrato-info { display: grid; gap: 4px; min-width: 0; }
+.extrato-desc { overflow-wrap: anywhere; font-weight: 600; }
+.extrato-info select { font-size: .85rem; padding: 4px 6px; max-width: 100%; }
+.extrato-valor { white-space: nowrap; font-weight: 700; }

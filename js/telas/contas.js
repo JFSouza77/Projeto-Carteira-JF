@@ -168,6 +168,7 @@ export function itemConta(a) {
       <div class="account-actions">
         <button class="ghost" data-acc-update="${esc(a.id)}">Atualizar saldo</button>
         <button class="ghost" data-acc-partida="${esc(a.id)}">Já tinha antes</button>
+        <button class="ghost" data-extrato="${esc(a.id)}">Importar extrato</button>
         <button class="ghost" data-acc-edit="${esc(a.id)}">Editar</button>
         <button class="ghost" data-acc-del="${esc(a.id)}">Remover</button>
       </div>
@@ -369,6 +370,7 @@ export function itemCartao(a) {
         <button class="ghost" data-compra-cartao="${esc(a.id)}">＋ Lançar compra neste cartão</button>
         <button class="ghost" data-cartao-ajustar="${esc(a.id)}">Atualizar com o app do banco</button>
         <button class="ghost" data-acc-edit="${esc(a.id)}">Pra que uso?</button>
+        <button class="ghost" data-extrato="${esc(a.id)}">Importar extrato</button>
         ${f.fechadaCents > 0 ? `<button class="ghost" data-fatura-paga="${esc(a.id)}">Paguei a fatura</button>` : ''}
         <button class="ghost" data-acc-del="${esc(a.id)}">Remover</button>
       </div>
