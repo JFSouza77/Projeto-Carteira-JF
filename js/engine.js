@@ -1591,6 +1591,24 @@ export function faturasFuturas(cartao, expenses, today = toISODate(), meses = 6)
   return out;
 }
 
+/**
+ * 2.4.0 (JF, 04/12, visto no Mercado Pago: "Você usou R$ 1.569 do limite dos cartões em 3 bancos"): o limite de
+ * todos os cartões somado, quanto já foi usado e cada cartão com a sua parte. Só soma; não grava nada.
+ */
+export function resumoCartoes(accounts = [], expenses = [], incomes = [], transferencias = [], today = toISODate()) {
+  const itens = accounts.filter(a => a.tipo === 'cartao').map(c => {
+    const f = faturaDoCartao(comReforco(c, accounts, expenses, incomes, transferencias), expenses, today);
+    return { id: c.id, bank: c.bank, nome: f.nome, usadoCents: Math.max(0, f.usadoCents), limiteCents: f.limiteCents, disponivelCents: f.disponivelCents, pct: f.pct, atrasada: f.atrasada };
+  });
+  const usadoCents = itens.reduce((s, i) => s + i.usadoCents, 0);
+  const limiteCents = itens.reduce((s, i) => s + i.limiteCents, 0);
+  return {
+    itens, usadoCents, limiteCents, disponivelCents: limiteCents - usadoCents,
+    pct: limiteCents ? Math.round((usadoCents / limiteCents) * 100) : 0,
+    bancos: new Set(itens.map(i => i.bank)).size,
+  };
+}
+
 // ---------- Metas (06/11) ----------
 // Meta = pra quê, quanto custa, quanto já tem, até quando. Fica em meta/metas (só no aparelho).
 

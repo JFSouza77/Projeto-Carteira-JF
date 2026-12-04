@@ -551,6 +551,11 @@
         <ul class="account-list" id="account-list"></ul>
         <button type="button" class="link-btn recomecar-link" id="ir-recomecar">Zerar os saldos ou começar do zero</button>
       </details>
+      <!-- 2.4.0 (JF, 04/12, ideia do Mercado Pago): o limite de todos os cartões num lugar só -->
+      <details class="card bloco tile-bloco cartoes-bloco" id="cartoes-card" data-bloco="cartoes" hidden>
+        <summary class="bloco-topo"><svg class="ico" aria-hidden="true"><use href="#a-cartao"/></svg><span class="bloco-tit">Cartões</span><span class="bloco-res" id="res-cartoes"></span></summary>
+        <div id="cartoes-resumo"></div>
+      </details>
       <details class="card bloco tile-bloco" id="add-conta-card" data-bloco="add-conta">
         <summary class="bloco-topo"><svg class="ico" aria-hidden="true"><use href="#i-mais"/></svg><span class="bloco-tit">Adicionar conta</span></summary>
         <form id="account-form" autocomplete="off" novalidate>

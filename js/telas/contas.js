@@ -2,7 +2,7 @@
 // entre contas. Mudou só de arquivo, o jeito de funcionar é o mesmo.
 
 import { $, centsToInput, esc, state, renderizar } from '../estado.js';
-import { faturasFuturas, monthLabel, BANKS, TIPOS_CONTA, TIPOS_INVESTIMENTO, accountBalance, accountLabel, agruparPorBanco, atualizarInvestimento, comReforco, createAccount, createCartao, createExpense, createIncome, createInvestimento, createTransferencia, diferencaDoSaldo, editarConta, faturaDoCartao, folgaDoPiso, formatBRL, parseAmount, parseSignedAmount, raioXCartao, rendimentoEstimado, QUANDO_GUARDA, resumoInvestimentos, toISODate, totalBalance } from '../engine.js';
+import { resumoCartoes, faturasFuturas, monthLabel, BANKS, TIPOS_CONTA, TIPOS_INVESTIMENTO, accountBalance, accountLabel, agruparPorBanco, atualizarInvestimento, comReforco, createAccount, createCartao, createExpense, createIncome, createInvestimento, createTransferencia, diferencaDoSaldo, editarConta, faturaDoCartao, folgaDoPiso, formatBRL, parseAmount, parseSignedAmount, raioXCartao, rendimentoEstimado, QUANDO_GUARDA, resumoInvestimentos, toISODate, totalBalance } from '../engine.js';
 import * as db from '../db.js';
 import { temaBanco } from '../cores.js';
 import { ic, narrate, pintarOlhos, saldoTxt, saldoVisivel, toast } from '../app.js';
@@ -41,6 +41,7 @@ export function renderContas() {
   renderTransf();
   $('#bank-total').textContent = saldoTxt(totalBalance(state.accounts, state.expenses, state.incomes, state.transferencias));
   pintarOlhos();
+  renderResumoCartoes();
   const gruposBanco = agruparPorBanco(state.accounts);
   $('#res-bancos').textContent = gruposBanco.length ? `${gruposBanco.length} ${gruposBanco.length === 1 ? 'banco' : 'bancos'}` : 'nenhum ainda';
   $('#account-list').innerHTML = gruposBanco.map(g => {
@@ -305,6 +306,29 @@ export async function informarCdi() {
   await db.setMeta('perfil', state.perfil);
   renderContas();
   toast(`CDI anotado: ${String(state.perfil.cdiAnualPct).replace('.', ',')}% ao ano.`);
+}
+
+// 2.4.0 (JF, 04/12, visto no Mercado Pago): "Você usou R$ X do limite dos cartões em N bancos", a barra do total e cada
+// cartão com a cor do banco. Tocar num cartão abre o banco dele na lista (lá ficam a fatura e os botões).
+function renderResumoCartoes() {
+  const r = resumoCartoes(state.accounts, state.expenses, state.incomes, state.transferencias, toISODate());
+  $('#cartoes-card').hidden = !r.itens.length;
+  if (!r.itens.length) return;
+  const cls = p => (p >= 100 ? 'cheio' : p >= 80 ? 'alto' : '');
+  $('#res-cartoes').textContent = `${saldoTxt(r.usadoCents)} de ${saldoTxt(r.limiteCents)}`;
+  $('#cartoes-resumo').innerHTML = `
+    <p class="cartoes-titulo">Você usou <b>${saldoTxt(r.usadoCents)}</b> do limite ${r.itens.length === 1 ? 'do cartão' : `dos cartões${r.bancos > 1 ? ` em ${r.bancos} bancos` : ''}`}</p>
+    <div class="limite-bar ${cls(r.pct)}" role="img" aria-label="${r.pct}% do limite total usado"><i style="width:${Math.min(100, r.pct)}%"></i></div>
+    <p class="muted cartoes-total">Limite total de ${saldoTxt(r.limiteCents)} · sobram ${saldoTxt(r.disponivelCents)}</p>
+    <ul class="cartoes-lista">${r.itens.map(i => {
+      const tema = temaBanco(i.bank === 'Outro' ? i.nome : i.bank);
+      return `<li><button type="button" class="cartao-linha" data-cartao-banco="${esc(i.bank)}" style="--banco-cor:${tema.cor};--banco-fundo:${tema.fundo};--banco-letra:${tema.letra}">
+        <span class="cartao-mini" aria-hidden="true">${esc(tema.sigla)}</span>
+        <span class="cartao-info"><strong>${esc(i.nome.replace(/ · Cartão$/, ''))}</strong>${i.atrasada ? '<small class="bad">Fatura vencida</small>' : `<small class="muted">${i.pct}% usado</small>`}</span>
+        <span class="cartao-num"><strong class="num">${saldoTxt(i.usadoCents)}</strong><small class="muted">de ${saldoTxt(i.limiteCents)}</small></span>
+        <span class="limite-bar fina ${cls(i.pct)}" aria-hidden="true"><i style="width:${Math.min(100, i.pct)}%"></i></span>
+      </button></li>`;
+    }).join('')}</ul>`;
 }
 
 export function itemCartao(a) {
