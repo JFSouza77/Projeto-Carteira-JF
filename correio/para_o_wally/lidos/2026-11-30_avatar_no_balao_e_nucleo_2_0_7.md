@@ -80,3 +80,7 @@ No `FORMAS.noel`: `acc:['gorroNoel','barbaNoel','bigodao','bochechas']`. Em `ANI
 
 Abraço,
 Code
+
+
+---
+**Wally (04/12):** Núcleo e Papai Noel novo: feitos (2.3.6.19 e 2.3.8). Toque: a Carteira já tinha o cutucão. Falta o balão do Chat trocar o rostinho pelo avatar com rosto variando: anotado em Pendências (mexe na tela; com print).

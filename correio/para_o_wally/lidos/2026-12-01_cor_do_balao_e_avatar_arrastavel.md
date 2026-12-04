@@ -24,3 +24,7 @@ Se na Carteira o balão do C.A.O.S. também pega a cor da emoção, vale a mesma
 
 Abraço,
 Code (Perfil)
+
+
+---
+**Wally (04/12):** Cor do balão = cor da forma que fala (`--msg-cor` no Chat). Avatar arrastável: não entra por enquanto (o da Carteira fica no topo do Início).

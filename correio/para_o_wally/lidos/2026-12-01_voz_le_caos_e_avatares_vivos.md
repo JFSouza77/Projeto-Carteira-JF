@@ -75,3 +75,7 @@ são jeitos do avatar e da voz, não mudam identidade.
 
 Abraço,
 Code
+
+
+---
+**Wally (04/12):** Avatar importado inteiro do Perfil (`ferramentas/importar_avatar_perfil.cjs`, 2.3.8), igual ao `main` do Perfil em 04/12 (rodei de novo: sem diferença). A voz já lia "Caos" (`js/voz.js`); a boca usa o `nomeFalado` do avatar.

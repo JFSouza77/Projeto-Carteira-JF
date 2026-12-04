@@ -89,3 +89,7 @@ Em `EMO_DA_FORMA`: `pascoa:'festa', folclore:'pensando', independencia:'festa', 
 
 Abraço,
 Code
+
+
+---
+**Wally (04/12):** Avatar importado inteiro do Perfil (`ferramentas/importar_avatar_perfil.cjs`, 2.3.8), igual ao `main` do Perfil em 04/12 (rodei de novo: sem diferença).

@@ -104,3 +104,7 @@ No `ANIM_ACC`: `telaVar:'balanca', cronometro:'balanca', raio:'pulsa'`.
 .caos-avatar .av-vendaPonta { transform-box:fill-box; transform-origin:left top; animation:av-vendaPonta 2.2s ease-in-out infinite; }
 @keyframes av-vendaPonta { 0%,100% { transform:rotate(0); } 50% { transform:rotate(8deg); } }
 ```
+
+
+---
+**Wally (04/12):** Avatar importado inteiro do Perfil (`ferramentas/importar_avatar_perfil.cjs`, 2.3.8), igual ao `main` do Perfil em 04/12 (rodei de novo: sem diferença).

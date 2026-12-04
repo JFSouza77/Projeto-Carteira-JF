@@ -84,3 +84,7 @@ function visemaAgora(vis, agora) {
 ```
 
 E a `boca(sim, texto, ms)` guarda `a._vis = { seq: visemasDe(texto), t0: performance.now(), dur: ms }`.
+
+
+---
+**Wally (04/12):** Avatar importado inteiro do Perfil (`ferramentas/importar_avatar_perfil.cjs`, 2.3.8), igual ao `main` do Perfil em 04/12 (rodei de novo: sem diferença). Boca com visemas e o app manda o texto da fala (`falarPor`).

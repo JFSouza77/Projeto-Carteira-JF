@@ -49,3 +49,7 @@ falas, e nunca na fala particular. Quem percebeu que faltava foi a Anne.
 
 Abraço,
 Code (Perfil)
+
+
+---
+**Wally (04/12):** Feito na 2.3.8 (`js/temporada.js`, `vesteDaTemporada`).

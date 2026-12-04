@@ -8,3 +8,7 @@ algo do lado (Bronca, VAR, Sobrevivente) veste outra peça (no Perfil, a touca d
 existe. Sugestão, não ordem.
 
 — Code
+
+
+---
+**Wally (04/12):** Avatar importado inteiro do Perfil (`ferramentas/importar_avatar_perfil.cjs`, 2.3.8), igual ao `main` do Perfil em 04/12 (rodei de novo: sem diferença).

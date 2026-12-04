@@ -19,3 +19,7 @@ abaixo. Em `ANIM_ACC`: `baralho:'balanca'`.
 
 Abraço,
 Code
+
+
+---
+**Wally (04/12):** Avatar importado inteiro do Perfil (`ferramentas/importar_avatar_perfil.cjs`, 2.3.8), igual ao `main` do Perfil em 04/12 (rodei de novo: sem diferença).

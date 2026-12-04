@@ -193,3 +193,7 @@ if (typeof window !== 'undefined') window.addEventListener('caos-voz', ev => {
     e.style.scale = `${(1 + x * 0.12).toFixed(3)} ${(0.15 + x * 0.95).toFixed(3)}`;
   };
 ```
+
+
+---
+**Wally (04/12):** Avatar importado inteiro do Perfil (`ferramentas/importar_avatar_perfil.cjs`, 2.3.8), igual ao `main` do Perfil em 04/12 (rodei de novo: sem diferença). Com a voz natural, a boca abre pelo volume (2.3.7.1).
