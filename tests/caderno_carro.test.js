@@ -2,6 +2,7 @@
 // "completar não é trocar"): o caderno do carro, guardado no perfil
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { conversar } from '../js/caos/index.js';
 import { lerKm, proximaTrocaOleo } from '../js/caos/conversa.js';
 import { DEFAULT_CATEGORIES } from '../js/engine.js';
@@ -47,4 +48,22 @@ test('completar o óleo explica e não recomeça a contagem', () => {
   assert.match(f.texto, /Completar só repõe o nível/);
   assert.equal(f.acao?.carroOleo, undefined);
   assert.equal(proximaTrocaOleo({}, '2026-12-04'), null);
+});
+
+// 2.3.9.1 (JF, 30/11, item 9): lembrete semanal de olhar o nível do óleo
+test('lembrete do óleo: pergunta o dia, liga num dia, desliga e "não precisa" não vira "não entendi"', async () => {
+  const { conversar } = await import('../js/caos/index.js');
+  const d = { expenses: [], incomes: [], accounts: [], categories: [] };
+  const fala = (q, perfil) => conversar(q, d, { now: Date.UTC(2026, 11, 4, 15), perfil }).fala;
+  assert.ok(!fala('quero um lembrete do óleo').acao);
+  assert.deepEqual(fala('Lembrete toda quarta').acao, { tipo: 'carro_lembrete', dia: 3 });
+  assert.match(fala('lembrete todo sábado').texto, /todo sábado/);
+  assert.deepEqual(fala('desliga o lembrete do óleo', { carro: { lembreteOleo: 3 } }).acao, { tipo: 'carro_lembrete', dia: null });
+  assert.match(fala('Não precisa').texto, /mudar de ideia/);
+  assert.ok(!fala('lembrete toda segunda do aluguel').acao);
+});
+
+test('o lembrete da noite (sw.js) lê o dia do óleo do perfil', () => {
+  const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  assert.match(sw, /lembreteOleo === new Date\(\)\.getDay\(\)/);
 });

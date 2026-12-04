@@ -17,7 +17,7 @@ Atualizada pelo Wally a cada rodada.
   - **`js/caos/categorias.js`** (sinônimos e tipo de lugar num arquivo só, como o Perfil): arrumação, sem pressa.
 - Anotados durante a pausa (sem código):
   - ~~**Categorias novas, de 20 pra 25**~~ (feito na 2.3.7, 04/12: Banco e taxas, Veículo, Impostos, Doações e dízimo, Filhos e família).
-  - **Quilometragem do carro: troca de óleo e revisões (JF, 30/11; ~~itens 1, 5 e 6 e o km de hoje feitos na 2.3.9, 04/12~~; falta 2 (planejamento do mês), 3, 4, 7 a 11; começar na quinta 03/12, junto com a conta Pessoal ×
+  - **Quilometragem do carro: troca de óleo e revisões (JF, 30/11; ~~itens 1, 5 e 6 e o km de hoje feitos na 2.3.9, e o 9 (lembrete do óleo) na 2.3.9.1, 04/12~~; falta 2 (planejamento do mês), 3, 4, 7, 8, 10, 11 e a calibragem no lembrete; começar na quinta 03/12, junto com a conta Pessoal ×
     Empresa).** "Troquei o óleo do carro" → além das perguntas de sempre (quanto, como pagou), ele pergunta **com quantos km**
     ("57.400"), guarda e calcula a próxima: óleo comum a cada ~5.000 km ou 6 meses, sintético ~10.000 km ou 12 meses (o
     certo é o do manual; ele pergunta uma vez qual óleo/intervalo e usa o que a pessoa disser). Depois:
