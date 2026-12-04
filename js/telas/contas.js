@@ -2,7 +2,7 @@
 // entre contas. Mudou só de arquivo, o jeito de funcionar é o mesmo.
 
 import { $, centsToInput, esc, state, renderizar } from '../estado.js';
-import { resumoCartoes, faturasFuturas, monthLabel, BANKS, TIPOS_CONTA, TIPOS_INVESTIMENTO, accountBalance, accountLabel, agruparPorBanco, atualizarInvestimento, comReforco, createAccount, createCartao, createExpense, createIncome, createInvestimento, createTransferencia, diferencaDoSaldo, editarConta, faturaDoCartao, folgaDoPiso, formatBRL, parseAmount, parseSignedAmount, raioXCartao, rendimentoEstimado, QUANDO_GUARDA, resumoInvestimentos, toISODate, totalBalance } from '../engine.js';
+import { ajustarCartao, resumoCartoes, faturasFuturas, monthLabel, BANKS, TIPOS_CONTA, TIPOS_INVESTIMENTO, accountBalance, accountLabel, agruparPorBanco, atualizarInvestimento, comReforco, createAccount, createCartao, createExpense, createIncome, createInvestimento, createTransferencia, diferencaDoSaldo, editarConta, faturaDoCartao, folgaDoPiso, formatBRL, parseAmount, parseSignedAmount, raioXCartao, rendimentoEstimado, QUANDO_GUARDA, resumoInvestimentos, toISODate, totalBalance } from '../engine.js';
 import * as db from '../db.js';
 import { temaBanco } from '../cores.js';
 import { ic, narrate, pintarOlhos, saldoTxt, saldoVisivel, toast } from '../app.js';
@@ -347,6 +347,7 @@ export function itemCartao(a) {
       ${f.atrasada ? `<small class="bad">A fatura de ${formatBRL(f.fechadaCents)} venceu dia ${dia(f.vencimento)}. Já pagou? Marca aqui que ela sai do limite.</small>` : ''}
       <div class="account-actions">
         <button class="ghost" data-compra-cartao="${esc(a.id)}">＋ Lançar compra neste cartão</button>
+        <button class="ghost" data-cartao-ajustar="${esc(a.id)}">Atualizar com o app do banco</button>
         ${f.fechadaCents > 0 ? `<button class="ghost" data-fatura-paga="${esc(a.id)}">Paguei a fatura</button>` : ''}
         <button class="ghost" data-acc-del="${esc(a.id)}">Remover</button>
       </div>
@@ -374,6 +375,29 @@ export async function marcarFaturaPaga(id) {
   state.accounts = state.accounts.map(a => (a.id === id ? novo : a));
   renderizar();
   toast(`Pronto, anotei: fatura do ${accountLabel(cartao)} paga.`);
+}
+
+// 2.4.2 (JF, 04/12): depois do "Começar do zero" o "já usado" dos cartões zera; aqui a pessoa põe o que o banco mostra
+export async function ajustarCartaoPeloBanco(id) {
+  const c = state.accounts.find(a => a.id === id);
+  if (!c) return;
+  const f = faturaDoCartao(comReforco(c, state.accounts, state.expenses, state.incomes, state.transferencias), state.expenses, toISODate());
+  const u = prompt(`${accountLabel(c)}: quanto o app do banco diz que está usado do limite hoje? (ex.: 431,00)`, centsToInput(Math.max(0, f.usadoCents)));
+  if (u == null) return;
+  const usado = u.trim() ? parseAmount(u) : 0;
+  if (usado == null) return toast('Digite só o valor, ex.: 431,00.');
+  const l = prompt('E o limite total do cartão? (deixe assim se não mudou)', centsToInput(c.limiteCents));
+  if (l == null) return;
+  const limite = parseAmount(l);
+  try {
+    const novo = ajustarCartao(c, { usadoCents: usado, limiteCents: limite || c.limiteCents }, state.expenses);
+    await db.put(db.STORES.accounts, novo);
+    state.accounts = state.accounts.map(a => (a.id === id ? novo : a));
+    renderContas(); renderizar();
+    toast(`Pronto: ${accountLabel(novo)} com ${formatBRL(usado)} usado de ${formatBRL(novo.limiteCents)}.`);
+  } catch (e) {
+    toast(e.message);
+  }
 }
 
 export async function onAddCartao(ev) {
