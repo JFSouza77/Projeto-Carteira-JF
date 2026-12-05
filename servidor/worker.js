@@ -350,6 +350,8 @@ export function esquemaImagem(ids) {
       tipo: { type: 'string', enum: ['comprovante', 'nota_fiscal', 'extrato', 'fatura', 'outro'] },
       valor_centavos: { type: 'integer', description: 'Valor total pago, em centavos. 0 se não achar.' },
       data: { type: 'string', description: 'Data da compra no formato AAAA-MM-DD, ou vazio se não achar.' },
+      // 2.5.5 (JF, 05/12, "Brasa Urbana" às 22h34): a hora ajuda a adivinhar a categoria de nome desconhecido
+      hora: { type: 'string', description: 'Hora da compra no formato HH:MM (24 h), ou vazio se não aparecer.' },
       estabelecimento: { type: 'string', description: 'Nome da loja ou de quem recebeu, curto. Vazio se não achar.' },
       categoria: { type: 'string', enum: [...ids, ''] },
       resumo: { type: 'string', description: 'Uma frase curta, em português, dizendo o que é a imagem.' },
@@ -371,7 +373,7 @@ export function esquemaImagem(ids) {
         },
       },
     },
-    required: ['tipo', 'valor_centavos', 'data', 'estabelecimento', 'categoria', 'resumo', 'confianca', 'pagamentos'],
+    required: ['tipo', 'valor_centavos', 'data', 'hora', 'estabelecimento', 'categoria', 'resumo', 'confianca', 'pagamentos'],
     additionalProperties: false,
   };
 }
@@ -478,6 +480,7 @@ async function iaImagem(req, env) {
     tipo: dados.tipo,
     valor_centavos: Number.isInteger(dados.valor_centavos) && dados.valor_centavos > 0 ? dados.valor_centavos : 0,
     data: /^\d{4}-\d{2}-\d{2}$/.test(dados.data) ? dados.data : '',
+    hora: /^([01]\d|2[0-3]):[0-5]\d$/.test(dados.hora || '') ? dados.hora : '',
     estabelecimento: String(dados.estabelecimento || '').slice(0, 80),
     categoria: cats.some(c => c.id === dados.categoria) ? dados.categoria : '',
     resumo: String(dados.resumo || '').slice(0, 200),

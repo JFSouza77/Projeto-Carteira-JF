@@ -1393,6 +1393,19 @@ export function palavrasDe(texto) {
     .split(/[^a-z0-9]+/).filter(w => w.length >= 2 && !PALAVRAS_VAZIAS.has(w) && !/^\d+$/.test(w));
 }
 
+// 2.5.5 (JF, 05/12, às 22h34, comprovante de "Brasa Urbana" na praça): nome que não diz o que é + horário da noite +
+// valor de lanche = quase certo que foi comer na rua. "Às 22h não é restaurante de almoço, nem mercado, nem farmácia."
+// Só um palpite: a pessoa vê a categoria antes do Confirmar. Nome com cara de outra coisa (posto, loja, auto…) fica de fora.
+const NAO_E_COMIDA = /\b(posto|auto|pecas|loja|lojas|magazine|store|shop|shopping|farm\w*|drog\w*|eletr\w*|cel|cell|celular|moda|calcad\w*|otica|pet|vet\w*|hotel|motel|pousada|estaciona\w*|park|uber|99|taxi|cabeleir\w*|barbearia|salao|academia|gym|oficina|borracharia|lava|ferrag\w*|papelaria|banco|pagamento|pagamentos|recarga|telecom|net|tim|vivo|claro|oi)\b/;
+/** Palpite de categoria pela hora (comer na rua à noite). Devolve 'restaurante' ou null. Pura. */
+export function palpitePelaHora({ nome = '', hora = null, valorCents = 0 } = {}) {
+  if (hora == null || !(hora >= 19 || hora < 4)) return null;
+  if (!(valorCents > 0 && valorCents <= 10000)) return null; // até R$ 100: valor de lanche, espetinho, cerveja
+  const t = String(nome).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  if (!t.trim() || NAO_E_COMIDA.test(t)) return null;
+  return 'restaurante';
+}
+
 /**
  * Sugere a categoria pela descrição, com base no que a pessoa já lançou antes.
  * Mesma descrição vale mais; palavra em comum vale menos. Devolve null se não tiver base.

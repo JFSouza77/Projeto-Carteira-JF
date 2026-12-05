@@ -7,6 +7,7 @@ import {
   incomeIn, monthKey, shiftMonth, monthLabel, accountBalance, accountLabel, totalBalance, analyze, folgaDoPiso, dividirEntrePisos, resumoPisos, sugerirTransferencias,
   fluxoDeCaixa, spentIn, toISODate, faturasFuturas, parcelasDe, INCOME_SOURCES, idadeDe, faixaEtaria, situacaoCompromissos, analisarPlanejamento, cabeNoMes, sugerirCategoria, palavrasDe, faturaDoCartao, progressoMeta, resumoInvestimentos,
   formiguinhas, FORMIGA_LIMITE_CENTS, resumoCartoes, usoDasContas, textoPapel, sugestaoDePapel,
+  palpitePelaHora,
 } from '../engine.js';
 import { IDENTIDADE, textoPodeNaoPode, textoVida, textoComoFunciona, textoPrivacidade } from './identidade.js';
 import { acharTermo, ATUALIZADO_EM, GLOSSARIO } from './glossario.js';
@@ -162,6 +163,8 @@ const TIPO_DE_LUGAR = [
   ['mercado', /\b\w*(super|hiper|mini)?mercad(o|inho|ao|os)\b(?! (livre|pago|play))|\batacad(ao|ista|o)\w*|\bmercearia\b|\bsacolao\b|\bhortifruti\w*|\bemporio\b|\bquitanda\b/],
   ['saude', /\bdroga[a-z]{2,}\b|\b\w*farma\w*\b|\bfarmic\w*|\bfarmacia\w*|\bdrogaria\w*|\bmanipulacao\b|\bremedio\w*|\bmedicamento\w*/],
   ['restaurante', /\b\w*(lanchonete|restaurante|pizzaria|padaria|confeitaria|sorveteria|churrascaria|pastelaria|hamburgueria)\b/],
+  // 2.5.5 (JF, 05/12: "Brasa Urbana" é o churrasquinho da praça): nome com cara de comida, mesmo sem marca conhecida
+  ['restaurante', /\b(brasa|brasas|grill|churras\w*|churrasquinho|espetinhos?|espetaria|espetos?|burg\w*|burguer|hot ?dog|dogao|cachorro quente|trailer|food ?truck|tapioca\w*|crepe\w*|creperia|pastel|boteco|botequim|bistro|petisc\w*|chopp?\w*|choperia|sushi|temaker\w*|esfiha\w*|esfirra\w*|kebab|lanche\w*|lanches|marmit\w*|quentinha|self service|rodizio|cantina|tapiocaria|acaiteria|cafeteria|cafe)\b/],
   ['utilidades', /\b\w*(ferragens|ferragem|construcao|utilidades|papelaria|armarinho|bazar)\b/],
 ];
 
@@ -2255,7 +2258,11 @@ export function responder(intencao, dados, { today = toISODate(), emocao = 'calm
       // categoria: pela palavra (sinônimos) ou pelo que ele aprendeu com o histórico da pessoa
       const aprendida = !intencao.categoria && jogoReg && !/\b(mercado|restaurante|uber)\b/.test(intencao.t) ? { categoryId: 'jogos' }
         : !intencao.categoria && desc ? sugerirCategoria(desc, expenses) : null;
-      const cat = intencao.categoria || (aprendida && categories.find(c => c.id === aprendida.categoryId))
+      // 2.5.5 (JF, 05/12): nome que não diz nada ("Brasa Urbana"), à noite e com valor de lanche → Restaurante, com aviso
+      const quando = new Date(now);
+      const pelaHora = !intencao.categoria && !aprendida && desc && dataDoTexto(intencao.t, today) === today
+        ? categories.find(c => c.id === palpitePelaHora({ nome: desc, hora: quando.getHours(), valorCents: intencao.valor })) : null;
+      const cat = intencao.categoria || (aprendida && categories.find(c => c.id === aprendida.categoryId)) || pelaHora
         || categories.find(c => c.id === 'outros') || categories[0];
       // nem categoria nem descrição ("7 reais no débito do Inter"): pergunta em quê, sem inventar "Outros"
       if (!intencao.categoria && !aprendida && !desc && !intencao.vaquinha && !planoDoTexto(intencao.t, dados)) { // 2.3.6.12: o que estava nos planos já diz em quê
@@ -2313,6 +2320,7 @@ export function responder(intencao, dados, { today = toISODate(), emocao = 'calm
             return tot >= 5000 ? `Com essa, a fezinha do mês vai a ${formatBRL(tot)}. Boa sorte! Só não deixa a sorte entrar no orçamento das contas.` : 'Boa sorte! 🍀';
           })(),
           textoPlano || (movel ? 'Boa! Coisa pra casa que dura é um investimento legal.' : null),
+          pelaHora && !planoFeito ? `Pelo horário (${String(quando.getHours()).padStart(2, '0')}h${String(quando.getMinutes()).padStart(2, '0')}), e pelo valor, parece lanche na rua: deixei em ${pelaHora.name}. Se não for, dá pra trocar no lápis depois.` : null,
           // 2.3.9 (JF, 30/11): troca de óleo pede o km (pra calcular a próxima); completar só repõe o nível
           // (sem o km, a pergunta vem DEPOIS do Confirmar: junto do "pagou como?" ela se perdia)
           TROCA_OLEO.test(intencao.t) ? (lerKm(intencao.t) ? `Anoto a troca com ${kmTxt(lerKm(intencao.t))} no caderno do carro.` : null)
