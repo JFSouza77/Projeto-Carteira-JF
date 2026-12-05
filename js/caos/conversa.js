@@ -281,6 +281,48 @@ const BEBIDA_CONSELHO = Object.freeze([
   'Rapaz… {t} em bebida e bar este mês. Não é bronca, é cuidado: vamos dar uma segurada?',
 ]);
 const BEBIDA_AA = ' E se em algum momento ficar difícil segurar, os Alcoólicos Anônimos ajudam de graça, sem julgamento. Tô aqui com você.';
+// 2.5.6 (JF, 05/12: "não alimente os gremlins depois da meia-noite… sua carteira não dorme, não?"): gasto anotado tarde
+// da noite ganha um comentário, pra mostrar que ele presta atenção. Um por noite (o primeiro gasto em 3 h), sem sermão.
+const NOITE_TARDE = Object.freeze([
+  'Rapaz… na rua até essa hora? Cuidado, meu brother. Termina o que tem pra fazer aí e vai pra casa, hein? 🌙',
+  'Olha o horário! Lanchinho da noite é bom, mas cuidado na volta pra casa.',
+  'Tá tarde, hein? Tô de olho no relógio e na carteira, os dois ao mesmo tempo. 👀',
+  'Gasto às {t}? Eu reparo em tudo, viu? Aproveita, mas não esquece de descansar.',
+  'Noite boa pede um lanche, eu entendo. Só lembra que amanhã a carteira acorda junto com você. 😄',
+]);
+const MADRUGADA = Object.freeze([
+  'Rapaz… já ouviu falar em não alimentar os gremlins depois da meia-noite? Cuidado, hein! 😄',
+  'A essa hora da madrugada e você gastando? Sua carteira não dorme, não? 🦉',
+  'Eu sei que vivo falando pra dar um susto na pobreza, mas às {t} o susto vai é na sua conta. Mas você quer, eu anoto. 😅',
+  'Madrugada e gasto na mesma frase… cuidado na rua, hein? Termina aí e vai pra casa.',
+  '{t} e a carteira ainda acordada? Brincadeiras à parte, tô aqui pra anotar. Vambora! 🌙',
+]);
+// 2.5.5.2 (JF, 05/12: "dia mal começou e você já tá gastando?" e "assim se encerra mais um dia"): manhã cedo e fim do dia
+const MANHA_CEDO = Object.freeze([
+  'Bom dia! ☀️ Rapaz… o dia mal começou e você já tá gastando? Vamos com calma.',
+  'A essa hora da manhã e você já anotando gasto? Não sei se fico orgulhoso ou preocupado. 😄',
+  'Bom dia, parceiro! Café tomado? Porque a carteira já acordou. ☕',
+  'Gasto às {t}? Madrugou, hein! Que o resto do dia seja mais leve pro bolso.',
+  'Bom dia! Anotar cedinho é coisa de quem tá no controle. Só não deixa o dia todo nesse ritmo. 😉',
+]);
+const FIM_DO_DIA = Object.freeze([
+  'E assim se encerra mais um dia, e você anota mais um gasto. Acho que estamos indo bem. 🌆',
+  'Fim de dia e você ainda lembrando de anotar? Isso é disciplina, hein! 👏',
+  'Mais um dia fechando, mais um gasto no caderno. Amanhã a gente continua.',
+  'Anotado o gasto das {t}. Agora descansa, que o dia foi longo. 😌',
+  'O dia tá acabando e o controle continua firme. Gosto de ver!',
+]);
+/** 2.5.6: o comentário do horário (manhã cedo 6h–8h59, fim do dia 20h–21h59, noite 22h–23h59, madrugada 0h–4h59),
+ * só no primeiro gasto em 3 h e se o gasto é de hoje. */
+function comentarioDaNoite(now, expenses = []) {
+  const d = new Date(now);
+  const h = d.getHours();
+  const lista = h >= 22 ? NOITE_TARDE : h < 5 ? MADRUGADA : h >= 6 && h < 9 ? MANHA_CEDO : h >= 20 ? FIM_DO_DIA : null;
+  if (!lista) return null;
+  if (expenses.some(e => e.createdAt && now - e.createdAt >= 0 && now - e.createdAt < 3 * 3600_000)) return null;
+  const hora = `${String(h).padStart(2, '0')}h${String(d.getMinutes()).padStart(2, '0')}`;
+  return umaDe(lista, d.getHours() + d.getMinutes() + d.getDate(), hora);
+}
 const umaDe = (lista, n, t) => lista[n % lista.length].replace('{t}', t);
 
 /**
@@ -2320,7 +2362,8 @@ export function responder(intencao, dados, { today = toISODate(), emocao = 'calm
             return tot >= 5000 ? `Com essa, a fezinha do mês vai a ${formatBRL(tot)}. Boa sorte! Só não deixa a sorte entrar no orçamento das contas.` : 'Boa sorte! 🍀';
           })(),
           textoPlano || (movel ? 'Boa! Coisa pra casa que dura é um investimento legal.' : null),
-          pelaHora && !planoFeito ? `Pelo horário (${String(quando.getHours()).padStart(2, '0')}h${String(quando.getMinutes()).padStart(2, '0')}), e pelo valor, parece lanche na rua: deixei em ${pelaHora.name}. Se não for, dá pra trocar no lápis depois.` : null,
+          dataDoTexto(intencao.t, today) === today ? comentarioDaNoite(now, expenses) : null,
+          pelaHora && !planoFeito ? `Pelo horário (${String(quando.getHours()).padStart(2, '0')}h${String(quando.getMinutes()).padStart(2, '0')}) e pelo valor, parece lanche na rua: deixei em ${pelaHora.name}. Se não for, dá pra trocar no lápis depois.` : null,
           // 2.3.9 (JF, 30/11): troca de óleo pede o km (pra calcular a próxima); completar só repõe o nível
           // (sem o km, a pergunta vem DEPOIS do Confirmar: junto do "pagou como?" ela se perdia)
           TROCA_OLEO.test(intencao.t) ? (lerKm(intencao.t) ? `Anoto a troca com ${kmTxt(lerKm(intencao.t))} no caderno do carro.` : null)

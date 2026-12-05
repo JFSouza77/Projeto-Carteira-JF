@@ -67,3 +67,24 @@ test('no chat: nome com cara de comida e o horário da noite', () => {
   assert.equal(diz('gastei 25 no recanto do ze', 15).acao.categoryId, 'outros');
   assert.notEqual(diz('gastei 80 no espetaculo do circo', 21).acao.categoryId, 'restaurante');
 });
+
+// 2.5.6 (JF, 05/12): gasto tarde da noite ganha um comentário (gremlins, carteira que não dorme), um por noite
+test('comentário da noite: 22h e madrugada, só no primeiro gasto em 3 h', () => {
+  const d = { expenses: [], incomes: [], accounts: [], categories: DEFAULT_CATEGORIES, budgets: {} };
+  const diz = (h, dd = d) => responder(entender('gastei 30 no mercado', { categories: DEFAULT_CATEGORIES }), dd, { today: '2026-12-05', now: new Date(2026, 11, 5, h, 10).getTime() });
+  assert.ok(!/gremlins|madrugada|horário|tarde|relógio|lanche|02h|23h|22h/i.test(diz(15).dica || ''));
+  assert.ok(diz(23).dica);
+  const madr = diz(2).dica;
+  assert.ok(madr && madr.length > 20);
+  const agora = new Date(2026, 11, 5, 2, 10).getTime();
+  const outro = { ...d, expenses: [{ id: 'x', amountCents: 100, categoryId: 'mercado', date: '2026-12-05', createdAt: agora - 3600_000 }] };
+  assert.equal(diz(2, outro).dica || null, null);
+});
+
+test('comentário do horário: manhã cedo e fim do dia; à tarde, nada', () => {
+  const d = { expenses: [], incomes: [], accounts: [], categories: DEFAULT_CATEGORIES, budgets: {} };
+  const diz = h => responder(entender('gastei 30 no mercado', { categories: DEFAULT_CATEGORIES }), d, { today: '2026-12-05', now: new Date(2026, 11, 5, h, 10).getTime() }).dica || '';
+  assert.match(diz(7), /dia|manhã|cedo|Madrugou|Café/i);
+  assert.match(diz(20), /dia|controle/i);
+  assert.equal(diz(14), '');
+});

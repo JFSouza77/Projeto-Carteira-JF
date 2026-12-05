@@ -8,6 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.5.5 Alfa',
+    ate: '2.5.5.2',
     data: '05/12/2026',
     nome: 'O Horário Conta',
     t: 'Nome de lugar que não diz nada? Eu olho o horário e o valor pra acertar a categoria.',
@@ -18,6 +19,7 @@ export const NOVIDADES = Object.freeze([
       '✏️ Você decide: o palpite aparece antes do Confirmar; se não for, troque a categoria no lápis do Mês.',
     ],
     qol: [
+      '🦉 Hora a hora: gasto de manhã cedo, no fim do dia ou de madrugada ganha um comentário meu (cuidado com os gremlins!).',
       '📚 Seu jeito primeiro: se você já anotou aquele lugar antes, vale a categoria que você usou.',
     ],
   },
