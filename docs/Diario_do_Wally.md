@@ -23,6 +23,7 @@ Depois de cada correção, escreva no Registro: o que o JF viu, a causa, o que m
 
 | Data | O que o JF viu | Causa | O que mudou | Teste que segura |
 | --- | --- | --- | --- | --- |
+| 05/12 | (achado no print) 1º acesso: "Saco de Toddy 400g R$18 ou pote 450g?" virou "Prazer, Saco!"; e no chat "saco" virava desabafo | `extrairNome` pegava as 3 primeiras palavras de qualquer coisa; "saco" está na lista de palavrões | pergunta, número ou frase longa não é nome (ele pede o nome de novo, com o Pular); a comparação de preço é lida antes do palavrão | `tests/precos.test.js` |
 | 04/12 | (teste do macaco, semente 11) "Cannot read properties of null (reading 'classList')" no avatar | `setTimeout` de 150 ms do avatar (vem do Perfil) mexe no rosto que já saiu da tela | O importador põe `q('rosto')?.` até o Perfil corrigir (recado pro Code) | `node ferramentas/teste_macaco.cjs 250 11` |
 | 04/12 | (pedido de 30/11) "Troquei o óleo 57.400 km": queria que ele perguntasse o km | Não existia caderno do carro; e no teste: "troquei" (com q) escapava de `troc\w*`, o km virava o valor e a pergunta do km brigava com o "Pagou como?" | `tro[cq]`, o km sai da frase antes do `acharValor`, a pergunta do km vem depois do Confirmar (memória `aguardando: km_oleo`), data da etiqueta lida da frase | `tests/caderno_carro.test.js` |
 | 12/11 | "Cabe no mês" sem renda: "sobram R$ 0,00 do orçamento (R$ 0,00)" | `null >= 0` verdadeiro | `textoSobra` pede a renda quando não há base | `tests/conversa_1_14.test.js` |

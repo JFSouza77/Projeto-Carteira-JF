@@ -12,6 +12,7 @@ import { IDENTIDADE, textoPodeNaoPode, textoVida, textoComoFunciona, textoPrivac
 import { acharTermo, ATUALIZADO_EM, GLOSSARIO } from './glossario.js';
 import { acharMoedaJogo, lerPacote, DICA_SEGURANCA, MOEDAS_JOGOS } from './moedas_jogos.js';
 import { lerPorcentagem, textoPorcentagem, lerOfertas, analisarOfertas, textoOfertas, lerOfertaUnica, textoOfertaUnica } from './ofertas.js';
+import { lerComparacaoPreco, textoComparacaoPreco } from './precos.js';
 
 const GLOSSARIO_POR_TERMO = new Map(GLOSSARIO.map(g => [g.termo, g]));
 import { textoTendencia, quandoFoi, mercadoVelho } from '../mercado.js';
@@ -1167,6 +1168,10 @@ function respostasDoLazer(t) {
 
 export function entender(texto, { categories = [], anterior = null } = {}) {
   const base = corrigirDigitacao(expandirGirias(norm(texto)), categories.map(c => norm(c.name)));
+  // C.A.O.S. 3.0.0 (JF, 05/12, no mercado): "saco de toddy 400g por 18 ou pote 450g por 16". Vem antes do palavrão
+  // porque "saco" (de produto) seria lido como desabafo.
+  const comp = lerComparacaoPreco(base);
+  if (comp) return { t: base, intent: 'comparar_preco', comparacao: comp, categoria: null, periodo: 'mes' };
   const pv = lerPalavroes(base);
   // Xingou E perguntou ("burro, quanto gastei?"): ele lê os dois. Responde a pergunta, com uma reação curta antes.
   // Só xingamento, sem pergunta de verdade: segue como xingamento (com a paciência escalando).
@@ -2184,7 +2189,11 @@ export function descricaoDe(t) {
 
 /** Primeiro acesso: tira o nome de "meu nome é João", "sou a Ana", "João". */
 export function extrairNome(texto) {
-  let t = String(texto || '').trim().replace(/[.!?,;]+$/g, '');
+  // 2.5.4 (05/12, print do teste): no 1º acesso, "Saco de Toddy 400g R$18 ou pote 450g?" virou "Prazer, Saco!".
+  // Pergunta, número ou frase comprida não é nome.
+  const cru = String(texto || '').trim();
+  if (/\?|\d|r\$/i.test(cru) || cru.split(/\s+/).length > 6) return '';
+  let t = cru.replace(/[.!?,;]+$/g, '');
   t = t.replace(/^(oi|ola|olá|e ai|eai|opa)[,!\s]+/i, '')
     .replace(/^(o\s+)?meu nome (é|e|eh)\s+/i, '').replace(/^(eu\s+)?(me chamo|sou o|sou a|sou)\s+/i, '')
     .replace(/^(pode me chamar de|me chama de)\s+/i, '');
@@ -2473,6 +2482,8 @@ export function responder(intencao, dados, { today = toISODate(), emocao = 'calm
     case 'oferta_unica':
       return { fato: textoOfertaUnica(intencao.ofertas[0], intencao.produto), cru: true, sugestoes: ['Mandar print', 'Deixa pra depois'], modoFoto: 'ofertas',
         aguardar: { tipo: 'ofertas', ofertas: intencao.ofertas, produto: intencao.produto } };
+    case 'comparar_preco':
+      return { fato: textoComparacaoPreco(intencao.comparacao), cru: true, sugestoes: [] };
     case 'porcentagem':
       return { fato: textoPorcentagem(intencao.pct), cru: true, sugestoes: [] };
     case 'comparar_ofertas': {
