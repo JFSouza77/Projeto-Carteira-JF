@@ -41,4 +41,7 @@ test('no chat: "saco" de produto não vira desabafo e a resposta sai sem IA', ()
   assert.equal(i.intent, 'comparar_preco');
   const r = responder(i, { expenses: [], incomes: [], accounts: [], categories: [], budgets: {} }, { today: '2026-12-05' });
   assert.match(r.fato, /Pote/);
+  assert.equal(r.avatar, 'compras_demais'); // Sacoleiro (JF, 05/12)
+  const u = responder(entender('papel 12 rolos por 20 ou 4 rolos por 7'), { expenses: [], incomes: [], accounts: [], categories: [], budgets: {} }, { today: '2026-12-05' });
+  assert.equal(u.avatar, 'conta');
 });
