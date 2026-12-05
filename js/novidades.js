@@ -8,6 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.5.4 Alfa',
+    ate: '2.5.4.1',
     data: '05/12/2026',
     nome: 'Qual Compensa Mais',
     t: 'No mercado, eu faço a conta do preço por quilo, litro ou unidade.',
@@ -20,6 +21,7 @@ export const NOVIDADES = Object.freeze([
     ],
     qol: [
       '🧺 "Saco" de produto: no Chat, "saco de arroz 5kg" agora é produto, não desabafo.',
+      '🛍️ Sacoleiro na conta: comparando coisa de mercado, quem aparece é o Sacoleiro.',
       '👋 Primeiro acesso: se você mandar uma pergunta no lugar do nome, eu não te chamo por ela.',
     ],
   },

@@ -2482,8 +2482,12 @@ export function responder(intencao, dados, { today = toISODate(), emocao = 'calm
     case 'oferta_unica':
       return { fato: textoOfertaUnica(intencao.ofertas[0], intencao.produto), cru: true, sugestoes: ['Mandar print', 'Deixa pra depois'], modoFoto: 'ofertas',
         aguardar: { tipo: 'ofertas', ofertas: intencao.ofertas, produto: intencao.produto } };
-    case 'comparar_preco':
-      return { fato: textoComparacaoPreco(intencao.comparacao), cru: true, sugestoes: [] };
+    case 'comparar_preco': {
+      // 2.5.4.1 (JF, 05/12: "o avatar perfeito pra isso é o Sacoleiro"): peso e volume (coisa de mercado) chamam o
+      // Sacoleiro; unidade, rolo e metro (fralda, papel, cápsula) chamam o Contador, o analista da casa
+      const merc = intencao.comparacao.opcoes.some(o => o.dim === 'massa' || o.dim === 'volume');
+      return { fato: textoComparacaoPreco(intencao.comparacao), cru: true, sugestoes: [], avatar: merc ? 'compras_demais' : 'conta' };
+    }
     case 'porcentagem':
       return { fato: textoPorcentagem(intencao.pct), cru: true, sugestoes: [] };
     case 'comparar_ofertas': {
