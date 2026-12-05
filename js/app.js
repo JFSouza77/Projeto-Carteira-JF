@@ -1184,6 +1184,8 @@ export async function onboardingResposta(t) {
   addMsg({ de: 'eu', texto: t });
   if (o.passo === 'nome') {
     const nome = extrairNome(t);
+    // 2.5.4: mandou uma pergunta em vez do nome: ele não chama a pessoa pelo pedaço da pergunta
+    if (!nome && /\?|\d/.test(t)) return addMsg({ de: 'caos', texto: 'Já te ajudo com isso! Antes, só me diz seu nome. Ou toca em "Pular por enquanto" e me manda a pergunta de novo.', sugestoes: ['Pular por enquanto'] });
     if (!nome) return caosDiz('onb_nome', {}, ['Pular por enquanto']);
     d.nome = nome;
     const partes = nome.split(' ').filter(Boolean);
