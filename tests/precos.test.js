@@ -45,3 +45,25 @@ test('no chat: "saco" de produto não vira desabafo e a resposta sai sem IA', ()
   const u = responder(entender('papel 12 rolos por 20 ou 4 rolos por 7'), { expenses: [], incomes: [], accounts: [], categories: [], budgets: {} }, { today: '2026-12-05' });
   assert.equal(u.avatar, 'conta');
 });
+
+// 2.5.5 (JF, 05/12, "Brasa Urbana" às 22h34): o horário ajuda a achar a categoria
+import { palpitePelaHora, DEFAULT_CATEGORIES } from '../js/engine.js';
+test('palpite pela hora: à noite, nome desconhecido e valor de lanche → restaurante', () => {
+  assert.equal(palpitePelaHora({ nome: 'Recanto do Zé', hora: 22, valorCents: 2500 }), 'restaurante');
+  assert.equal(palpitePelaHora({ nome: 'Recanto do Zé', hora: 2, valorCents: 2500 }), 'restaurante');
+  assert.equal(palpitePelaHora({ nome: 'Recanto do Zé', hora: 15, valorCents: 2500 }), null);
+  assert.equal(palpitePelaHora({ nome: 'Recanto do Zé', hora: 22, valorCents: 25000 }), null);
+  assert.equal(palpitePelaHora({ nome: 'Auto Posto Central', hora: 22, valorCents: 5000 }), null);
+  assert.equal(palpitePelaHora({ nome: '', hora: 22, valorCents: 5000 }), null);
+});
+test('no chat: nome com cara de comida e o horário da noite', () => {
+  const d = { expenses: [], incomes: [], accounts: [], categories: DEFAULT_CATEGORIES, budgets: {} };
+  const diz = (f, h) => responder(entender(f, { categories: DEFAULT_CATEGORIES }), d, { today: '2026-12-05', now: new Date(2026, 11, 5, h, 34).getTime() });
+  assert.equal(diz('gastei 25 na brasa urbana', 15).acao.categoryId, 'restaurante');
+  assert.equal(diz('paguei 32 no espetinho do ze', 12).acao.categoryId, 'restaurante');
+  const r = diz('gastei 25 no recanto do ze', 22);
+  assert.equal(r.acao.categoryId, 'restaurante');
+  assert.match(r.dica, /Pelo horário \(22h34\)/);
+  assert.equal(diz('gastei 25 no recanto do ze', 15).acao.categoryId, 'outros');
+  assert.notEqual(diz('gastei 80 no espetaculo do circo', 21).acao.categoryId, 'restaurante');
+});

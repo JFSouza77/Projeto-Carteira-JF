@@ -5,7 +5,7 @@
 import { $, catById, dados, esc, renderizar, state } from '../estado.js';
 import { FORMAS, formaPara, rostoDaForma } from '../avatar.js';
 import { IDENTIDADE, SUGESTOES, ajeitarRapaz, comoChamar, conversar, curiosidadeDoGasto, humorParaIA, emocaoDoMomento, rostoAvulso } from '../caos/index.js';
-import { accountBalance, saldoDePartida, contaDoPapel, textoPapel, createCompromisso, transferenciasNaDataDoGasto, accountLabel, createTransferencia, depoisDoSaldo, marcarRecebido, editarConta, editarLancamento, formatBRL, sugerirCategoria, toISODate } from '../engine.js';
+import { accountBalance, saldoDePartida, contaDoPapel, textoPapel, createCompromisso, transferenciasNaDataDoGasto, accountLabel, createTransferencia, depoisDoSaldo, marcarRecebido, editarConta, editarLancamento, formatBRL, sugerirCategoria, toISODate, palpitePelaHora } from '../engine.js';
 import * as conta from '../conta.js';
 import { assuntoDeDinheiro, categoriaPeloNome, lerPagamento, perguntaDePesquisaGeral, MEDIA_ESGOTADA, MEDIA_POR_DIA, PESADA_ESGOTADA, PESADA_USADA, respostaAcordando, respostaTextoLongo, textoLongoDemais, respostaForaDoFoco, respostaPapoLivre, seguirPagamento } from '../caos/conversa.js';
 import * as db from '../db.js';
@@ -686,7 +686,17 @@ export async function fotoNoChat(arquivo, legenda = '') {
     state.chat = state.chat.filter(m => !m.temp);
     // 2.3.5.10 (JF: "gastou R$ 500 na C&A, é loja de roupa"): a IA não soube a categoria? o nome da loja decide
     const peloNome = id => (id && id !== 'outros' ? id : null);
-    const cat = catById(peloNome(r.categoria)) || catById(peloNome(categoriaPeloNome(r.estabelecimento || '', state.categories))) || catById(r.categoria) || catById('outros');
+    let cat = catById(peloNome(r.categoria)) || catById(peloNome(categoriaPeloNome(r.estabelecimento || '', state.categories))) || catById(r.categoria) || catById('outros');
+    // 2.5.5 (JF, 05/12: "Brasa Urbana" às 22h34): nome que não diz nada, à noite e com valor de lanche → Restaurante.
+    // A hora vem do comprovante; sem ela, vale a de agora (se a compra é de hoje)
+    let pelaHora = '';
+    const doHistorico = cat.id === 'outros' && r.estabelecimento ? catById(sugerirCategoria(r.estabelecimento, state.expenses)?.categoryId) : null;
+    if (doHistorico) cat = doHistorico; // o que a pessoa já fez com esse nome vale mais que o palpite
+    else if (cat.id === 'outros') {
+      const hh = /^\d{2}:\d{2}$/.test(r.hora || '') ? r.hora : (!r.data || r.data === toISODate()) ? new Date().toTimeString().slice(0, 5) : null;
+      const palpite = hh && catById(palpitePelaHora({ nome: r.estabelecimento, hora: Number(hh.slice(0, 2)), valorCents: r.valor_centavos }));
+      if (palpite) { cat = palpite; pelaHora = ` Pelo horário (${hh.replace(':', 'h')}) e pelo valor, parece lanche na rua; se não for, troca no lápis depois.`; }
+    }
     // vários pagamentos no mesmo print (14/11, JF: "leu os 5 e só lançou 1"): um Confirmar lança todos
     const itens = Array.isArray(r.itens) ? r.itens.filter(x => x.valor_centavos > 0) : [];
     if (itens.length > 1) {
@@ -705,7 +715,7 @@ export async function fotoNoChat(arquivo, legenda = '') {
       return;
     }
     if (r.valor_centavos > 0) {
-      const leitura = `${r.resumo || 'Li o comprovante.'} ${formatBRL(r.valor_centavos)} em ${cat.name}${r.estabelecimento ? ` (${r.estabelecimento})` : ''}.${r.confianca === 'baixa' ? ' Li com pouca certeza, confere o valor.' : ''}`;
+      const leitura = `${r.resumo || 'Li o comprovante.'} ${formatBRL(r.valor_centavos)} em ${cat.name}${r.estabelecimento ? ` (${r.estabelecimento})` : ''}.${r.confianca === 'baixa' ? ' Li com pouca certeza, confere o valor.' : ''}${pelaHora}`;
       const base = { tipo: 'registrar_gasto', amountCents: r.valor_centavos, categoryId: cat.id, date: /^\d{4}-\d{2}-\d{2}$/.test(r.data || '') ? r.data : toISODate(), note: (r.estabelecimento || '').slice(0, 120), imageId: img.id };
       // revisão do Gemini (16/11): com conta cadastrada, a foto também pergunta "pagou como?" e de qual conta (a legenda
       // já pode dizer: "pix do inter"), senão o gasto entrava sem conta e não mexia no saldo nem na fatura

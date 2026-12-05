@@ -7,6 +7,21 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.5.5 Alfa',
+    data: '05/12/2026',
+    nome: 'O Horário Conta',
+    t: 'Nome de lugar que não diz nada? Eu olho o horário e o valor pra acertar a categoria.',
+    itens: [
+      '🌙 Lanche da noite: gasto à noite, até R$ 100, num lugar de nome desconhecido vai pra Restaurante, e eu aviso.',
+      '🍢 Nome com cara de comida: brasa, espetinho, churrasquinho, burger, tapioca, pastel e boteco já são Restaurante.',
+      '🧾 Comprovante com hora: na foto do 💬 Chat, eu uso a hora do comprovante pra esse palpite.',
+      '✏️ Você decide: o palpite aparece antes do Confirmar; se não for, troque a categoria no lápis do Mês.',
+    ],
+    qol: [
+      '📚 Seu jeito primeiro: se você já anotou aquele lugar antes, vale a categoria que você usou.',
+    ],
+  },
+  {
     v: '2.5.4 Alfa',
     ate: '2.5.4.1',
     data: '05/12/2026',
