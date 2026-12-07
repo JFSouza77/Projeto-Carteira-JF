@@ -44,3 +44,15 @@ test('cada categoria tem cor no escuro e no claro (paleta do Code, 13/11)', asyn
     assert.ok((css.match(new RegExp(`${nome}:\\s*#`, 'g')) || []).length >= 3, `${nome} falta em algum tema`);
   }
 });
+
+// 2.7.2 (JF, 07/12, no Atacadão): cartões de mercado viram um grupo na lista e contam como cartão de loja (só crédito)
+test('cartões de mercado: grupo próprio, cartão de loja e o chat entende "no cartão do Atacadão"', async () => {
+  const { GRUPOS_BANCO, BANKS, cartaoDeLoja } = await import('../js/engine.js');
+  const { lerPagamento } = await import('../js/caos/conversa.js');
+  const mercado = GRUPOS_BANCO.find(g => g.nome === 'Cartões de mercado').itens;
+  for (const b of ['Cartão Atacadão', "Cartão Sam's Club", 'Cartão Carrefour', 'Passaí (Assaí)']) assert.ok(mercado.includes(b) && BANKS.includes(b), b);
+  for (const b of mercado) assert.ok(cartaoDeLoja({ tipo: 'cartao', bank: b }), b);
+  const acc = [{ id: 'n', tipo: 'conta', bank: 'Nubank' }, { id: 'a', tipo: 'cartao', bank: 'Cartão Atacadão', limiteCents: 1, fechamentoDia: 1, vencimentoDia: 10 }];
+  assert.deepEqual(lerPagamento('comprei 300 no atacadão no cartão', acc), { forma: 'credito', accountId: 'a' });
+  assert.deepEqual(lerPagamento('comprei 80 no atacadão no débito do nubank', acc), { forma: 'debito', accountId: 'n' });
+});

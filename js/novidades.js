@@ -7,6 +7,18 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.7.2 Alfa',
+    data: '07/12/2026',
+    nome: 'Cartão de Mercado',
+    t: 'Os cartões de supermercado chegaram, com um grupo só deles.',
+    itens: [
+      "🛒 Cartões de mercado: em Contas → Cartão, a lista tem Atacadão, Sam's Club, Carrefour, Passaí (Assaí), Pão de Açúcar, Extra, Muffato, Zaffari, GBarbosa, Mateus e BH.",
+      '🗂️ Lista por grupo: na hora de escolher o banco, agora vem separado em bancos, cartões de loja, cartões de mercado e vale-refeição.',
+      '💳 Fala que eu entendo: "comprei 300 no Atacadão no cartão" já cai no crédito do seu Cartão Atacadão, sem perguntar crédito ou débito.',
+    ],
+    qol: [],
+  },
+  {
     v: '2.7.1 Alfa',
     ate: '2.7.1.3',
     data: '07/12/2026',

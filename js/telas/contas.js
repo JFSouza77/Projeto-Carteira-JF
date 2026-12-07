@@ -2,7 +2,7 @@
 // entre contas. Mudou só de arquivo, o jeito de funcionar é o mesmo.
 
 import { $, centsToInput, esc, state, renderizar } from '../estado.js';
-import { distribuicaoDosSaldos, PAPEIS_CONTA, definirPapel, saldoDePartida, textoPapel, ajustarCartao, resumoCartoes, faturasFuturas, monthLabel, BANKS, TIPOS_CONTA, TIPOS_INVESTIMENTO, accountBalance, accountLabel, agruparPorBanco, atualizarInvestimento, comReforco, createAccount, createCartao, createExpense, createIncome, createInvestimento, createTransferencia, diferencaDoSaldo, editarConta, faturaDoCartao, folgaDoPiso, formatBRL, parseAmount, parseSignedAmount, raioXCartao, rendimentoEstimado, rendeuDesde, cdiEmUso, contaInternacional, moedaDaConta, formatMoeda, MOEDAS_CONTA, resumoInternacional, QUANDO_GUARDA, resumoInvestimentos, toISODate, totalBalance } from '../engine.js';
+import { distribuicaoDosSaldos, PAPEIS_CONTA, definirPapel, saldoDePartida, textoPapel, ajustarCartao, resumoCartoes, faturasFuturas, monthLabel, BANKS, GRUPOS_BANCO, TIPOS_CONTA, TIPOS_INVESTIMENTO, accountBalance, accountLabel, agruparPorBanco, atualizarInvestimento, comReforco, createAccount, createCartao, createExpense, createIncome, createInvestimento, createTransferencia, diferencaDoSaldo, editarConta, faturaDoCartao, folgaDoPiso, formatBRL, parseAmount, parseSignedAmount, raioXCartao, rendimentoEstimado, rendeuDesde, cdiEmUso, contaInternacional, moedaDaConta, formatMoeda, MOEDAS_CONTA, resumoInternacional, QUANDO_GUARDA, resumoInvestimentos, toISODate, totalBalance } from '../engine.js';
 import * as db from '../db.js';
 import { temaBanco } from '../cores.js';
 import { ic, narrate, pintarOlhos, saldoTxt, saldoVisivel, toast } from '../app.js';
@@ -76,8 +76,11 @@ export function renderContas() {
     </li>`;
   }).join('');
   if (!$('#bank-select').options.length) {
-    $('#bank-select').innerHTML = BANKS.map(b => `<option>${esc(b)}</option>`).join('');
-    $('#card-bank').innerHTML = BANKS.filter(b => !/dinheiro vivo/.test(b)).map(b => `<option>${esc(b)}</option>`).join('');
+    // 2.7.2 (JF, 07/12): a lista vem separada por grupo (bancos, cartões de loja, cartões de mercado, benefícios)
+    const opts = l => l.map(b => `<option>${esc(b)}</option>`).join('');
+    const grupos = GRUPOS_BANCO.map(g => `<optgroup label="${esc(g.nome)}">${opts(g.itens)}</optgroup>`).join('');
+    $('#bank-select').innerHTML = grupos + `<optgroup label="Outros">${opts(['Carteira (dinheiro vivo)', 'Outro'])}</optgroup>`;
+    $('#card-bank').innerHTML = grupos + `<optgroup label="Outros">${opts(['Outro'])}</optgroup>`;
   }
   renderFormConta();
 }

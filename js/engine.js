@@ -559,7 +559,9 @@ export function fluxoDeCaixa(expenses = [], incomes = [], month) {
 }
 
 // Bancos mais usados no Brasil. Só o nome: o app não se conecta ao banco, o saldo é você que informa.
-const BANCOS_AZ = [
+// 2.7.2 (JF, 07/12, no Atacadão: "tem cartão Atacadão, Sam's Club, Carrefour… vem a categoria cartões de mercado"):
+// a lista agora tem grupos (bancos, cartões de loja, cartões de mercado, benefícios), mostrados separados no formulário.
+const GRUPO_BANCOS = [
   'Nubank', 'Itaú', 'Itaú Cartões', 'Bradesco', 'Banco do Brasil', 'Caixa', 'Santander', 'Inter', 'C6 Bank', 'PicPay',
   'Mercado Pago', 'PagBank', 'BTG Pactual', 'XP', 'Sicoob', 'Sicredi', 'Neon', 'Next', 'Banrisul', 'Banestes', 'BRB',
   'Banco do Nordeste', 'Agibank', 'Will Bank', 'Original', 'Safra', 'Banco Pan', 'Digio', 'Cora', 'BV', 'Mercantil',
@@ -568,14 +570,29 @@ const BANCOS_AZ = [
   'Banco BMG', 'Banco Genial', 'HSBC', 'Porto Bank', 'RappiBank', 'RecargaPay', 'NG Cash', 'Creditas', 'Conta Simples',
   'Hotmart', 'Revolut', 'Wise', 'DollarApp', 'Ailos', 'Cresol', 'Unicred', 'Sisprime', 'Woop (Sicredi)', 'Credsystem',
   'VerdeCard', 'Sem Parar', 'ByBit', 'Crypto.com', 'Foxbit',
+];
+const GRUPO_LOJA = [
   // cartões de loja (JF, 13/11: "o cartão da Amazon está virando um cartão de crédito mesmo", emitido pelo Bradesco)
-  'Cartão Amazon', 'Cartão Magalu', 'Cartão Carrefour', 'Cartão Renner', 'Cartão Riachuelo',
+  'Cartão Amazon', 'Cartão Magalu', 'Cartão Renner', 'Cartão Riachuelo',
   // 2.3.6.13 (JF, 25/11: Shopee, Mercado Livre, carnê de loja…): lojas com cartão ou crediário/parcelado próprio
   'Cartão Shopee', 'Shopee (SParcelado)', 'Mercado Livre (Mercado Crédito)', 'Casas Bahia (carnê)', 'Magalu (carnê)',
   'Cartão C&A', 'Pernambucanas', 'Cartão Havan', 'Pagaleve', 'Koin',
-  // cartões de benefício (vale-refeição e vale-alimentação)
-  'Alelo', 'VR Benefícios', 'Sodexo (Pluxee)', 'Ticket (Edenred)', 'Swile', 'Caju',
-].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+];
+// 2.7.2: cartões de supermercado e atacarejo (pesquisa de 07/12; os regionais mais conhecidos)
+const GRUPO_MERCADO = [
+  'Cartão Atacadão', 'Cartão Carrefour', "Cartão Sam's Club", 'Passaí (Assaí)', 'Cartão Pão de Açúcar', 'Cartão Extra',
+  'Crediffato (Muffato)', 'Zaffari Card', 'Cartão Cencosud (GBarbosa, Bretas)', 'Mateuscard (Mateus)', 'Cartão Supermercados BH',
+];
+// cartões de benefício (vale-refeição e vale-alimentação)
+const GRUPO_BENEFICIO = ['Alelo', 'VR Benefícios', 'Sodexo (Pluxee)', 'Ticket (Edenred)', 'Swile', 'Caju'];
+const az = l => [...l].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+export const GRUPOS_BANCO = Object.freeze([
+  { nome: 'Bancos e contas', itens: az(GRUPO_BANCOS) },
+  { nome: 'Cartões de loja', itens: az(GRUPO_LOJA) },
+  { nome: 'Cartões de mercado', itens: az(GRUPO_MERCADO) },
+  { nome: 'Vale-refeição e alimentação', itens: az(GRUPO_BENEFICIO) },
+]);
+const BANCOS_AZ = az([...GRUPO_BANCOS, ...GRUPO_LOJA, ...GRUPO_MERCADO, ...GRUPO_BENEFICIO]);
 // Em ordem alfabética (pedido do JF, 06/11) pra achar fácil; "dinheiro vivo" e "Outro" sempre no fim.
 export const BANKS = Object.freeze([...BANCOS_AZ, 'Carteira (dinheiro vivo)', 'Outro']);
 
@@ -2078,7 +2095,8 @@ export function faturasFuturas(cartao, expenses, today = toISODate(), meses = 6)
 }
 
 // 2.5.9.2 (JF, 07/12): cartão de loja (Amazon, Riachuelo, Americanas, C&A…) e crediário/carnê não são cartão de banco
-const LOJA_CARTAO = /\b(amazon|magalu|magazine luiza|carrefour|atacadao|renner|riachuelo|shopee|sparcelado|c ?& ?a|cea|havan|pernambucanas|americanas|submarino|casas bahia|mercado livre|mercado credito|marisa|leader|hering|centauro|netshoes|lojas? |carne|crediario|pagaleve|koin)/;
+// 2.7.2: e os cartões de mercado (Sam's Club, Passaí, Pão de Açúcar, Crediffato, Zaffari, Cencosud, Mateuscard…)
+const LOJA_CARTAO = /\b(amazon|magalu|magazine luiza|carrefour|atacadao|sam.?s club|passai|assai|pao de acucar|cartao extra|crediffato|muffato|zaffari|cencosud|gbarbosa|mateus|supermercados bh|renner|riachuelo|shopee|sparcelado|c ?& ?a|cea|havan|pernambucanas|americanas|submarino|casas bahia|mercado livre|mercado credito|marisa|leader|hering|centauro|netshoes|lojas? |carne|crediario|pagaleve|koin)/;
 export function cartaoDeLoja(a) {
   if (!a || a.tipo !== 'cartao') return false;
   if (a.modalidade === 'parcelado') return true;
