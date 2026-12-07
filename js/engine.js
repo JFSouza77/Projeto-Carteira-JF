@@ -1947,6 +1947,31 @@ export function cartaoDeLoja(a) {
   return LOJA_CARTAO.test(t);
 }
 
+// 2.5.9.4 (ideia do JF, 07/12): descrição que se escreve sozinha. Mercado de R$ 500 pra cima numa compra só é a "Compra
+// do mês"; combustível de R$ 200 pra cima é o abastecimento da semana; salário sem descrição ganha o mês (e a que mês
+// ele se refere: caiu até o dia 15, é do mês anterior). Só troca descrição vazia ou genérica ("Mercado", "Gasolina");
+// nome de loja fica junto ("Compra do mês · Assaí"). Pura.
+const MESES_NOME = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+export function descricaoAutomatica(acao, { texto = '' } = {}) {
+  if (!acao) return null;
+  const n = semAcento(acao.note), t = semAcento(texto);
+  const junto = (base, generico) => (generico.test(n) ? base : `${base} · ${acao.note}`);
+  if (acao.tipo === 'registrar_gasto' || acao.tipo === 'gasto') {
+    if (acao.categoryId === 'mercado' && acao.amountCents >= 50000 && !/compra do mes/.test(n)) return junto('Compra do mês', /^(|mercado|supermercado|feira|compras?|compra (do|no) mercado|rancho)$/);
+    const comb = `${n} ${t}`.match(/\b(gasolina|etanol|alcool|diesel|gnv|combustivel|abasteci\w*|abastecimento)\b/);
+    if (comb && ['transporte', 'veiculo'].includes(acao.categoryId) && acao.amountCents >= 20000 && !/da semana/.test(n)) {
+      const tipo = { gasolina: 'Gasolina', etanol: 'Etanol', alcool: 'Etanol', diesel: 'Diesel', gnv: 'GNV' }[comb[1]] || 'Abastecimento';
+      return junto(`${tipo} da semana`, /^(|gasolina|etanol|alcool|diesel|gnv|combustivel|abastec\w*|posto)$/);
+    }
+    return null;
+  }
+  if ((acao.tipo === 'registrar_entrada' || acao.tipo === 'entrada') && acao.sourceId === 'salario' && !n && /^\d{4}-\d{2}-\d{2}$/.test(acao.date || '')) {
+    const m = Number(acao.date.slice(5, 7)) - 1, dia = Number(acao.date.slice(8, 10));
+    return dia <= 15 ? `Salário de ${MESES_NOME[m]}, referente a ${MESES_NOME[(m + 11) % 12]}` : `Salário de ${MESES_NOME[m]}`;
+  }
+  return null;
+}
+
 /**
  * 2.4.0 (JF, 04/12, visto no Mercado Pago: "Você usou R$ 1.569 do limite dos cartões em 3 bancos"): o limite de
  * todos os cartões somado, quanto já foi usado e cada cartão com a sua parte. Só soma; não grava nada.

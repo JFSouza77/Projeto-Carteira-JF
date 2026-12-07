@@ -7,6 +7,20 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.6.0 Alfa',
+    data: '07/12/2026',
+    nome: 'Fala, C.A.O.S.!',
+    t: 'Eu respondo seu "bom dia" como amigo, escrevo a descrição sozinho e leio até 5 fotos de uma vez.',
+    itens: [
+      '🖼️ Até 5 fotos de uma vez: no Chat, toque no clipe e escolha até 5 prints. Eu junto tudo numa proposta só, sem repetir o que aparece em dois.',
+      '👋 Oi de amigo: "bom dia, como tão as coisas?" no Chat e eu respondo contando como está o seu mês.',
+      '🏷️ Descrição automática: mercado de R$ 500 pra cima vira "Compra do mês", gasolina de R$ 200 pra cima vira "Gasolina da semana" e o salário ganha o mês.',
+    ],
+    qol: [
+      '📎 Quantas fotos vão: no Chat, o anexo mostra quantas fotos seguem junto antes de enviar.',
+    ],
+  },
+  {
     v: '2.5.9 Alfa',
     ate: '2.5.9.3',
     data: '07/12/2026',

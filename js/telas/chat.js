@@ -564,7 +564,7 @@ export async function confirmarAcao(i, ok) {
     if (a.tipo === 'registrar_varios') {
       let eventos = [];
       // revisão do Gemini (16/11): junta os eventos de todos (antes só o último contava e um estouro do 1º sumia)
-      for (const x of a.itens) eventos.push(...(await registrarGasto({ ...x, imageId: a.imageId })));
+      for (const x of a.itens) eventos.push(...(await registrarGasto({ ...x, imageId: x.imageId || a.imageId }))); // 2.5.9.4: a foto de cada item
       const total = a.itens.reduce((t, x) => t + x.amountCents, 0);
       // 2.3.6.12 (JF: "como o caos vai me lembrar que a 1ª parcela vence dia 30?"): o parcelado fora do cartão vira conta a
       // pagar com fim (N parcelas); cada parcela entra como gasto quando for paga (sem contar duas vezes)
@@ -697,6 +697,7 @@ export function ligarTeclado() {
 
 export function tirarAnexo() {
   state.fotoPendente = null;
+  const n = $('#chat-anexo-n'); if (n) n.textContent = 'Foto anexada.';
   $('#chat-anexo').hidden = true;
   const img = $('#chat-anexo-img');
   if (img.src) { URL.revokeObjectURL(img.src); img.removeAttribute('src'); }
@@ -726,6 +727,93 @@ async function legendaComoGasto(img, legenda) {
   pintarRosto(fala.rosto, fala.intent);
   if (state.settings.voice) falar(fala.texto, fala.emocao);
   return true;
+}
+
+// 2.5.9.4: a proposta de vários gastos (de um print ou de até 5 fotos juntas): de qual cartão, sem repetir o que já foi
+// anotado (nem o que aparece em 2 prints), e um Confirmar pra todos. Cada item guarda a foto de onde veio
+const peloNomeCat = id => (id && id !== 'outros' ? id : null);
+function proporVarios(itens, { legenda = '', fatura = false, baixa = false, imageId = null, aviso = '' } = {}) {
+  const peloNome = peloNomeCat;
+  const hoje = toISODate();
+  // 2.5.7.4 (JF, 07/12, prints da fatura do Inter): de qual cartão é. A legenda diz ("fatura do Inter"); sem legenda,
+  // fatura com um cartão só cadastrado vai pra ele
+  // 2.5.9.2 (JF, 07/12: "Cartão de crédito Inter" mandou a fatura pra CONTA do Inter, que ficou negativa): fatura é
+  // sempre de cartão. Nunca cai numa conta; sem dar pra saber qual cartão, pergunta
+  const ehFatura = fatura || /\b(fatura|cart[aã]o|cr[eé]dito)\b/i.test(legenda || '');
+  const pag = ehFatura ? {} : lerPagamento(legenda || '', state.accounts);
+  const cartaoF = ehFatura ? cartaoDaFatura(legenda, state.accounts) : null;
+  if (cartaoF) { pag.accountId = cartaoF.id; pag.forma = 'credito'; }
+  const cartoes = state.accounts.filter(a => a.tipo === 'cartao');
+  const destino = pag.accountId ? { accountId: pag.accountId, ...(pag.forma ? { forma: pag.forma } : {}) } : {};
+  const todos = itens.map(x => {
+    // o nome sem cidade e "BRA" (como vem da maquininha) acha a categoria melhor; a do banco (Supermercado,
+    // Restaurantes…) a IA já traduz em x.categoria
+    const nome = nomeDoPrint(x.estabelecimento);
+    const lugar = lugarDoLancamento(nome);
+    const c = catById(peloNome(x.categoria)) || catById(peloNome(sugerirCategoria(lugar, state.expenses)?.categoryId)) || catById(peloNome(categoriaPeloNome(lugar, state.categories))) || catById('outros');
+    return { amountCents: x.valor_centavos, categoryId: c.id, ...(x.imageId ? { imageId: x.imageId } : {}), date: /^\d{4}-\d{2}-\d{2}$/.test(x.data || '') ? x.data : hoje, note: nome.slice(0, 120), ...destino };
+  });
+  // print que pega o pedaço de outro (ou o que já anotei): não anota duas vezes
+  const { novos: lista, repetidos } = separarRepetidos(todos, state.expenses);
+  const jaTinha = repetidos.length ? ` ${repetidos.length === 1 ? '1 repetido' : `${repetidos.length} repetidos`} (já anotado ou em mais de um print: ${repetidos.map(x => `${x.note || 'sem nome'} ${formatBRL(x.amountCents)}`).join(', ')}), então deixei de fora.` : '';
+  if (!lista.length) { addMsg({ de: 'caos', ia: true, texto: `Esses ${todos.length} eu já tenho anotados, nada de novo nesse print.` }); return; }
+  const contaNome = pag.accountId ? ` no ${accountLabel(state.accounts.find(a => a.id === pag.accountId))}` : '';
+  const semCartao = !pag.accountId && ehFatura
+    ? (cartoes.length ? ' De qual cartão é essa fatura? Manda de novo com a legenda (tipo "fatura do Inter") que eu ponho no cartão certo. Se confirmar assim, anoto sem cartão (não mexe em conta nenhuma).'
+      : ' Você ainda não tem cartão cadastrado: se confirmar, anoto os gastos sem cartão (não mexe em conta nenhuma). Pra acompanhar a fatura, cadastra o cartão em Contas.')
+    : '';
+  const total = lista.reduce((t, x) => t + x.amountCents, 0);
+  const linhas = lista.map((x, i) => `${i + 1}. ${x.note || 'Sem nome'}: ${formatBRL(x.amountCents)} em ${catById(x.categoryId).name} (${x.date.slice(8)}/${x.date.slice(5, 7)})`).join('\n');
+  addMsg({
+    de: 'caos', ia: true,
+    texto: `Achei ${lista.length} ${lista.length === 1 ? 'gasto' : 'gastos'}${contaNome}, total ${formatBRL(total)}:\n${linhas}\n${jaTinha.trim() ? `${jaTinha.trim()}\n` : ''}Anoto ${lista.length === 1 ? 'esse' : 'todos'}?${baixa ? ' Li com pouca certeza, confere os valores.' : ''}${aviso}${semCartao} Se algum sair errado, dá pra corrigir no lápis depois.`,
+    acao: { tipo: 'registrar_varios', itens: lista, imageId },
+  });
+  return;
+}
+
+// 2.5.9.4 (JF, 07/12: "a gente pode permitir que ele leia até 5 imagens por vez, ficar enviando uma por uma é um saco"):
+// até 5 fotos de uma vez. Pra lançar, a IA lê uma por uma e tudo vira UMA proposta (sem repetir o que aparece em 2 prints).
+// Pedido de explicar ou comparar oferta segue foto por foto.
+export const FOTOS_POR_VEZ = 5;
+export async function fotosNoChat(arquivos, legenda = '') {
+  const lista = [...arquivos].slice(0, FOTOS_POR_VEZ);
+  if (lista.length <= 1) return lista[0] ? fotoNoChat(lista[0], legenda) : undefined;
+  const outroPedido = /\b(explica|explique|o que (e|é|significa)|nao entendi|não entendi|oferta|ofertas|compar|qual (e |é )?(melhor|mais barat)|vale a pena)\b/i.test(legenda)
+    || (state.modoFoto && state.modoFoto.ate > Date.now()) || state.caosMemory?.aguardando?.tipo === 'ofertas';
+  if (outroPedido || !(state.settings.aiOn && state.settings.aiUrl)) {
+    for (const [k, f] of lista.entries()) await fotoNoChat(f, k === 0 ? legenda : (outroPedido ? legenda : ''));
+    return;
+  }
+  try {
+    const imgs = [];
+    for (const [k, f] of lista.entries()) {
+      const img = await imagens.guardar(f, 'chat');
+      imgs.push(img);
+      addMsg({ de: 'eu', texto: k === lista.length - 1 ? legenda : '', url: URL.createObjectURL(img.blob), imagemId: img.id });
+    }
+    addMsg({ de: 'caos', texto: `Lendo as ${imgs.length} fotos com a IA…`, temp: true });
+    const itens = []; let fatura = false, baixa = false, falhou = 0, vazias = 0;
+    for (const img of imgs) {
+      try {
+        const r = await ia.lerImagem(state.settings.aiUrl, { base64: await imagens.paraBase64(img.blob), categorias: state.categories, legenda });
+        fatura ||= r.tipo === 'fatura';
+        baixa ||= r.confianca === 'baixa';
+        const daFoto = Array.isArray(r.itens) && r.itens.some(x => x.valor_centavos > 0) ? r.itens.filter(x => x.valor_centavos > 0)
+          : r.valor_centavos > 0 ? [{ valor_centavos: r.valor_centavos, data: r.data, estabelecimento: r.estabelecimento, categoria: r.categoria }] : [];
+        if (!daFoto.length) vazias++;
+        for (const x of daFoto) itens.push({ ...x, imageId: img.id });
+      } catch { falhou++; }
+    }
+    state.chat = state.chat.filter(m => !m.temp);
+    const aviso = [falhou ? ` ${falhou === 1 ? '1 foto eu não consegui ler' : `${falhou} fotos eu não consegui ler`}, manda de novo se quiser.` : '',
+      vazias ? ` ${vazias === 1 ? 'Em 1 foto' : `Em ${vazias} fotos`} não achei valor.` : ''].join('');
+    if (!itens.length) { addMsg({ de: 'caos', ia: true, texto: `Não achei valor nessas fotos.${aviso} Se for foto do que você comprou, manda com a legenda contando o gasto, tipo "comprei esse tênis por 250".` }); return; }
+    return proporVarios(itens, { legenda, fatura, baixa, imageId: imgs[0].id, aviso });
+  } catch (e) {
+    state.chat = state.chat.filter(m => !m.temp);
+    addMsg({ de: 'caos', texto: e.message || 'Não consegui ler as fotos.' });
+  }
 }
 
 export async function fotoNoChat(arquivo, legenda = '') {
@@ -764,44 +852,7 @@ export async function fotoNoChat(arquivo, legenda = '') {
     }
     // vários pagamentos no mesmo print (14/11, JF: "leu os 5 e só lançou 1"): um Confirmar lança todos
     const itens = Array.isArray(r.itens) ? r.itens.filter(x => x.valor_centavos > 0) : [];
-    if (itens.length > 1) {
-      const hoje = toISODate();
-      // 2.5.7.4 (JF, 07/12, prints da fatura do Inter): de qual cartão é. A legenda diz ("fatura do Inter"); sem legenda,
-      // fatura com um cartão só cadastrado vai pra ele
-      // 2.5.9.2 (JF, 07/12: "Cartão de crédito Inter" mandou a fatura pra CONTA do Inter, que ficou negativa): fatura é
-      // sempre de cartão. Nunca cai numa conta; sem dar pra saber qual cartão, pergunta
-      const ehFatura = r.tipo === 'fatura' || /\b(fatura|cart[aã]o|cr[eé]dito)\b/i.test(legenda || '');
-      const pag = ehFatura ? {} : lerPagamento(legenda || '', state.accounts);
-      const cartaoF = ehFatura ? cartaoDaFatura(legenda, state.accounts) : null;
-      if (cartaoF) { pag.accountId = cartaoF.id; pag.forma = 'credito'; }
-      const cartoes = state.accounts.filter(a => a.tipo === 'cartao');
-      const destino = pag.accountId ? { accountId: pag.accountId, ...(pag.forma ? { forma: pag.forma } : {}) } : {};
-      const todos = itens.map(x => {
-        // o nome sem cidade e "BRA" (como vem da maquininha) acha a categoria melhor; a do banco (Supermercado,
-        // Restaurantes…) a IA já traduz em x.categoria
-        const nome = nomeDoPrint(x.estabelecimento);
-        const lugar = lugarDoLancamento(nome);
-        const c = catById(peloNome(x.categoria)) || catById(peloNome(sugerirCategoria(lugar, state.expenses)?.categoryId)) || catById(peloNome(categoriaPeloNome(lugar, state.categories))) || catById('outros');
-        return { amountCents: x.valor_centavos, categoryId: c.id, date: /^\d{4}-\d{2}-\d{2}$/.test(x.data || '') ? x.data : hoje, note: nome.slice(0, 120), ...destino };
-      });
-      // print que pega o pedaço de outro (ou o que já anotei): não anota duas vezes
-      const { novos: lista, repetidos } = separarRepetidos(todos, state.expenses);
-      const jaTinha = repetidos.length ? ` ${repetidos.length === 1 ? '1 já estava anotado' : `${repetidos.length} já estavam anotados`} (${repetidos.map(x => `${x.note || 'sem nome'} ${formatBRL(x.amountCents)}`).join(', ')}), então deixei de fora.` : '';
-      if (!lista.length) { addMsg({ de: 'caos', ia: true, texto: `Esses ${todos.length} eu já tenho anotados, nada de novo nesse print.` }); return; }
-      const contaNome = pag.accountId ? ` no ${accountLabel(state.accounts.find(a => a.id === pag.accountId))}` : '';
-      const semCartao = !pag.accountId && ehFatura
-        ? (cartoes.length ? ' De qual cartão é essa fatura? Manda de novo com a legenda (tipo "fatura do Inter") que eu ponho no cartão certo. Se confirmar assim, anoto sem cartão (não mexe em conta nenhuma).'
-          : ' Você ainda não tem cartão cadastrado: se confirmar, anoto os gastos sem cartão (não mexe em conta nenhuma). Pra acompanhar a fatura, cadastra o cartão em Contas.')
-        : '';
-      const total = lista.reduce((t, x) => t + x.amountCents, 0);
-      const linhas = lista.map((x, i) => `${i + 1}. ${x.note || 'Sem nome'}: ${formatBRL(x.amountCents)} em ${catById(x.categoryId).name} (${x.date.slice(8)}/${x.date.slice(5, 7)})`).join('\n');
-      addMsg({
-        de: 'caos', ia: true,
-        texto: `Achei ${lista.length} ${lista.length === 1 ? 'gasto' : 'gastos'}${contaNome}, total ${formatBRL(total)}:\n${linhas}\n${jaTinha.trim() ? `${jaTinha.trim()}\n` : ''}Anoto ${lista.length === 1 ? 'esse' : 'todos'}?${r.confianca === 'baixa' ? ' Li com pouca certeza, confere os valores.' : ''}${semCartao} Se algum sair errado, dá pra corrigir no lápis depois.`,
-        acao: { tipo: 'registrar_varios', itens: lista, imageId: img.id },
-      });
-      return;
-    }
+    if (itens.length > 1) return proporVarios(itens.map(x => ({ ...x, imageId: img.id })), { legenda, fatura: r.tipo === 'fatura', baixa: r.confianca === 'baixa', imageId: img.id });
     if (r.valor_centavos > 0) {
       const leitura = `${r.resumo || 'Li o comprovante.'} ${formatBRL(r.valor_centavos)} em ${cat.name}${r.estabelecimento ? ` (${r.estabelecimento})` : ''}.${r.confianca === 'baixa' ? ' Li com pouca certeza, confere o valor.' : ''}${pelaHora}`;
       const base = { tipo: 'registrar_gasto', amountCents: r.valor_centavos, categoryId: cat.id, date: /^\d{4}-\d{2}-\d{2}$/.test(r.data || '') ? r.data : toISODate(), note: (r.estabelecimento || '').slice(0, 120), imageId: img.id };

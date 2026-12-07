@@ -30,7 +30,7 @@ import { temporadaAgora } from './temporada.js'; // 2.3.8: roupa da temporada em
 import { abrirBoasVindas } from './telas/tour.js';
 
 import { $, esc, cap, centsToInput, SERVIDOR_PADRAO, state, dados, catById, srcById, definirRender } from './estado.js';
-import { addMsg, confirmarAcao, enviarPergunta, fotoNoChat, ligarTeclado, processarFila, renderChat, tirarAnexo } from './telas/chat.js';
+import { addMsg, confirmarAcao, enviarPergunta, fotosNoChat, FOTOS_POR_VEZ, ligarTeclado, processarFila, renderChat, tirarAnexo } from './telas/chat.js';
 import { abrirEditarConta, informarPartida, ajustarCartaoPeloBanco, acaoInvestimento, bancosAbertos, compraNoCartao, contasAbertas, informarCdi, marcarFaturaPaga, mostrarCamposConta, onAddAccount, onAddCartao, onAddInvestimento, onRemoveAccount, onTransferir, moedaDaTransf, onUpdateAccount, opcoesDeConta, raioXAberto, renderContas, renderFormConta, renderInvestimentos, salvarConta } from './telas/contas.js';
 import { guardarEmMeta, iniciarMeta, lancarCompromisso, marcarPlano, onAddCompromisso, onAddPlano, onSimular, prepararFormCompromisso, removerCompromisso, removerPlano, renderMes, renderMetas, salvarMetas } from './telas/mes.js';
 import { exportarCSV, exportarPDF, filtroDeBusca, grafico, lancamentosDoMes, marcarSeg, renderGraficos, renderMeses, renderRitmo, renderRosca } from './telas/analise.js';
@@ -1538,7 +1538,7 @@ function bind() {
     e.preventDefault();
     const v = $('#chat-input').value;
     $('#chat-input').value = '';
-    if (state.fotoPendente) { const f = state.fotoPendente; tirarAnexo(); fotoNoChat(f, v.trim().slice(0, 300)); return; }
+    if (state.fotoPendente) { const f = state.fotoPendente; tirarAnexo(); fotosNoChat(Array.isArray(f) ? f : [f], v.trim().slice(0, 300)); return; } // 2.5.9.4: até 5
     enviarPergunta(v);
   });
   // campo do chat com várias linhas (15/11, JF): no celular o Enter quebra a linha e quem envia é o botão;
@@ -1620,10 +1620,15 @@ function bind() {
   });
   // 14/11 (JF: "a print vai sozinha, não dá pra pôr texto"): a foto fica anexada e vai junto com a legenda
   $('#chat-photo').addEventListener('change', e => {
-    const f = e.target.files?.[0];
+    // 2.5.9.4 (JF, 07/12): até 5 fotos de uma vez (a prévia mostra a 1ª e quantas são)
+    const todas = [...(e.target.files || [])];
     e.target.value = '';
-    if (!f) return;
-    state.fotoPendente = f;
+    if (!todas.length) return;
+    const fotos = todas.slice(0, FOTOS_POR_VEZ);
+    if (todas.length > FOTOS_POR_VEZ) toast(`Até ${FOTOS_POR_VEZ} fotos por vez: peguei as ${FOTOS_POR_VEZ} primeiras.`);
+    const f = fotos[0];
+    state.fotoPendente = fotos;
+    $('#chat-anexo-n').textContent = fotos.length > 1 ? `${fotos.length} fotos anexadas.` : 'Foto anexada.';
     const img = $('#chat-anexo-img');
     if (img.src) URL.revokeObjectURL(img.src);
     img.src = URL.createObjectURL(f);

@@ -2,7 +2,7 @@
 // Mudou só de arquivo. Quem grava continua sendo a UI (via db.js).
 
 import { $, catById, centsToInput, esc, state, renderizar } from '../estado.js';
-import { contaDoPapel, definirPapel, pedeSaldoDePartida, sugestaoDePapel, textoPapel, fontesDoEspaco, transferenciasNaDataDoGasto, FORMAS_PAGAMENTO, INCOME_SOURCES, accountBalance, accountLabel, comReforco, comValorOriginal, cotacaoDe, moedaDaConta, MOEDAS_CONTA, createExpense, createIncome, createTransferencia, guardarACadaCompra, depoisDoSaldo, detectExpenseEvents, dividirIgual, editarLancamento, faturaDoCartao, formatBRL, juntarNomes, parseAmount, toISODate, valorForaDoComum, valorProprio } from '../engine.js';
+import { contaDoPapel, descricaoAutomatica, definirPapel, pedeSaldoDePartida, sugestaoDePapel, textoPapel, fontesDoEspaco, transferenciasNaDataDoGasto, FORMAS_PAGAMENTO, INCOME_SOURCES, accountBalance, accountLabel, comReforco, comValorOriginal, cotacaoDe, moedaDaConta, MOEDAS_CONTA, createExpense, createIncome, createTransferencia, guardarACadaCompra, depoisDoSaldo, detectExpenseEvents, dividirIgual, editarLancamento, faturaDoCartao, formatBRL, juntarNomes, parseAmount, toISODate, valorForaDoComum, valorProprio } from '../engine.js';
 import * as conta from '../conta.js';
 import { corCategoria, corFonte, corForma } from '../cores.js';
 import * as db from '../db.js';
@@ -316,6 +316,9 @@ export async function onSubmit(ev) {
       const parcelas = forma === 'credito' ? Number($('#parcelas-select').value) || 1 : 1;
       const limiteModo = document.querySelector('input[name="limite-modo"]:checked')?.value || 'total';
       if (forma === 'credito' && !base.accountId && state.accounts.some(a => a.tipo === 'cartao')) throw new Error('Qual cartão? Escolha ali em cima.');
+      // 2.5.9.4 (ideia do JF): "Compra do mês", "Gasolina da semana" quando a descrição está vazia ou genérica
+      const autoG = descricaoAutomatica({ tipo: 'gasto', amountCents: base.amountCents, categoryId: state.selectedCategory, note: base.note });
+      if (autoG) { base.note = autoG; toast(`Descrição: "${autoG}" (dá pra trocar no lápis).`); }
       events = await registrarGasto({ ...base, categoryId: state.selectedCategory, imageId: state.photo?.id, rachaNomes, forma, parcelas, limiteModo });
       $('#parcelas-select').value = '1';
       await limparFoto({ apagar: false });
@@ -326,6 +329,8 @@ export async function onSubmit(ev) {
       if (!state.selectedSource) throw new Error('Escolha de onde veio o dinheiro.');
       const prevista = $('#entrada-prevista').checked;
       if (prevista && base.date < toISODate()) throw new Error('Entrada prevista é pra uma data que ainda vai chegar.');
+      const autoE = descricaoAutomatica({ tipo: 'entrada', sourceId: state.selectedSource, note: base.note, date: base.date }); // 2.5.9.4: "Salário de dezembro, referente a novembro"
+      if (autoE) base.note = autoE;
       events = await registrarEntrada({ ...base, sourceId: state.selectedSource, prevista });
       $('#entrada-prevista').checked = false;
       await limparFoto({ apagar: true });
