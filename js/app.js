@@ -30,7 +30,7 @@ import { temporadaAgora } from './temporada.js'; // 2.3.8: roupa da temporada em
 import { abrirBoasVindas } from './telas/tour.js';
 
 import { $, esc, cap, centsToInput, SERVIDOR_PADRAO, state, dados, catById, srcById, definirRender } from './estado.js';
-import { addMsg, seloDaForma, confirmarAcao, enviarPergunta, fotoNoChat, ligarTeclado, processarFila, renderChat, tirarAnexo } from './telas/chat.js';
+import { addMsg, confirmarAcao, enviarPergunta, fotoNoChat, ligarTeclado, processarFila, renderChat, tirarAnexo } from './telas/chat.js';
 import { abrirEditarConta, informarPartida, ajustarCartaoPeloBanco, acaoInvestimento, bancosAbertos, compraNoCartao, contasAbertas, informarCdi, marcarFaturaPaga, mostrarCamposConta, onAddAccount, onAddCartao, onAddInvestimento, onRemoveAccount, onTransferir, moedaDaTransf, onUpdateAccount, opcoesDeConta, raioXAberto, renderContas, renderFormConta, renderInvestimentos, salvarConta } from './telas/contas.js';
 import { guardarEmMeta, iniciarMeta, lancarCompromisso, marcarPlano, onAddCompromisso, onAddPlano, onSimular, prepararFormCompromisso, removerCompromisso, removerPlano, renderMes, renderMetas, salvarMetas } from './telas/mes.js';
 import { exportarCSV, exportarPDF, filtroDeBusca, grafico, lancamentosDoMes, marcarSeg, renderGraficos, renderMeses, renderRitmo, renderRosca } from './telas/analise.js';
@@ -136,7 +136,7 @@ let falaTimer = null;
 // 2.1.7 (JF, 17/11): com a voz ligada, a boca acompanha a fala de verdade (do começo ao fim, e com a voz natural, no
 // volume de cada instante). O tempo fixo do avatarFala só vale com a voz desligada.
 let falandoVoz = false;
-const avataresQueFalam = () => ['caos', 'chat', 'painel', 'palco'].map(k => avatares[k]).filter(Boolean);
+const avataresQueFalam = () => ['caos', 'chat', 'painel', 'palco', 'balao', 'toast'].map(k => avatares[k]).filter(Boolean);
 function ligarBocaNaVoz() {
   definirServidorDaVoz(() => (state.settings.aiOn && state.settings.aiUrl ? String(state.settings.aiUrl).replace(/\/+$/, '') : null));
   definirOuvinteDaFala({
@@ -1317,14 +1317,21 @@ async function atualizarMercado() {
 
 export function toast(msg) {
   const t = $('#toast');
-  // aviso no visual do app (12/11): o C.A.O.S. + texto. 2.5.9.1 (JF, 07/12: kaomoji desligado): o selo do avatar do
-  // momento (símbolo e cor da forma), no lugar do rostinho de texto
-  let forma = null;
-  try { forma = FORMAS[formaPara({ rosto: emocaoDoMomento(state.caosMemory, state.settings.mood).rosto })]; } catch { /* segue sem */ }
-  t.innerHTML = `<span class="toast-face selo" aria-hidden="true"${forma ? ` style="--emo-cor:${forma.cor}"` : ''}>${esc(seloDaForma(forma))}</span><span>${esc(msg)}</span>`;
+  // aviso no visual do app (12/11): o C.A.O.S. + texto. 2.5.9.3 (JF, 07/12: "eu queria que você realmente colocasse o
+  // avatar"): o avatar de verdade da forma do momento, falando o aviso; sem avatar, o rostinho de texto (3ª lei)
+  let forma = 'calmo';
+  try { forma = formaPara({ rosto: emocaoDoMomento(state.caosMemory, state.settings.mood).rosto }); } catch { /* segue */ }
+  try { avatares.toast?.destruir(); } catch { /* segue */ }
+  avatares.toast = null;
+  t.innerHTML = `<span class="toast-face av-toast" aria-hidden="true"></span><span>${esc(msg)}</span>`;
   t.hidden = false;
+  const face = t.querySelector('.toast-face');
+  try {
+    avatares.toast = criarAvatar(face, { tamanho: 'pequeno', forma: FORMAS[forma] ? forma : 'calmo' });
+    if (!falandoVoz) avatares.toast.falarPor?.(msg);
+  } catch { face.classList.remove('av-toast'); setRosto(face, rostoAvulso(undefined, { mood: state.settings.mood, memory: state.caosMemory })); }
   clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => { t.hidden = true; }, 3200);
+  toast.timer = setTimeout(() => { t.hidden = true; try { avatares.toast?.destruir(); } catch { /* segue */ } avatares.toast = null; }, 3200);
 }
 
 // ======================================================================
