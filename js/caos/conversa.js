@@ -1533,7 +1533,8 @@ function entenderSimples(t, { categories = [], anterior = null } = {}) {
   // (1ª lei: ele nunca mexe sozinho). "Como apago?" continua sendo explicação; conversa/chat/memória não entram aqui.
   // 2.3.5.5 (Dona Débora, 18/11: "queria zerar tudo e começar de novo, mas não achei onde"): ele mostra o caminho e
   // leva até o Recomeçar (quem apaga é a pessoa, lá, com 2 confirmações; 1ª lei)
-  if (/\b(zerar|zera|zero|apagar|apaga|limpar|limpa|resetar|reseta|recomecar|comecar de novo|comecar do zero|do zero)\b/.test(t)
+  // 2.5.6 (JF, 07/12: "como eu reseto meus dados?!" caiu na privacidade): todas as formas do verbo, e reiniciar/formatar
+  if (/\b(zerar|zera|zero|zerei|apagar|apaga|apago|limpar|limpa|limpo|resetar|reseta|reseto|resete|reset|resetei|reiniciar|reinicio|reinicia|formatar|formato|formata|recomecar|recomeco|comecar de novo|comecar do zero|do zero)\b/.test(t)
     && /\b(tudo|todos|todas|do zero|de novo|o app|o aplicativo|meus dados|recomecar|tudo que (eu )?(lancei|anotei|fiz))\b/.test(t)
     && !/\b(conversa|chat|historico da conversa|memoria|saldo|saldos)\b/.test(t)) return { ...r, categoria: null, valor: null, intent: 'recomecar' };
   // "você consegue apagar um gasto?" é pergunta: ganha a explicação (que agora diz que ele apaga com o seu ok)

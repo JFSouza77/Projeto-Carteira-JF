@@ -1016,6 +1016,14 @@ h1, h2 { font-weight: 700; letter-spacing: .005em; }
   background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--accent) 10%, var(--bg)), var(--bg) 70%);
   transition: opacity .35s ease, visibility .35s; animation: abertura-socorro .3s 12s forwards; cursor: pointer; }
 .abertura.saindo { opacity: 0; visibility: hidden; pointer-events: none; }
+/* 2.5.6 (print do JF, 07/12, iPhone instalado): ao abrir, a abertura não chegava até o pé da tela e a barra de abas
+   aparecia embaixo, cortada ("dá um tilt e aparece a tela de baixo"). A abertura agora cobre a tela inteira de verdade
+   (a altura grande do iPhone, com a barra do Safari escondida) e o app por baixo fica escondido e parado até ela sair. */
+.abertura { min-height: 100vh; min-height: 100lvh; }
+body:has(> .abertura:not(.saindo)) > :not(.abertura):not(svg) { visibility: hidden; }
+/* se o JS falhar, a abertura some sozinha em 12 s (abertura-socorro): o app volta a aparecer junto */
+body:has(> .abertura:not(.esperando):not(.saindo)) > :not(.abertura):not(svg) { animation: abertura-mostra 0s 12.3s forwards; }
+html:has(.abertura:not(.saindo)), body:has(> .abertura:not(.saindo)) { overflow: hidden; }
 /* JF, 16/11 ("aparece a tela antiga, troca pra atualizada, dá um glitch"): o conteúdo só aparece depois que o app decide
    qual tela de entrada mostrar (o fundo aparece na hora). Se o JS falhar, aparece sozinho em 1,5 s. */
 .abertura:not(.pronta) > * { visibility: hidden; animation: abertura-mostra 0s 1.5s forwards; }
