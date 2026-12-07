@@ -65,9 +65,33 @@ test('parcela do mês passado sem pagar continua como atrasada e vira alerta', (
   const sit2 = situacaoCompromissos([c], pago, '2026-12-08');
   assert.equal(sit2.length, 1);
   assert.equal(sit2[0].status, 'aberto');
-  // conta fixa sem fim (aluguel) não ganha cobrança do mês passado
+  // 2.6.8 (JF, 07/12: "toda conta que tá atrasada tem que ter aviso"): conta fixa sem fim (aluguel) também cobra o mês passado
   const aluguel = createCompromisso({ nome: 'Aluguel', valorCents: 100000, dia: 5, inicioMes: '2026-11' }, { now: new Date(now), id: 'a' });
-  assert.equal(situacaoCompromissos([aluguel], [], '2026-12-08').length, 1);
+  const sa = situacaoCompromissos([aluguel], [], '2026-12-08');
+  assert.equal(sa.length, 2);
+  assert.equal(sa[0].nome, 'Aluguel de novembro');
+  assert.equal(sa[0].status, 'atrasado');
+});
+
+test('2.6.8: toda parcela atrasada há mais de um mês também avisa, da mais antiga pra mais nova', () => {
+  // anotada no app em setembro, nunca paga: setembro, outubro e novembro atrasadas, dezembro aberta
+  const c = createCompromisso({ nome: 'Geladeira (parcelado)', valorCents: 10000, categoryId: 'moradia', dia: 20, inicioMes: '2026-09', vezes: 6 }, { now: new Date('2026-09-01T12:00:00'), id: 'g' });
+  const sit = situacaoCompromissos([c], [], '2026-12-08');
+  assert.deepEqual(sit.filter(x => x.anterior).map(x => x.nome), ['Geladeira, parcela 1/6', 'Geladeira, parcela 2/6', 'Geladeira, parcela 3/6']);
+  assert.equal(sit[0].diasParaVencer, -79);
+  const alertas = analyze({ expenses: [], categories: DEFAULT_CATEGORIES, budgets: {}, accounts: [], compromissos: [c] }, '2026-12-08').filter(a => a.type === 'compromisso_atrasado');
+  assert.equal(alertas.length, 3);
+  // pagou setembro em setembro e um pagamento em dezembro: outubro coberto, só novembro fica atrasada
+  const pagos = [{ id: 'p1', amountCents: 10000, compromissoId: 'g', month: '2026-09' }, { id: 'p2', amountCents: 10000, compromissoId: 'g', month: '2026-12' }];
+  assert.deepEqual(situacaoCompromissos([c], pagos, '2026-12-08').filter(x => x.anterior).map(x => x.nome), ['Geladeira, parcela 3/6']);
+  // "Já tinha pago" (mês marcado sem lançar gasto) tira o aviso daquele mês
+  assert.deepEqual(situacaoCompromissos([{ ...c, quitados: ['2026-09', '2026-10'] }], [], '2026-12-08').filter(x => x.anterior).map(x => x.nome), ['Geladeira, parcela 3/6']);
+});
+
+test('2.6.8: mês antes de a conta ser anotada no app não vira atraso (só o mês passado, como antes)', () => {
+  const c = createCompromisso({ nome: 'Aluguel', valorCents: 100000, dia: 5, inicioMes: '2026-01' }, { now: new Date('2026-12-01T12:00:00'), id: 'a' });
+  const sit = situacaoCompromissos([c], [], '2026-12-08');
+  assert.deepEqual(sit.filter(x => x.anterior).map(x => x.nome), ['Aluguel de novembro']);
 });
 
 test('crediário: a resposta dos juros aceita a taxa ao mês', () => {

@@ -201,7 +201,7 @@ export function renderMes() {
       <span class="num">${formatBRL(c.valorCents)}</span>
       <span class="comp-acoes">
         ${c.noMes && c.status !== 'pago' ? `<button class="lancar" data-comp-lancar="${esc(c.id)}">Paguei · lançar</button>` : ''}
-        ${c.anterior ? '' : `<button data-comp-del="${esc(c.id)}">Remover</button>`}
+        ${c.anterior ? `<button data-comp-quitado="${esc(c.id)}" data-mes="${esc(c.mesAnterior)}">Já tinha pago</button>` : `<button data-comp-del="${esc(c.id)}">Remover</button>`}
       </span>
     </li>`;
   }).join('') : '<li class="muted">Nenhum compromisso ainda. Adicione contas fixas, faturas e assinaturas.</li>';
@@ -287,6 +287,18 @@ export async function lancarCompromisso(id) {
   const fala = narrate(events, { ignoreCooldown: true });
   renderMes();
   toast(fala ? fala.texto : `${c.nome} lançado.`);
+}
+
+// 2.6.8 (JF, 07/12: toda conta atrasada tem aviso): se a pessoa pagou aquele mês por fora e não anotou, marca o mês
+// como pago sem lançar gasto nenhum (não inventa saída de dinheiro), e o aviso some
+export async function jaTinhaPago(id, mes) {
+  const c = state.compromissos.find(x => x.id === id);
+  if (!c || !mes || !confirm(`Marcar ${c.nome} de ${nomeMes(mes).toLowerCase()} como pago? Não lanço gasto nenhum, só tiro o aviso.`)) return;
+  const novo = { ...c, quitados: [...new Set([...(c.quitados || []), mes])] };
+  await db.put(db.STORES.compromissos, novo);
+  state.compromissos = state.compromissos.map(x => (x.id === id ? novo : x));
+  renderMes();
+  renderizar();
 }
 
 export async function removerCompromisso(id) {

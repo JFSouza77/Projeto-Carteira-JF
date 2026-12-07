@@ -32,7 +32,7 @@ import { abrirBoasVindas } from './telas/tour.js';
 import { $, esc, cap, centsToInput, SERVIDOR_PADRAO, state, dados, catById, srcById, definirRender } from './estado.js';
 import { addMsg, confirmarAcao, enviarPergunta, fotosNoChat, FOTOS_POR_VEZ, ligarTeclado, processarFila, renderChat, tirarAnexo } from './telas/chat.js';
 import { abrirEditarConta, informarPartida, ajustarCartaoPeloBanco, acaoInvestimento, bancosAbertos, compraNoCartao, contasAbertas, informarCdi, marcarFaturaPaga, mostrarCamposConta, onAddAccount, onAddCartao, onAddInvestimento, onRemoveAccount, onTransferir, moedaDaTransf, onUpdateAccount, opcoesDeConta, raioXAberto, renderContas, renderFormConta, renderInvestimentos, salvarConta } from './telas/contas.js';
-import { guardarEmMeta, iniciarMeta, lancarCompromisso, marcarPlano, onAddCompromisso, onAddPlano, onSimular, prepararFormCompromisso, removerCompromisso, removerPlano, renderMes, renderMetas, salvarMetas } from './telas/mes.js';
+import { guardarEmMeta, iniciarMeta, jaTinhaPago, lancarCompromisso, marcarPlano, onAddCompromisso, onAddPlano, onSimular, prepararFormCompromisso, removerCompromisso, removerPlano, renderMes, renderMetas, salvarMetas } from './telas/mes.js';
 import { expressaoNaFala } from './avatar_variantes.js';
 import { baixarRelatorioDoAviso, exportarCSV, exportarPDF, filtroDeBusca, renderAvisoRelatorio, grafico, lancamentosDoMes, marcarSeg, renderGraficos, renderMeses, renderRitmo, renderRosca } from './telas/analise.js';
 import { abrirImportar, arquivoEscolhido, confirmarImportacao, mexeuNaLista, respondeuPergunta } from './telas/extrato.js';
@@ -1791,6 +1791,8 @@ function bind() {
   $('#comp-list').addEventListener('click', e => {
     const l = e.target.closest('[data-comp-lancar]');
     if (l) return lancarCompromisso(l.dataset.compLancar);
+    const q = e.target.closest('[data-comp-quitado]'); // 2.6.8: mês atrasado que a pessoa já tinha pago por fora
+    if (q) return jaTinhaPago(q.dataset.compQuitado, q.dataset.mes);
     const d = e.target.closest('[data-comp-del]');
     if (d) removerCompromisso(d.dataset.compDel);
   });

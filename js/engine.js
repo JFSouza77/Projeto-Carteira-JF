@@ -1477,20 +1477,38 @@ export function situacaoCompromissos(compromissos, expenses, today = toISODate()
     const noMes = ocorreNoMes(c, month);
     const pagos = expenses.filter(e => e.compromissoId === c.id && e.month === month);
     let pagoCents = pagos.reduce((s, e) => s + e.amountCents, 0);
-    // 2.6.5 (JF, 07/12, a geladeira: "a parcela vencia dia 30, hoje é dia 8: pagou? não pagou?"): parcela (conta com
-    // `vezes`) do mês passado sem pagamento não some quando vira o mês: vira um item atrasado à parte. O que for pago
-    // agora cobre primeiro a parcela atrasada (a mais antiga), depois a deste mês.
-    if (c.vezes && c.dia != null && ocorreNoMes(c, prevMes)) {
-      const pagoAntes = expenses.filter(e => e.compromissoId === c.id && e.month === prevMes).reduce((s, e) => s + e.amountCents, 0);
-      const divida = Math.max(0, c.valorCents - pagoAntes);
-      const cobre = Math.min(divida, pagoCents);
-      pagoCents -= cobre;
-      if (divida - cobre > 0) {
-        const diaAnt = diaNoMes(c, prevMes);
-        const venc = `${prevMes}-${String(diaAnt).padStart(2, '0')}`;
-        const n = parcelaDoMes(c, prevMes);
+    // 2.6.5 (JF, 07/12, a geladeira: "a parcela vencia dia 30, hoje é dia 8: pagou? não pagou?"): conta do mês passado
+    // sem pagamento não some quando vira o mês: vira um item atrasado à parte. O que for pago depois cobre primeiro a
+    // mais antiga, depois a deste mês.
+    // 2.6.8 (JF, 07/12: "toda parcela que tá atrasada, toda conta que tá atrasada... tem que ter aviso"): vale pra toda
+    // conta com dia (não só parcela) e pra todo mês atrasado, não só o passado. Mês antes de a conta ser anotada no app
+    // não conta (a pessoa já vinha pagando por fora), nem mais de 12 meses pra trás; o mês passado sempre conta (como
+    // na 2.6.5). Mês marcado "já tinha pago" (`quitados`) também sai.
+    if (c.dia != null) {
+      const criado = c.createdAt ? monthKey(toISODate(new Date(c.createdAt))) : c.inicioMes;
+      let m = [c.inicioMes, criado, shiftMonth(month, -12)].reduce((a, b) => (a > b ? a : b));
+      if (m > prevMes) m = prevMes;
+      const quitados = new Set(c.quitados || []);
+      // pagamentos dos meses atrasados (e o que sobrar deles) vão cobrindo do mais antigo pro mais novo
+      let sobra = 0;
+      for (; m <= prevMes; m = shiftMonth(m, 1)) {
+        const pagoM = expenses.filter(e => e.compromissoId === c.id && e.month === m).reduce((t, e) => t + e.amountCents, 0);
+        sobra += pagoM;
+        if (!ocorreNoMes(c, m) || quitados.has(m)) continue;
+        const usa = Math.min(c.valorCents, sobra);
+        sobra -= usa;
+        const divida = c.valorCents - usa;
+        if (divida <= 0) continue;
+        const cobre = Math.min(divida, pagoCents);
+        pagoCents -= cobre;
+        if (divida - cobre <= 0) continue;
+        const diaAnt = diaNoMes(c, m);
+        const venc = `${m}-${String(diaAnt).padStart(2, '0')}`;
+        const n = parcelaDoMes(c, m);
+        const base = c.nome.replace(/\s*\(parcelado\)$/, '');
         anteriores.push({
-          ...c, anterior: true, mesAnterior: prevMes, vencimento: venc, nome: `${c.nome.replace(/\s*\(parcelado\)$/, "")}, parcela ${n}/${c.vezes}`,
+          ...c, anterior: true, mesAnterior: m, vencimento: venc,
+          nome: n ? `${base}, parcela ${n}/${c.vezes}` : `${base} de ${MESES_NOME[Number(m.slice(5, 7)) - 1]}`,
           noMes: true, status: 'atrasado', pagoCents: c.valorCents - divida + cobre, faltaCents: divida - cobre, parcial: divida - cobre < c.valorCents,
           diaNoMes: diaAnt, diasParaVencer: -daysBetween(venc, today), proximaVez: month,
         });
@@ -1508,7 +1526,7 @@ export function situacaoCompromissos(compromissos, expenses, today = toISODate()
       proximaVez: proximaOcorrencia(c, noMes && quitado ? shiftMonth(month, 1) : month),
     };
   }).sort((a, b) => (a.noMes === b.noMes ? (a.diaNoMes ?? 99) - (b.diaNoMes ?? 99) : a.noMes ? -1 : 1));
-  return [...anteriores, ...lista]; // a atrasada do mês passado vem primeiro
+  return [...anteriores.sort((a, b) => a.vencimento.localeCompare(b.vencimento)), ...lista]; // as atrasadas vêm primeiro, da mais antiga
 }
 
 /** Plano do mês: algo que a pessoa planejou comprar/gastar neste mês. */

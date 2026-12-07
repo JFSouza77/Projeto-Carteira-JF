@@ -7,6 +7,18 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.6.8 Alfa',
+    data: '07/12/2026',
+    nome: 'Nada Passa Batido',
+    t: 'Toda conta e toda parcela atrasada agora tem aviso, mesmo com mais de um mês de atraso.',
+    itens: [
+      '⏰ Todo atraso tem aviso: no Início e no Mês, cada conta ou parcela sem pagar aparece, da mais antiga pra mais nova, com os dias de atraso.',
+      '🏠 Conta fixa também cobra: aluguel, luz e outras contas do mês passado sem pagar agora aparecem como atrasadas.',
+      '✅ Já tinha pago: no Mês, se pagou um mês atrasado e não anotou, toca em "Já tinha pago" e o aviso some, sem lançar gasto.',
+    ],
+    qol: [],
+  },
+  {
     v: '2.6.7 Alfa',
     data: '07/12/2026',
     nome: 'De Onde Saiu',
