@@ -251,3 +251,10 @@ test('PDF com linha gigante não trava e "Saldo final do período" só pega a li
   const r = lerExtratoPdf(['PicPay', 'Saldo final do período', 'sem valor aqui', '04 de dezembro 2026', '10:00   Pix recebido   FULANO   +R$ 5,00']);
   assert.equal(r.saldoFinal, null);
 });
+
+test('entrada: a fonte que a pessoa já usou pra esse nome vem primeiro (a empresa → Salário)', () => {
+  const lido = { itens: [{ data: '2026-12-03', valorCents: 250000, descricao: 'Pix recebido EMPRESA FICTICIA LTDA' }, { data: '2026-12-03', valorCents: 100, descricao: 'Rendimentos' }] };
+  const fonte = (desc, { lugar }) => (lugar === 'empresa ficticia' ? 'salario' : null);
+  const l = prepararImportacao(lido, { id: 'c' }, { fonte, categories: [{ id: 'outros' }], today: '2026-12-07' });
+  assert.deepEqual(l.map(x => x.sourceId), ['salario', 'rendimento']);
+});
