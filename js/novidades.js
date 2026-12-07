@@ -7,6 +7,20 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.6.5 Alfa',
+    data: '07/12/2026',
+    nome: 'Juros na Ponta do Lápis',
+    t: 'Todo parcelado agora passa pela pergunta dos juros, e parcela atrasada não some quando vira o mês.',
+    itens: [
+      '💸 Parcelou? Teve juros?: no Chat, todo parcelado no cartão pergunta se foi sem juros. Com juros, diga a taxa ("2% ao mês") ou as parcelas ("10x de 230") e eu anoto o total certo.',
+      '⏰ Parcela atrasada lembrada: a parcela do mês passado que não foi paga aparece em Mês → Compromissos como atrasada e eu aviso no Início.',
+      '🧾 Juros no crediário também: no carnê e no crediário, a resposta dos juros aceita a taxa ao mês.',
+    ],
+    qol: [
+      '💰 Pagou a atrasada: o "Paguei · lançar" quita primeiro a parcela atrasada e depois a do mês.',
+    ],
+  },
+  {
     v: '2.6.4 Alfa',
     ate: '2.6.4.1',
     data: '07/12/2026',

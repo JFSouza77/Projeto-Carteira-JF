@@ -2150,6 +2150,9 @@ export function lerPagamento(texto, accounts = []) {
     const n = Number(vezes[1] || vezes[2]);
     if (n >= 1 && n <= 24) { r.parcelas = n; if (n > 1 && r.forma !== 'credito') r.forma = 'credito'; }
   } else if (/\b(a vista|avista|de uma vez|uma vez so)\b/.test(t)) r.parcelas = 1;
+  // 3.1.4 (JF, 07/12: "toda vez que parcelar, pergunta: foi sem juros?"): juros já dito na frase não precisa perguntar
+  const jl = lerJuros(t);
+  if (jl) r.juros = jl;
   if (/\b(limite todo|valor todo|no limite|prende tudo|tudo no limite|prende o limite)\b/.test(t)) r.limiteModo = 'total';
   else if (/\b(dividido|so a parcela|a parcela|parcela do mes|por mes)\b/.test(t)) r.limiteModo = 'parcela';
   const filtro = CONTA_DE[r.forma] || (() => true);
@@ -2221,6 +2224,40 @@ export function cartaoDaFatura(texto, accounts = []) {
   return cand.length === 1 ? cand[0] : null;
 }
 
+/**
+ * 3.1.4 (JF, 07/12): o que a pessoa disse dos juros de um parcelado. { sem: true } | { naoSei: true } | 'sim' |
+ * { taxa: 2.5 } (% ao mês) | { n, parcelaCents } (as parcelas). null = não falou de juros. Pura.
+ */
+export function lerJuros(texto) {
+  const t = norm(texto);
+  const taxa = t.match(/\b(\d{1,2}(?:[.,]\d{1,2})?) ?(?:%|por ?cento)/);
+  if (taxa && (/\bjuros?\b|\bao mes\b|\ba\.?m\b/.test(t) || !/\b\d+ ?x\b/.test(t))) return { taxa: Number(taxa[1].replace(',', '.')) };
+  if (/\b(sem juros?|nao teve juros?|nao tem juros?|juros zero)\b/.test(t) || /^(sem|nao teve|nao|zero)[.!]*$/.test(t)) return { sem: true };
+  if (/\b(nao sei|sei la|nao lembro)\b/.test(t)) return { naoSei: true };
+  const q = lerParcelas(t);
+  if (q && /\bjuros?\b|^\d/.test(t)) return q;
+  if (/\b(com juros?|teve juros?|tem juros?)\b/.test(t) || /^(sim|teve|com|tem)[.!]*$/.test(t)) return 'sim';
+  return null;
+}
+
+/** 3.1.4: aplica os juros ditos no gasto parcelado (o total passa a ser o que vai sair de verdade) e diz quanto foi. */
+function aplicarJuros(a) {
+  const j = a.juros;
+  if (!j || typeof j !== 'object' || j.vistaCents || !(a.parcelas > 1)) return a;
+  const n = a.parcelas;
+  if (j.taxa > 0) {
+    const i = j.taxa / 100;
+    const parcela = Math.round(a.amountCents * i / (1 - Math.pow(1 + i, -n)));
+    return { ...a, amountCents: parcela * n, juros: { ...j, vistaCents: a.amountCents, parcelaCents: parcela } };
+  }
+  if (j.parcelaCents && j.n) {
+    const total = j.n * j.parcelaCents;
+    const base = { ...a, parcelas: j.n };
+    return total > a.amountCents ? { ...base, amountCents: total, juros: { ...j, vistaCents: a.amountCents } } : { ...base, juros: { sem: true } };
+  }
+  return a;
+}
+
 /** A próxima pergunta sobre o pagamento, ou null quando já dá pra propor. */
 export function proximaPerguntaPagamento(acao, accounts = []) {
   if (!accounts.length) return null; // sem conta cadastrada, não enche de pergunta
@@ -2234,6 +2271,13 @@ export function proximaPerguntaPagamento(acao, accounts = []) {
     return { texto: `Esse parcelado prende o valor todo (${formatBRL(acao.amountCents)}) no seu limite, soltando ${parcela} por mês, ou só a parcela de ${parcela} ocupa o limite? Se não souber, fala "não sei".`,
       sugestoes: ['Prende o limite todo', 'Só a parcela', 'Não sei'] };
   }
+  // 3.1.4 (JF, 07/12: "às vezes a pessoa nem percebeu que parcelou com juros, ou precisou parcelar com juros"): todo
+  // parcelado no crédito pergunta dos juros; com juros, pergunta a taxa ao mês ou as parcelas
+  if (acao.forma === 'credito' && acao.parcelas > 1 && (acao.juros == null || acao.juros === 'sim')) {
+    return acao.juros === 'sim'
+      ? { texto: 'Sabe quanto de juros? Pode ser a taxa ao mês (tipo "2,5% ao mês") ou as parcelas (tipo "10x de 250"). Se não souber, fala "não sei".', sugestoes: ['Não sei'] }
+      : { texto: `Esse parcelado em ${acao.parcelas}x foi sem juros? Se teve juros, me fala a taxa ao mês (tipo "2% ao mês") ou o valor de cada parcela (tipo "${acao.parcelas}x de ${Math.ceil(acao.amountCents * 1.1 / acao.parcelas / 100)}").`, sugestoes: ['Sem juros', 'Com juros', 'Não sei'] };
+  }
   if (!acao.accountId && CONTA_DE[acao.forma]) {
     const cabem = accounts.filter(CONTA_DE[acao.forma]);
     if (cabem.length > 1) {
@@ -2245,7 +2289,7 @@ export function proximaPerguntaPagamento(acao, accounts = []) {
 
 /** Completa a ação com o que dá pra deduzir (uma conta só, "não sei" = valor todo). */
 function completarPagamento(acao, accounts = []) {
-  const a = { ...acao };
+  const a = aplicarJuros({ ...acao });
   if (a.forma === 'credito' && a.parcelas > 1 && !a.limiteModo) return a;
   if (!a.accountId && CONTA_DE[a.forma]) {
     const cabem = accounts.filter(CONTA_DE[a.forma]);
@@ -2292,8 +2336,13 @@ export function seguirPagamento(acao, dados) {
     : a.forma === 'debito' ? 'no débito' : a.forma === 'pix' ? 'no Pix' : a.forma === 'dinheiro' ? 'em dinheiro' : '';
   const final = { ...a, forma: a.forma === 'cartao' ? null : a.forma || null, parcelas: a.parcelas || 1, limiteModo: a.limiteModo || 'total' };
   const cat = (dados.categories || []).find(c => c.id === a.categoryId);
+  const j = a.juros && typeof a.juros === 'object' ? a.juros : null;
+  const txtJuros = j?.vistaCents ? ` ${textoJuros(j.vistaCents, a.parcelas, Math.round(a.amountCents / a.parcelas))}`
+    : j?.sem && a.parcelas > 1 ? ' Sem juros. 👍' : j?.naoSei && a.parcelas > 1 ? ' Se descobrir que teve juros, confere na fatura: o valor da parcela vezes o número de parcelas tem que dar o preço à vista.' : '';
+  delete final.juros;
+  if (j?.vistaCents) final.note = `${final.note || ''}${final.note ? ' ' : ''}(com juros)`.trim();
   return {
-    fato: `Fechado: ${formatBRL(a.amountCents)} em ${cat?.name ?? 'Outros'}${como ? `, ${como}` : ''}${conta ? ` (${accountLabel(conta)})` : ''}. Confere e confirma aí embaixo.`,
+    fato: `Fechado: ${formatBRL(a.amountCents)} em ${cat?.name ?? 'Outros'}${como ? `, ${como}` : ''}${conta ? ` (${accountLabel(conta)})` : ''}.${txtJuros} Confere e confirma aí embaixo.`,
     cru: true, acao: final, sugestoes: [],
   };
 }
@@ -2311,6 +2360,11 @@ export function continuarPagamento(acao, texto, dados) {
   if (lido.limiteModo && !novo.limiteModo) novo.limiteModo = lido.limiteModo;
   if (/\bnao sei\b/.test(t) && novo.parcelas > 1 && !novo.limiteModo) novo.limiteModo = 'total';
   if (lido.accountId && !novo.accountId) novo.accountId = lido.accountId;
+  // 3.1.4: resposta da pergunta dos juros (só depois do "prende o limite?", que vem antes)
+  if (novo.forma === 'credito' && novo.parcelas > 1 && acao.limiteModo && (novo.juros == null || novo.juros === 'sim')) {
+    const j = lerJuros(texto);
+    if (j && !(j === 'sim' && novo.juros === 'sim')) novo.juros = j;
+  }
   // resposta com o nome da conta como está na sugestão ("Nubank · Poupança")
   if (!novo.accountId) {
     const igual = accounts.find(a => norm(accountLabel(a)) === t);
