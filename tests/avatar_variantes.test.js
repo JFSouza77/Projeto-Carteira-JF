@@ -22,3 +22,14 @@ test('mensagens seguidas nunca repetem a cara', () => {
   for (let i = 0; i < 40; i++) assert.notEqual(varianteDaMsg(i), varianteDaMsg(i + 1));
   assert.deepEqual([0, 1, 2, 3, 4, 5].map(varianteDaMsg), [0, 1, 2, 3, 4, 0]);
 });
+
+// 2.6.4 (JF, 07/12): durante a fala, 1 ou 2 caras, sem repetir a de agora
+test('a fala usa 1 cara (curta) ou 2 (longa), nunca a de agora', async () => {
+  const { carasDaFala } = await import('../js/avatar_variantes.js');
+  const curta = carasDaFala('Anotado!', 2, () => 0);
+  assert.equal(curta.length, 1);
+  assert.notEqual(curta[0], 2);
+  const longa = carasDaFala('x'.repeat(120), 1, () => 0.99);
+  assert.equal(longa.length, 2);
+  assert.ok(!longa.includes(1) && longa[0] !== longa[1]);
+});

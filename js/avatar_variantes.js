@@ -128,3 +128,62 @@ export function aplicarVariante(el, forma, v, emo = EMO_DA_FORMA[forma] || 'calm
   el.dataset.cara = String(v);
   return true;
 }
+
+// 2.6.4 (JF, 07/12: "durante as falas ele usa de 1 a 2 carinhas dessas, como se estivesse conversando com você: a
+// expressão muda levemente, bem suave, bem sutil, discreto"): enquanto o avatar fala, a cara passa por 1 ou 2 das caras
+// extras da mesma emoção (fala curta, 1; fala longa, 2) e volta pra cara de antes quando a fala acaba. A troca é um
+// esmaecer leve (classe .cara-troca, mais fraca que a troca de forma). Com "Menos movimento" ligado, não mexe.
+const PASSOS = el => el._caraTimers || (el._caraTimers = []);
+function guardarRosto(el) {
+  const q = n => el.querySelector(`.av-${n}`);
+  return ['olhoE', 'olhoD', 'sobrancelhas', 'boca'].map(n => {
+    const e = q(n);
+    return e && { e, d: e.getAttribute('d'), fill: e.style.fill, display: e.style.display };
+  }).filter(Boolean);
+}
+function trocarSuave(el, fazer) {
+  const rosto = el.querySelector('.av-rosto');
+  if (!rosto) return fazer();
+  rosto.classList.add('cara-troca');
+  PASSOS(el).push(setTimeout(() => { fazer(); rosto.classList.remove('cara-troca'); }, 220));
+}
+
+/** Quais caras (1 a 4) a fala vai usar, sem repetir a de agora. Pura: o sorteio vem de fora (sorte, 0 a 1). */
+export function carasDaFala(texto, atual = 0, sorte = Math.random) {
+  const qtd = String(texto || '').length > 70 ? 2 : 1;
+  const livres = [1, 2, 3, 4].filter(v => v !== Number(atual));
+  const escolhidas = [];
+  while (escolhidas.length < qtd && livres.length) escolhidas.push(livres.splice(Math.floor(sorte() * livres.length), 1)[0]);
+  return escolhidas;
+}
+
+/** Durante a fala: muda a cara 1 ou 2 vezes, de leve, e volta pra cara de antes no fim. av = o avatar (pra boca de fala). */
+export function expressaoNaFala(el, { forma, texto, av = null, menosMov = false, emo = EMO_DA_FORMA[forma] || 'calmo' } = {}) {
+  if (!el) return;
+  pararExpressao(el);
+  if (menosMov || !texto) return;
+  const dur = Math.max(1600, Math.min(9000, String(texto).length * 65)); // mais ou menos o tempo da boca falando
+  const caras = carasDaFala(texto, el.dataset.cara || 0);
+  const formaDaFala = el.dataset.forma;
+  // a cara de antes é guardada na 1ª troca (não agora): a forma pode estar redesenhando o rosto (150 ms do mostrar)
+  let antes = null, caraAntes;
+  const mesmaForma = () => { if (el.dataset.forma === formaDaFala) return true; pararExpressao(el); return false; };
+  caras.forEach((v, i) => PASSOS(el).push(setTimeout(() => mesmaForma() && trocarSuave(el, () => {
+    if (!antes) { antes = guardarRosto(el); caraAntes = el.dataset.cara; }
+    aplicarVariante(el, forma, v, emo);
+    av?._bocaPos?.(); // a boca aberta da fala vai pro lugar da boca nova
+  }), Math.round(dur * (i + 1) / (caras.length + 1)))));
+  PASSOS(el).push(setTimeout(() => antes && mesmaForma() && trocarSuave(el, () => {
+    for (const r of antes) { r.e.setAttribute('d', r.d); r.e.style.fill = r.fill; r.e.style.display = r.display; }
+    if (caraAntes == null) delete el.dataset.cara; else el.dataset.cara = caraAntes;
+    av?._bocaPos?.();
+  }), dur + 400));
+}
+
+/** Para as trocas pendentes (fala nova, avatar destruído). */
+export function pararExpressao(el) {
+  if (!el?._caraTimers) return;
+  el._caraTimers.forEach(clearTimeout);
+  el._caraTimers = [];
+  el.querySelector('.av-rosto')?.classList.remove('cara-troca');
+}

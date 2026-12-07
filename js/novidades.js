@@ -7,6 +7,21 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.6.4 Alfa',
+    data: '07/12/2026',
+    nome: 'Cara de Conversa',
+    t: 'Enquanto fala, o C.A.O.S. muda a expressão de leve, como gente conversando.',
+    itens: [
+      '🙂 Expressão que muda na fala: no Chat e no Início, enquanto eu falo, minha cara muda de leve uma ou duas vezes e depois volta.',
+      '💳 Cartão de loja pelo nome: "comprei 120 na Riachuelo no cartão" já vai pro seu cartão Riachuelo, sem perguntar crédito ou débito.',
+    ],
+    qol: [
+      '❓ Pergunta não vira resposta: se eu perguntei como você pagou e você pergunta outra coisa, eu respondo a pergunta nova.',
+      '🛒 Descrição mais limpa: "compra do mês no mercado" fica só "Compra do mês", sem palavra repetida.',
+      '🧘 Menos movimento: com "reduzir movimento" ligado no celular, a cara não fica trocando.',
+    ],
+  },
+  {
     v: '2.6.3 Alfa',
     data: '07/12/2026',
     nome: 'Relatório do Mês',
