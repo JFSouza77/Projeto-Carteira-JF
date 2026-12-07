@@ -1268,6 +1268,14 @@ export function entender(texto, opcoes = {}) {
 
 // 2.5.9 (JF, 07/12): o que é pergunta de conta lá fora (não de cotação nem de boleto)
 const CONTA_FORA = /\b(wise|nomad|avenue|inter global|conta global|contas? internacional|contas internacionais|contas? (em|de) (dolar|dolares|euro|euros|libras?|moeda estrangeira|outra moeda)|contas? (la )?fora|contas? no exterior|(dinheiro|saldo|quanto (eu )?tenho|o que (eu )?tenho|guardado) (em|de) (dolar|dolares|euro|euros|libras?)|meus dolares|meus euros|mandar dinheiro (pra|para) (fora|o exterior)|enviar dinheiro (pra|para) (fora|o exterior)|remessa internacional|dinheiro (la )?fora)\b/;
+const CHEGADA_OI = /^(fala+|e a+i+|ea+i+|opa+|o+i+e*|ola+|bom dia|boa tarde|boa noite|salve+|he+y+|alo+|coe|qual e|beleza|blz|bao|bom)\b/;
+const CHEGADA_PAPO = /(como (e que )?(estao|tao|ta|esta|vai|vao|anda|andam|vamos) ?(as coisas|tudo|o dia|a vida|voce|vc|por ai|ai|hoje)?\b|tudo (certo|bem|bom|em cima|joia|tranquilo|nos conformes|em ordem)|preparad[oa]|pront[oa] (pra|para)|bora (la|organizar|comecar|ver|trabalhar|pro trabalho|cuidar)|vamos (la|organizar|comecar)|\bbeleza\b|\bfirmeza\b|\bsuave\b|de boa)/;
+// "bom dia, quanto gastei?" e "oi, gastei 30" seguem o caminho de sempre: chegada é só o papo
+const CHEGADA_NAO = /\d|\b(quanto|quais|qual (o|a|meu|minha)|gastei|paguei|recebi|anota|lanca|saldo|fatura|cartao|meu mes|o mes|cotacao|dolar|me (ajuda|explica|fala|da|conta|mostra))\b/;
+export function ehChegada(t) {
+  return CHEGADA_OI.test(t) && CHEGADA_PAPO.test(t) && !CHEGADA_NAO.test(t) && t.split(/\s+/).length <= 25;
+}
+
 function entenderBase(texto, { categories = [], anterior = null } = {}) {
   const base = corrigirDigitacao(expandirGirias(norm(texto)), categories.map(c => norm(c.name)));
   // C.A.O.S. 3.0.0 (JF, 05/12, no mercado): "saco de toddy 400g por 18 ou pote 450g por 16". Vem antes do palavrão
@@ -1292,6 +1300,11 @@ function entenderBase(texto, { categories = [], anterior = null } = {}) {
     if (!pv.limpo || (r.intent === 'nao_entendi' && !r.palpite)) return { ...r, t: base, intent: 'desabafo', palavrao: true };
     return { ...r, palavrao: true };
   }
+  // C.A.O.S. 3.1.0 (JF, 07/12: "fala meu filho bom dia! como é que estão as coisas?? preparado para tomar uma cacetada
+  // de gastos?!" virava "Nenhum gasto neste mês."): cumprimento de chegada com papo ("como tão as coisas?", "tudo
+  // certo?", "preparado?", "bora organizar?"), sem número nem pergunta de dinheiro, é chegada: ele responde como amigo
+  // e dá o resumo do mês. Sem IA (simples, funciona offline e não gasta crédito)
+  if (ehChegada(base)) return { t: base, intent: 'chegada', categoria: null, periodo: 'mes' };
   const r0 = entenderSimples(base, { categories, anterior });
   const t = r0.t;
   const curta = t.split(' ').length <= 6;
@@ -2437,6 +2450,25 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
   const mes = monthKey(today);
 
   switch (intencao.intent) {
+    case 'chegada': { // 3.1.0 (JF, 07/12): oi de amigo, com o resumo do mês e a porta aberta pra mandar os gastos
+      const t = intencao.t || '';
+      const hora = new Date(now).getHours();
+      // devolve o mesmo cumprimento ("salve" → "Salve!", "e aí" → "E aí!"); sem um, pela hora
+      const oi = /\bbom dia\b/.test(t) ? 'Bom dia!' : /\bboa tarde\b/.test(t) ? 'Boa tarde!' : /\bboa noite\b/.test(t) ? 'Boa noite!'
+        : /^salve/.test(t) ? 'Salve!' : /^(e a+i+|ea+i+)/.test(t) ? 'E aí!' : /^fala/.test(t) ? 'Fala!' : /^opa/.test(t) ? 'Opa!'
+          : hora < 12 && hora >= 5 ? 'Bom dia!' : hora >= 12 && hora < 18 ? 'Boa tarde!' : 'Boa noite!';
+      const g = sumInRange(expenses, range, () => true);
+      const ent = incomes.filter(i => i.date >= range.from && i.date <= range.to).reduce((x, i) => x + i.amountCents, 0);
+      const status = !g.count
+        ? 'Por aqui tudo em ordem: o mês ainda está zerado, nenhum gasto anotado.'
+        : `Por aqui tudo em ordem. O mês está assim: ${formatBRL(g.totalCents)} em gastos (${g.count} ${g.count === 1 ? 'lançamento' : 'lançamentos'})${ent ? ` e ${formatBRL(ent)} de entrada` : ''}.`;
+      const convite = /\b(cacetada|enxurrada|chuva de|monte de|pancada)/.test(t)
+        ? 'Preparadíssimo! Pode mandar a cacetada que eu anoto um por um, tipo "gastei 30 no mercado". Print de fatura também vale.'
+        : /\b(preparad|pront)/.test(t) ? 'Preparadíssimo! Me manda os gastos do jeito que vier, tipo "gastei 30 no mercado".'
+          : /\b(bora|vamos)\b/.test(t) ? 'Bora! Me manda os gastos do jeito que vier, tipo "gastei 30 no mercado", ou pergunta como está o mês.'
+            : 'Me manda os gastos do jeito que vier, tipo "gastei 30 no mercado", ou pergunta como está o mês.';
+      return { fato: `${oi} ${status} ${convite}`, cru: true, sugestoes: ['Gastei 30 no mercado', 'Como está meu mês?', 'Algum alerta?'] };
+    }
     case 'registrar_gasto': {
       // descrição: o que vem depois de "no/na/de/em/com" ("gastei 30 no uber" → "Uber")
       // descrição sem o jeito de pagar ("no pix no mercado" → "mercado")
