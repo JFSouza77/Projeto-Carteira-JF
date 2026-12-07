@@ -230,7 +230,7 @@ function mostrarPergunta() {
   $('#ensinar-conta').textContent = `${fila.i + 1} de ${fila.itens.length}`;
   $('#ensinar-texto').textContent = x.palpite
     ? `"${x.descricao}" (${dia(x.data)}, ${formatBRL(x.valorCents)}): chutei ${nome}, ${x.palpite}. Acertei? Se não, me mostra onde foi.`
-    : `"${x.descricao}" (${dia(x.data)}, ${formatBRL(x.valorCents)}) ficou sem categoria. Onde você gastou? Me ensina que da próxima vez eu já sei. Ou deixo em Outros?`;
+    : `"${x.descricao}" (${dia(x.data)}, ${formatBRL(x.valorCents)}) ficou sem categoria. Lembra onde gastou, ou posso deixar em Outros? Me ensina que da próxima vez eu já vou saber.`; // 2.5.7.2 (JF, 07/12): frase mais certinha
   $('#ensinar-cat').value = x.categoryId;
 }
 
