@@ -29,6 +29,7 @@ export function lerValor(txt) {
   inteiro = inteiro.replace(/[.,]/g, '');
   if (!/^\d*$/.test(inteiro) || !/^\d*$/.test(frac) || frac.length > 2) return null;
   const v = Number(inteiro || '0') * 100 + Number((frac + '00').slice(0, 2));
+  if (!(v <= 1e12)) return null; // 2.5.8 (teste de estresse): número gigante não é valor de extrato
   return neg ? -v : v;
 }
 

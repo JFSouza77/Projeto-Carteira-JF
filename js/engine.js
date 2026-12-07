@@ -78,13 +78,18 @@ export function parseAmount(input) {
   if (typeof input !== 'string') return null;
   let s = input.replace(/R\$|\s/gi, '');
   if (!/^[\d.,]+$/.test(s)) return null;
-  if (s.includes(',')) {
+  // 2.5.8 (teste de estresse): "1,234.56" (teclado americano) virava R$ 1,23; com os dois sinais, o último é o decimal
+  if (s.includes(',') && s.includes('.') && s.lastIndexOf('.') > s.lastIndexOf(',') && /\.\d{1,2}$/.test(s)) {
+    s = s.replace(/,/g, '');
+  } else if (s.includes(',')) {
+    if ((s.match(/,/g) || []).length > 1) return null; // "1,2,3" não é número
     s = s.replace(/\./g, '').replace(',', '.');
   } else if ((s.match(/\./g) || []).length > 1 || /\.\d{3}$/.test(s)) {
     s = s.replace(/\./g, ''); // "1.234" = mil e pouco, não 1,234
   }
   const n = Number(s);
-  if (!Number.isFinite(n) || n <= 0) return null;
+  // 2.5.8: acima de R$ 10 bilhões é engano de digitação (e passaria do inteiro seguro com mais uns zeros)
+  if (!Number.isFinite(n) || n <= 0 || n > 1e10) return null;
   return Math.round(n * 100);
 }
 
@@ -741,6 +746,68 @@ export function rendimentoEstimado(saldoCents, rendeCdiPct, cdiAnualPct) {
   const anual = (cdiAnualPct / 100) * (rendeCdiPct / 100);
   const mensal = Math.pow(1 + anual, 1 / 12) - 1;
   return { mesCents: Math.round(saldoCents * mensal), anoCents: Math.round(saldoCents * anual), taxaAnualPct: Math.round(anual * 10000) / 100 };
+}
+
+/**
+ * 2.5.8 (achado do Wally, 07/12): o CDI em uso. Contas usava "o mais recente entre o digitado e o do mercado" e a
+ * conversa usava "o do mercado primeiro": a mesma pergunta dava dois números. Agora os dois leem daqui.
+ */
+export function cdiEmUso(perfil, mercado) {
+  const manual = Number(perfil?.cdiAnualPct) > 0 ? { valor: Number(perfil.cdiAnualPct), em: Number(perfil.cdiEm) || 0, fonte: 'voce' } : null;
+  const doMercado = Number(mercado?.cdi?.valor) > 0 ? { valor: Number(mercado.cdi.valor), em: Date.parse(mercado.atualizadoEm) || 0, fonte: 'mercado' } : null;
+  return [manual, doMercado].filter(Boolean).sort((a, b) => b.em - a.em)[0] || null;
+}
+
+// 2.5.8 (pedido do André, 19/11): o CDI só rende em dia útil. Feriados nacionais fixos e os que dependem da Páscoa
+// (Carnaval segunda e terça, Sexta-feira Santa, Corpus Christi). Feriado de cidade fica de fora (é estimativa).
+function pascoaDoAno(a) {
+  const b = Math.floor(a / 100), c = a % 100, g = a % 19;
+  const h = (19 * g + b - Math.floor(b / 4) - Math.floor((8 * b + 13) / 25) + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * (b % 4) + 2 * i - h - k) % 7;
+  const m = Math.floor((g + 11 * h + 22 * l) / 451);
+  return new Date(a, Math.floor((h + l - 7 * m + 114) / 31) - 1, ((h + l - 7 * m + 114) % 31) + 1, 12);
+}
+const FERIADOS_FIXOS = new Set(['01-01', '04-21', '05-01', '09-07', '10-12', '11-02', '11-15', '11-20', '12-25']);
+const feriadosMoveis = new Map();
+function ehFeriado(d) {
+  const a = d.getFullYear();
+  if (FERIADOS_FIXOS.has(`${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`)) return true;
+  if (!feriadosMoveis.has(a)) {
+    const p = pascoaDoAno(a);
+    feriadosMoveis.set(a, new Set([-48, -47, -2, 60].map(n => { const x = new Date(p); x.setDate(x.getDate() + n); return toISODate(x); })));
+  }
+  return feriadosMoveis.get(a).has(toISODate(d));
+}
+
+/** Dias úteis depois do dia `desdeMs` até o dia `ateMs` (os dois em hora local; o próprio dia de partida não conta). */
+export function diasUteisEntre(desdeMs, ateMs) {
+  const d = new Date(desdeMs); d.setHours(12, 0, 0, 0);
+  const fim = new Date(ateMs); fim.setHours(12, 0, 0, 0);
+  if (!(fim > d)) return 0;
+  let n = 0;
+  // trava em ~10 anos: saldo esquecido há muito tempo não trava a tela
+  for (let i = 0; i < 3660 && d < fim; i++) {
+    d.setDate(d.getDate() + 1);
+    const s = d.getDay();
+    if (s !== 0 && s !== 6 && !ehFeriado(d)) n++;
+  }
+  return n;
+}
+
+/**
+ * 2.5.8 (pedido do André, 19/11; ok do JF): "rendeu uns R$ X desde que você atualizou o saldo". Estimativa pelo CDI,
+ * em dia útil, antes do imposto, sobre o menor saldo entre o informado e o de hoje (pra não prometer a mais). O saldo
+ * guardado não muda: quem atualiza é a pessoa.
+ */
+export function rendeuDesde(conta, saldoHojeCents, cdiAnualPct, agoraMs = Date.now()) {
+  if (!conta || !(conta.rendeCdiPct > 0) || !(cdiAnualPct > 0) || conta.tipo === 'cartao') return null;
+  const base = Math.min(Number(conta.balanceCents) || 0, Number(saldoHojeCents) || 0);
+  if (!(base > 0)) return null;
+  const dias = diasUteisEntre(conta.balanceAt, agoraMs);
+  if (!dias) return null;
+  const diaria = Math.pow(1 + (cdiAnualPct / 100) * (conta.rendeCdiPct / 100), 1 / 252) - 1;
+  const cents = Math.round(base * (Math.pow(1 + diaria, dias) - 1));
+  return cents > 0 ? { cents, diasUteis: dias } : null;
 }
 
 /**

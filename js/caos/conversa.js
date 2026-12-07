@@ -7,7 +7,7 @@ import {
   incomeIn, monthKey, shiftMonth, monthLabel, accountBalance, accountLabel, totalBalance, analyze, folgaDoPiso, dividirEntrePisos, resumoPisos, sugerirTransferencias,
   fluxoDeCaixa, spentIn, toISODate, faturasFuturas, parcelasDe, INCOME_SOURCES, idadeDe, faixaEtaria, situacaoCompromissos, analisarPlanejamento, cabeNoMes, sugerirCategoria, palavrasDe, faturaDoCartao, progressoMeta, resumoInvestimentos,
   formiguinhas, FORMIGA_LIMITE_CENTS, resumoCartoes, usoDasContas, textoPapel, sugestaoDePapel,
-  palpitePelaHora,
+  palpitePelaHora, cdiEmUso, rendeuDesde,
 } from '../engine.js';
 import { IDENTIDADE, textoPodeNaoPode, textoVida, textoComoFunciona, textoPrivacidade } from './identidade.js';
 import { acharTermo, ATUALIZADO_EM, GLOSSARIO } from './glossario.js';
@@ -16,7 +16,7 @@ import { lerPorcentagem, textoPorcentagem, lerOfertas, analisarOfertas, textoOfe
 import { lerComparacaoPreco, textoComparacaoPreco } from './precos.js';
 
 const GLOSSARIO_POR_TERMO = new Map(GLOSSARIO.map(g => [g.termo, g]));
-import { textoTendencia, quandoFoi, mercadoVelho } from '../mercado.js';
+import { textoTendencia, quandoFoi, mercadoVelho, MOEDAS } from '../mercado.js';
 
 const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
   .replace(/\bc\.\s?a\.\s?o\.\s?s\b\.?/g, 'caos') // "C.A.O.S." = "caos"
@@ -41,7 +41,8 @@ const SINONIMOS = {
     'distribuidora', 'distribuidora de bebidas', 'adega', 'deposito de bebidas', 'conveniencia', 'loja de conveniencia', 'emporio', 'quitanda', 'mercearia', 'sacolao', 'panificadora', 'panificacao'],
   delivery: ['delivery', 'ifood', 'i food', 'rappi', 'pedido de comida', 'pedi comida', 'lanche em casa'],
   restaurante: ['restaurante', 'almoco', 'jantar', 'lanche', 'lanchonete', 'bar', 'cafe', 'pizza', 'pizzaria', 'hamburguer', 'sorvete', 'casquinha', 'acai', 'picole', 'sorveteria', 'milkshake', 'milk shake', 'gelato', 'acaiteria', 'cacau show', 'kopenhagen', 'chocolate', 'doceria', 'confeitaria', 'cafeteria', 'starbucks', 'habibs', 'giraffas', 'spoleto', 'outback', 'pastel', 'salgado', 'coxinha', 'mcdonalds', 'mcdonald s', 'mc donalds', 'burger king', 'subway', 'bobs'],
-  transporte: ['transporte', 'uber', '99', 'onibus', 'metro', 'gasolina', 'combustivel', 'estacionamento', 'pedagio', 'taxi', 'carro', 'posto', 'etanol', 'alcool', 'diesel',
+  // 2.5.8: "abasteci 100" ficava sem categoria
+  transporte: ['transporte', 'uber', '99', 'onibus', 'metro', 'gasolina', 'combustivel', 'abasteci', 'abastecer', 'abastecimento', 'estacionamento', 'pedagio', 'taxi', 'carro', 'posto', 'etanol', 'alcool', 'diesel',
     'gnv', 'gas natural',
     'ipiranga', 'shell', 'posto br', 'posto ale', 'sem parar', 'conectcar', 'veloe', 'moto', 'motoboy'],
   // 2.3.7 (JF, 30/11, as 5 aprovadas): Banco e taxas (antes em Contas, 2.3.6.18), Veículo (manutenção do carro, moto e
@@ -731,7 +732,8 @@ function acharValor(t) {
   // 2.3.5.9 (achado na pergunta do André): "2 mil", "1,5 mil", "3 mil e 500" viravam R$ 2,00 / R$ 1,50 / R$ 3,00
   const mil = t.match(/\b(\d{1,3}(?:[.,]\d{1,2})?) ?mil(?: e (\d{1,3}))?\b/);
   if (mil) return Math.round((Number(mil[1].replace(',', '.')) * 1000 + Number(mil[2] || 0)) * 100);
-  const m = t.match(/(?:r\$\s?)?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(reais|real|conto|pila|r\$)?/);
+  // 2.5.8 (teste de estresse): "1,234.56" (jeito americano) virava R$ 1,23
+  const m = t.match(/(?:r\$\s?)?(\d{1,3}(?:,\d{3})+\.\d{1,2}\b|\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(reais|real|conto|pila|r\$)?/);
   return m ? parseAmount(m[1]) : null;
 }
 
@@ -843,10 +845,42 @@ const GIRIAS = {
   // atalhos de finanças do brasileiro (sugestão do Gemini, 06/11)
   // mais gírias (JF, 13/11 à noite)
   fds: 'fim de semana', tmj: 'tamo junto', pprt: 'papo reto', mlk: 'moleque', slk: 'sei la', vey: 'veio', kkk: 'haha', kkkk: 'haha', rs: 'haha', rsrs: 'haha',
+  // 2.5.8 (teste de estresse): erros de escrita comuns que a distância de letras não pega (ss/ç, x/ch, s/c)
+  almosso: 'almoco', almoso: 'almoco', almosu: 'almoco', lanxe: 'lanche', lanxi: 'lanche', xurrasco: 'churrasco', xurrascaria: 'churrascaria',
+  abastesi: 'abasteci', resebi: 'recebi', receby: 'recebi', farmasia: 'farmacia', ifod: 'ifood', ifud: 'ifood', aifood: 'ifood',
+  gasolinha: 'gasolina', gazolina: 'gasolina', mercadu: 'mercado', supermecado: 'supermercado', salaro: 'salario', salarui: 'salario',
   cc: 'cartao', vr: 'restaurante', va: 'mercado', xopi: 'shopee', chopi: 'shopee', xopee: 'shopee', mercadolivre: 'mercado livre', ml: 'mercado livre',
 };
 export function expandirGirias(t) {
-  return String(t).split(' ').map(w => GIRIAS[w] ?? w).join(' ');
+  return numerosPorExtenso(String(t).split(' ').map(w => GIRIAS[w] ?? w).join(' '));
+}
+
+// 2.5.8 (teste de estresse: "gastei trinta reais no mercado" não era entendido): número por extenso vira algarismo.
+// Só de 10 pra cima, ou com "reais/conto/pila/mil" logo depois: "um tênis", "sete dias" e "dois de dezembro" ficam como estão.
+const EXTENSO = {
+  um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12,
+  treze: 13, catorze: 14, quatorze: 14, quinze: 15, dezesseis: 16, dezessete: 17, dezoito: 18, dezenove: 19, vinte: 20, trinta: 30,
+  quarenta: 40, cinquenta: 50, sessenta: 60, setenta: 70, oitenta: 80, noventa: 90, cem: 100, cento: 100, duzentos: 200, duzentas: 200,
+  trezentos: 300, trezentas: 300, quatrocentos: 400, quinhentos: 500, quinhentas: 500, seiscentos: 600, setecentos: 700, oitocentos: 800, novecentos: 900,
+};
+const DINHEIRO_DEPOIS = /^(reais|real|conto|contos|pila|pilas|mil)$/;
+export function numerosPorExtenso(t) {
+  const w = String(t).split(' ');
+  const out = [];
+  for (let i = 0; i < w.length;) {
+    // "10 mil" já é número (o acharValor lê): só começa no "mil" quando não vem algarismo antes
+    if (!(w[i] in EXTENSO) && !(w[i] === 'mil' && !/\d$/.test(out[out.length - 1] || ''))) { out.push(w[i]); i++; continue; }
+    let j = i, total = 0, atual = 0, grande = false;
+    while (j < w.length) {
+      if (w[j] in EXTENSO) { atual += EXTENSO[w[j]]; if (EXTENSO[w[j]] >= 10) grande = true; j++; }
+      else if (w[j] === 'mil') { total += (atual || 1) * 1000; atual = 0; grande = true; j++; }
+      else if (w[j] === 'e' && j + 1 < w.length && (w[j + 1] in EXTENSO)) j++;
+      else break;
+    }
+    total += atual;
+    if (grande || DINHEIRO_DEPOIS.test(w[j] || '')) { out.push(String(total)); i = j; } else { out.push(...w.slice(i, j)); i = j; }
+  }
+  return out.join(' ');
 }
 
 // ---------- Palavrão (JF, 13/11 à noite: "ele tem que entender o palavrão, até abreviado, tipo KRLH") ----------
@@ -1211,7 +1245,28 @@ function respostasDoLazer(t) {
   return r;
 }
 
-export function entender(texto, { categories = [], anterior = null } = {}) {
+// 2.5.8 (teste de estresse): "gastei 20 dólares na Steam" era anotado como R$ 20. A moeda vem junto na intenção e o
+// responder converte pela cotação do dia (ou pergunta quanto deu em reais).
+const MOEDA_NO_TEXTO = [
+  ['USD', /(us\$|\bu\$|\bdolar(es)?\b|\bdollars?\b|\busd\b|\bverdinhas?\b)/], ['EUR', /(€|\beuros?\b|\beur\b)/],
+  ['GBP', /(£|\blibras? esterlinas?\b|\bgbp\b)/], ['ARS', /\bpesos? argentinos?\b|\bars\b/], ['CAD', /\bdolar(es)? canadense(s)?\b|\bc\$/],
+];
+export function moedaDoTexto(texto) {
+  const t = String(texto || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const achou = MOEDA_NO_TEXTO.filter(([, re]) => re.test(t)).map(([m]) => m);
+  return achou.includes('CAD') ? 'CAD' : achou[0] || null;
+}
+
+export function entender(texto, opcoes = {}) {
+  const r = entenderBase(texto, opcoes);
+  if (r && r.valor && ['registrar_gasto', 'registrar_entrada'].includes(r.intent)) {
+    const moeda = moedaDoTexto(texto);
+    if (moeda) return { ...r, moeda };
+  }
+  return r;
+}
+
+function entenderBase(texto, { categories = [], anterior = null } = {}) {
   const base = corrigirDigitacao(expandirGirias(norm(texto)), categories.map(c => norm(c.name)));
   // C.A.O.S. 3.0.0 (JF, 05/12, no mercado): "saco de toddy 400g por 18 ou pote 450g por 16". Vem antes do palavrão
   // porque "saco" (de produto) seria lido como desabafo.
@@ -1774,11 +1829,13 @@ function entenderSimples(t, { categories = [], anterior = null } = {}) {
   if (/\b(te amo|voce e (o )?(muito )?(melhor|demais|incrivel|genial|otimo|legal|top|brabo|foda)|gosto de voce|lindo|parabens caos)\b/.test(t)) return { ...r, intent: 'elogio' };
   if (/(como voce (esta|ta)|tudo bem com voce|como (vai|ta) voce|seu humor|voce esta bem|^(e ai|eai|oi|ola|opa)?[ ,!]*(tudo|td) (bem|bom|certo|joia|tranquilo)\??$|^beleza\??$)/.test(t)) return { ...r, intent: 'como_esta' };
   if (/(meus dados|minha privacidade|privacidade|quem ve (meus|os meus)|e seguro|meus dados (estao|ficam)|pra onde vao)/.test(t)) return { ...r, intent: 'privacidade' };
-  if (/\b(alerta|alertas|problema|como estou|como to|como esta (minha|a) (situacao|carteira)|situacao|resumo|radar)\b/.test(t)) return { ...r, intent: 'alertas' };
+  // 2.5.8 (teste de estresse): "tô no vermelho?", "tô no negativo?" e "tô no azul?" ficavam sem resposta
+  if (/\b(estou|to|fiquei|ficou|ta|esta) (no )?(vermelho|negativo|azul)\b/.test(t)) return { ...r, intent: 'saldo' };
+  if (/\b(alerta|alertas|problema|como estou|como to|como esta (minha|a) (situacao|carteira)|situacao|resumo|radar|(estou|to) devendo)\b/.test(t)) return { ...r, intent: 'alertas' };
   if (/(rendimento|recebi|entrada|entradas|salario|ganhei|renda|entrou|receita|dividendo|juros)/.test(t)) return { ...r, intent: 'entradas' };
   if (/\b(saldo|quanto tenho|dinheiro na conta|na conta|nas contas|tenho no banco)\b/.test(t)) return { ...r, intent: 'saldo' };
   if (/(maior gasto|mais gastei|gastei mais|com o que (mais )?gast|onde (mais )?gast|categoria que mais|top|ranking|principal gasto)/.test(t)) return { ...r, intent: 'maior_gasto' };
-  if (/(previsao|vai dar|fim do mes|ritmo|vou conseguir|chegar ao fim|projecao|aguenta|(vai|vou) fechar|fechar o mes|como (o mes|vou) (fechar|terminar))/.test(t)) return { ...r, intent: 'previsao' };
+  if (/(previsao|vai dar|fim do mes|ritmo|vou conseguir|chegar ao fim|projecao|aguenta|(vai|vou) fechar|fechar o mes|como (o mes|vou) (fechar|terminar)|como (esta|anda|vai) (o |meu |esse |este )?mes\b)/.test(t)) return { ...r, intent: 'previsao' };
   if (/(compar|mes passado.*(gast|mais|menos)|melhor que|pior que|em relacao)/.test(t) && !/quanto gastei/.test(t)) return { ...r, intent: 'comparar' };
   if (/(orcamento|limite|quanto (ainda )?posso|quanto falta|quanto sobra|posso gastar|sobrou)/.test(t)) return { ...r, intent: 'orcamento' };
   if (/(media|por dia|diario|diaria)/.test(t)) return { ...r, intent: 'media' };
@@ -2284,7 +2341,31 @@ export function textoUsoContas(accounts = [], expenses = [], categories = [], to
   return `Nos últimos 60 dias: ${linhas.join(' ')}${dica}`.trim();
 }
 
-export function responder(intencao, dados, { today = toISODate(), emocao = 'calmo', perfil = null, now = Date.now() } = {}) {
+// 2.5.8: gasto ou entrada em moeda de fora. Com a cotação do dia, converte e avisa que o banco soma IOF e spread; sem
+// cotação, não chuta: pergunta quanto deu em reais. Nunca anota "US$ 20" como "R$ 20".
+export function responder(intencao, dados, opcoes = {}) {
+  const moeda = intencao?.moeda && ['registrar_gasto', 'registrar_entrada'].includes(intencao.intent) && intencao.valor ? intencao.moeda : null;
+  if (!moeda) return responderBase(intencao, dados, opcoes);
+  const info = MOEDAS[moeda] || { nome: moeda, simbolo: moeda };
+  const origTxt = `${info.simbolo} ${(intencao.valor / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const cot = Number(dados?.mercado?.moedas?.[moeda]?.atual);
+  const tLimpo = String(intencao.t || '').replace(/\b\d+(?:[.,]\d+)*\b/g, ' ').replace(/(us\$|u\$|€|£|\bdolar(es)?\b|\bdollars?\b|\busd\b|\beuros?\b|\beur\b|\blibras?\b|\bgbp\b|\bpesos?\b|\bargentinos?\b|\bcanadenses?\b)/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!(cot > 0)) {
+    if (intencao.intent === 'registrar_entrada') {
+      return { fato: `Recebeu ${origTxt} (${info.nome.toLowerCase()}). Quanto caiu em reais? Me fala tipo "recebi 540" que eu anoto em reais. Se o dinheiro ficou numa conta lá fora, cadastre ela em 🏦 Contas como conta internacional.`, cru: true, sugestoes: [] };
+    }
+    return { fato: `Foi em ${info.nome.toLowerCase()} (${origTxt}). Quanto deu em reais? Olha na fatura ou no app do banco e me manda só o valor em reais, que eu anoto. Eu não chuto a conversão porque o banco soma IOF e spread.`,
+      cru: true, sugestoes: [], aguardar: { tipo: 'valor_gasto', t: tLimpo || intencao.t, categoria: intencao.categoria || null } };
+  }
+  const reais = Math.round(intencao.valor * cot);
+  const nota = `${origTxt} dá uns ${formatBRL(reais)} pela cotação de hoje (${fmtReal(cot)}).${intencao.intent === 'registrar_gasto' && !/\b(pix|dinheiro|especie)\b/.test(intencao.t || '') ? ' No cartão, o banco ainda soma o IOF e o spread: quando a fatura chegar, confira e me fala se o valor mudou.' : ''}`;
+  const r = responderBase({ ...intencao, valor: reais, t: tLimpo || intencao.t }, dados, opcoes);
+  if (!r) return r;
+  const acao = r.acao && (r.acao.amountCents != null || r.acao.valorCents != null) ? { ...r.acao, note: [r.acao.note, origTxt].filter(Boolean).join(' · ') } : r.acao;
+  return { ...r, notaMoeda: nota, fato: r.fato ? `${nota} ${r.fato}` : r.fato, ...(acao ? { acao } : {}) };
+}
+
+function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo', perfil = null, now = Date.now() } = {}) {
   const { expenses = [], incomes = [], categories = [], accounts = [], compromissos = [], planos = [] } = dados;
   const range = periodRange(intencao.periodo, today);
   const mes = monthKey(today);
@@ -3355,7 +3436,7 @@ export function responder(intencao, dados, { today = toISODate(), emocao = 'calm
       return { fato: 'Dá sim! Fica em ⚙️ Ajustes → Seus dados → Recomeçar → "Começar do zero": apaga todos os gastos e entradas e zera os saldos, mas deixa seus bancos e cartões cadastrados. Se quiser, antes faça um backup ali embaixo. Toca em Confirmar que eu te levo até lá.',
         cru: true, sugestoes: [], acao: { tipo: 'abrir_recomecar' } };
     case 'rende_conta': { // 2.3.5.9 (pergunta do André): estimativa pelo CDI, sem mexer no saldo (o motor nunca muda o saldo)
-      const cdi = Number(dados.mercado?.cdi?.valor) || Number(dados.perfil?.cdiAnualPct) || null;
+      const cdi = cdiEmUso(dados.perfil, dados.mercado)?.valor || null; // 2.5.8: a mesma regra da tela de Contas
       const est = (saldo, pct) => {
         const anual = (cdi / 100) * (pct / 100);
         return { mes: Math.round(saldo * (Math.pow(1 + anual, 1 / 12) - 1)), dia: Math.round(saldo * (Math.pow(1 + anual, 1 / 252) - 1)) };
@@ -3371,7 +3452,9 @@ export function responder(intencao, dados, { today = toISODate(), emocao = 'calm
       const linhas = rendem.map(a => {
         const saldo = accountBalance(a, expenses, incomes, dados.transferencias || []);
         const e = est(Math.max(0, saldo), a.rendeCdiPct);
-        return `${accountLabel(a)} (${fmtPct(a.rendeCdiPct)} do CDI): uns ${formatBRL(e.mes)} por mês, perto de ${formatBRL(e.dia)} por dia útil`;
+        // 2.5.8 (André): e quanto já rendeu desde que a pessoa atualizou o saldo
+        const desde = rendeuDesde(a, saldo, cdi, now);
+        return `${accountLabel(a)} (${fmtPct(a.rendeCdiPct)} do CDI): uns ${formatBRL(e.mes)} por mês, perto de ${formatBRL(e.dia)} por dia útil${desde ? `, e já deve ter rendido uns ${formatBRL(desde.cents)} desde que você atualizou o saldo (${desde.diasUteis} ${desde.diasUteis === 1 ? 'dia útil' : 'dias úteis'})` : ''}`;
       });
       return { fato: `Com o CDI em ${fmtPct(cdi)} ao ano: ${linhas.join('; ')}. ${AVISO_RENDE}`, cru: true, sugestoes: ['O que é CDI?'] };
     }
