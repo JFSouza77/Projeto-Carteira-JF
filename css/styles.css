@@ -950,7 +950,11 @@ select:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); 
 [data-acc-update], [data-inv-atualizar] { color: var(--cyan); border-color: color-mix(in srgb, var(--cyan) 45%, var(--line)) !important; }
 [data-acc-del], [data-inv-del], [data-meta-del], [data-comp-del] { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 35%, var(--line)) !important; }
 /* Contas: cada conta com a lateral na cor do banco e o total aceso */
-.banco-partes > li { border-left: 3px solid var(--banco-cor, var(--line)); }
+/* 2.5.9.2 (JF, 07/12: "o cartão aberto não está centralizado"): a faixa da cor do banco vira sombra por dentro, sem
+   empurrar o conteúdo pra direita; o nome do cartão ganha a linha toda e o "livre" vem logo abaixo */
+.banco-partes > li { box-shadow: inset 3px 0 0 var(--banco-cor, var(--line)); }
+.banco-partes > li.cartao-item > .account-head { flex-wrap: wrap; }
+.banco-partes > li.cartao-item > .account-head > strong { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
 #tela-contas .summary #bank-total { color: var(--text); text-shadow: 0 0 18px color-mix(in srgb, var(--cyan) 45%, transparent); }
 #tela-contas .summary { border-color: color-mix(in srgb, var(--cyan) 35%, var(--line)); }
 
@@ -974,7 +978,7 @@ button.banco-head:hover { background: color-mix(in srgb, var(--banco-cor) 8%, tr
 .tag.outro { color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, transparent); }
 /* 2.5.2: o papel da conta/cartão ("seu cartão de mercado", "o coringa") */
 .tag.papel { color: var(--cyan); background: color-mix(in srgb, var(--cyan) 14%, transparent); font-weight: 600; white-space: nowrap; }
-.banco-partes > li.de-outro { border-left-style: dashed; }
+.banco-partes > li.de-outro { box-shadow: inset 3px 0 0 color-mix(in srgb, var(--banco-cor, var(--line)) 50%, transparent); }
 [data-acc-edit] { color: var(--cyan); border-color: color-mix(in srgb, var(--cyan) 45%, var(--line)) !important; }
 #conta-dialog .erro { color: var(--danger); margin: 0; }
 #cd-reforca-campo[hidden], #cd-quem-campo[hidden] { display: none; }

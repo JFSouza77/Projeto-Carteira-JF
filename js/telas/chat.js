@@ -7,7 +7,7 @@ import { FORMAS, formaPara, rostoDaForma } from '../avatar.js';
 import { IDENTIDADE, SUGESTOES, ajeitarRapaz, comoChamar, conversar, curiosidadeDoGasto, humorParaIA, emocaoDoMomento, rostoAvulso } from '../caos/index.js';
 import { accountBalance, lancamentoNaConta, formatMoeda, moedaDaConta, saldoDePartida, contaDoPapel, textoPapel, createCompromisso, transferenciasNaDataDoGasto, accountLabel, createTransferencia, depoisDoSaldo, marcarRecebido, editarConta, editarLancamento, formatBRL, sugerirCategoria, toISODate, palpitePelaHora } from '../engine.js';
 import * as conta from '../conta.js';
-import { assuntoDeDinheiro, categoriaPeloNome, lerPagamento, perguntaDePesquisaGeral, MEDIA_ESGOTADA, MEDIA_POR_DIA, PESADA_ESGOTADA, PESADA_USADA, respostaAcordando, respostaTextoLongo, textoLongoDemais, respostaForaDoFoco, respostaPapoLivre, seguirPagamento } from '../caos/conversa.js';
+import { assuntoDeDinheiro, cartaoDaFatura, categoriaPeloNome, lerPagamento, perguntaDePesquisaGeral, MEDIA_ESGOTADA, MEDIA_POR_DIA, PESADA_ESGOTADA, PESADA_USADA, respostaAcordando, respostaTextoLongo, textoLongoDemais, respostaForaDoFoco, respostaPapoLivre, seguirPagamento } from '../caos/conversa.js';
 import * as db from '../db.js';
 import { nomeDoPrint, separarRepetidos, lugarDoLancamento } from '../extrato.js';
 import { falar, falaTerminou } from '../voz.js';
@@ -338,6 +338,18 @@ export async function processarFila() {
   await db.setMeta('fila', resta);
 }
 
+// 2.5.9.2: "Anotei os 5 gastos no Inter · Cartão, R$ 148,65 no total: Mercado R$ 82,88, Restaurante R$ 40,00 e Outros R$ 25,77."
+function resumoDosItens(itens, total) {
+  const porCat = new Map();
+  for (const x of itens) porCat.set(x.categoryId, (porCat.get(x.categoryId) || 0) + x.amountCents);
+  const partes = [...porCat].sort((a, b) => b[1] - a[1]).map(([c, v]) => `${catById(c)?.name || 'Outros'} ${formatBRL(v)}`);
+  const lista = partes.length > 1 ? `${partes.slice(0, -1).join(', ')} e ${partes.at(-1)}` : partes[0];
+  const contas = [...new Set(itens.map(x => x.accountId || ''))];
+  const conta = contas.length === 1 && contas[0] && state.accounts.find(c => c.id === contas[0]);
+  const onde = conta ? ` em ${accountLabel(conta)}` : contas.length === 1 && !contas[0] ? ' sem conta (o saldo não mudou)' : '';
+  return `Anotei os ${itens.length} gastos${onde}, ${formatBRL(total)} no total: ${lista}.`;
+}
+
 export async function confirmarAcao(i, ok) {
   const m = state.chat[i];
   if (!m?.acao || m.acaoFeita) return;
@@ -532,10 +544,12 @@ export async function confirmarAcao(i, ok) {
         const p = state.planos.find(x => x.id === a.planoId);
         if (p && !p.feito) { const upd = { ...p, feito: true }; await db.put(db.STORES.planos, upd); state.planos = state.planos.map(x => (x.id === p.id ? upd : x)); renderMes(); }
       }
-      const fala = narrate(eventos, { ignoreCooldown: true });
+      // 2.5.9.2 (JF, 07/12: "anotei 32 em mercado? a soma dá mais"): o resumo é de TODOS os itens (total, por categoria e
+      // onde caiu); a fala do 1º gasto ("R$ 32,00 em Mercado, registrado") saía como se fosse o todo. Dos eventos, só os avisos
+      const fala = narrate(eventos.filter(e => e.type !== 'gasto_cadastrado'), { ignoreCooldown: true });
       const p = a.parcelasConta;
       const abre = p ? `Anotado: ${formatBRL(total)} à vista. As ${p.vezes} parcelas de ${formatBRL(p.valorCents)} estão em 📅 Mês → Compromissos, e eu te lembro de cada vencimento.`
-        : a.itens.length === 1 ? `Anotado: ${formatBRL(total)}.` : `Anotei os ${a.itens.length} pagamentos (${formatBRL(total)}).`;
+        : a.itens.length === 1 ? `Anotado: ${formatBRL(total)}.` : resumoDosItens(a.itens, total);
       addMsg({ de: 'caos', texto: `${abre}${fala ? ` ${fala.texto}` : ''}`, rosto: fala?.rosto });
       return;
     }
@@ -718,9 +732,13 @@ export async function fotoNoChat(arquivo, legenda = '') {
       const hoje = toISODate();
       // 2.5.7.4 (JF, 07/12, prints da fatura do Inter): de qual cartão é. A legenda diz ("fatura do Inter"); sem legenda,
       // fatura com um cartão só cadastrado vai pra ele
-      const pag = lerPagamento(legenda || '', state.accounts);
-      const cartoes = state.accounts.filter(a => a.tipo === 'cartao' && a.modalidade !== 'parcelado');
-      if (!pag.accountId && r.tipo === 'fatura' && cartoes.length === 1) { pag.accountId = cartoes[0].id; pag.forma = 'credito'; }
+      // 2.5.9.2 (JF, 07/12: "Cartão de crédito Inter" mandou a fatura pra CONTA do Inter, que ficou negativa): fatura é
+      // sempre de cartão. Nunca cai numa conta; sem dar pra saber qual cartão, pergunta
+      const ehFatura = r.tipo === 'fatura' || /\b(fatura|cart[aã]o|cr[eé]dito)\b/i.test(legenda || '');
+      const pag = ehFatura ? {} : lerPagamento(legenda || '', state.accounts);
+      const cartaoF = ehFatura ? cartaoDaFatura(legenda, state.accounts) : null;
+      if (cartaoF) { pag.accountId = cartaoF.id; pag.forma = 'credito'; }
+      const cartoes = state.accounts.filter(a => a.tipo === 'cartao');
       const destino = pag.accountId ? { accountId: pag.accountId, ...(pag.forma ? { forma: pag.forma } : {}) } : {};
       const todos = itens.map(x => {
         // o nome sem cidade e "BRA" (como vem da maquininha) acha a categoria melhor; a do banco (Supermercado,
@@ -735,7 +753,10 @@ export async function fotoNoChat(arquivo, legenda = '') {
       const jaTinha = repetidos.length ? ` ${repetidos.length === 1 ? '1 já estava anotado' : `${repetidos.length} já estavam anotados`} (${repetidos.map(x => `${x.note || 'sem nome'} ${formatBRL(x.amountCents)}`).join(', ')}), então deixei de fora.` : '';
       if (!lista.length) { addMsg({ de: 'caos', ia: true, texto: `Esses ${todos.length} eu já tenho anotados, nada de novo nesse print.` }); return; }
       const contaNome = pag.accountId ? ` no ${accountLabel(state.accounts.find(a => a.id === pag.accountId))}` : '';
-      const semCartao = !pag.accountId && r.tipo === 'fatura' && cartoes.length > 1 ? ' De qual cartão é essa fatura? Manda de novo com a legenda (tipo "fatura do Inter") que eu ponho no cartão certo. Se confirmar assim, anoto sem cartão.' : '';
+      const semCartao = !pag.accountId && ehFatura
+        ? (cartoes.length ? ' De qual cartão é essa fatura? Manda de novo com a legenda (tipo "fatura do Inter") que eu ponho no cartão certo. Se confirmar assim, anoto sem cartão (não mexe em conta nenhuma).'
+          : ' Você ainda não tem cartão cadastrado: se confirmar, anoto os gastos sem cartão (não mexe em conta nenhuma). Pra acompanhar a fatura, cadastra o cartão em Contas.')
+        : '';
       const total = lista.reduce((t, x) => t + x.amountCents, 0);
       const linhas = lista.map((x, i) => `${i + 1}. ${x.note || 'Sem nome'}: ${formatBRL(x.amountCents)} em ${catById(x.categoryId).name} (${x.date.slice(8)}/${x.date.slice(5, 7)})`).join('\n');
       addMsg({
