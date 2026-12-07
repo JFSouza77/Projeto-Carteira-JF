@@ -39,7 +39,7 @@ import { baixarRelatorioDoAviso, exportarCSV, exportarPDF, filtroDeBusca, render
 import { abrirImportar, arquivoEscolhido, confirmarImportacao, mexeuNaLista, respondeuPergunta } from './telas/extrato.js';
 import { contaPeloPapel, editar, lerFotoComIA, limparFoto, mostrarFoto, onDelete, onFoto, onSubmit, perguntarContaDoPix, previaParcelas, previaRacha, atualizarMoedaLancar, renderLancar, salvarEdicao, verFoto } from './telas/lancar.js';
 import { lembrarDoDAS, renderCaixa, abrirLimiteDiario, atalho, fecharGuia, guiar, hojeNaoGastei, mostrarEntradas, recebi, renderAReceber, renderComece, renderHoje, renderOfensiva, renderPainel, renderPodeGastar, renderResumoEntradas, renderUltimos, salvarLimiteDiario } from './telas/inicio.js';
-import { ESTILO_DESC, FOCO_DESC, abrirNovidades, alternarAntigas, alternarEstudio, comecarDoZero, exportBackup, importBackup, montarInfoCaos, onBudgetChange, onRemindTime, onRemindToggle, renderAvisoNovidade, renderBudgets, renderCalculadora, renderGlossario, renderSettings } from './telas/ajustes.js';
+import { ESTILO_DESC, FOCO_DESC, abrirNovidades, alternarAntigas, alternarEstudio, comecarDoZero, exportBackup, importBackup, montarInfoCaos, onBudgetChange, onRemindTime, onRemindToggle, renderAvisoNovidade, renderBudgets, renderCalculadora, renderGlossario, renderSettings, zerarSaldosEMes } from './telas/ajustes.js';
 
 definirRender(render);
 
@@ -1913,6 +1913,13 @@ function bind() {
 
   $('#export-btn').addEventListener('click', exportBackup);
   // Recomeçar (JF, 16/11): zera os saldos (mantém os bancos) ou começa do zero (apaga lançamentos)
+  // 2.7.1.1 (JF): o reset de saldo voltou, agora apagando também as entradas e saídas do mês
+  $('#zerar-saldos').addEventListener('click', async () => {
+    if (!(await zerarSaldosEMes())) return;
+    render();
+    toast('Saldos e lançamentos do mês zerados. Agora é só atualizar o saldo de cada banco em Contas.');
+    location.hash = 'contas';
+  });
   $('#recomecar-tudo').addEventListener('click', async () => {
     if (!(await comecarDoZero())) return;
     render();

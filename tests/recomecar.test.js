@@ -40,9 +40,12 @@ test('começar do zero: conta fixa que já venceu fica quitada, a que ainda vai 
   assert.equal(depois.find(c => c.nome === 'Luz').status, 'aberto', 'luz de dia 20 ainda vai vencer');
 });
 
-test('o "Zerar só os saldos" saiu: o reset apaga entradas e gastos junto', () => {
+// 2.7.1.1 (JF: "não tem problema ter o reset completo e o de saldo; o de saldo tem que resetar entradas e saídas")
+test('os dois resets existem e os dois apagam entradas e gastos (o de saldo, só os do mês)', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(!html.includes('id="zerar-saldos"'));
+  assert.ok(html.includes('id="zerar-saldos"') && html.includes('id="recomecar-tudo"'));
+  const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+  assert.match(app, /zerarSaldosEMes\(\)/);
   const aj = readFileSync(new URL('../js/telas/ajustes.js', import.meta.url), 'utf8');
   assert.match(aj, /db\.remove\(db\.STORES\.incomes/);
   assert.match(aj, /quitarVencidos/);

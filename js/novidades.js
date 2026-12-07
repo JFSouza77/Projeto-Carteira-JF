@@ -8,11 +8,13 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.7.1 Alfa',
+    ate: '2.7.1.1',
     data: '07/12/2026',
     nome: 'Recomeço Limpo',
-    t: 'Começar do zero agora zera tudo de uma vez, sem sobrar salário velho na conta.',
+    t: 'Zerar agora zera de verdade, sem sobrar salário velho na conta.',
     itens: [
-      '🧹 Começar do zero de verdade: em Ajustes → Recomeçar, um toque zera os saldos e apaga gastos, entradas (salário, auxílios) e transferências. Bancos, cartões, contas fixas e metas ficam.',
+      '🧹 Zerar saldos e o mês: em Ajustes → Recomeçar, zera os saldos e apaga os gastos, entradas (salário, auxílios) e transferências deste mês. Os meses de antes ficam no histórico.',
+      '🗑️ Começar do zero: no mesmo lugar, apaga os lançamentos de todos os meses. Nos dois, bancos, cartões, contas fixas e metas ficam.',
       '✅ Sem atraso falso: conta fixa que já tinha vencido antes do recomeço fica como paga.',
     ],
     qol: [],

@@ -306,18 +306,36 @@ export async function zerarSaldosDosBancos({ perguntar = true } = {}) {
   return true;
 }
 
+// 2.7.1.1 (JF, 07/12: "não tem problema ter o reset completo e o reset de saldo; só que o de saldo tem que resetar
+// suas entradas e saídas, não apenas o saldo"): o "Zerar saldos" voltou e agora apaga também os gastos, entradas e
+// transferências DESTE MÊS (o histórico dos meses de trás fica). O "Começar do zero" apaga todos os lançamentos.
+// Antes o zerar deixava o salário e o auxílio do mês e o C.A.O.S. dizia "você recebeu 5 mil" com o saldo zerado.
+export async function zerarSaldosEMes() {
+  if (!state.accounts.length) { toast('Ainda não tem banco cadastrado.'); return false; }
+  const mes = toISODate().slice(0, 7);
+  if (!confirm('Zerar os saldos dos bancos e o "já usado" dos cartões, e apagar os gastos, entradas (salário, auxílios, previstas) e transferências deste mês? Os meses de antes ficam no histórico. Bancos, cartões, contas fixas, planos e metas continuam.')) return false;
+  await apagarLancamentos(d => String(d || '').slice(0, 7) === mes);
+  return true;
+}
+
 export async function comecarDoZero() {
-  // 2.7.1 (JF, 07/12: "resetei, mas ele ainda lembrou do salário e do auxílio transporte… tem que zerar junto"):
-  // agora é o único reset. Antes tinha também o "Zerar só os saldos", que deixava as entradas e os gastos do mês e o
-  // C.A.O.S. dizia "você recebeu 5 mil" com o saldo zerado.
-  if (!confirm('Começar do zero? Os saldos zeram e TODOS os gastos, entradas (salário, auxílios, inclusive as previstas) e transferências são apagados. Bancos, cartões, contas fixas, planos e metas continuam.')) return false;
+  if (!confirm('Começar do zero? Os saldos zeram e TODOS os gastos, entradas (salário, auxílios, inclusive as previstas) e transferências são apagados, de todos os meses. Bancos, cartões, contas fixas, planos e metas continuam.')) return false;
   if (!confirm('Tem certeza? Isso não dá pra desfazer (a não ser com um backup).')) return false;
-  const [gastos, entradas] = await Promise.all([db.getAll(db.STORES.expenses), db.getAll(db.STORES.incomes)]);
-  for (const g of gastos) await db.remove(db.STORES.expenses, g.id);
-  for (const e of entradas) await db.remove(db.STORES.incomes, e.id);
-  await db.setMeta('transferencias', []);
+  await apagarLancamentos(() => true);
   if (state.perfil) { state.perfil = { ...state.perfil, diasSemGasto: [], mesesSemEntrada: [] }; await db.setMeta('perfil', state.perfil); }
-  Object.assign(state, { expenses: [], incomes: [], previstas: [], transferencias: [] });
+  return true;
+}
+
+// Os dois resets: apaga os lançamentos cuja data passa no filtro, zera os saldos e quita as contas fixas já vencidas.
+async function apagarLancamentos(daData) {
+  const [gastos, entradas] = await Promise.all([db.getAll(db.STORES.expenses), db.getAll(db.STORES.incomes)]);
+  for (const g of gastos) if (daData(g.date)) await db.remove(db.STORES.expenses, g.id);
+  for (const e of entradas) if (daData(e.date)) await db.remove(db.STORES.incomes, e.id);
+  const transf = (state.transferencias || []).filter(t => !daData(t.date));
+  await db.setMeta('transferencias', transf);
+  const restoG = gastos.filter(g => !daData(g.date));
+  const restoE = entradas.filter(e => !daData(e.date));
+  Object.assign(state, { expenses: restoG, incomes: restoE.filter(i => !i.prevista), previstas: restoE.filter(i => i.prevista), transferencias: transf });
   // conta fixa que já venceu conta como paga (os pagamentos foram apagados junto); senão viraria "atrasada"
   const quitadas = quitarVencidos(state.compromissos || [], toISODate());
   if (quitadas.length) {

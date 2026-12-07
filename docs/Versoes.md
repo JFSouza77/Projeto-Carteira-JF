@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.7.1.1 Alfa | 07/12/2026 | Ajuste do Recomeço Limpo (JF: "não tem problema ter o reset completo e o de saldo; o de saldo tem que resetar entradas e saídas"): o "Zerar saldos e o mês" voltou e apaga também os lançamentos do mês (`zerarSaldosEMes`); "Começar do zero" apaga os de todos os meses. |
 | 2.7.1 Alfa | 07/12/2026 | Recomeço Limpo (JF, 07/12: "resetei e ele lembrou do salário e do auxílio") o "Zerar só os saldos" saiu; "Começar do zero" é o único reset (apaga gastos, entradas e transferências e zera saldos); conta fixa já vencida vira `quitados` (`quitarVencidos` no motor) pra não virar atraso falso. |
 | 2.7.0.1 Alfa | 07/12/2026 | Ajuste da Zoeira com Limite (JF, 07/12) C.A.O.S. 3.2.0: nick ofensivo recusado como no Perfil (`js/caos/nome.js`, a mesma lista + xingamentos), no começo, no "me chama de…", na conta nova e no servidor; regra "zoeira pesada é de quem liberou" anotada (na Carteira, quem libera é a pessoa, escolhendo o Ácido). |
 | 2.7.0 Alfa | 07/12/2026 | Zoeira com Limite (JF, 07/12) C.A.O.S. 3.1.9: as 29 zoeiras de Ácido separadas em `zoeira_leve` (todo humor; no Ácido metade das vezes) e `humor_acido` (5 pesadas novas em cada lugar, sem palavrão); "me senti ofendido"/"pegou pesado" pede desculpa, veta a piada (`vetadas`) e manda reporte; "essa foi boa" também. Servidor: `/feedback` (só aceita piada do banco) e `/feedback/relatorio` (criador; no Chat: "relatório das piadas"). Precisa publicar o servidor. |
