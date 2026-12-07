@@ -8,6 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.6.9 Alfa',
+    ate: '2.6.9.1',
     data: '07/12/2026',
     nome: 'Segura o Cartão',
     t: 'Comprou no crédito? Eu olho o ritmo dos seus cartões e aviso se o limite não chega até o salário.',
@@ -17,6 +18,7 @@ export const NOVIDADES = Object.freeze([
     ],
     qol: [
       '🗣️ Paguei no crédito: no Chat, se você já disse a forma de pagar, eu não pergunto de novo e vou direto no "qual cartão?".',
+      '😏 Piada em todo humor: eu brinco no Suave e no Normal também, mais de leve; no Ácido, sem dó. Ofender de graça, nunca.',
     ],
   },
   {

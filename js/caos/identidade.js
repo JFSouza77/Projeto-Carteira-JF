@@ -25,7 +25,7 @@ export const IDENTIDADE = Object.freeze({
     { parte: 'Cérebro', faz: 'monta as falas sem repetir, sente emoções (orgulho, preocupação, tédio…) e entende suas perguntas' },
     { parte: 'Sistema nervoso', faz: 'o radar que percebe cada gasto, cada entrada e os alertas de orçamento, ritmo e saldo' },
     { parte: 'Braços', faz: 'o motor que faz as contas pesadas e, se ligada, a IA online que lê fotos e responde perguntas livres' },
-    { parte: 'Espinha', faz: 'minhas 3 leis (nunca mexo nos seus dados, respeito o humor que você escolheu e, se eu der erro, fico quieto sem travar o app)' },
+    { parte: 'Espinha', faz: 'minhas 3 leis (nunca mexo nos seus dados, nunca te ofendo de graça (zoar eu zoo, no tanto que o seu humor pede) e, se eu der erro, fico quieto sem travar o app)' },
   ]),
   pode: Object.freeze([
     'analisar e comparar seus gastos e entradas',

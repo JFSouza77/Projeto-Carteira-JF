@@ -35,18 +35,34 @@ test('pouco crédito e quase tudo no débito: nada de aviso', () => {
   assert.equal(ritmoCredito({ accounts: [conta], expenses: ex }, '2026-12-07'), null);
 });
 
-test('as falas: número sempre presente; zoeira da loteria só no Ácido', () => {
-  const ev = { type: 'credito_vai_estourar', days: 10, leftCents: 50000, perDayCents: 5000, salario: true };
-  const suave = reagir([ev], { mood: 'suave', now: Date.UTC(2026, 11, 7, 15) }).fala.texto;
-  assert.match(suave, /R\$|10 dias|salário/);
-  assert.ok(!/loteria|Mega/.test(suave));
-  let viu = false;
-  for (let i = 0; i < 40 && !viu; i++) {
-    const t = reagir([{ type: 'credito_pesado', pct: 80, totalCents: 150000, count: 5 }], { mood: 'acido', now: Date.UTC(2026, 11, 7, 15) + i * 1e8 }).fala.texto;
-    assert.match(t, /80%|R\$ 1\.500,00|5 compras/);
-    if (/loteria|Mega|infinito|limusine|férias/.test(t)) viu = true;
-  }
-  assert.ok(viu, 'no Ácido aparece a zoeira');
+test('as falas: número sempre presente; 2ª lei (3.1.8): piada leve em todo humor, pesada só no Ácido, nada no formal', async () => {
+  const { GERADORES } = await import('../js/caos/falas.js');
+  const leve = new Set(GERADORES.credito_pesado.fecho.zoeira_leve);
+  const pesada = new Set(GERADORES.credito_pesado.fecho.humor_acido);
+  const ev = { type: 'credito_pesado', pct: 80, totalCents: 150000, count: 5 };
+  const rodar = (mood, perfil) => {
+    const c = { leve: 0, pesada: 0, n: 60 };
+    let mem;
+    for (let i = 0; i < c.n; i++) {
+      const r = reagir([ev], { mood, memory: mem, perfil, now: Date.UTC(2026, 11, 7, 15) + i * 1e8 });
+      mem = r.memoria;
+      const t = r.fala.texto;
+      assert.match(t, /80%|R\$ 1\.500,00|5 compras/);
+      if ([...leve].some(x => t.includes(x))) c.leve++;
+      if ([...pesada].some(x => t.includes(x))) c.pesada++;
+    }
+    return c;
+  };
+  const suave = rodar('suave'), normal = rodar('normal'), acido = rodar('acido');
+  assert.ok(suave.leve >= 1, `Suave também faz piada leve: ${suave.leve}`);
+  assert.equal(suave.pesada, 0);
+  assert.equal(normal.pesada, 0);
+  assert.ok(acido.pesada >= 5, `Ácido zoa pesado: ${acido.pesada}`);
+  assert.ok(suave.leve < normal.leve + acido.leve + acido.pesada, 'a intensidade sobe do Suave pro Ácido');
+  const formal = rodar('acido', { apelido: 'Ana', tratamento: 'formal' });
+  assert.equal(formal.leve + formal.pesada, 0);
+  const sv = reagir([{ type: 'credito_vai_estourar', days: 10, leftCents: 50000, perDayCents: 5000, salario: true }], { mood: 'suave', now: Date.UTC(2026, 11, 7, 15) }).fala.texto;
+  assert.match(sv, /R\$|10 dias|salário/);
 });
 
 test('"paguei o aluguel atrasado no crédito": não pergunta a forma de novo, pergunta o cartão', async () => {

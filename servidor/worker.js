@@ -172,8 +172,9 @@ function textoDa(resposta) {
 }
 
 const HUMORES = {
-  // 14/11 (JF levou um esculacho no Suave): a 2ª lei vale pra IA também. Zoeira com os gastos, só no Ácido.
-  suave: 'Tom gentil, calmo e encorajador. PROIBIDO: sarcasmo, deboche, ironia, julgamento ou piada sobre os gastos da pessoa (nada de "torrou", "pelo visto você não leu", "peça demissão"). Se citar números, cite com cuidado, como um amigo preocupado.',
+  // 14/11 (JF levou um esculacho no Suave): nada de esculacho no Suave. 07/12 (JF): a 2ª lei é "não ofender de graça",
+  // não "piada só no Ácido": o Suave pode fazer uma piada leve de amigo de vez em quando.
+  suave: 'Tom gentil, calmo e encorajador. Pode, de vez em quando, uma piada leve de amigo (tipo "ganhou na loteria e não me contou?"). PROIBIDO: sarcasmo, deboche, julgamento ou esculacho sobre os gastos da pessoa (nada de "torrou", "pelo visto você não leu", "peça demissão"). Se citar números, cite com cuidado, como um amigo preocupado.',
   // JF (14/11): "ele me zoar não tem problema, cada um com seu cada qual". Normal = cutucão de amigo; Ácido = esculacho.
   normal: 'Tom leve, com humor de robô. Pode dar um cutucão bem-humorado nos gastos, como um amigo, sem humilhar.',
   // JF (16/11): "tá muito family friendly até no ácido; deram Rivotril pra minha IA?". Ácido = esculacho de amigo de verdade.

@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.6.9.1 Alfa | 07/12/2026 | (ajuste da 2.6.9) C.A.O.S. 3.1.8: 2ª lei corrigida pelo JF ("não ofender de graça", não "piada só no Ácido"); balde `zoeira_leve` com chance por humor (Suave 30%, Normal 60%, Ácido sempre); IA do servidor: Suave pode piada leve (vale depois de publicar o servidor). Recado pro Code: 2ª lei no núcleo. |
 | 2.6.9 Alfa | 07/12/2026 | Segura o Cartão (JF, 07/12) `ritmoCredito` e `proximoSalario` no engine; compra no crédito gera `credito_vai_estourar` (limite acaba antes do salário) ou `credito_pesado` (60%+ dos gastos de 30 dias no crédito). C.A.O.S. 3.1.7: falas novas (zoeira da loteria só no Ácido); forma dita na frase da conta paga não é perguntada de novo; no crédito, "qual cartão?" antes de "à vista ou parcelado?". |
 | 2.6.8 Alfa | 07/12/2026 | Nada Passa Batido (JF, 07/12: "toda conta atrasada tem que ter aviso") `situacaoCompromissos`: todo mês atrasado de toda conta com dia (não só parcela, não só o mês passado), desde que a conta foi anotada no app (até 12 meses; o mês passado sempre); pagamentos cobrem da mais antiga; `quitados` + botão "Já tinha pago" no Mês. |
 | 2.6.7 Alfa | 07/12/2026 | De Onde Saiu (JF, 07/12: "todo gasto tem que saber de onde saiu") C.A.O.S. 3.1.6: proposta de gasto sem conta (conta paga, parcela) passa pela pergunta de pagamento (forma e banco) antes do Confirmar; "Paguei · lançar" do Mês abre o Lançar preenchido; Lançar exige forma e banco (Pix/débito). |
