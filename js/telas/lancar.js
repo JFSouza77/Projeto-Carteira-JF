@@ -1,6 +1,7 @@
 // Tela de Lançar (16/11, corte do app.js): formulário de gasto e entrada, parcelas, racha, foto, editar e apagar.
 // Mudou só de arquivo. Quem grava continua sendo a UI (via db.js).
 
+import { dicaDaCompra } from '../caos/economia.js'; // 3.2.4: dica de loja no Lançar
 import { $, catById, centsToInput, esc, state, renderizar } from '../estado.js';
 import { contaDoPapel, descricaoAutomatica, ritmoCredito, definirPapel, pedeSaldoDePartida, sugestaoDePapel, textoPapel, fontesDoEspaco, transferenciasNaDataDoGasto, FORMAS_PAGAMENTO, INCOME_SOURCES, accountBalance, accountLabel, comReforco, comValorOriginal, cotacaoDe, moedaDaConta, MOEDAS_CONTA, createExpense, createIncome, createTransferencia, guardarACadaCompra, depoisDoSaldo, detectExpenseEvents, dividirIgual, editarLancamento, faturaDoCartao, formatBRL, juntarNomes, parseAmount, toISODate, valorForaDoComum, valorProprio } from '../engine.js';
 import * as conta from '../conta.js';
@@ -195,6 +196,10 @@ export async function registrarGasto({ amountCents, categoryId, note, date, acco
       quem: juntarNomes(nomes) });
   }
   events.push(...eventoOfensiva(ofAntes));
+  // 3.2.4 (JF, 07/12: "o gatilho pode ser na hora que ele estiver anotando os gastos"): compra pelo Lançar numa rede com
+  // cartão ou clube próprio (primeira do mês nessa rede) ganha a dica, como no Chat
+  const dicaLoja = dicaDaCompra({ texto: note, accountId, expenses: state.expenses, accounts: state.accounts, data: expense.date, seed: amountCents, excluirId: expense.id });
+  if (dicaLoja) events.push({ type: 'dica_loja', dica: dicaLoja });
   // guardar a cada compra (JF, 16/11, como no Mercado Pago): o cofrinho recebe o valor combinado, saindo da conta
   // de origem. Fica ligado ao gasto (autoDe): apagar o gasto apaga o que foi guardado por causa dele.
   const guardas = guardarACadaCompra(expense, state.accounts, state.expenses, state.incomes, state.transferencias);
