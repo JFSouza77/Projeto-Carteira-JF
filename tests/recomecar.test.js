@@ -40,13 +40,15 @@ test('começar do zero: conta fixa que já venceu fica quitada, a que ainda vai 
   assert.equal(depois.find(c => c.nome === 'Luz').status, 'aberto', 'luz de dia 20 ainda vai vencer');
 });
 
-// 2.7.1.1 (JF: "não tem problema ter o reset completo e o de saldo; o de saldo tem que resetar entradas e saídas")
-test('os dois resets existem e os dois apagam entradas e gastos (o de saldo, só os do mês)', () => {
+// 2.7.1.2 (JF: "começar do zero zera tudo e ele esquece quem você é; o reset de saldo só entrada, saída e saldo")
+test('os dois resets: zerar saldos guarda cartão e contas a pagar; começar do zero apaga tudo', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('id="zerar-saldos"') && html.includes('id="recomecar-tudo"'));
-  const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
-  assert.match(app, /zerarSaldosEMes\(\)/);
   const aj = readFileSync(new URL('../js/telas/ajustes.js', import.meta.url), 'utf8');
-  assert.match(aj, /db\.remove\(db\.STORES\.incomes/);
-  assert.match(aj, /quitarVencidos/);
+  const zerar = aj.slice(aj.indexOf('async function apagarLancamentos'));
+  assert.match(zerar, /db\.remove\(db\.STORES\.incomes/);
+  assert.match(zerar, /cartoes\.has\(g\.accountId\)/, 'compra no cartão fica');
+  assert.match(zerar, /quitarVencidos/);
+  const tudo = aj.slice(aj.indexOf('export async function comecarDoZero'), aj.indexOf('async function apagarLancamentos'));
+  for (const s of ['S.accounts', 'S.compromissos', "setMeta('perfil', null)", "'chat'", "'caosMemory'"]) assert.ok(tudo.includes(s), s);
 });

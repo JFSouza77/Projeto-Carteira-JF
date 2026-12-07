@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.7.1.2 Alfa | 07/12/2026 | Os dois resets do jeito do JF ("qual é a lógica?"): "Zerar saldos" apaga entradas, gastos fora do cartão e transferências e zera os bancos (compras no cartão, faturas abertas e contas a pagar ficam); "Começar do zero" apaga tudo (bancos, cartões, contas, metas, conversa, perfil) e recarrega como app novo. C.A.O.S. 3.2.1 explica os dois. |
 | 2.7.1.1 Alfa | 07/12/2026 | Ajuste do Recomeço Limpo (JF: "não tem problema ter o reset completo e o de saldo; o de saldo tem que resetar entradas e saídas"): o "Zerar saldos e o mês" voltou e apaga também os lançamentos do mês (`zerarSaldosEMes`); "Começar do zero" apaga os de todos os meses. |
 | 2.7.1 Alfa | 07/12/2026 | Recomeço Limpo (JF, 07/12: "resetei e ele lembrou do salário e do auxílio") o "Zerar só os saldos" saiu; "Começar do zero" é o único reset (apaga gastos, entradas e transferências e zera saldos); conta fixa já vencida vira `quitados` (`quitarVencidos` no motor) pra não virar atraso falso. |
 | 2.7.0.1 Alfa | 07/12/2026 | Ajuste da Zoeira com Limite (JF, 07/12) C.A.O.S. 3.2.0: nick ofensivo recusado como no Perfil (`js/caos/nome.js`, a mesma lista + xingamentos), no começo, no "me chama de…", na conta nova e no servidor; regra "zoeira pesada é de quem liberou" anotada (na Carteira, quem libera é a pessoa, escolhendo o Ácido). |

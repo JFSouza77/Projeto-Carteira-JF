@@ -39,7 +39,7 @@ import { baixarRelatorioDoAviso, exportarCSV, exportarPDF, filtroDeBusca, render
 import { abrirImportar, arquivoEscolhido, confirmarImportacao, mexeuNaLista, respondeuPergunta } from './telas/extrato.js';
 import { contaPeloPapel, editar, lerFotoComIA, limparFoto, mostrarFoto, onDelete, onFoto, onSubmit, perguntarContaDoPix, previaParcelas, previaRacha, atualizarMoedaLancar, renderLancar, salvarEdicao, verFoto } from './telas/lancar.js';
 import { lembrarDoDAS, renderCaixa, abrirLimiteDiario, atalho, fecharGuia, guiar, hojeNaoGastei, mostrarEntradas, recebi, renderAReceber, renderComece, renderHoje, renderOfensiva, renderPainel, renderPodeGastar, renderResumoEntradas, renderUltimos, salvarLimiteDiario } from './telas/inicio.js';
-import { ESTILO_DESC, FOCO_DESC, abrirNovidades, alternarAntigas, alternarEstudio, comecarDoZero, exportBackup, importBackup, montarInfoCaos, onBudgetChange, onRemindTime, onRemindToggle, renderAvisoNovidade, renderBudgets, renderCalculadora, renderGlossario, renderSettings, zerarSaldosEMes } from './telas/ajustes.js';
+import { ESTILO_DESC, FOCO_DESC, abrirNovidades, alternarAntigas, alternarEstudio, comecarDoZero, exportBackup, importBackup, montarInfoCaos, onBudgetChange, onRemindTime, onRemindToggle, renderAvisoNovidade, renderBudgets, renderCalculadora, renderGlossario, renderSettings, zerarSaldosELancamentos } from './telas/ajustes.js';
 
 definirRender(render);
 
@@ -1913,18 +1913,19 @@ function bind() {
 
   $('#export-btn').addEventListener('click', exportBackup);
   // Recomeçar (JF, 16/11): zera os saldos (mantém os bancos) ou começa do zero (apaga lançamentos)
-  // 2.7.1.1 (JF): o reset de saldo voltou, agora apagando também as entradas e saídas do mês
+  // 2.7.1.2 (JF): zerar saldos = entradas, saídas e saldos; começar do zero = tudo, e ele esquece quem você é
   $('#zerar-saldos').addEventListener('click', async () => {
-    if (!(await zerarSaldosEMes())) return;
+    if (!(await zerarSaldosELancamentos())) return;
     render();
-    toast('Saldos e lançamentos do mês zerados. Agora é só atualizar o saldo de cada banco em Contas.');
+    toast('Saldos, entradas e gastos zerados. Agora é só atualizar o saldo de cada banco em Contas.');
     location.hash = 'contas';
   });
   $('#recomecar-tudo').addEventListener('click', async () => {
     if (!(await comecarDoZero())) return;
-    render();
-    toast('Pronto: começou do zero. Atualize o saldo de cada banco em Contas.');
-    location.hash = 'contas';
+    // recarrega pra começar como app novo (a apresentação e o "qual é o seu nome?"); a sincronia leva o apagado antes
+    if (await conta.contaAtual().catch(() => null)) await conta.sincronizar(servidor()).catch(() => {});
+    location.hash = '';
+    location.reload();
   });
   $('#ir-recomecar').addEventListener('click', () => {
     location.hash = 'ajustes';
