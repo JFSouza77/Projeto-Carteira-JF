@@ -8,6 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.5.9 Alfa',
+    ate: '2.5.9.1',
     data: '07/12/2026',
     nome: 'Contas Lá Fora',
     t: 'Conta em dólar, euro ou libra agora tem lugar próprio, separado do seu saldo em reais.',
@@ -20,6 +21,7 @@ export const NOVIDADES = Object.freeze([
     qol: [
       '🧮 Saldo sem mistura: "qual meu saldo?" mostra o total em reais e as contas lá fora à parte.',
       '✏️ Editar gasto em dólar: mudou o valor em reais, o valor em dólar acompanha.',
+      '🧺 Quem está falando: no Chat e nos avisos, o rostinho de texto deu lugar ao símbolo do avatar (Feirante, Turista…).',
     ],
   },
   {

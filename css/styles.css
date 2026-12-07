@@ -1675,3 +1675,13 @@ li.feito .passo-n { background: transparent; color: var(--ok); box-shadow: inset
   border: 1px dashed color-mix(in srgb, #22c55e 45%, transparent); }
 .moeda-box p { margin: 0; }
 .moeda-box[hidden], #fora-card[hidden] { display: none; }
+
+/* 2.5.9.1 (JF, 07/12: kaomoji desligado): o selo do avatar que fala, no balão e no aviso. Símbolo da forma num círculo
+   com a cor dela: mostra quem está falando (Turista, Feirante, Professor…) sem o rostinho de texto. */
+.msg.caos-msg .who .caos-face.mini.selo, .toast-face.selo {
+  display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border-radius: 50%;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-size: .95rem; line-height: 1;
+  border: 1.5px solid var(--emo-cor, var(--caos)); background: color-mix(in srgb, var(--emo-cor, var(--caos)) 14%, var(--face-bg, transparent));
+  text-shadow: none; box-shadow: 0 0 8px color-mix(in srgb, var(--emo-cor, var(--caos)) 45%, transparent); transform: none;
+}
+.toast-face.selo { color: inherit; }

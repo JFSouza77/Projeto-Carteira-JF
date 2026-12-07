@@ -30,7 +30,7 @@ import { temporadaAgora } from './temporada.js'; // 2.3.8: roupa da temporada em
 import { abrirBoasVindas } from './telas/tour.js';
 
 import { $, esc, cap, centsToInput, SERVIDOR_PADRAO, state, dados, catById, srcById, definirRender } from './estado.js';
-import { addMsg, confirmarAcao, enviarPergunta, fotoNoChat, ligarTeclado, processarFila, renderChat, tirarAnexo } from './telas/chat.js';
+import { addMsg, seloDaForma, confirmarAcao, enviarPergunta, fotoNoChat, ligarTeclado, processarFila, renderChat, tirarAnexo } from './telas/chat.js';
 import { abrirEditarConta, informarPartida, ajustarCartaoPeloBanco, acaoInvestimento, bancosAbertos, compraNoCartao, contasAbertas, informarCdi, marcarFaturaPaga, mostrarCamposConta, onAddAccount, onAddCartao, onAddInvestimento, onRemoveAccount, onTransferir, moedaDaTransf, onUpdateAccount, opcoesDeConta, raioXAberto, renderContas, renderFormConta, renderInvestimentos, salvarConta } from './telas/contas.js';
 import { guardarEmMeta, iniciarMeta, lancarCompromisso, marcarPlano, onAddCompromisso, onAddPlano, onSimular, prepararFormCompromisso, removerCompromisso, removerPlano, renderMes, renderMetas, salvarMetas } from './telas/mes.js';
 import { exportarCSV, exportarPDF, filtroDeBusca, grafico, lancamentosDoMes, marcarSeg, renderGraficos, renderMeses, renderRitmo, renderRosca } from './telas/analise.js';
@@ -1317,8 +1317,11 @@ async function atualizarMercado() {
 
 export function toast(msg) {
   const t = $('#toast');
-  // aviso no visual do app (12/11): rostinho do C.A.O.S. + texto
-  t.innerHTML = `<span class="toast-face" aria-hidden="true">(•‿•)</span><span>${esc(msg)}</span>`;
+  // aviso no visual do app (12/11): o C.A.O.S. + texto. 2.5.9.1 (JF, 07/12: kaomoji desligado): o selo do avatar do
+  // momento (símbolo e cor da forma), no lugar do rostinho de texto
+  let forma = null;
+  try { forma = FORMAS[formaPara({ rosto: emocaoDoMomento(state.caosMemory, state.settings.mood).rosto })]; } catch { /* segue sem */ }
+  t.innerHTML = `<span class="toast-face selo" aria-hidden="true"${forma ? ` style="--emo-cor:${forma.cor}"` : ''}>${esc(seloDaForma(forma))}</span><span>${esc(msg)}</span>`;
   t.hidden = false;
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => { t.hidden = true; }, 3200);
