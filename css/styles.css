@@ -1691,3 +1691,7 @@ li.feito .passo-n { background: transparent; color: var(--ok); box-shadow: inset
 .msg.caos-msg:has(.av-balao) > .who { float: left; margin: 0 10px 2px 0; }
 .msg.caos-msg:has(.av-balao)::after { content: ''; display: block; clear: both; }
 .msg.caos-msg:has(.av-balao) > .acao { clear: both; }
+
+/* 2.6.1 (JF, ideia do PicPay): a barra da distribuição dos saldos, um pedaço com a cor de cada banco */
+.dist-barra { display: flex; height: 12px; border-radius: 999px; overflow: hidden; background: var(--card-2); margin: 8px 0 12px; gap: 2px; }
+.dist-barra > i { display: block; height: 100%; min-width: 4px; }

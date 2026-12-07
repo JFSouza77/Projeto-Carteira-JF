@@ -1079,6 +1079,27 @@ export function totalBalance(accounts, expenses, incomes, transferencias = []) {
 }
 
 /**
+ * 2.6.1 (JF, 07/12, visto no PicPay: "distribuição dos saldos"): onde está o seu dinheiro, por banco, com a porcentagem
+ * de cada um. Só o que é seu, em reais e com saldo positivo (conta no vermelho e cartão não são dinheiro guardado). Pura.
+ */
+export function distribuicaoDosSaldos(accounts = [], expenses = [], incomes = [], transferencias = []) {
+  const porBanco = new Map();
+  for (const a of accounts) {
+    if (!contaEmReais(a) || a.paraQuem) continue;
+    const saldo = accountBalance(a, expenses, incomes, transferencias);
+    if (saldo <= 0) continue;
+    const nome = a.bank === 'Outro' ? (a.nickname || 'Outro') : a.bank;
+    const g = porBanco.get(nome) || { bank: a.bank, nome, cents: 0, contas: 0 };
+    g.cents += saldo; g.contas += 1;
+    porBanco.set(nome, g);
+  }
+  const totalCents = [...porBanco.values()].reduce((t, g) => t + g.cents, 0);
+  const itens = [...porBanco.values()].map(g => ({ ...g, pct: totalCents ? Math.round((g.cents * 1000) / totalCents) / 10 : 0 }))
+    .sort((x, y) => y.cents - x.cents || x.nome.localeCompare(y.nome, 'pt-BR'));
+  return { totalCents, itens };
+}
+
+/**
  * 2.5.9: o resumo das contas internacionais, por moeda, com o equivalente em reais pela cotação do dia (quando tiver).
  * Pura. Não entra no saldo total em reais.
  */
