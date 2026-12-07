@@ -358,3 +358,27 @@ test('fatura do cartão com compra positiva: no cartão, vira gasto; o pagamento
   const l = prepararImportacao(lido, { id: 'k', tipo: 'cartao' }, { categories: [{ id: 'outros' }], today: '2026-12-07' });
   assert.deepEqual(l.map(x => [x.tipo, x.marcado, x.motivo]), [['gasto', true, ''], ['gasto', true, ''], ['entrada', false, 'pagamento da fatura']]);
 });
+
+// 2.5.7.4 (JF, 07/12: 3 prints da fatura do Inter, um pegando o pedaço do outro). Dados inventados.
+import { nomeDoPrint, separarRepetidos } from '../js/extrato.js';
+
+test('print de fatura: nome sem "BRA"; o que aparece em 2 prints ou já foi anotado não entra de novo', () => {
+  assert.equal(nomeDoPrint('PADARIA EXEMPLO   CIDADE   BRA'), 'PADARIA EXEMPLO CIDADE');
+  const lista = [
+    { amountCents: 2290, date: '2026-11-26', note: 'PADARIA EXEMPLO CIDADE' },
+    { amountCents: 3200, date: '2026-12-02', note: 'MP HORTIFRUTI CIDADE' },
+    { amountCents: 2290, date: '2026-11-26', note: 'PADARIA EXEMPLO CIDADE' }, // o mesmo, no 2º print
+    { amountCents: 2290, date: '2026-11-27', note: 'PADARIA EXEMPLO CIDADE' }, // outro dia: é outra compra
+  ];
+  const ja = [{ id: 'e1', amountCents: 3200, date: '2026-12-02', note: 'Hortifruti' }];
+  const r = separarRepetidos(lista, ja);
+  assert.deepEqual(r.novos.map(x => `${x.date} ${x.amountCents}`), ['2026-11-26 2290', '2026-11-27 2290']);
+  assert.equal(r.repetidos.length, 2);
+  // mesmo valor e dia, mas lugar diferente e sem conta: é outra compra
+  assert.equal(separarRepetidos([{ amountCents: 1000, date: '2026-12-01', note: 'POSTO X' }], [{ id: 'a', amountCents: 1000, date: '2026-12-01', note: 'Farmácia' }]).novos.length, 1);
+});
+
+test('duas lojas da mesma cidade, mesmo valor e dia, não são a mesma compra', () => {
+  const r = separarRepetidos([{ amountCents: 1000, date: '2026-12-01', note: 'PADARIA EXEMPLO VILA VELHA' }], [{ id: 'a', amountCents: 1000, date: '2026-12-01', note: 'FARMACIA TESTE VILA VELHA' }]);
+  assert.equal(r.novos.length, 1);
+});

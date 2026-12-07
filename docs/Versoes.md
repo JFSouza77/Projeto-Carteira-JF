@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.5.7.4 Alfa | 07/12/2026 | (JF, 07/12: 3 prints da fatura do Inter) Print com vários gastos: o cartão vem da legenda (ou do único cartão, se a IA disser que é fatura); `nomeDoPrint` tira cidade colada e "BRA"; `separarRepetidos` deixa de fora o que aparece em 2 prints ou já foi anotado (mesmo valor, dia e começo do nome, ou mesma conta). Servidor: a leitura de imagem usa a categoria que o banco mostra, a data do título do dia, ignora pagamento de fatura/estorno/crédito e vale a parcela (entra no próximo `wrangler deploy`). |
 | 2.5.7.3 Alfa | 07/12/2026 | (JF, 07/12: CSV do Inter e extrato do C6) CSV traz período e saldo das linhas de cima; `lojaDaMaquininha` separa loja (22), cidade (13) e país; ressarcimento do débito automático da fatura vem desmarcado; PDF do C6 (duas datas, "Saldo no dia da exportação", "Saldo contábil do dia", titular com •, PGTO FAT); pagamento pra banco onde a pessoa tem cartão = fatura; banco do PDF pelo cabeçalho e rodapé (não pelos lançamentos); "PostoColorado" vira "posto colorado"; fatura de cartão com compra positiva vira gasto. |
 | 2.5.7.2 Alfa | 07/12/2026 | (JF, 07/12) Frase do "Me ensina?": "Lembra onde gastou, ou posso deixar em Outros? Me ensina que da próxima vez eu já vou saber." |
 | 2.5.7.1 Alfa | 07/12/2026 | (JF, 07/12: "a empresa que eu trabalho é o meu salário") Entrada do extrato usa a fonte que a pessoa já deu pra esse nome (pelo `lugarDoLancamento`), antes das palavras. |

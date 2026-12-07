@@ -370,6 +370,36 @@ export function lojaDaMaquininha(desc) {
   return String(desc).replace(/(^|· )([^·]{22})([^·]{13})BRA\s*$/i, (_, a, loja, cidade) => `${a}${loja.trim()} (${cidade.trim()})`);
 }
 
+// ---------- Prints de fatura e extrato no Chat (2.5.7.4, JF, 07/12: 3 prints da fatura do Inter) ----------
+/** "PADARIA DA FAMILIA   PIUMA   BRA" → "PADARIA DA FAMILIA PIUMA": sem o país e sem espaço sobrando. Pura. */
+export function nomeDoPrint(nome) {
+  return lojaDaMaquininha(String(nome || '')).replace(/\s+BRA\s*$/i, '').replace(/\s+/g, ' ').trim();
+}
+
+/**
+ * Prints que se sobrepõem (o fim de um é o começo do outro) e o que já foi anotado: separa o que é novo do que já
+ * está lá (mesmo valor, mesmo dia, e o mesmo lugar ou a mesma conta). Devolve { novos, repetidos }. Pura.
+ */
+export function separarRepetidos(lista, expenses = []) {
+  const novos = [], repetidos = [], usados = new Set();
+  const mesmoLugar = (a, b) => {
+    const x = lugarDoLancamento(a), y = lugarDoLancamento(b);
+    if (!x || !y) return false;
+    // o começo do nome é que diz a loja (o fim costuma ser a cidade: duas lojas de Vila Velha não são a mesma)
+    const ini = t => t.split(' ').slice(0, 2).filter(w => w.length >= 4);
+    const py = new Set(ini(y));
+    return x === y || ini(x).some(w => py.has(w));
+  };
+  for (const it of lista) {
+    const igualNaLista = novos.find(n => n.amountCents === it.amountCents && n.date === it.date && mesmoLugar(n.note, it.note));
+    const jaAnotado = expenses.find(e => !usados.has(e.id) && e.amountCents === it.amountCents && e.date === it.date
+      && (mesmoLugar(e.note, it.note) || (it.accountId && e.accountId === it.accountId)));
+    if (jaAnotado) usados.add(jaAnotado.id);
+    (igualNaLista || jaAnotado ? repetidos : novos).push(it);
+  }
+  return { novos, repetidos };
+}
+
 /** Quanto entrou e quanto saiu no extrato inteiro (antes de marcar ou desmarcar nada). */
 export function totaisDoExtrato(lido) {
   const it = lido?.itens || [];

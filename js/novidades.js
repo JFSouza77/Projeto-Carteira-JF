@@ -8,7 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.5.7 Alfa',
-    ate: '2.5.7.3',
+    ate: '2.5.7.4',
     data: '07/12/2026',
     nome: 'Cada Gasto no Seu Lugar',
     t: 'No extrato, eu leio o nome de cada lugar e ponho o gasto na categoria certa. O que eu não souber, eu pergunto.',
@@ -24,6 +24,7 @@ export const NOVIDADES = Object.freeze([
       '💼 Salário reconhecido: marcou uma vez que o Pix da empresa é Salário? No próximo extrato ele já vem assim.',
       '🏦 Inter e C6: leio o CSV do Inter e o PDF do C6. A loja sai separada da cidade, e o pagamento da fatura vem desmarcado.',
       '💳 Fatura do cartão: importada no cartão, compra que vem com valor positivo conta como gasto.',
+      '📸 Print da fatura: diga na legenda o cartão ("fatura do Inter"). O que aparece em dois prints eu anoto uma vez só.',
     ],
   },
   {
