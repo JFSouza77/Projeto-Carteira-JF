@@ -2,7 +2,7 @@
 // Mudou só de arquivo. Quem grava continua sendo a UI (via db.js).
 
 import { $, catById, centsToInput, esc, state, renderizar } from '../estado.js';
-import { contaDoPapel, descricaoAutomatica, definirPapel, pedeSaldoDePartida, sugestaoDePapel, textoPapel, fontesDoEspaco, transferenciasNaDataDoGasto, FORMAS_PAGAMENTO, INCOME_SOURCES, accountBalance, accountLabel, comReforco, comValorOriginal, cotacaoDe, moedaDaConta, MOEDAS_CONTA, createExpense, createIncome, createTransferencia, guardarACadaCompra, depoisDoSaldo, detectExpenseEvents, dividirIgual, editarLancamento, faturaDoCartao, formatBRL, juntarNomes, parseAmount, toISODate, valorForaDoComum, valorProprio } from '../engine.js';
+import { contaDoPapel, descricaoAutomatica, ritmoCredito, definirPapel, pedeSaldoDePartida, sugestaoDePapel, textoPapel, fontesDoEspaco, transferenciasNaDataDoGasto, FORMAS_PAGAMENTO, INCOME_SOURCES, accountBalance, accountLabel, comReforco, comValorOriginal, cotacaoDe, moedaDaConta, MOEDAS_CONTA, createExpense, createIncome, createTransferencia, guardarACadaCompra, depoisDoSaldo, detectExpenseEvents, dividirIgual, editarLancamento, faturaDoCartao, formatBRL, juntarNomes, parseAmount, toISODate, valorForaDoComum, valorProprio } from '../engine.js';
 import * as conta from '../conta.js';
 import { corCategoria, corFonte, corForma } from '../cores.js';
 import * as db from '../db.js';
@@ -180,6 +180,11 @@ export async function registrarGasto({ amountCents, categoryId, note, date, acco
     if ((antes < 80 && f.pct >= 80) || (antes < 100 && f.pct >= 100)) {
       events.push({ type: 'cartao_limite', accountName: f.nome, pct: f.pct, amountCents: f.usadoCents, leftCents: f.disponivelCents, budgetCents: f.limiteCents });
     }
+    // 2.6.9 (JF, 07/12: "tô vendo que você tem gastado bastante no crédito… dá uma segurada"): toda compra no crédito
+    // olha o ritmo dos cartões; se o limite acaba antes do salário, ou se quase tudo está indo pro crédito, ele avisa
+    const rc = ritmoCredito({ accounts: state.accounts, expenses: state.expenses, incomes: state.incomes, transferencias: state.transferencias }, toISODate());
+    if (rc?.vaiEstourar) events.push({ type: 'credito_vai_estourar', days: rc.diasAteAcabar, leftCents: rc.disponivelCents, perDayCents: rc.porDiaCents, salario: !!rc.diaSalario });
+    else if (rc?.pesado) events.push({ type: 'credito_pesado', pct: rc.pct, totalCents: rc.creditoCents, count: rc.compras });
   } else if (conta && moedaDaConta(conta) === 'BRL') { // 2.5.9: o aviso de conta negativa é em reais
     const depois = accountBalance(conta, state.expenses, state.incomes, state.transferencias);
     if (antes >= 0 && depois < 0) events.push({ type: 'conta_negativa', accountName: accountLabel(conta), balanceCents: depois });

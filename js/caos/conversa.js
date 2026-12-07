@@ -2265,6 +2265,12 @@ export function proximaPerguntaPagamento(acao, accounts = []) {
   if (!accounts.length) return null; // sem conta cadastrada, não enche de pergunta
   if (!acao.forma) return { texto: 'Pagou como? Dinheiro, Pix, débito ou crédito?', sugestoes: ['Pix', 'Débito', 'Crédito', 'Dinheiro'] };
   if (acao.forma === 'cartao') return { texto: 'No cartão de crédito ou de débito?', sugestoes: ['Crédito', 'Débito'] };
+  // 3.1.7 (JF, 07/12): no crédito, primeiro qual cartão, depois à vista ou parcelado (respondendo "nubank" pro
+  // "à vista ou parcelado?" a pergunta se repetia)
+  if (acao.forma === 'credito' && !acao.accountId) {
+    const cartoes = accounts.filter(CONTA_DE.credito);
+    if (cartoes.length > 1) return { texto: 'Qual cartão?', sugestoes: cartoes.slice(0, 5).map(a => accountLabel(a)) };
+  }
   if (acao.forma === 'credito' && acao.parcelas == null) {
     return { texto: 'À vista ou parcelado? Se for parcelado, me fala em quantas vezes, tipo "4x".', sugestoes: ['À vista', '2x', '3x', '10x'] };
   }

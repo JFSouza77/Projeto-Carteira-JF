@@ -7,6 +7,19 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.6.9 Alfa',
+    data: '07/12/2026',
+    nome: 'Segura o Cartão',
+    t: 'Comprou no crédito? Eu olho o ritmo dos seus cartões e aviso se o limite não chega até o salário.',
+    itens: [
+      '💳 Limite até o salário: depois de cada compra no crédito, eu aviso se nesse ritmo o limite dos cartões acaba antes do próximo salário.',
+      '✋ Muito no crédito: se quase tudo que saiu no último mês foi no cartão, eu dou o toque pra segurar um pouco.',
+    ],
+    qol: [
+      '🗣️ Paguei no crédito: no Chat, se você já disse a forma de pagar, eu não pergunto de novo e vou direto no "qual cartão?".',
+    ],
+  },
+  {
     v: '2.6.8 Alfa',
     data: '07/12/2026',
     nome: 'Nada Passa Batido',

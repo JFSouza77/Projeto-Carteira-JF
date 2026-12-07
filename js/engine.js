@@ -1595,20 +1595,53 @@ export function resumoEntradas(incomes, expenses, month) {
 export function podeGastar(dados, today = toISODate()) {
   const a = analisarPlanejamento(dados, today);
   if (a.baseTipo !== 'entradas' || a.sobraCents == null) return null;
-  const [y, m, d] = today.split('-').map(Number);
-  const sal = (dados.incomes || []).filter(i => i.sourceId === 'salario' && i.date <= today).sort((p, q) => q.date.localeCompare(p.date))[0];
-  let ate, diaSalario = null;
-  if (sal) {
-    diaSalario = Number(sal.date.slice(8, 10));
-    const ultimoDia = (ano, mes) => new Date(ano, mes, 0).getDate(); // mes 1-12
-    const naData = (ano, mes) => toISODate(new Date(ano, mes - 1, Math.min(diaSalario, ultimoDia(ano, mes))));
-    ate = diaSalario > d ? naData(y, m) : naData(m === 12 ? y + 1 : y, m === 12 ? 1 : m + 1);
-  } else {
-    ate = toISODate(new Date(y, m, 1)); // primeiro dia do mês que vem
-  }
+  const { ate, diaSalario } = proximoSalario(dados.incomes, today);
   const dias = Math.max(1, daysBetween(today, ate));
   const sobraCents = a.sobraCents;
   return { sobraCents, ate, diaSalario, dias, porDiaCents: sobraCents > 0 ? Math.floor(sobraCents / dias) : 0 };
+}
+
+/**
+ * Data do próximo salário: o dia da última entrada de Salário, no mês que vem se já passou. Sem salário anotado, o
+ * primeiro dia do mês que vem. (Saiu do podeGastar na 2.6.9 pra o ritmo do crédito usar a mesma data.)
+ */
+export function proximoSalario(incomes = [], today = toISODate()) {
+  const [y, m, d] = today.split('-').map(Number);
+  const sal = (incomes || []).filter(i => i.sourceId === 'salario' && i.date <= today).sort((p, q) => q.date.localeCompare(p.date))[0];
+  if (!sal) return { ate: toISODate(new Date(y, m, 1)), diaSalario: null };
+  const diaSalario = Number(sal.date.slice(8, 10));
+  const ultimoDia = (ano, mes) => new Date(ano, mes, 0).getDate(); // mes 1-12
+  const naData = (ano, mes) => toISODate(new Date(ano, mes - 1, Math.min(diaSalario, ultimoDia(ano, mes))));
+  return { ate: diaSalario > d ? naData(y, m) : naData(m === 12 ? y + 1 : y, m === 12 ? 1 : m + 1), diaSalario };
+}
+
+/**
+ * 2.6.9 (JF, 07/12: "nesse ritmo você vai atingir o limite dos seus cartões antes do próximo salário… aconselho segurar
+ * o crédito"): o ritmo das compras no crédito nos últimos 30 dias contra o limite que ainda sobra em todos os cartões.
+ * `vaiEstourar`: nesse ritmo, o limite acaba antes do salário (ou do fim do mês, sem salário anotado).
+ * `pesado`: o crédito levou 60% ou mais do que saiu em 30 dias, com pelo menos 3 compras e R$ 300 no cartão.
+ * Pura. Sem cartão com limite, ou sem compra no crédito, devolve null.
+ */
+export function ritmoCredito({ accounts = [], expenses = [], incomes = [], transferencias = [] }, today = toISODate()) {
+  const cartoes = accounts.filter(a => a.tipo === 'cartao' && a.limiteCents > 0);
+  if (!cartoes.length) return null;
+  const ids = new Set(cartoes.map(a => a.id));
+  const janela = expenses.filter(e => e.date <= today && daysBetween(e.date, today) < 30);
+  const noCredito = janela.filter(e => ids.has(e.accountId));
+  const creditoCents = noCredito.reduce((t, e) => t + e.amountCents, 0);
+  if (!creditoCents) return null;
+  const totalCents = janela.reduce((t, e) => t + e.amountCents, 0);
+  const disponivelCents = cartoes.reduce((t, c) => t + Math.max(0, faturaDoCartao(comReforco(c, accounts, expenses, incomes, transferencias), expenses, today).disponivelCents), 0);
+  const porDiaCents = Math.round(creditoCents / 30);
+  const { ate, diaSalario } = proximoSalario(incomes, today);
+  const diasAte = Math.max(1, daysBetween(today, ate));
+  const diasAteAcabar = porDiaCents > 0 ? Math.floor(disponivelCents / porDiaCents) : null;
+  const pct = totalCents > 0 ? Math.round((creditoCents / totalCents) * 100) : 0;
+  return {
+    creditoCents, totalCents, pct, compras: noCredito.length, disponivelCents, porDiaCents, ate, diaSalario, diasAte, diasAteAcabar,
+    vaiEstourar: diasAteAcabar != null && diasAteAcabar < diasAte,
+    pesado: pct >= 60 && noCredito.length >= 3 && creditoCents >= 30000,
+  };
 }
 
 /** "Cabe no mês?" para uma compra de `valorCents`. */
