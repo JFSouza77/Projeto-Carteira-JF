@@ -7,6 +7,19 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.6.6 Alfa',
+    data: '07/12/2026',
+    nome: 'O Preço do Atraso',
+    t: 'Conta atrasada agora diz há quantos dias atrasou e quanto já deve estar com multa e juros.',
+    itens: [
+      '📆 Dias de atraso no aviso: no Início, o aviso de conta atrasada diz há quantos dias venceu e quanto já deve estar com multa e juros.',
+      '🔎 Quanto vou pagar de juros?: pergunte no Chat. Eu faço a conta mínima na hora e pesquiso as taxas de hoje na internet (com a IA online ligada).',
+    ],
+    qol: [
+      '💳 Fatura atrasada: o aviso lembra que no cartão entra o rotativo, que é bem mais caro.',
+    ],
+  },
+  {
     v: '2.6.5 Alfa',
     data: '07/12/2026',
     nome: 'Juros na Ponta do Lápis',

@@ -8,7 +8,7 @@ import {
   fluxoDeCaixa, spentIn, toISODate, faturasFuturas, parcelasDe, INCOME_SOURCES, idadeDe, faixaEtaria, situacaoCompromissos, analisarPlanejamento, cabeNoMes, sugerirCategoria, palavrasDe, faturaDoCartao, progressoMeta, resumoInvestimentos,
   formiguinhas, FORMIGA_LIMITE_CENTS, resumoCartoes, distribuicaoDosSaldos, usoDasContas, textoPapel, sugestaoDePapel,
   palpitePelaHora, cdiEmUso, rendeuDesde, moedaDaConta, cotacaoDe, lancamentoNaConta, formatMoeda, contaEmReais, contaInternacional, resumoInternacional, MOEDAS_CONTA,
-  cartaoDeLoja,
+  cartaoDeLoja, estimativaAtraso,
 } from '../engine.js';
 import { IDENTIDADE, textoPodeNaoPode, textoVida, textoComoFunciona, textoPrivacidade } from './identidade.js';
 import { acharTermo, ATUALIZADO_EM, GLOSSARIO } from './glossario.js';
@@ -1766,6 +1766,8 @@ function entenderSimples(t, { categories = [], anterior = null } = {}) {
   // Agora tem resposta de verdade: o básico (reserva, prazo, renda fixa) e onde anota no app, sem indicar produto.
   if (/(como (eu )?(faco|faz) (pra|para) investir|como (eu )?(comeco|comecar|posso|devo|consigo) (a )?investir|como investir|(quero|queria|gostaria de|preciso) (comecar a |aprender a )?investir|onde (eu )?(posso |devo )?investir|por onde (eu )?comec\w* (a )?investir|(qual|quais) (e |eh |sao )?(o |os )?melhor(es)? investimentos?|como funciona(m)? (o |os )?investimentos?|dicas? de investimentos?|nunca investi|(adicion|cadastr|anot|coloc|lanc|registr)\w* (um |uma |meu |o |os |meus )?(investimento|aplicacao)|^investimentos?\W*$|^investir\W*$)/.test(t)) return { ...r, intent: 'como_investir' };
   if (/(quanto (eu )?(tenho )?investido|meus investimentos|minha carteira de investimento|quanto (meus investimentos|meu investimento) (rende|rendeu|renderam)|como (estao|esta) (meus|o meu|os meus) investimentos?)/.test(t)) return { ...r, intent: 'meus_investimentos' };
+  // 3.1.5 (JF, 07/12: "olha o tanto que você tem que pagar agora por conta dessa multa"): juros e multa do que atrasou
+  if (/(quanto|qual).{0,30}\b(juros?|multa)\b.{0,40}(atras|vou pagar|pagar agora|vai ficar|ta|esta|fica)|\b(juros?|multa)\b.{0,30}(da|do|na|no|pela|pelo|de) (parcela|conta|fatura|boleto|divida)s? atrasad|\batrasad\w*\b.{0,30}\b(juros?|multa)\b|\b(vou|vai|to|estou) (pagar|pagando|ter que pagar|dar)( de)? (juros?|multa)\b/.test(t)) return { ...r, intent: 'juros_atraso' };
   // 3.1.1 (JF, 07/12, ideia do PicPay): "onde está meu dinheiro?", "como está distribuído meu saldo?"
   if (/(onde (esta|ta|fica|estao|tao) (o |todo o |os )?(meu|meus) (dinheiro|saldos?)|(meu|o) dinheiro (esta|ta) onde|distribui\w* (do |dos |de )?(meu |meus |o |os )?(saldos?|dinheiro)|como (esta|ta) (distribuido|dividido|espalhado) (o |meu )?(dinheiro|saldo)|em (qual|que) banco (esta|ta|tenho) mais)/.test(t)) return { ...r, intent: 'distribuicao' };
   // Saldo (06/11): "quanto eu tenho guardado no total?", "quanto tem nas contas?", "quanto poupei?"
@@ -2533,6 +2535,21 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
   const mes = monthKey(today);
 
   switch (intencao.intent) {
+    case 'juros_atraso': { // 3.1.5 (JF, 07/12): o que atrasou, há quantos dias, e quanto já deve estar
+      const atrasos = analyze({ ...dados, expenses, incomes, categories, accounts, compromissos }, today).filter(a => a.type === 'compromisso_atrasado');
+      if (!atrasos.length) return { fato: 'Boa notícia: não tem nada atrasado aqui comigo. Nem multa, nem juros de atraso. Continua assim! 👏', cru: true, sugestoes: ['O que falta pagar?'] };
+      const linhas = atrasos.map(a => {
+        const e = estimativaAtraso(a.valorCents, a.days);
+        return `${a.nome}: ${a.days} ${a.days === 1 ? 'dia' : 'dias'} de atraso (venceu dia ${a.dia}). Era ${formatBRL(a.valorCents)}; com multa de ${formatBRL(e.multaCents)} e ${formatBRL(e.moraCents)} de juros de atraso, já vai em uns ${formatBRL(e.totalCents)}`;
+      });
+      const extra = atrasos.reduce((s, a) => s + estimativaAtraso(a.valorCents, a.days).totalCents - a.valorCents, 0);
+      const temFatura = atrasos.some(a => /^Fatura do /.test(a.nome));
+      const fato = `Olha o que o atraso já custa: ${linhas.join('; ')}. Só de atraso, uns ${formatBRL(extra)} a mais.${temFatura ? ' Na fatura do cartão é pior: entra o rotativo, que passa fácil de 10% ao mês.' : ''} Essa é a conta mínima (multa de 2% e 1% ao mês de juros de atraso, a regra comum). O contrato pode cobrar mais, então vou tentar pesquisar as taxas de hoje. Fica atento: cada dia pesa.`;
+      // a IA online pesquisa as regras e taxas comuns; vai só o tipo, o valor e os dias (sem nome de compra)
+      const resumo = atrasos.map(a => `${/^Fatura do /.test(a.nome) ? `fatura de cartão de crédito (${a.nome.replace(/^Fatura do /, '')})` : 'parcela de crediário/carnê'} de ${formatBRL(a.valorCents)}, ${a.days} dias de atraso`).join('; ');
+      const perguntaIA = `Juros e multa por atraso no Brasil, hoje. Contas atrasadas: ${resumo}. Pesquise as regras e taxas atuais (multa máxima, juros de mora, juros remuneratórios ou rotativo médio do cartão, pelo Banco Central) e diga, em 3 ou 4 frases, uma estimativa de quanto a pessoa paga agora em cada uma, com a fonte e o mês. Puxe a orelha com carinho e dê um passo prático (pagar logo, negociar, trocar rotativo por parcelamento mais barato).`;
+      return { fato, cru: true, perguntaIA: perguntaIA.slice(0, 700), modoIA: 'pesquisa', sugestoes: ['O que falta pagar?', 'Cabe no mês?'] };
+    }
     case 'distribuicao': { // 3.1.1 (JF, ideia do PicPay): por banco, com a porcentagem
       const d = distribuicaoDosSaldos(accounts, expenses, incomes, dados.transferencias || []);
       if (!d.itens.length) return { fato: 'Não achei saldo positivo em conta em reais. Atualize o saldo das contas em 🏦 Contas que eu mostro onde está o seu dinheiro.', cru: true, sugestoes: ['Qual meu saldo?'] };
