@@ -9,7 +9,7 @@ import { NUCLEO } from '../caos/nucleo.js';
 import { calcularJuros } from '../caos/conversa.js';
 import * as db from '../db.js';
 import { ditadoDisponivel, ritmoDaVoz, vozDisponivel } from '../voz.js';
-import { formatBRL, parseAmount, toISODate, validarBackup, zerarSaldos } from '../engine.js';
+import { formatBRL, parseAmount, toISODate, validarBackup, zerarSaldos, quitarVencidos } from '../engine.js';
 import * as lembretes from '../notificacoes.js';
 import { focoAtual } from './chat.js';
 import { descreverUsoIA } from '../ia.js';
@@ -307,7 +307,10 @@ export async function zerarSaldosDosBancos({ perguntar = true } = {}) {
 }
 
 export async function comecarDoZero() {
-  if (!confirm('Começar do zero? Os saldos zeram e TODOS os gastos, entradas (inclusive as previstas) e transferências são apagados. Bancos, cartões, contas fixas, planos e metas continuam.')) return false;
+  // 2.7.1 (JF, 07/12: "resetei, mas ele ainda lembrou do salário e do auxílio transporte… tem que zerar junto"):
+  // agora é o único reset. Antes tinha também o "Zerar só os saldos", que deixava as entradas e os gastos do mês e o
+  // C.A.O.S. dizia "você recebeu 5 mil" com o saldo zerado.
+  if (!confirm('Começar do zero? Os saldos zeram e TODOS os gastos, entradas (salário, auxílios, inclusive as previstas) e transferências são apagados. Bancos, cartões, contas fixas, planos e metas continuam.')) return false;
   if (!confirm('Tem certeza? Isso não dá pra desfazer (a não ser com um backup).')) return false;
   const [gastos, entradas] = await Promise.all([db.getAll(db.STORES.expenses), db.getAll(db.STORES.incomes)]);
   for (const g of gastos) await db.remove(db.STORES.expenses, g.id);
@@ -315,6 +318,13 @@ export async function comecarDoZero() {
   await db.setMeta('transferencias', []);
   if (state.perfil) { state.perfil = { ...state.perfil, diasSemGasto: [], mesesSemEntrada: [] }; await db.setMeta('perfil', state.perfil); }
   Object.assign(state, { expenses: [], incomes: [], previstas: [], transferencias: [] });
-  await zerarSaldosDosBancos({ perguntar: false });
+  // conta fixa que já venceu conta como paga (os pagamentos foram apagados junto); senão viraria "atrasada"
+  const quitadas = quitarVencidos(state.compromissos || [], toISODate());
+  if (quitadas.length) {
+    await db.putMany(db.STORES.compromissos, quitadas);
+    const porId = new Map(quitadas.map(c => [c.id, c]));
+    state.compromissos = state.compromissos.map(c => porId.get(c.id) || c);
+  }
+  if (state.accounts.length) await zerarSaldosDosBancos({ perguntar: false });
   return true;
 }

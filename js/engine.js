@@ -1467,6 +1467,29 @@ export function estimativaAtraso(valorCents, dias, taxaContratoMes = 0) {
   return { multaCents, moraCents, contratoCents, totalCents: valorCents + multaCents + moraCents + contratoCents, dias: d };
 }
 
+/**
+ * 2.7.1 (JF, 07/12: "resetei e ele lembrou do salário e do auxílio… vira bagunçado"): ao começar do zero os pagamentos
+ * somem, mas a conta fixa que já venceu não pode virar "atrasada". Todo mês que já venceu (até 12 pra trás, e o deste
+ * mês se o dia já passou) entra em `quitados`. Pura: devolve cópias só dos que mudaram.
+ */
+export function quitarVencidos(compromissos, today = toISODate()) {
+  const month = monthKey(today);
+  const hoje = Number(today.slice(8, 10));
+  const mudados = [];
+  for (const c of compromissos) {
+    if (c.dia == null) continue;
+    const q = new Set(c.quitados || []);
+    const antes = q.size;
+    for (let m = [c.inicioMes || month, shiftMonth(month, -12)].reduce((a, b) => (a > b ? a : b)); m <= month; m = shiftMonth(m, 1)) {
+      if (!ocorreNoMes(c, m)) continue;
+      if (m === month && !(diaNoMes(c, m) < hoje)) continue;
+      q.add(m);
+    }
+    if (q.size !== antes) mudados.push({ ...c, quitados: [...q].sort() });
+  }
+  return mudados;
+}
+
 /** Situação de cada compromisso no mês: pago (lançamentos ligados cobrem o valor), vence em X dias, atrasado, ou não é deste mês. Pagamento parcial: `parcial` e `faltaCents`. */
 export function situacaoCompromissos(compromissos, expenses, today = toISODate()) {
   const month = monthKey(today);
@@ -1517,7 +1540,8 @@ export function situacaoCompromissos(compromissos, expenses, today = toISODate()
     const dia = diaNoMes(c, month);
     let status = 'fora';
     // Pago só quando o total lançado cobre o valor (revisão 06/11). Pagou um pedaço: continua aberto, com o que falta.
-    const quitado = pagos.length > 0 && pagoCents >= c.valorCents;
+    // 2.7.1: "Começar do zero" marca como quitado o mês que já tinha vencido (`quitados`), pra não virar atraso falso
+    const quitado = (pagos.length > 0 && pagoCents >= c.valorCents) || (c.quitados || []).includes(month);
     if (noMes) status = quitado ? 'pago' : dia == null ? 'pendente' : dia < hoje ? 'atrasado' : 'aberto';
     const faltaCents = noMes && !quitado ? Math.max(0, c.valorCents - pagoCents) : 0;
     return {
