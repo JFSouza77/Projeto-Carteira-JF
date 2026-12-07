@@ -41,6 +41,9 @@ export function addMsg(msg) {
   renderChat();
 }
 
+/** 2.5.9.1: o símbolo da forma ("✈️ Turista" → "✈️"), pro selo no balão e no aviso. */
+export const seloDaForma = forma => (forma?.nome || '').split(' ')[0] || '🙂';
+
 export function renderChat() {
   const log = $('#chat-log');
   if (!state.chat.length) {
@@ -57,15 +60,18 @@ export function renderChat() {
       if (m.digitando) return `<li class="msg caos-msg pensando digitando" style="--msg-cor:${fcor}" aria-label="C.A.O.S. está digitando"><span class="who" aria-hidden="true"><span class="caos-face mini" data-msg="${i}"></span></span><span class="pontos" aria-hidden="true"><i></i><i></i><i></i></span> digitando</li>`;
       return `<li class="msg caos-msg ${m.temp ? 'pensando' : ''}" style="--msg-cor:${fcor}"><span class="who" aria-label="C.A.O.S.${m.ia ? ' com IA' : ''}"><span class="caos-face mini" data-msg="${i}" aria-hidden="true"></span>${m.ia ? '<span class="tag-ia">IA</span>' : ''}</span>${textoDaMsg(m.texto)}${acao}</li>`;
     }).join('');
-    // rostinho no balão (JF, 13/11 à noite: "emoji quebra a lógica; os rostinhos é que dão a característica dele").
-    // Combina com o avatar: o rosto da própria fala, se já bate com a forma; senão, o rostinho da forma. Mesma cor.
+    // 2.5.9.1 (JF, 07/12: "os rostinhos em kaomoji a gente vai desligar pra dar lugar aos avatares corretos pra cada
+    // tipo de conversa"): o balão leva o selo do avatar que fala (o símbolo e a cor da forma), não mais o rostinho de
+    // texto. O avatar animado de verdade fica no topo da conversa; um por balão pesaria no celular.
     for (const el of log.querySelectorAll('[data-msg]')) {
       const i = Number(el.dataset.msg), m = state.chat[i];
       if (!m) continue;
-      const f = formaDaMsg(m);
-      const r = rostoDaForma(f, m.rosto, i); // 2.1.3.2: o mesmo rostinho do avatar
-      setRosto(el, r);
-      if (FORMAS[f]) el.style.setProperty('--emo-cor', FORMAS[f].cor);
+      const f = formaDaMsg(m), forma = FORMAS[f];
+      if (!forma) { setRosto(el, rostoDaForma(f, m.rosto, i)); continue; } // forma desconhecida: o rostinho segura (3ª lei)
+      el.classList.add('selo');
+      el.textContent = seloDaForma(forma);
+      el.title = forma.nome.replace(/^\S+\s/, '');
+      el.style.setProperty('--emo-cor', forma.cor);
     }
   }
   const ult = [...state.chat].reverse().find(m => m.de === 'caos');
