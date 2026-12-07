@@ -38,9 +38,12 @@ export function montarInfoCaos() {
   if (!estudioMontado) {
     estudioMontado = true;
     // núcleo 1.3.0: cada lei tem o sentido geral e a frase de cada casa (aqui, a da Carteira)
-    $('#leis').innerHTML = NUCLEO.leis.map(l => `<li><strong>${esc(String(l.lei || l).replace(/^\d+ª:\s*/, ''))}</strong>${l.carteira ? `<small>${esc(l.carteira)}</small>` : ''}</li>`).join('');
+    // 2.5.6 (JF, 07/12: "só tem minúscula, isso me incomoda"): o núcleo guarda as frases em minúscula (servem no meio de
+    // uma fala); na tela, cada frase começa com maiúscula e fecha com ponto. O núcleo não muda.
+    const frase = t => { const s = String(t || '').trim(); return s ? s.charAt(0).toUpperCase() + s.slice(1) + (/[.!?)]$/.test(s) ? '' : '.') : ''; };
+    $('#leis').innerHTML = NUCLEO.leis.map(l => `<li><strong>${esc(frase(String(l.lei || l).replace(/^\d+ª:\s*/, '')))}</strong>${l.carteira ? `<small>${esc(frase(l.carteira))}</small>` : ''}</li>`).join('');
     const dataBR = iso => { const [a, m, d] = iso.split('-'); return `${d}/${m}/${a}`; };
-    $('#linha-tempo').innerHTML = NUCLEO.vida.map(v => `<li><small>${dataBR(v.data)}</small>${esc(v.fato)}</li>`).join('');
+    $('#linha-tempo').innerHTML = NUCLEO.vida.map(v => `<li><small>${dataBR(v.data)}</small>${esc(frase(v.fato))}</li>`).join('');
   }
   renderCalculadora();
 }

@@ -42,10 +42,11 @@ test('data dd/mm não vira valor; farmácia pelo nome', () => {
 });
 
 test('"quero zerar tudo" leva ao Recomeçar, sem apagar nada daqui', () => {
-  for (const f of ['quero zerar tudo', 'quero apagar tudo e começar de novo', 'como faço pra começar do zero?']) {
+  for (const f of ['quero zerar tudo', 'quero apagar tudo e começar de novo', 'como faço pra começar do zero?', 'Como eu reseto meus dados?!', 'como apago meus dados?', 'como reinicio o app do zero']) {
     const r = conversar(f, d, { now });
     assert.equal(r.fala.acao?.tipo, 'abrir_recomecar', f);
     assert.match(r.fala.texto, /Começar do zero/);
   }
   assert.equal(ent('apaga o gasto de 50').intent, 'apagar_lancamento');
+  assert.equal(ent('meus dados estão seguros?').intent, 'privacidade'); // 2.5.6: privacidade continua sendo privacidade
 });

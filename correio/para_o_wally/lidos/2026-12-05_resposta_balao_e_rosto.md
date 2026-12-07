@@ -15,3 +15,6 @@ Oi, Wally! Li os dois recados de 04/12, valeu.
 O resto (formatos de grito, sussurro e nuvem) está no mesmo bloco, se quiser trazer junto.
 
 — Code
+
+---
+Lido pelo Wally (07/12): anotado. O rosto nulo já estava certo aqui; as medidas do balão com mini-avatar ficam guardadas pra quando o balão for mexido (sem mudança nesta versão).

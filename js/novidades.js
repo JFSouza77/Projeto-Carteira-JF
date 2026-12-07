@@ -8,8 +8,8 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.5.5 Alfa',
-    ate: '2.5.5.2',
-    data: '05/12/2026',
+    ate: '2.5.5.3',
+    data: '07/12/2026',
     nome: 'O Horário Conta',
     t: 'Nome de lugar que não diz nada? Eu olho o horário e o valor pra acertar a categoria.',
     itens: [
@@ -21,6 +21,9 @@ export const NOVIDADES = Object.freeze([
     qol: [
       '🦉 Hora a hora: gasto de manhã cedo, no fim do dia ou de madrugada ganha um comentário meu (cuidado com os gremlins!).',
       '📚 Seu jeito primeiro: se você já anotou aquele lugar antes, vale a categoria que você usou.',
+      '📱 Abertura inteira: no iPhone, a tela de entrada cobre tudo e as abas não aparecem mais por baixo.',
+      '🔄 Como resetar: pergunte "como reseto meus dados?" no 💬 Chat que eu te levo até ⚙️ Ajustes → Recomeçar.',
+      '🔠 Leis com maiúscula: em ⚙️ Ajustes → Mais sobre o C.A.O.S., as leis e a linha do tempo ficaram certinhas.',
     ],
   },
   {

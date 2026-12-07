@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.5.5.3 Alfa | 07/12/2026 | (prints do JF, 07/12) A abertura cobre a tela inteira no iPhone e esconde o app por baixo até sair (as abas apareciam cortadas no pé); leis e linha do tempo do C.A.O.S. com maiúscula e ponto na tela; "como eu reseto meus dados?" leva ao Recomeçar (caía na privacidade), que ganhou "Resetar" no subtítulo. C.A.O.S. 3.0.5. |
 | 2.5.5.2 Alfa | 05/12/2026 | (JF, 05/12: "bom dia, o dia mal começou e você já tá gastando?") O comentário do horário vale também de manhã cedo (6h às 8h59) e no fim do dia (20h às 21h59), 5 falas cada. C.A.O.S. 3.0.4. |
 | 2.5.5.1 Alfa | 05/12/2026 | (JF, 05/12: "não alimente os gremlins depois da meia-noite") Gasto anotado das 22h às 4h59 ganha um comentário (`comentarioDaNoite`: 5 falas da noite, 5 da madrugada), só no primeiro gasto em 3 h. C.A.O.S. 3.0.3. |
 | 2.5.5 Alfa | 05/12/2026 | (JF, 05/12 às 22h34, comprovante do churrasquinho "Brasa Urbana": "pelo horário não pode ser restaurante de almoço, nem mercado, nem farmácia") O Horário Conta: `palpitePelaHora` no motor (19h às 4h, até R$ 100, nome sem cara de outra coisa → Restaurante, com aviso); nomes de comida em `TIPO_DE_LUGAR`; comprovante pede a hora à IA (servidor: campo `hora`, vale depois do deploy; sem ela, usa a hora de agora se a compra é de hoje) e usa o histórico antes do palpite. C.A.O.S. 3.0.2. |
