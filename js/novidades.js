@@ -8,6 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.5.6 Alfa',
+    ate: '2.5.6.1',
     data: '07/12/2026',
     nome: 'Extrato em PDF',
     t: 'O PDF do extrato que o banco manda eu leio direto no seu celular.',
@@ -17,6 +18,8 @@ export const NOVIDADES = Object.freeze([
       '🔁 Entre contas suas: Pix pra você mesmo, cofrinho e troco guardado vêm desmarcados, pra não contar como gasto.',
       '💳 Fatura paga: o pagamento da fatura também vem desmarcado, porque as compras do cartão já contam.',
       '🔒 PDF com senha: se o banco pôs senha (às vezes é o CPF), eu peço. Ela não sai do seu celular.',
+      '🗂️ Cada um no seu quadrado: extrato do PicPay aberto no Banestes? Eu lanço no PicPay e aviso. Compra no crédito vai pro cartão do banco.',
+      '📅 Período e saldo: mostro de quando a quando é o extrato, quanto entrou e saiu, e ofereço pôr o saldo do fim dele na conta.',
     ],
     qol: [
       '💬 Pergunte no Chat: "como importo o extrato?" agora explica o caminho do PDF também.',

@@ -190,12 +190,28 @@ export function lerExtratoPdf(linhasBrutas) {
   const banco = bancoDoTexto(linhas);
   const itens = [];
   let dataAtual = null, mesAtual = null, pendente = [], colarNoAnterior = false;
+  // 2.5.6.1 (JF, 07/12: "o período atual de cada banco"): o saldo do fim do extrato, pra oferecer atualizar a conta
+  const saldos = []; // { peso, data, cents }: "saldo final" vale mais que "saldo conta", que vale mais que "saldo total"
+  const valorDaLinha = t => { const v = [...t.matchAll(DINHEIRO)]; return v.length ? lerValor(v[v.length - 1][1].replace(/\s/g, '')) : null; };
+  let esperaSaldoFinal = false;
   for (const bruta of linhas) {
     let l = bruta.trim();
     const sa = semAcentoX(l).toLowerCase();
+    {
+      const fin = sa.match(/saldo final[^\d-]*?(r\$\s*-?[\d.]+,\d{2}|-?[\d.]+,\d{2})/);
+      if (fin) saldos.push({ peso: 4, data: periodo?.fim, cents: lerValor(fin[1].replace(/\s|r\$/g, '')) });
+      else if (/saldo final do per/.test(sa)) esperaSaldoFinal = true; // PicPay: o valor vem na linha de baixo
+      else if (esperaSaldoFinal && valorDaLinha(l) != null) { saldos.push({ peso: 4, data: periodo?.fim, cents: valorDaLinha(l) }); esperaSaldoFinal = false; }
+      if (/^saldo conta\b|saldo dispon[ií]vel/.test(sa) && valorDaLinha(l) != null) saldos.push({ peso: 3, data: periodo?.fim, cents: valorDaLinha(l) });
+      if (/^saldo total\b/.test(sa) && valorDaLinha(l) != null) saldos.push({ peso: 2, data: periodo?.fim, cents: valorDaLinha(l) });
+    }
     // "04 de dezembro 2026" (PicPay): muda o dia, mesmo com o "saldo ao final do dia" do lado
     const ext = sa.match(/^(\d{1,2}) de ([a-z]{3})[a-z]*(?: de)? (\d{4})\b/);
-    if (ext && MESES[ext[2]]) { dataAtual = lerData(`${ext[1]}/${MESES[ext[2]]}/${ext[3]}`) || dataAtual; pendente = []; colarNoAnterior = false; continue; }
+    if (ext && MESES[ext[2]]) {
+      dataAtual = lerData(`${ext[1]}/${MESES[ext[2]]}/${ext[3]}`) || dataAtual;
+      if (/saldo ao final do dia/.test(sa) && valorDaLinha(l) != null) saldos.push({ peso: 1, data: dataAtual, cents: valorDaLinha(l) });
+      pendente = []; colarNoAnterior = false; continue;
+    }
     if (/^(saldos|resumo|informa[cç][oõ]es)$/i.test(sa) || /^saldos\b/.test(sa)) { pendente = []; colarNoAnterior = false; continue; }
     if (LINHA_SALDO.test(sa)) { pendente = []; colarNoAnterior = false; continue; }
     if (LIXO.test(l) || LIXO.test(sa)) { pendente = []; colarNoAnterior = false; continue; }
@@ -232,6 +248,10 @@ export function lerExtratoPdf(linhasBrutas) {
     for (const x of valores) desc = desc.replace(x[1], ' ');
     const idOp = [...pendente, desc].join(' ').match(/\b(\d{8,})\b/);
     pendente = pendente.map(p => p.replace(/\b\d{8,}\b/g, ' '));
+    // 2.5.6.1 (JF: "levar os gastos pros cartões corretos"): compra no crédito vai pro cartão do banco; "com saldo +
+    // cartão" (PicPay) foi parte em cada um: fica na conta, com aviso pra conferir
+    const comCartao = /cart[aã]o de cr[eé]dito|\bno cr[eé]dito\b|compra (no )?cr[eé]dito|\bcr[eé]dito a vista|\bcr[eé]dito parcelado/i.test([...pendente, desc].join(' ')) ? 'credito'
+      : /saldo \+ cart[aã]o/i.test(desc) ? 'misto' : null;
     desc = desc.replace(/\b\d{8,}\b/g, ' ').replace(/\b(com saldo( \+ cart[aã]o)?|cart[aã]o de cr[eé]dito|d[eé]bito)\s*$/i, ' ');
     const proprio = desc.replace(/\s+/g, ' ').trim();
     desc = [...pendente, proprio].join(' ').replace(/\s+/g, ' ').trim();
@@ -241,11 +261,44 @@ export function lerExtratoPdf(linhasBrutas) {
     colarNoAnterior = banco.modo === 'centro' && (pendente.length > 0 || !proprio);
     pendente = [];
     if (cents == null || cents === 0 || !data) continue;
-    itens.push({ data, valorCents: cents, descricao: desc || 'Lançamento do extrato', idBanco: idOp ? `${banco.nome || 'pdf'}:${idOp[1]}` : '' });
+    itens.push({ data, valorCents: cents, descricao: desc || 'Lançamento do extrato', idBanco: idOp ? `${banco.nome || 'pdf'}:${idOp[1]}` : '', ...(comCartao ? { cartao: comCartao } : {}) });
   }
   for (const it of itens) delete it.fechado;
   if (!itens.length) throw new Error('Abri o PDF, mas não achei os lançamentos nele. Me manda um print desse extrato no 💬 Chat que eu leio com a IA (e conto pro Wally ensinar esse banco).');
-  return { formato: banco.nome ? `PDF do ${banco.nome}` : 'PDF', banco: banco.nome, titular, itens: itens.slice(0, 1000) };
+  const datas = itens.map(i => i.data).sort();
+  const per = periodo || { inicio: datas[0], fim: datas[datas.length - 1] };
+  const melhor = saldos.filter(x => Number.isInteger(x.cents)).sort((a, b) => b.peso - a.peso || String(b.data).localeCompare(String(a.data)))[0];
+  const saldoFinal = melhor ? { cents: melhor.cents, data: melhor.data || per.fim } : null;
+  return { formato: banco.nome ? `PDF do ${banco.nome}` : 'PDF', banco: banco.nome, titular, periodo: per, saldoFinal, itens: itens.slice(0, 1000) };
+}
+
+// ---------- Cada um no seu quadrado (2.5.6.1, JF, 07/12) ----------
+const nomeBanco = b => semAcentoX(b).toLowerCase().replace(/\b(banco|bank|s\.?a\.?|digital)\b/g, '').replace(/[^a-z0-9]/g, '');
+export const mesmoBanco = (a, b) => { const x = nomeBanco(a), y = nomeBanco(b); return !!x && !!y && (x.includes(y) || y.includes(x)); };
+
+/**
+ * O PDF é de outro banco que não o da conta escolhida? Acha a conta certa (conta corrente primeiro). Devolve
+ * { conta, aviso }: a conta onde lançar e, se trocou ou não achou, a frase pra pessoa.
+ */
+export function contaCertaDoExtrato(lido, escolhida, accounts = []) {
+  if (!lido?.banco || !escolhida || mesmoBanco(escolhida.bank, lido.banco)) return { conta: escolhida, aviso: '' };
+  const doBanco = accounts.filter(a => mesmoBanco(a.bank, lido.banco) && (a.tipo === 'cartao') === (escolhida.tipo === 'cartao'));
+  const ordem = a => ({ corrente: 0, poupanca: 1, cofrinho: 2 }[a.subtipo || 'corrente'] ?? 3);
+  const certa = doBanco.sort((a, b) => ordem(a) - ordem(b))[0];
+  if (certa) return { conta: certa, aviso: `Esse extrato é do ${lido.banco}, então vou lançar lá (e não em ${escolhida.bank}).` };
+  return { conta: escolhida, aviso: `Atenção: esse extrato parece do ${lido.banco}, mas você abriu ${escolhida.bank}. Se for isso mesmo, pode seguir; senão, cadastre o ${lido.banco} em Contas antes.` };
+}
+
+/** O cartão de crédito do mesmo banco da conta (o primeiro, se tiver mais de um; crediário fica de fora). */
+export function cartaoDoBanco(conta, accounts = []) {
+  if (!conta || conta.tipo === 'cartao') return null;
+  return accounts.find(a => a.tipo === 'cartao' && a.modalidade !== 'parcelado' && mesmoBanco(a.bank, conta.bank)) || null;
+}
+
+/** Quanto entrou e quanto saiu no extrato inteiro (antes de marcar ou desmarcar nada). */
+export function totaisDoExtrato(lido) {
+  const it = lido?.itens || [];
+  return { entrou: it.filter(i => i.valorCents > 0).reduce((s, i) => s + i.valorCents, 0), saiu: it.filter(i => i.valorCents < 0).reduce((s, i) => s - i.valorCents, 0) };
 }
 
 /** OFX ou CSV, pelo conteúdo (não pelo nome do arquivo). PDF e planilha do Excel não dá: explica. */
@@ -280,9 +333,10 @@ function mesmoDono(desc, titular) {
  * (mesmo valor na mesma conta, até 2 dias de diferença, ou o mesmo id do banco). Repetido, fatura paga e movimento entre
  * contas suas vêm desmarcados: a pessoa decide.
  */
-export function prepararImportacao(lido, conta, { expenses = [], incomes = [], categories = [], categoria = () => null, today = toISODate() } = {}) {
+export function prepararImportacao(lido, conta, { expenses = [], incomes = [], categories = [], categoria = () => null, today = toISODate(), accounts = [] } = {}) {
   const ehCartao = conta?.tipo === 'cartao';
-  const daConta = [...expenses.map(e => ({ ...e, sinal: -1 })), ...incomes.map(i => ({ ...i, sinal: 1 }))].filter(x => x.accountId === conta?.id);
+  const cartao = cartaoDoBanco(conta, accounts); // 2.5.6.1: compra no crédito vai pro cartão do banco
+  const daConta = [...expenses.map(e => ({ ...e, sinal: -1 })), ...incomes.map(i => ({ ...i, sinal: 1 }))].filter(x => x.accountId === conta?.id || (cartao && x.accountId === cartao.id));
   const usados = new Set();
   const perto = (a, b) => Math.abs(new Date(`${a}T12:00:00`) - new Date(`${b}T12:00:00`)) <= 2 * 864e5;
   return lido.itens.map((it, n) => {
@@ -303,7 +357,9 @@ export function prepararImportacao(lido, conta, { expenses = [], incomes = [], c
     else sourceId = (ENTRADA_FONTE.find(([re]) => re.test(desc)) || [null, 'outros'])[1];
     if (categoryId && !categories.some(c => c.id === categoryId)) categoryId = 'outros';
     const motivo = igual ? 'já anotado' : fatura ? 'pagamento da fatura' : entreContas ? 'entre contas suas' : futuro ? 'data futura' : ehCartao && !gasto ? 'estorno ou crédito' : '';
+    const proCartao = gasto && it.cartao === 'credito' && cartao;
     return { n, tipo: gasto ? 'gasto' : 'entrada', data: it.data, valorCents: valor, descricao: desc, categoryId, sourceId,
+      contaId: proCartao ? cartao.id : conta?.id, ...(proCartao ? { destino: 'vai pro cartão' } : it.cartao === 'misto' && gasto ? { destino: 'saldo + cartão: confira' } : {}),
       idBanco: it.idBanco || `${it.data}|${it.valorCents}|${desc.toLowerCase()}`, marcado: !motivo, motivo };
   });
 }

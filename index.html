@@ -903,9 +903,12 @@
     <form method="dialog" id="extrato-form">
       <header><h2 id="extrato-titulo">Extrato</h2></header>
       <div class="pix-corpo">
+        <!-- 2.5.6.1 (JF, 07/12): período, quanto entrou e saiu, e o saldo do fim do extrato -->
+        <p class="small extrato-resumo" id="extrato-resumo"></p>
         <p class="muted small" id="extrato-aviso"></p>
         <ul class="extrato-lista" id="extrato-lista"></ul>
         <p class="small" id="extrato-total"></p>
+        <label class="check small" id="extrato-saldo-campo" hidden><input type="checkbox" id="extrato-saldo"> <span id="extrato-saldo-texto"></span></label>
         <menu class="pix-botoes"><button value="" class="ghost" formnovalidate>Cancelar</button><button value="ok" class="primary" id="extrato-ok">Importar</button></menu>
       </div>
     </form>
