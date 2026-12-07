@@ -295,47 +295,45 @@ export function renderAvisoNovidade() {
 }
 
 // ---------- Recomeçar (JF, 16/11: "zerar os valores dos bancos sem apagar os bancos; vou começar de verdade em dezembro") ----------
-// Duas opções. As duas mantêm bancos, cartões, pisos, contas fixas, planos, metas, categorias e ajustes.
-// Quem grava é a UI (via db.js); cada mudança é marcada pra sincronizar com a conta, se tiver.
-export async function zerarSaldosDosBancos({ perguntar = true } = {}) {
-  if (!state.accounts.length) { toast('Ainda não tem banco cadastrado.'); return false; }
-  if (perguntar && !confirm('Zerar os saldos de todos os bancos e o "já usado" dos cartões? Os bancos continuam; os lançamentos ficam no histórico. Depois é só atualizar o saldo de cada um.')) return false;
-  const novos = zerarSaldos(state.accounts);
-  await db.putMany(db.STORES.accounts, novos);
-  state.accounts = novos;
-  return true;
-}
-
-// 2.7.1.1 (JF, 07/12: "não tem problema ter o reset completo e o reset de saldo; só que o de saldo tem que resetar
-// suas entradas e saídas, não apenas o saldo"): o "Zerar saldos" voltou e agora apaga também os gastos, entradas e
-// transferências DESTE MÊS (o histórico dos meses de trás fica). O "Começar do zero" apaga todos os lançamentos.
-// Antes o zerar deixava o salário e o auxílio do mês e o C.A.O.S. dizia "você recebeu 5 mil" com o saldo zerado.
-export async function zerarSaldosEMes() {
-  if (!state.accounts.length) { toast('Ainda não tem banco cadastrado.'); return false; }
-  const mes = toISODate().slice(0, 7);
-  if (!confirm('Zerar os saldos dos bancos e o "já usado" dos cartões, e apagar os gastos, entradas (salário, auxílios, previstas) e transferências deste mês? Os meses de antes ficam no histórico. Bancos, cartões, contas fixas, planos e metas continuam.')) return false;
-  await apagarLancamentos(d => String(d || '').slice(0, 7) === mes);
-  return true;
-}
-
-export async function comecarDoZero() {
-  if (!confirm('Começar do zero? Os saldos zeram e TODOS os gastos, entradas (salário, auxílios, inclusive as previstas) e transferências são apagados, de todos os meses. Bancos, cartões, contas fixas, planos e metas continuam.')) return false;
+// 2.7.1.2 (JF, 07/12: "qual é a lógica?"): dois resets com papéis diferentes.
+//  · Zerar saldos: apaga só entradas, saídas (gastos fora do cartão) e transferências, de todos os meses, e zera os
+//    saldos dos bancos. Bancos, cartões (compras e faturas abertas), contas a pagar, planos e metas continuam.
+//    Antes (até a 2.7.0) ele zerava só o saldo e o C.A.O.S. dizia "você recebeu 5 mil" com o saldo zerado.
+//  · Começar do zero: apaga TUDO (bancos, cartões, contas, metas, conversa) e ele esquece quem você é. Ficam só os
+//    ajustes do app (tema, voz, servidor) e a conta da nuvem, se tiver (o que foi apagado some de lá também).
+export async function zerarSaldosELancamentos() {
+  if (!confirm('Zerar os saldos? Os saldos dos bancos viram R$ 0,00 e TODAS as entradas (salário, auxílios, previstas), gastos e transferências são apagados. Bancos, cartões (com o que você gastou neles e as faturas abertas), contas a pagar, planos e metas continuam.')) return false;
   if (!confirm('Tem certeza? Isso não dá pra desfazer (a não ser com um backup).')) return false;
-  await apagarLancamentos(() => true);
+  await apagarLancamentos();
   if (state.perfil) { state.perfil = { ...state.perfil, diasSemGasto: [], mesesSemEntrada: [] }; await db.setMeta('perfil', state.perfil); }
   return true;
 }
 
-// Os dois resets: apaga os lançamentos cuja data passa no filtro, zera os saldos e quita as contas fixas já vencidas.
-async function apagarLancamentos(daData) {
+export async function comecarDoZero() {
+  if (!confirm('Começar do zero? Apaga TUDO: bancos, cartões, contas a pagar, lançamentos, metas, investimentos, fotos e a nossa conversa. Eu esqueço quem você é e a gente começa de novo. Ficam só os ajustes do app.')) return false;
+  if (!confirm('Tem certeza mesmo? Isso não dá pra desfazer (a não ser com um backup). Se tiver conta, apaga da nuvem também.')) return false;
+  const S = db.STORES;
+  for (const store of [S.expenses, S.incomes, S.accounts, S.compromissos, S.planos, S.images]) {
+    for (const r of await db.getAll(store)) await db.remove(store, r.id);
+  }
+  // o que sincroniza vai vazio (pra apagar nos outros aparelhos); o resto sai do aparelho
+  await db.setMeta('perfil', null);
+  for (const k of ['metas', 'investimentos', 'transferencias']) await db.setMeta(k, []);
+  for (const k of ['caosMemory', 'chat', 'fila', 'mercado', 'lembrete', 'noticias']) await db.remove(S.meta, k);
+  return true;
+}
+
+// Zerar saldos: apaga entradas, transferências e os gastos que saíram do banco/dinheiro. Compra no CARTÃO fica
+// (JF, 07/12: "o que você gastou no cartão, faturas que estavam abertas antes, continuam"): é dívida que ainda vai
+// ser paga. Por isso o "já usado" dos cartões também fica; só o saldo dos bancos zera.
+async function apagarLancamentos() {
+  const cartoes = new Set(state.accounts.filter(a => a.tipo === 'cartao').map(a => a.id));
+  const fica = g => cartoes.has(g.accountId);
   const [gastos, entradas] = await Promise.all([db.getAll(db.STORES.expenses), db.getAll(db.STORES.incomes)]);
-  for (const g of gastos) if (daData(g.date)) await db.remove(db.STORES.expenses, g.id);
-  for (const e of entradas) if (daData(e.date)) await db.remove(db.STORES.incomes, e.id);
-  const transf = (state.transferencias || []).filter(t => !daData(t.date));
-  await db.setMeta('transferencias', transf);
-  const restoG = gastos.filter(g => !daData(g.date));
-  const restoE = entradas.filter(e => !daData(e.date));
-  Object.assign(state, { expenses: restoG, incomes: restoE.filter(i => !i.prevista), previstas: restoE.filter(i => i.prevista), transferencias: transf });
+  for (const g of gastos) if (!fica(g)) await db.remove(db.STORES.expenses, g.id);
+  for (const e of entradas) await db.remove(db.STORES.incomes, e.id);
+  await db.setMeta('transferencias', []);
+  Object.assign(state, { expenses: gastos.filter(fica), incomes: [], previstas: [], transferencias: [] });
   // conta fixa que já venceu conta como paga (os pagamentos foram apagados junto); senão viraria "atrasada"
   const quitadas = quitarVencidos(state.compromissos || [], toISODate());
   if (quitadas.length) {
@@ -343,6 +341,12 @@ async function apagarLancamentos(daData) {
     const porId = new Map(quitadas.map(c => [c.id, c]));
     state.compromissos = state.compromissos.map(c => porId.get(c.id) || c);
   }
-  if (state.accounts.length) await zerarSaldosDosBancos({ perguntar: false });
+  const bancos = state.accounts.filter(a => a.tipo !== 'cartao');
+  if (bancos.length) {
+    const zerados = zerarSaldos(bancos);
+    await db.putMany(db.STORES.accounts, zerados);
+    const porId = new Map(zerados.map(a => [a.id, a]));
+    state.accounts = state.accounts.map(a => porId.get(a.id) || a);
+  }
   return true;
 }
