@@ -361,7 +361,7 @@
         </div>
         <form id="entry-form" autocomplete="off" novalidate>
           <label class="amount">
-            <span>R$</span>
+            <span id="amount-simbolo">R$</span>
             <input id="amount" name="amount" type="text" inputmode="decimal" placeholder="0,00" aria-label="Valor" required>
           </label>
           <div class="chips valor-rapido" id="valor-rapido" aria-label="Somar ao valor">
@@ -388,6 +388,12 @@
             <span id="account-label">Conta</span>
             <select id="account-select" aria-label="Conta"></select>
           </label>
+          <!-- 2.5.9: conta em dólar ou euro: o valor de cima é na moeda da conta, e aqui vai quanto deu em reais -->
+          <div class="moeda-box" id="moeda-box" hidden>
+            <p class="muted small" id="moeda-dica"></p>
+            <label class="field"><span>Quanto deu em reais (é o que conta no mês)</span>
+              <span class="amount small"><span>R$</span><input id="valor-reais" type="text" inputmode="decimal" placeholder="0,00" aria-label="Valor em reais"></span></label>
+          </div>
           <div class="parcelas-box" id="parcelas-box" hidden>
             <label class="field"><span>À vista ou parcelado?</span>
               <select id="parcelas-select" aria-label="Parcelas"></select></label>
@@ -566,6 +572,13 @@
         <ul class="account-list" id="account-list"></ul>
         <button type="button" class="link-btn recomecar-link" id="ir-recomecar">Zerar os saldos ou começar do zero</button>
       </details>
+      <!-- 2.5.9 (JF, 07/12): contas em dólar, euro… separadas do saldo em reais -->
+      <details class="card bloco tile-bloco fora-bloco" id="fora-card" data-bloco="fora" hidden>
+        <summary class="bloco-topo"><svg class="ico" aria-hidden="true"><use href="#i-contas"/></svg><span class="bloco-tit">Contas internacionais</span><span class="bloco-res" id="res-fora"></span></summary>
+        <p class="muted small">Contas em outra moeda ficam aqui, fora do saldo em reais. O valor em reais é uma estimativa pela cotação do dia.</p>
+        <div class="fora-resumo" id="fora-resumo"></div>
+        <ul class="account-list" id="fora-list"></ul>
+      </details>
       <!-- 2.4.0 (JF, 04/12, ideia do Mercado Pago): o limite de todos os cartões num lugar só -->
       <details class="card bloco tile-bloco cartoes-bloco" id="cartoes-card" data-bloco="cartoes" hidden>
         <summary class="bloco-topo"><svg class="ico" aria-hidden="true"><use href="#a-cartao"/></svg><span class="bloco-tit">Cartões</span><span class="bloco-res" id="res-cartoes"></span></summary>
@@ -578,11 +591,17 @@
           <label class="field"><span>O que é?</span><select id="bank-subtipo" aria-label="Tipo de conta">
             <option value="corrente">Conta corrente</option><option value="poupanca">Poupança</option><option value="cofrinho">Cofrinho / caixinha</option>
           </select></label>
+          <!-- 2.5.9 (JF, 07/12): conta em dólar ou euro fica separada, no bloco Contas internacionais -->
+          <label class="field"><span>Moeda da conta</span><select id="bank-moeda" aria-label="Moeda da conta">
+            <option value="BRL">Real (R$)</option><option value="USD">Dólar (US$)</option><option value="EUR">Euro (€)</option>
+            <option value="GBP">Libra (£)</option><option value="CAD">Dólar canadense (C$)</option><option value="CHF">Franco suíço (CHF)</option>
+          </select></label>
+          <p class="muted small" id="bank-moeda-dica" hidden>Conta lá fora (Wise, Nomad, Avenue…): o saldo fica na moeda dela e separado do seu saldo em reais.</p>
           <label class="check" id="bank-reforco-field" hidden><input type="checkbox" id="bank-reforco"> Esse cofrinho aumenta o limite do cartão
             <select id="bank-reforco-cartao" aria-label="Qual cartão"></select></label>
           <input id="bank-nick" type="text" maxlength="30" placeholder="Apelido (opcional, ex.: conta salário, viagem)" aria-label="Apelido">
           <label class="field"><span>Saldo atual (como está no app do banco)</span>
-            <span class="amount small"><span>R$</span><input id="bank-balance" type="text" inputmode="decimal" placeholder="0,00" aria-label="Saldo atual"></span></label>
+            <span class="amount small"><span id="bank-balance-simbolo">R$</span><input id="bank-balance" type="text" inputmode="decimal" placeholder="0,00" aria-label="Saldo atual"></span></label>
           <p class="error" id="account-error" role="alert" hidden></p>
           <button class="primary" type="submit">Adicionar conta</button>
         </form>
@@ -593,7 +612,10 @@
           <p class="muted">Dinheiro que só mudou de lugar (da conta pra poupança, pro cofrinho…). Não conta como gasto nem como entrada.</p>
           <label class="field"><span>Sai de</span><select id="transf-de" aria-label="Conta de onde sai"></select></label>
           <label class="field"><span>Vai pra</span><select id="transf-para" aria-label="Conta pra onde vai"></select></label>
-          <label class="amount"><span>R$</span><input id="transf-valor" type="text" inputmode="decimal" placeholder="0,00" aria-label="Valor da transferência"></label>
+          <label class="amount"><span id="transf-simbolo">R$</span><input id="transf-valor" type="text" inputmode="decimal" placeholder="0,00" aria-label="Valor da transferência"></label>
+          <!-- 2.5.9: entre moedas diferentes (real → dólar), quanto chegou do outro lado -->
+          <label class="field" id="transf-chegou-campo" hidden><span id="transf-chegou-rotulo">Quanto chegou</span>
+            <span class="amount small"><span id="transf-chegou-simbolo">US$</span><input id="transf-chegou" type="text" inputmode="decimal" placeholder="0,00" aria-label="Quanto chegou na outra conta"></span></label>
           <input id="transf-data" type="date" aria-label="Data">
           <p class="erro" id="transf-erro" hidden></p>
           <button class="primary" type="submit">Transferir</button>

@@ -7,6 +7,22 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.5.9 Alfa',
+    data: '07/12/2026',
+    nome: 'Contas Lá Fora',
+    t: 'Conta em dólar, euro ou libra agora tem lugar próprio, separado do seu saldo em reais.',
+    itens: [
+      '🌎 Contas internacionais: em Contas, ao adicionar uma conta, escolha a "Moeda da conta" (Dólar, Euro, Libra…). Ela fica num bloco só dela, fora do total em reais.',
+      '💵 Gasto na conta em dólar: no Lançar, escolha a conta e digite o valor em US$; eu calculo quanto deu em reais pela cotação (dá pra corrigir).',
+      '🔁 Real pra dólar: em Transferir, de uma conta em real pra uma em dólar, você diz quanto saiu e quanto chegou (o banco já tirou as taxas).',
+      '💬 Pergunta pra mim: "quanto tenho em dólar?", "tenho conta na Wise" ou "vale a pena conta em dólar?" no Chat.',
+    ],
+    qol: [
+      '🧮 Saldo sem mistura: "qual meu saldo?" mostra o total em reais e as contas lá fora à parte.',
+      '✏️ Editar gasto em dólar: mudou o valor em reais, o valor em dólar acompanha.',
+    ],
+  },
+  {
     v: '2.5.8 Alfa',
     data: '07/12/2026',
     nome: 'Rende, Dólar e Escrita',

@@ -1662,3 +1662,16 @@ li.feito .passo-n { background: transparent; color: var(--ok); box-shadow: inset
 .extrato-desc { overflow-wrap: anywhere; font-weight: 600; }
 .extrato-info select { font-size: .85rem; padding: 4px 6px; max-width: 100%; }
 .extrato-valor { white-space: nowrap; font-weight: 700; }
+
+/* 2.5.9 (JF, 07/12): contas internacionais. A cor é a do "dinheiro de fora" (verde-dólar), só na etiqueta e no resumo,
+   pra não virar carnaval: o resto segue o cartão normal. */
+.tag.moeda { color: #22c55e; background: color-mix(in srgb, #22c55e 14%, transparent); letter-spacing: .04em; }
+.fora-resumo { display: grid; gap: 6px; margin: 8px 0 10px; }
+.fora-moeda { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 8px 12px;
+  border-radius: 12px; border: 1px solid color-mix(in srgb, #22c55e 35%, transparent);
+  background: color-mix(in srgb, #22c55e 7%, transparent); }
+.fora-moeda strong { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.moeda-box { display: grid; gap: 6px; padding: 10px 12px; border-radius: 12px;
+  border: 1px dashed color-mix(in srgb, #22c55e 45%, transparent); }
+.moeda-box p { margin: 0; }
+.moeda-box[hidden], #fora-card[hidden] { display: none; }

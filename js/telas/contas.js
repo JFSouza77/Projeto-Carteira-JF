@@ -2,11 +2,21 @@
 // entre contas. Mudou só de arquivo, o jeito de funcionar é o mesmo.
 
 import { $, centsToInput, esc, state, renderizar } from '../estado.js';
-import { PAPEIS_CONTA, definirPapel, saldoDePartida, textoPapel, ajustarCartao, resumoCartoes, faturasFuturas, monthLabel, BANKS, TIPOS_CONTA, TIPOS_INVESTIMENTO, accountBalance, accountLabel, agruparPorBanco, atualizarInvestimento, comReforco, createAccount, createCartao, createExpense, createIncome, createInvestimento, createTransferencia, diferencaDoSaldo, editarConta, faturaDoCartao, folgaDoPiso, formatBRL, parseAmount, parseSignedAmount, raioXCartao, rendimentoEstimado, rendeuDesde, cdiEmUso, QUANDO_GUARDA, resumoInvestimentos, toISODate, totalBalance } from '../engine.js';
+import { PAPEIS_CONTA, definirPapel, saldoDePartida, textoPapel, ajustarCartao, resumoCartoes, faturasFuturas, monthLabel, BANKS, TIPOS_CONTA, TIPOS_INVESTIMENTO, accountBalance, accountLabel, agruparPorBanco, atualizarInvestimento, comReforco, createAccount, createCartao, createExpense, createIncome, createInvestimento, createTransferencia, diferencaDoSaldo, editarConta, faturaDoCartao, folgaDoPiso, formatBRL, parseAmount, parseSignedAmount, raioXCartao, rendimentoEstimado, rendeuDesde, cdiEmUso, contaInternacional, moedaDaConta, formatMoeda, MOEDAS_CONTA, resumoInternacional, QUANDO_GUARDA, resumoInvestimentos, toISODate, totalBalance } from '../engine.js';
 import * as db from '../db.js';
 import { temaBanco } from '../cores.js';
 import { ic, narrate, pintarOlhos, saldoTxt, saldoVisivel, toast } from '../app.js';
 import { renderLancar } from './lancar.js';
+
+// 2.5.9: transferência entre moedas (real → dólar): o valor sai na moeda de quem manda e chega na de quem recebe
+export function moedaDaTransf() {
+  const de = state.accounts.find(a => a.id === $('#transf-de').value), para = state.accounts.find(a => a.id === $('#transf-para').value);
+  const md = moedaDaConta(de), mp = moedaDaConta(para);
+  $('#transf-simbolo').textContent = MOEDAS_CONTA[md].simbolo;
+  $('#transf-chegou-campo').hidden = md === mp;
+  $('#transf-chegou-simbolo').textContent = MOEDAS_CONTA[mp].simbolo;
+  $('#transf-chegou-rotulo').textContent = `Quanto chegou em ${MOEDAS_CONTA[mp].nome.toLowerCase()} (o banco já descontou IOF e taxa)`;
+}
 
 export function renderTransf() {
   const contas = state.accounts.filter(a => a.tipo !== 'cartao' && !a.paraQuem); // dinheiro de outra pessoa não entra (achado do GPT, 13/11)
@@ -15,6 +25,7 @@ export function renderTransf() {
   for (const sel of ['#transf-de', '#transf-para']) { const v = $(sel).value; $(sel).innerHTML = opts; if (contas.some(a => a.id === v)) $(sel).value = v; }
   if ($('#transf-de').value === $('#transf-para').value && contas[1]) $('#transf-para').value = contas[1].id;
   if (!$('#transf-data').value) $('#transf-data').value = toISODate();
+  moedaDaTransf();
 }
 
 export async function onTransferir(ev) {
@@ -22,15 +33,17 @@ export async function onTransferir(ev) {
   const err = $('#transf-erro');
   err.hidden = true;
   try {
-    const t = createTransferencia({ deId: $('#transf-de').value, paraId: $('#transf-para').value, amountCents: parseAmount($('#transf-valor').value) || 0, date: $('#transf-data').value },
+    const chegou = $('#transf-chegou-campo').hidden ? null : parseAmount($('#transf-chegou').value);
+    const t = createTransferencia({ deId: $('#transf-de').value, paraId: $('#transf-para').value, amountCents: parseAmount($('#transf-valor').value) || 0, date: $('#transf-data').value, recebidoCents: chegou },
       { accounts: state.accounts });
     const de = state.accounts.find(a => a.id === t.deId), para = state.accounts.find(a => a.id === t.paraId);
-    if (!confirm(`Transferir ${formatBRL(t.amountCents)} de ${accountLabel(de)} para ${accountLabel(para)}?`)) return;
+    const txtValor = `${formatMoeda(t.amountCents, moedaDaConta(de))}${t.recebidoCents ? ` (chegam ${formatMoeda(t.recebidoCents, moedaDaConta(para))})` : ''}`;
+    if (!confirm(`Transferir ${txtValor} de ${accountLabel(de)} para ${accountLabel(para)}?`)) return;
     state.transferencias = [...state.transferencias, t];
     await db.setMeta('transferencias', state.transferencias);
-    $('#transf-valor').value = '';
+    $('#transf-valor').value = ''; $('#transf-chegou').value = '';
     renderContas(); renderizar();
-    toast(`Pronto, anotei: ${formatBRL(t.amountCents)} foram de ${accountLabel(de)} pra ${accountLabel(para)}.`);
+    toast(`Pronto, anotei: ${txtValor} foram de ${accountLabel(de)} pra ${accountLabel(para)}.`);
   } catch (e) {
     err.textContent = e.message; err.hidden = false;
   }
@@ -42,7 +55,9 @@ export function renderContas() {
   $('#bank-total').textContent = saldoTxt(totalBalance(state.accounts, state.expenses, state.incomes, state.transferencias));
   pintarOlhos();
   renderResumoCartoes();
-  const gruposBanco = agruparPorBanco(state.accounts);
+  // 2.5.9: conta em outra moeda sai dos bancos em reais e vai pro bloco Contas internacionais
+  const gruposBanco = agruparPorBanco(state.accounts.filter(a => !contaInternacional(a)));
+  renderInternacionais();
   $('#res-bancos').textContent = gruposBanco.length ? `${gruposBanco.length} ${gruposBanco.length === 1 ? 'banco' : 'bancos'}` : 'nenhum ainda';
   $('#account-list').innerHTML = gruposBanco.map(g => {
     const dinheiro = g.contas.filter(a => a.tipo !== 'cartao' && !a.paraQuem).reduce((t, a) => t + accountBalance(a, state.expenses, state.incomes, state.transferencias), 0);
@@ -64,6 +79,18 @@ export function renderContas() {
     $('#card-bank').innerHTML = BANKS.filter(b => !/dinheiro vivo/.test(b)).map(b => `<option>${esc(b)}</option>`).join('');
   }
   renderFormConta();
+}
+
+// 2.5.9 (JF, 07/12): contas em dólar, euro… num bloco só delas, com o equivalente em reais pela cotação do dia
+export function renderInternacionais() {
+  const r = resumoInternacional(state.accounts, state.expenses, state.incomes, state.transferencias, state.mercado);
+  $('#fora-card').hidden = !r.contas.length;
+  if (!r.contas.length) return;
+  $('#res-fora').textContent = `${r.contas.length} ${r.contas.length === 1 ? 'conta' : 'contas'}`;
+  const vis = saldoVisivel();
+  $('#fora-resumo').innerHTML = r.moedas.map(m => `<p class="fora-moeda"><strong>${vis ? formatMoeda(m.cents, m.moeda) : `${MOEDAS_CONTA[m.moeda].simbolo} ••••`}</strong>
+    <span class="muted small">${m.emReaisCents != null ? `≈ ${vis ? formatBRL(m.emReaisCents) : 'R$ ••••'} (1 ${MOEDAS_CONTA[m.moeda].nome.toLowerCase()} = ${formatBRL(Math.round(m.cotacao * 100))})` : 'sem cotação de hoje: ligue a IA online em Ajustes pra eu buscar'}</span></p>`).join('');
+  $('#fora-list').innerHTML = r.contas.map(c => itemConta(c.conta)).join('');
 }
 
 export function renderInvestimentos() {
@@ -149,6 +176,10 @@ export async function acaoInvestimento(e) {
 
 export function itemConta(a) {
   const bal = accountBalance(a, state.expenses, state.incomes, state.transferencias);
+  // 2.5.9: conta internacional mostra tudo na moeda dela
+  const moeda = moedaDaConta(a);
+  const fmt = c => formatMoeda(c, moeda);
+  const saldoDaConta = c => (moeda === 'BRL' ? saldoTxt(c) : saldoVisivel() ? fmt(c) : `${MOEDAS_CONTA[moeda].simbolo} ••••`);
   const desde = new Date(a.balanceAt).toLocaleDateString('pt-BR');
   const reforca = a.reforcaCartaoId && state.accounts.find(c => c.id === a.reforcaCartaoId);
   // etiquetas (13/11): o que essa conta é, quanto rende, se aumenta limite, se o dinheiro é de outra pessoa
@@ -162,13 +193,13 @@ export function itemConta(a) {
   ].join('');
   return `
     <li class="${a.paraQuem ? 'de-outro' : ''}"><details class="conta-det"${contasAbertas.has(a.id) ? ' open' : ''} data-conta-det="${esc(a.id)}">
-      <summary class="account-head"><strong>${iconeConta(a)} ${esc(accountLabel(a))}</strong><span class="num ${bal < 0 && saldoVisivel() ? 'bad' : ''}">${saldoTxt(bal)}</span></summary>
+      <summary class="account-head"><strong>${iconeConta(a)} ${esc(accountLabel(a))}${moeda !== 'BRL' ? ` <span class="tag moeda">${esc(moeda)}</span>` : ''}</strong><span class="num ${bal < 0 && saldoVisivel() ? 'bad' : ''}">${saldoDaConta(bal)}</span></summary>
       ${tags ? `<div class="tags">${tags}</div>` : ''}
-      <small class="muted">${saldoVisivel() ? `Saldo informado ${formatBRL(a.balanceCents)} em ${desde}${bal !== a.balanceCents ? ', mais os lançamentos desde então' : ''}.` : `Saldo atualizado em ${desde}. Toque no olhinho pra ver os valores.`}${a.paraQuem ? ' Não entra no seu saldo total.' : ''}${(() => { const r = saldoVisivel() && rendeuDesde(a, bal, cdiEmUso(state.perfil, state.mercado)?.valor); return r ? ` Pelo CDI, rendeu uns ${formatBRL(r.cents)} desde então (estimativa, antes do imposto): quando conferir no banco, atualize o saldo.` : ''; })()}</small>
+      <small class="muted">${saldoVisivel() ? `Saldo informado ${fmt(a.balanceCents)} em ${desde}${bal !== a.balanceCents ? ', mais os lançamentos desde então' : ''}.` : `Saldo atualizado em ${desde}. Toque no olhinho pra ver os valores.`}${a.paraQuem ? ' Não entra no seu saldo total.' : ''}${(() => { const r = saldoVisivel() && rendeuDesde(a, bal, cdiEmUso(state.perfil, state.mercado)?.valor); return r ? ` Pelo CDI, rendeu uns ${formatBRL(r.cents)} desde então (estimativa, antes do imposto): quando conferir no banco, atualize o saldo.` : ''; })()}</small>
       <div class="account-actions">
         <button class="ghost" data-acc-update="${esc(a.id)}">Atualizar saldo</button>
         <button class="ghost" data-acc-partida="${esc(a.id)}">Já tinha antes</button>
-        <button class="ghost" data-extrato="${esc(a.id)}">Importar extrato</button>
+        ${moeda === 'BRL' ? `<button class="ghost" data-extrato="${esc(a.id)}">Importar extrato</button>` : ''}
         <button class="ghost" data-acc-edit="${esc(a.id)}">Editar</button>
         <button class="ghost" data-acc-del="${esc(a.id)}">Remover</button>
       </div>
@@ -255,6 +286,8 @@ export function abrirEditarConta(id) {
   if (a.guardaCompra) $('#cd-guarda-origem').value = a.guardaCompra.origemId;
   $('#cd-guarda-quando').value = a.guardaCompra?.quando || 'todas';
   $('#cd-cdi').value = a.rendeCdiPct ? String(a.rendeCdiPct).replace('.', ',') : '';
+  // 2.5.9: conta em dólar/euro não rende CDI (o motor já zera); o campo some pra não confundir
+  $('#cd-cdi').closest('.field').hidden = contaInternacional(a);
   $('#cd-piso').value = a.pisoCents ? centsToInput(a.pisoCents) : '';
   $('#cd-outro').checked = !!a.paraQuem;
   $('#cd-quem').value = a.paraQuem || '';
@@ -456,7 +489,11 @@ export function opcoesDeConta(filtro = () => true) {
 }
 
 export function renderFormConta() {
-  const cofrinho = $('#bank-subtipo').value === 'cofrinho';
+  // 2.5.9: moeda da conta: o símbolo do saldo acompanha, e conta lá fora não aumenta limite de cartão daqui
+  const moeda = $('#bank-moeda')?.value || 'BRL';
+  if ($('#bank-balance-simbolo')) $('#bank-balance-simbolo').textContent = MOEDAS_CONTA[moeda]?.simbolo || 'R$';
+  if ($('#bank-moeda-dica')) $('#bank-moeda-dica').hidden = moeda === 'BRL';
+  const cofrinho = $('#bank-subtipo').value === 'cofrinho' && moeda === 'BRL';
   const cartoes = state.accounts.filter(a => a.tipo === 'cartao');
   $('#bank-reforco-field').hidden = !cofrinho || !cartoes.length;
   $('#bank-reforco-cartao').innerHTML = cartoes.map(a => `<option value="${esc(a.id)}">${esc(accountLabel(a))}</option>`).join('');
@@ -473,12 +510,14 @@ export async function onAddAccount(ev) {
     if (bal == null) throw new Error('Digite o saldo atual (pode ser 0).');
     const subtipo = $('#bank-subtipo').value;
     const reforcaCartaoId = subtipo === 'cofrinho' && $('#bank-reforco').checked ? $('#bank-reforco-cartao').value || null : null;
-    const acc = createAccount({ bank: $('#bank-select').value, nickname: $('#bank-nick').value, balanceCents: bal, subtipo, reforcaCartaoId });
+    const moeda = $('#bank-moeda')?.value || 'BRL';
+    const acc = createAccount({ bank: $('#bank-select').value, nickname: $('#bank-nick').value, balanceCents: bal, subtipo, reforcaCartaoId: moeda === 'BRL' ? reforcaCartaoId : null, moeda });
     await db.put(db.STORES.accounts, acc);
     state.accounts.push(acc);
     $('#bank-nick').value = '';
     $('#bank-balance').value = '';
     $('#bank-subtipo').value = 'corrente';
+    if ($('#bank-moeda')) $('#bank-moeda').value = 'BRL';
     $('#bank-reforco').checked = false;
     renderFormConta();
     renderContas();
@@ -495,10 +534,19 @@ export async function onUpdateAccount(id) {
   const a = state.accounts.find(x => x.id === id);
   if (!a) return;
   const atual = accountBalance(a, state.expenses, state.incomes, state.transferencias);
-  const r = prompt(`Saldo atual de ${accountLabel(a)} (como está no app do banco):`, centsToInput(atual) || '0');
+  const moeda = moedaDaConta(a);
+  const r = prompt(`Saldo atual de ${accountLabel(a)}${moeda !== 'BRL' ? ` em ${MOEDAS_CONTA[moeda].simbolo}` : ''} (como está no app do banco):`, centsToInput(atual) || '0');
   if (r == null) return;
   const bal = parseSignedAmount(r);
   if (bal == null) return toast('Valor inválido.');
+  // 2.5.9: conta internacional só atualiza o saldo (a diferença não vira gasto em reais sozinha: a moeda é outra)
+  if (moeda !== 'BRL') {
+    const updFora = { ...a, balanceCents: bal, balanceAt: Date.now() };
+    await db.put(db.STORES.accounts, updFora);
+    state.accounts = state.accounts.map(x => (x.id === id ? updFora : x));
+    renderContas(); renderizar();
+    return toast(`Saldo atualizado: ${formatMoeda(bal, moeda)}.`);
+  }
   // 15/11 (JF): o saldo do banco não bate com o anotado? O C.A.O.S. avisa e oferece anotar a diferença.
   // A diferença é anotada ANTES do saldo novo, pra já ficar dentro dele (sem contar duas vezes).
   const dif = diferencaDoSaldo(atual, bal);
@@ -558,7 +606,7 @@ export async function informarPartida(id, { item = null, perguntando = false } =
   await db.put(db.STORES.accounts, upd);
   state.accounts = state.accounts.map(x => (x.id === id ? upd : x));
   renderContas(); renderizar();
-  if (upd.balanceCents !== a.balanceCents || r?.trim()) toast(`Anotado: ${formatBRL(upd.balanceCents)} já estavam em ${accountLabel(a)}. Saldo agora: ${formatBRL(accountBalance(upd, state.expenses, state.incomes, state.transferencias))}.`);
+  if (upd.balanceCents !== a.balanceCents || r?.trim()) toast(`Anotado: ${formatMoeda(upd.balanceCents, moedaDaConta(a))} já estavam em ${accountLabel(a)}. Saldo agora: ${formatMoeda(accountBalance(upd, state.expenses, state.incomes, state.transferencias), moedaDaConta(a))}.`);
 }
 
 export async function onRemoveAccount(id) {

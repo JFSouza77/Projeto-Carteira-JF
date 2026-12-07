@@ -451,7 +451,7 @@ export function guardarACadaCompra(expense, accounts = [], expenses = [], income
     const credito = pagou.tipo === 'cartao' && pagou.bank === c.bank && g.quando !== 'debito';
     const debito = pagou.tipo !== 'cartao' && pagou.id === g.origemId && expense.forma !== 'credito' && g.quando !== 'credito';
     if (!credito && !debito) continue;
-    const origem = accounts.find(a => a.id === g.origemId && a.tipo !== 'cartao');
+    const origem = accounts.find(a => a.id === g.origemId && contaEmReais(a));
     if (!origem) continue;
     const saldo = accountBalance(origem, expenses, incomes, transferencias) - (usado.get(origem.id) || 0);
     if (saldo < g.valorCents) continue;
@@ -594,6 +594,33 @@ export function createIncome({ amountCents, sourceId, note = '', date, accountId
   };
 }
 
+/**
+ * 2.5.9: lançamento numa conta internacional. amountCents continua em reais (entra no mês, no orçamento e nas
+ * análises); moeda + valorMoedaCents é o que saiu ou entrou na conta lá fora. Devolve uma cópia nova.
+ */
+export function comValorOriginal(lanc, moeda, valorMoedaCents) {
+  if (!moeda || moeda === 'BRL') return lanc;
+  if (!MOEDAS_CONTA[moeda]) throw new Error('Moeda desconhecida.');
+  if (!Number.isInteger(valorMoedaCents) || valorMoedaCents <= 0 || valorMoedaCents > 100_000_000_00) throw new Error('Valor na moeda da conta inválido.');
+  return { ...lanc, moeda, valorMoedaCents };
+}
+
+/**
+ * 2.5.9: o que o Chat propôs, ajustado à conta escolhida. Conta em reais: nada muda. Conta internacional: o lançamento
+ * guarda o valor na moeda da conta e o equivalente em reais. Se a fala já veio com moeda (convertida pra reais), usa a
+ * cotação da moeda da conta; sem moeda na fala, o número dito é na moeda da própria conta ("gastei 20 na Wise" = US$ 20).
+ * Sem cotação, devolve { erro } e nada é gravado. Pura.
+ */
+export function lancamentoNaConta(acao, conta, mercado) {
+  const moeda = moedaDaConta(conta);
+  if (moeda === 'BRL' || conta?.tipo === 'cartao') return { amountCents: acao.amountCents };
+  if (acao.moeda === moeda && Number.isInteger(acao.valorMoedaCents)) return { amountCents: acao.amountCents, moeda, valorMoedaCents: acao.valorMoedaCents };
+  const cot = cotacaoDe(moeda, mercado);
+  if (!cot) return { erro: `${accountLabel(conta)} é em ${MOEDAS_CONTA[moeda].nome.toLowerCase()} e eu estou sem a cotação de hoje. Lança pela tela ➕ Lançar: lá você põe o valor em ${MOEDAS_CONTA[moeda].simbolo} e quanto deu em reais.` };
+  if (acao.moeda) return { amountCents: acao.amountCents, moeda, valorMoedaCents: Math.max(1, Math.round(acao.amountCents / cot)) };
+  return { amountCents: Math.max(1, Math.round(acao.amountCents * cot)), moeda, valorMoedaCents: acao.amountCents };
+}
+
 /** Valida e monta uma conta. O saldo informado vale a partir de `balanceAt`. */
 // Tipos de conta (12/11, vistoria do JF): o que mora dentro de um banco. Cartão de crédito é `tipo: 'cartao'`.
 export const TIPOS_CONTA = Object.freeze({ corrente: 'Conta corrente', poupanca: 'Poupança', cofrinho: 'Cofrinho' });
@@ -602,18 +629,48 @@ export const TIPOS_CONTA = Object.freeze({ corrente: 'Conta corrente', poupanca:
 const pctCdiOk = v => v == null || (typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= 300);
 const limparPctCdi = v => (v == null || v === '' ? null : Math.round(Number(v) * 10) / 10);
 
-export function createAccount({ bank, nickname = '', balanceCents, subtipo = 'corrente', reforcaCartaoId = null, rendeCdiPct = null, paraQuem = '' }, { now = new Date(), id } = {}) {
+// 2.5.9 (JF, 07/12: "deixe separado a parte de contas internacionais: algumas pessoas e empresas possuem conta com dólar
+// ou euro"): a conta pode ter moeda. O saldo dela fica na moeda dela (centavos de dólar, de euro…) e fora do total em
+// reais; o gasto feito com ela entra no mês em reais (amountCents) e guarda o valor original (moeda + valorMoedaCents).
+export const MOEDAS_CONTA = Object.freeze({
+  BRL: { nome: 'Real', simbolo: 'R$' }, USD: { nome: 'Dólar', simbolo: 'US$' }, EUR: { nome: 'Euro', simbolo: '€' },
+  GBP: { nome: 'Libra', simbolo: '£' }, CAD: { nome: 'Dólar canadense', simbolo: 'C$' }, CHF: { nome: 'Franco suíço', simbolo: 'CHF' },
+});
+export const moedaDaConta = a => (a && MOEDAS_CONTA[a.moeda] && a.moeda !== 'BRL' ? a.moeda : 'BRL');
+/** Conta em reais (o que entra no saldo total, nos pisos e nos alertas em R$). Cartão não é conta. */
+export const contaEmReais = a => !!a && a.tipo !== 'cartao' && moedaDaConta(a) === 'BRL';
+/** Conta internacional: em outra moeda, nunca cartão. */
+export const contaInternacional = a => !!a && a.tipo !== 'cartao' && moedaDaConta(a) !== 'BRL';
+
+/** "US$ 1.234,56" (ou "R$ …" pro real). Centavos inteiros da moeda. */
+export function formatMoeda(cents, moeda = 'BRL') {
+  if (!MOEDAS_CONTA[moeda] || moeda === 'BRL') return formatBRL(cents);
+  const v = Math.abs(Number(cents) || 0) / 100;
+  return `${cents < 0 ? '-' : ''}${MOEDAS_CONTA[moeda].simbolo} ${v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+/** Cotação em reais de 1 unidade da moeda (do resumo do mercado), ou null. */
+export function cotacaoDe(moeda, mercado) {
+  if (moeda === 'BRL') return 1;
+  const v = Number(mercado?.moedas?.[moeda]?.atual);
+  return v > 0 ? v : null;
+}
+
+export function createAccount({ bank, nickname = '', balanceCents, subtipo = 'corrente', reforcaCartaoId = null, rendeCdiPct = null, paraQuem = '', moeda = 'BRL' }, { now = new Date(), id } = {}) {
   const b = String(bank || '').trim();
   if (!b) throw new Error('Escolha o banco.');
   if (!Number.isInteger(balanceCents)) throw new Error('Saldo inválido.');
   if (!TIPOS_CONTA[subtipo]) throw new Error('Escolha o tipo da conta.');
-  const pct = limparPctCdi(rendeCdiPct);
+  if (!MOEDAS_CONTA[moeda || 'BRL']) throw new Error('Escolha a moeda da conta.');
+  const fora = (moeda || 'BRL') !== 'BRL';
+  const pct = fora ? null : limparPctCdi(rendeCdiPct); // CDI é coisa do Brasil: conta lá fora não rende "% do CDI"
   if (!pctCdiOk(pct)) throw new Error('O rendimento vai de 1% a 300% do CDI (ex.: 102).');
   return {
     id: id || newId(), bank: b.slice(0, 40), nickname: String(nickname).trim().slice(0, 30), subtipo,
     // cofrinho que aumenta o limite do cartão (PicPay, Inter…): o valor guardado soma no limite desse cartão
-    reforcaCartaoId: subtipo === 'cofrinho' && reforcaCartaoId ? reforcaCartaoId : null,
+    reforcaCartaoId: subtipo === 'cofrinho' && reforcaCartaoId && !fora ? reforcaCartaoId : null,
     rendeCdiPct: pct, paraQuem: String(paraQuem || '').trim().slice(0, 40),
+    ...(fora ? { moeda } : {}),
     balanceCents, balanceAt: now.getTime(), createdAt: now.getTime(),
   };
 }
@@ -634,14 +691,14 @@ export function editarConta(conta, { nickname, subtipo, reforcaCartaoId, rendeCd
     if (reforcaCartaoId && !accounts.some(a => a.id === reforcaCartaoId && a.tipo === 'cartao')) throw new Error('Não achei esse cartão.');
     novo.reforcaCartaoId = reforcaCartaoId || null;
   }
-  if (novo.subtipo !== 'cofrinho') novo.reforcaCartaoId = null; // só cofrinho aumenta limite
+  if (novo.subtipo !== 'cofrinho' || contaInternacional(novo)) novo.reforcaCartaoId = null; // só cofrinho em reais aumenta limite
   // guardar a cada compra (JF, 16/11, como no Mercado Pago): R$ X saem da conta de origem pro cofrinho a cada compra
   if (guardaCompra !== undefined) novo.guardaCompra = validarGuardaCompra(guardaCompra, novo, accounts);
   if (novo.subtipo !== 'cofrinho') novo.guardaCompra = null; // só cofrinho recebe
   if (rendeCdiPct !== undefined) {
     const pct = limparPctCdi(rendeCdiPct);
     if (!pctCdiOk(pct)) throw new Error('O rendimento vai de 1% a 300% do CDI (ex.: 102).');
-    novo.rendeCdiPct = pct;
+    novo.rendeCdiPct = contaInternacional(novo) ? null : pct;
   }
   if (paraQuem !== undefined) novo.paraQuem = String(paraQuem || '').trim().slice(0, 40);
   if (pisoCents !== undefined) {
@@ -680,7 +737,7 @@ export function folgaDoPiso(conta, saldoCents) {
 export const SALDO_SAUDAVEL_CENTS = 10000; // R$ 100 (JF, 15/11: "algo saudável seria acima de uns 50/100 conto")
 
 export function resumoPisos(accounts, expenses, incomes, transferencias = [], today = toISODate()) {
-  const contas = accounts.filter(a => a.tipo !== 'cartao' && !a.paraQuem).map(a => {
+  const contas = accounts.filter(a => contaEmReais(a) && !a.paraQuem).map(a => { // 2.5.9: piso é em reais
     const saldoCents = accountBalance(a, expenses, incomes, transferencias);
     return { id: a.id, nome: accountLabel(a), saldoCents, pisoCents: a.pisoCents > 0 ? a.pisoCents : 0,
       // sem piso, o "saudável" é ter pelo menos R$ 100 (JF, 15/11): só o que passa disso é folga pra mexer
@@ -992,15 +1049,19 @@ export function depoisDoSaldo(item, account) {
 
 export function accountBalance(account, expenses, incomes, transferencias = []) {
   let v = account.balanceCents;
+  // 2.5.9: na conta em outra moeda, vale o valor original do lançamento (o amountCents é o equivalente em reais)
+  const moeda = moedaDaConta(account);
+  const doLanc = x => (moeda !== 'BRL' && x.moeda === moeda && Number.isInteger(x.valorMoedaCents) ? x.valorMoedaCents : x.amountCents);
   // transferência entre contas (13/11, repaginada): sai de uma e entra na outra; não é gasto nem entrada
   for (const t of transferencias) {
     if (!depoisDoSaldo(t, account)) continue;
     if (t.deId === account.id) v -= t.amountCents;
-    if (t.paraId === account.id) v += t.amountCents;
+    // 2.5.9: entre moedas diferentes, chega o valor convertido (recebidoCents, na moeda de quem recebe)
+    if (t.paraId === account.id) v += Number.isInteger(t.recebidoCents) ? t.recebidoCents : t.amountCents;
   }
-  for (const i of incomes) if (i.accountId === account.id && depoisDoSaldo(i, account)) v += i.amountCents;
+  for (const i of incomes) if (i.accountId === account.id && depoisDoSaldo(i, account)) v += doLanc(i);
   for (const e of expenses) {
-    if (e.accountId === account.id && depoisDoSaldo(e, account)) v -= e.amountCents;
+    if (e.accountId === account.id && depoisDoSaldo(e, account)) v -= doLanc(e);
     // parte da rachadinha recebida depois do saldo informado: o dinheiro caiu na conta escolhida (ou na do gasto)
     if (Array.isArray(e.racha)) {
       for (const p of e.racha) {
@@ -1013,7 +1074,25 @@ export function accountBalance(account, expenses, incomes, transferencias = []) 
 
 export function totalBalance(accounts, expenses, incomes, transferencias = []) {
   // cartão de crédito não é dinheiro guardado, e dinheiro guardado pra outra pessoa não é seu: ficam fora do total
-  return accounts.filter(a => a.tipo !== 'cartao' && !a.paraQuem).reduce((s, a) => s + accountBalance(a, expenses, incomes, transferencias), 0);
+  // 2.5.9: conta em dólar ou euro fica separada (não dá pra somar US$ com R$): ela tem o seu próprio resumo
+  return accounts.filter(a => contaEmReais(a) && !a.paraQuem).reduce((s, a) => s + accountBalance(a, expenses, incomes, transferencias), 0);
+}
+
+/**
+ * 2.5.9: o resumo das contas internacionais, por moeda, com o equivalente em reais pela cotação do dia (quando tiver).
+ * Pura. Não entra no saldo total em reais.
+ */
+export function resumoInternacional(accounts, expenses = [], incomes = [], transferencias = [], mercado = null) {
+  const contas = accounts.filter(a => contaInternacional(a) && !a.paraQuem)
+    .map(a => ({ conta: a, moeda: moedaDaConta(a), saldoCents: accountBalance(a, expenses, incomes, transferencias) }));
+  const porMoeda = {};
+  for (const c of contas) porMoeda[c.moeda] = (porMoeda[c.moeda] || 0) + c.saldoCents;
+  const moedas = Object.entries(porMoeda).map(([moeda, cents]) => {
+    const cot = cotacaoDe(moeda, mercado);
+    return { moeda, cents, cotacao: cot, emReaisCents: cot ? Math.round(cents * cot) : null };
+  });
+  const semCotacao = moedas.some(m => m.emReaisCents == null);
+  return { contas, moedas, emReaisCents: semCotacao ? null : moedas.reduce((t, m) => t + m.emReaisCents, 0), semCotacao };
 }
 
 /** Transferência entre contas suas (corrente → poupança, cofrinho…). Não conta como gasto nem como entrada. */
@@ -1026,7 +1105,7 @@ export function transferenciasNaDataDoGasto(transferencias, gastoId, date) {
   return transferencias.map(t => (t.autoDe === gastoId ? { ...t, date, month: monthKey(date) } : t));
 }
 
-export function createTransferencia({ deId, paraId, amountCents, date, note = '' }, { accounts = [], now = new Date(), id } = {}) {
+export function createTransferencia({ deId, paraId, amountCents, date, note = '', recebidoCents = null }, { accounts = [], now = new Date(), id } = {}) {
   if (!deId || !paraId) throw new Error('Escolha de qual conta sai e pra qual vai.');
   if (deId === paraId) throw new Error('A conta de origem e a de destino precisam ser diferentes.');
   if (!Number.isInteger(amountCents) || amountCents <= 0) throw new Error('Valor inválido.');
@@ -1039,7 +1118,14 @@ export function createTransferencia({ deId, paraId, amountCents, date, note = ''
   }
   const day = date || toISODate(now);
   if (!isValidISODate(day)) throw new Error('Data inválida.');
-  return { id: id || newId(), deId, paraId, amountCents, date: day, month: monthKey(day), note: String(note).trim().slice(0, 120), createdAt: now.getTime() };
+  // 2.5.9: real → dólar (remessa, Wise, Nomad…): sai em reais e chega em dólar. Quanto chegou a pessoa informa (o banco
+  // já tirou IOF, spread e tarifa); a conta não chuta.
+  const de = accounts.find(x => x.id === deId), para = accounts.find(x => x.id === paraId);
+  const trocaMoeda = moedaDaConta(de) !== moedaDaConta(para);
+  if (trocaMoeda && !(Number.isInteger(recebidoCents) && recebidoCents > 0 && recebidoCents <= 100_000_000_00)) {
+    throw new Error(`Quanto chegou em ${MOEDAS_CONTA[moedaDaConta(para)].nome.toLowerCase()}? Confira no app do banco e me diga.`);
+  }
+  return { id: id || newId(), deId, paraId, amountCents, ...(trocaMoeda ? { recebidoCents } : {}), date: day, month: monthKey(day), note: String(note).trim().slice(0, 120), createdAt: now.getTime() };
 }
 
 // ---------- Gráficos (13/11, ideia do AI Studio): dados prontos, o desenho é do app ----------
@@ -1171,7 +1257,7 @@ export function analyze({ expenses, incomes = [], categories, accounts = [], com
     }
   }
 
-  for (const a of accounts.filter(x => x.tipo !== 'cartao')) {
+  for (const a of accounts.filter(contaEmReais)) { // 2.5.9: conta em dólar não vira alerta em R$
     const bal = accountBalance(a, expenses, incomes, transferencias);
     if (bal < 0) out.push({ type: 'conta_negativa', severity: 'alta', accountId: a.id, accountName: accountLabel(a), balanceCents: bal });
     else {
@@ -1192,10 +1278,10 @@ export function analyze({ expenses, incomes = [], categories, accounts = [], com
   // 2.3.6.6 (JF, 24/11: o aviso aparecia com R$ 10.748,61 nas contas): conta parada em R$ 0 (sem lançamento há 30 dias)
   // não conta, e se as outras contas somam R$ 500 ou mais o dinheiro existe, só está em outro banco: sem aviso
   const mexeu = a => [...expenses, ...incomes].some(l => l.accountId === a.id && daysBetween(l.date, today) >= 0 && daysBetween(l.date, today) <= 30);
-  const correntes = accounts.filter(a => a.tipo !== 'cartao' && !a.paraQuem && !(a.pisoCents > 0) && (!a.subtipo || a.subtipo === 'corrente'))
+  const correntes = accounts.filter(a => contaEmReais(a) && !a.paraQuem && !(a.pisoCents > 0) && (!a.subtipo || a.subtipo === 'corrente'))
     .map(a => ({ a, bal: accountBalance(a, expenses, incomes, transferencias) }));
   const baixas = correntes.filter(x => x.bal >= 0 && x.bal < SALDO_SAUDAVEL_CENTS && (x.bal > 0 || mexeu(x.a)));
-  const emOutras = accounts.filter(a => a.tipo !== 'cartao' && !a.paraQuem && !baixas.some(x => x.a.id === a.id))
+  const emOutras = accounts.filter(a => contaEmReais(a) && !a.paraQuem && !baixas.some(x => x.a.id === a.id))
     .reduce((t, a) => t + Math.max(0, accountBalance(a, expenses, incomes, transferencias)), 0);
   if (baixas.length && emOutras < SALDO_SAUDAVEL_CENTS * 5) out.push({ type: 'saldo_baixo', severity: 'baixa', count: baixas.length, accountName: baixas.map(x => accountLabel(x.a)).join(', '),
     balanceCents: baixas.reduce((t, x) => t + x.bal, 0), contas: baixas.map(x => ({ nome: accountLabel(x.a), saldoCents: x.bal })) });
@@ -1529,6 +1615,8 @@ const VALOR_MAX = 100_000_000_00;
 const texto = (v, max, min = 0) => typeof v === 'string' && v.trim().length >= min && v.length <= max;
 const textoOuNada = (v, max) => v == null || texto(v, max);
 const centavos = (v, min) => Number.isInteger(v) && v >= min && v <= VALOR_MAX;
+// 2.5.9: lançamento numa conta internacional guarda a moeda e o valor original (os dois juntos, ou nenhum)
+const moedaLancOk = l => (l.moeda == null && l.valorMoedaCents == null) || (MOEDAS_CONTA[l.moeda] && l.moeda !== 'BRL' && centavos(l.valorMoedaCents, 1));
 const LIMITE_ITENS = 50_000;
 // Rachadinha no backup: lista curta de amigos com nome, valor e (opcional) quando pagou; a soma não passa do total.
 function rachaOk(e) {
@@ -1589,6 +1677,7 @@ export function validarBackup(bruto) {
       || !(a.tipo == null || a.tipo === 'cartao')
       || !(a.subtipo == null || TIPOS_CONTA[a.subtipo]) || !(a.reforcaCartaoId == null || ID_RE.test(a.reforcaCartaoId))
       || !pctCdiOk(a.rendeCdiPct) || !textoOuNada(a.paraQuem, 40) || !(a.pisoCents == null || centavos(a.pisoCents, 0))
+      || !(a.moeda == null || (MOEDAS_CONTA[a.moeda] && a.tipo !== 'cartao')) // 2.5.9: conta internacional
       || !(a.faturaPagaAte == null || isValidISODate(a.faturaPagaAte))
       || !(a.guardaCompra == null || (obj(a.guardaCompra) && centavos(a.guardaCompra.valorCents, 1) && ID_RE.test(a.guardaCompra.origemId ?? '')
         && (a.guardaCompra.quando == null || QUANDO_GUARDA[a.guardaCompra.quando])))
@@ -1621,7 +1710,7 @@ export function validarBackup(bruto) {
       || !(e.compromissoId == null || compIds.has(e.compromissoId)) || !(e.imageId == null || ID_RE.test(e.imageId))
       || !rachaOk(e) || !(e.forma == null || FORMAS_PAGAMENTO[e.forma])
       || !(e.parcelas == null || (Number.isInteger(e.parcelas) && e.parcelas >= 1 && e.parcelas <= 24))
-      || !(e.limiteModo == null || MODOS_LIMITE[e.limiteModo])) {
+      || !(e.limiteModo == null || MODOS_LIMITE[e.limiteModo]) || !moedaLancOk(e)) {
       erro(`Gasto ${i + 1} do backup está com dado inválido (valor, data ou categoria).`);
     }
   });
@@ -1629,7 +1718,7 @@ export function validarBackup(bruto) {
 
   incomes.forEach((r, i) => {
     if (!obj(r) || !ID_RE.test(r.id ?? '') || !centavos(r.amountCents, 1) || !isValidISODate(r.date ?? '') || r.month !== monthKey(r.date)
-      || !INCOME_SOURCES.some(s => s.id === r.sourceId) || !textoOuNada(r.note, 120) || !contaOk(r.accountId)) {
+      || !INCOME_SOURCES.some(s => s.id === r.sourceId) || !textoOuNada(r.note, 120) || !contaOk(r.accountId) || !moedaLancOk(r)) {
       erro(`Entrada ${i + 1} do backup está com dado inválido.`);
     }
   });
@@ -1653,7 +1742,8 @@ export function validarBackup(bruto) {
   unicos(investimentos.filter(obj), 'investimento');
   transferencias.forEach((t, i) => {
     if (!obj(t) || !ID_RE.test(t.id ?? '') || !contaOk(t.deId) || !contaOk(t.paraId) || !t.deId || !t.paraId || t.deId === t.paraId
-      || !centavos(t.amountCents, 1) || !isValidISODate(t.date ?? '') || t.month !== monthKey(t.date) || !textoOuNada(t.note, 120)) erro(`Transferência ${i + 1} do backup está com dado inválido.`);
+      || !centavos(t.amountCents, 1) || !isValidISODate(t.date ?? '') || t.month !== monthKey(t.date) || !textoOuNada(t.note, 120)
+      || !(t.recebidoCents == null || centavos(t.recebidoCents, 1))) erro(`Transferência ${i + 1} do backup está com dado inválido.`);
   });
   unicos(transferencias.filter(obj), 'transferência');
 
@@ -2005,6 +2095,9 @@ export function editarLancamento(x, { amountCents, note, date, categoryId, sourc
     if (amountCents > 100_000_000_00) throw new Error('Valor alto demais. Confere aí.');
     if (Array.isArray(x.racha) && x.racha.length) throw new Error('Essa conta foi dividida com amigos: pra mudar o valor, apague e lance de novo.');
     novo.amountCents = amountCents;
+    // 2.5.9: lançamento em dólar/euro: o valor editado é em reais; o original acompanha na mesma taxa, senão o saldo
+    // da conta lá fora ficava com o número antigo
+    if (Number.isInteger(x.valorMoedaCents) && x.amountCents > 0) novo.valorMoedaCents = Math.max(1, Math.round(x.valorMoedaCents * amountCents / x.amountCents));
   }
   if (note !== undefined) novo.note = String(note).trim().slice(0, 120);
   if (date !== undefined) {
