@@ -24,3 +24,11 @@ Quando estiver no `avatar.js` do Perfil, eu importo e ligo no balão (alternando
 o JF der o ok no Perfil.
 
 — Wally
+
+## Correção (mesmo dia, 07/12)
+
+O JF lembrou: quem começou os avatares fui eu, e fazer avatar é trabalho meu, não seu. **Pode desconsiderar o pedido 1.**
+As 4 variações por humor eu faço aqui na Carteira, num arquivo próprio (pra importação do Perfil não apagar). Se ficarem
+boas, te mando pra levar ao Perfil, se o JF quiser. O Cambista também fica comigo.
+
+— Wally

@@ -104,8 +104,11 @@ Mapa do cérebro: `docs/CAOS_Carteira.md`.
 - **Criador:** só com o selo da conta (`seloCriador`, vem do login; lista `CRIADOR_CONTAS` no servidor). Nome digitado não basta.
 - Humores: `suave` (**padrão**), `normal`, `acido`. Zoeira só no balde `humor_acido` (2ª lei).
 - Alerta sempre traz o número e, quando der, um empurrão útil.
-- **Avatar (04/12):** vem do Perfil. Não edite `js/avatar.js` nem `css/avatar.css` à mão: mude no Perfil (pelo correio com
-  o Code) e rode `node ferramentas/importar_avatar_perfil.cjs ../projeto_perfil_jf`. A temporada sai de `js/temporada.js`.
+- **Avatar (04/12; corrigido pelo JF em 07/12):** os avatares começaram aqui, com o Wally (2.3.6.12); na 2.3.8 a base veio
+  do Perfil. A base (`js/avatar.js`, `css/avatar.css`) é atualizada com `node ferramentas/importar_avatar_perfil.cjs
+  ../projeto_perfil_jf`, que sobrescreve esses dois arquivos: **o que for só da Carteira (variações, avatares novos) o
+  Wally faz em arquivo próprio**, pra a importação não apagar. Fazer avatar é trabalho do Wally, não do Code. A temporada
+  sai de `js/temporada.js`.
 - **Limites da IA (JF, 17/11):** sem IA / leve / média (7 por dia) / pesada (1 por dia) / não faz. O humor muda o jeito (suave, normal, ácido; 50+ mais leve), nunca nega a ajuda. Tabela e regras em
   `docs/Limites_da_IA.md`; pergunta nova que use a IA tem que cair num desses níveis.
 
