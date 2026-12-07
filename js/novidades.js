@@ -7,6 +7,19 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.6.7 Alfa',
+    data: '07/12/2026',
+    nome: 'De Onde Saiu',
+    t: 'Todo gasto agora sabe de onde saiu o dinheiro: como pagou e de qual banco.',
+    itens: [
+      '🏦 Conta paga pergunta o banco: no Chat, quando você diz que pagou uma conta ou parcela, eu pergunto como pagou e de qual banco antes de lançar.',
+      '🧾 Paguei · lançar no Mês: o botão agora abre o Lançar já preenchido, pra você escolher a forma de pagar e o banco.',
+    ],
+    qol: [
+      '✋ Lançar pede a forma: no Lançar, o gasto só salva com Pix, débito, crédito ou dinheiro escolhido (e o banco, no Pix e no débito).',
+    ],
+  },
+  {
     v: '2.6.6 Alfa',
     data: '07/12/2026',
     nome: 'O Preço do Atraso',

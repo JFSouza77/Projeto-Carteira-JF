@@ -345,7 +345,9 @@ test('conversa: o que tenho pra pagar, planos e "cabe no mês?"', () => {
   d.planos = [createPlano({ nome: 'Tênis', valorCents: 30000, month: '2026-11' })];
   const pagar = conversar('o que tenho pra pagar?', d, { now: NOW, today: hoje });
   assert.match(pagar.fala.texto, /Fatura/);
-  assert.equal(pagar.fala.acao.compromissoId, d.compromissos[0].id);
+  // 2.6.7: antes do Confirmar, pergunta de onde saiu o dinheiro
+  assert.match(pagar.fala.texto, /como pagou/i);
+  assert.equal(pagar.fala.aguardar?.acao?.compromissoId ?? pagar.memoria.aguardando?.acao?.compromissoId, d.compromissos[0].id);
   assert.match(conversar('o que planejei pro mês?', d, { now: NOW, today: hoje }).fala.texto, /Tênis/);
   // entradas 1500 − gastos 145,90 − fatura 500 − tênis 300 = 554,10
   assert.match(conversar('cabe no mês?', d, { now: NOW, today: hoje }).fala.texto, /554,10/);

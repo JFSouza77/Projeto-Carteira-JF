@@ -91,7 +91,7 @@ export function renderLancar() {
   $('#forma-field').hidden = !gasto;
   $('#forma-chips').innerHTML = Object.entries(FORMAS_PAGAMENTO).map(([id, nome]) =>
     `<button type="button" class="chip colorido" style="--cor-chip:${corForma(id)}" role="radio" aria-checked="${id === forma}" data-forma="${id}">${ic(ICONE_FORMA[id])} ${esc(nome.replace(/^\S+\s/, ''))}</button>`).join('');
-  $('#forma-select').innerHTML = '<option value="">Escolha (opcional)</option>' + Object.entries(FORMAS_PAGAMENTO).map(([id, nome]) =>
+  $('#forma-select').innerHTML = '<option value="">Escolha</option>' + Object.entries(FORMAS_PAGAMENTO).map(([id, nome]) =>
     `<option value="${id}"${id === forma ? ' selected' : ''}>${esc(nome.replace(/^\S+\s/, ''))}</option>`).join('');
   const filtro = !gasto ? a => a.tipo !== 'cartao' // entrada não cai no cartão de crédito
     : forma === 'credito' ? a => a.tipo === 'cartao'
@@ -316,10 +316,15 @@ export async function onSubmit(ev) {
       const parcelas = forma === 'credito' ? Number($('#parcelas-select').value) || 1 : 1;
       const limiteModo = document.querySelector('input[name="limite-modo"]:checked')?.value || 'total';
       if (forma === 'credito' && !base.accountId && state.accounts.some(a => a.tipo === 'cartao')) throw new Error('Qual cartão? Escolha ali em cima.');
+      // 2.6.7 (JF, 07/12: "todo e qualquer gasto, obrigatoriamente, tem que saber de onde saiu"): sem a forma, ou Pix e
+      // débito sem o banco, não salva (dinheiro vivo é a própria origem)
+      if (!forma) throw new Error('Pagou como? Escolha Pix, débito, crédito ou dinheiro.');
+      if ((forma === 'pix' || forma === 'debito') && !base.accountId && state.accounts.some(a => a.tipo !== 'cartao')) throw new Error('De qual banco saiu? Escolha ali em cima.');
       // 2.5.9.4 (ideia do JF): "Compra do mês", "Gasolina da semana" quando a descrição está vazia ou genérica
       const autoG = descricaoAutomatica({ tipo: 'gasto', amountCents: base.amountCents, categoryId: state.selectedCategory, note: base.note });
       if (autoG) { base.note = autoG; toast(`Descrição: "${autoG}" (dá pra trocar no lápis).`); }
-      events = await registrarGasto({ ...base, categoryId: state.selectedCategory, imageId: state.photo?.id, rachaNomes, forma, parcelas, limiteModo });
+      events = await registrarGasto({ ...base, categoryId: state.selectedCategory, imageId: state.photo?.id, rachaNomes, forma, parcelas, limiteModo, compromissoId: state.compromissoPendente || undefined });
+      state.compromissoPendente = null; // 2.6.7: o "Paguei · lançar" do Mês fica ligado ao compromisso
       $('#parcelas-select').value = '1';
       await limparFoto({ apagar: false });
       $('#racha-nomes').value = '';

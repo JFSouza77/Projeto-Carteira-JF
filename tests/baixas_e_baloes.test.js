@@ -18,9 +18,17 @@ test('dar baixa: fatura paga, amigo que pagou e conta fixa paga (sempre com Conf
   const r = fala('o joao me pagou').acao;
   assert.equal(r.tipo, 'racha_recebido');
   assert.equal(r.nome, 'Joao');
-  const al = fala('paguei o aluguel').acao;
+  // 2.6.7 (JF, 07/12: "todo gasto tem que saber de onde saiu"): conta paga pergunta como pagou antes do Confirmar
+  const p1 = conversar('paguei o aluguel', d, { today: '2026-11-16', now });
+  assert.match(p1.fala.texto, /como pagou/i);
+  assert.equal(p1.fala.acao, null);
+  const p2 = conversar('pix', d, { today: '2026-11-16', now, memory: p1.memoria });
+  const p3 = p2.fala.acao ? p2 : conversar('inter', d, { today: '2026-11-16', now, memory: p2.memoria });
+  const al = p3.fala.acao;
   assert.equal(al.compromissoId, 'c1');
   assert.equal(al.amountCents, 120000);
+  assert.equal(al.accountId, 'a1');
+  assert.equal(al.forma, 'pix');
   assert.match(fala('o pedro me pagou').texto, /Quem foi\? Tá me devendo: Joao, Ana/);
 });
 
