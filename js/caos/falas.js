@@ -2442,6 +2442,18 @@ Object.assign(GERADORES, {
       ],
     },
   },
+  // 3.2.4 (JF, 07/12: "ei, deixa eu passar uma ideia… já parou pra pensar nisso? Fica a dica, meu brother"): a dica
+  // do cartão/clube da loja ao abrir o app ou ao anotar pelo Lançar. O texto da dica vem pronto de economia.js.
+  dica_loja: {
+    moldes: ['{abre} {dica}', '{abre} {dica} {fecho}'],
+    abre: {
+      geral: ['Ei, deixa eu passar uma ideia:', 'Olhando seus gastos, pensei numa coisa:', 'Ideia de amigo:', 'Já parou pra pensar nisso?', 'Psiu, uma dica de mercado:'],
+      temNome: ['Ei, {nome}, deixa eu passar uma ideia:', '{nome}, olhando seus gastos, pensei numa coisa:', '{nome}, ideia de amigo:', '{nome}, já parou pra pensar nisso?', 'Psiu, {nome}, uma dica de mercado:'],
+    },
+    fecho: {
+      geral: ['Fica a dica.', 'Fica a dica, meu brother.', 'Pensa nisso.', 'Fica a dica, tá?', 'Só uma ideia.'],
+    },
+  },
   // Dica de meta no Início (13/11, ideia do AI Studio): quanto guardar por mês pra chegar no prazo
   meta_ritmo: {
     moldes: ['{abre} {fato}'],

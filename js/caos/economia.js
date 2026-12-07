@@ -60,6 +60,42 @@ export function dicaDaRede(rede, { jaTem = false, pagouComEle = false, seed = 0 
 }
 const no = c => c.replace(/^o /, 'no ');
 
+/**
+ * 3.2.4 (JF, 07/12: "o gatilho pode ser na hora que ele estiver anotando os gastos, ou na hora que abre o app e vê os
+ * gastos: ei, deixa eu passar uma ideia… fica a dica"): a mesma dica, servindo o Chat, o Lançar e a abertura.
+ * Compra numa rede conhecida, primeira do mês nessa rede (`excluirId` = a própria compra, se já foi gravada).
+ */
+export function dicaDaCompra({ texto, accountId = null, expenses = [], accounts = [], data, seed = 0, excluirId = null }) {
+  const rede = redeDoTexto(texto);
+  if (!rede) return null;
+  const mes = String(data || '').slice(0, 7);
+  if (expenses.some(e => e.id !== excluirId && String(e.date).slice(0, 7) === mes && rede.re.test(norm(e.note)))) return null;
+  const doCartao = c => c.tipo === 'cartao' && c.bank === rede.cartao;
+  return dicaDaRede(rede, { jaTem: accounts.some(doCartao), pagouComEle: accounts.some(c => c.id === accountId && doCartao(c)), seed });
+}
+
+/**
+ * Ao abrir o app: a rede onde a pessoa mais gastou nos últimos 30 dias (e que ainda tem dica pra dar). Devolve texto
+ * ou null. O `seed` (o dia) varia a piada de uma abertura pra outra.
+ */
+export function dicaDasCompras(expenses = [], accounts = [], today, seed = 0) {
+  const inicio = new Date(`${today}T12:00:00`);
+  inicio.setDate(inicio.getDate() - 30);
+  const desde = inicio.toISOString().slice(0, 10);
+  const porRede = new Map();
+  for (const e of expenses) {
+    if (e.date < desde || e.date > today) continue;
+    const rede = redeDoTexto(e.note);
+    if (rede) porRede.set(rede, (porRede.get(rede) || 0) + e.amountCents);
+  }
+  const doCartao = rede => c => c.tipo === 'cartao' && c.bank === rede.cartao;
+  for (const [rede] of [...porRede].sort((a, b) => b[1] - a[1])) {
+    const dica = dicaDaRede(rede, { jaTem: accounts.some(doCartao(rede)), seed });
+    if (dica) return dica;
+  }
+  return null;
+}
+
 /** Resposta pra "vale a pena fazer cartão da loja?" / "clube de desconto compensa?". */
 export function textoCartaoDaLoja({ clube = false } = {}) {
   return clube

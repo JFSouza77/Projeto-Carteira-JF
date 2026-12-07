@@ -8,7 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.7.2 Alfa',
-    ate: '2.7.2.1',
+    ate: '2.7.2.2',
     data: '07/12/2026',
     nome: 'Cartão de Mercado',
     t: 'Os cartões de supermercado chegaram, com um grupo só deles.',
@@ -18,7 +18,7 @@ export const NOVIDADES = Object.freeze([
       '💳 Fala que eu entendo: "comprei 300 no Atacadão no cartão" já cai no crédito do seu Cartão Atacadão, sem perguntar crédito ou débito.',
       '💡 Dica de economia na loja: anotou compra no Atacadão, Carrefour, Assaí, Extra, Extrabom, Carone…? Eu lembro que às vezes o cartão ou o clube da loja dá desconto. Pergunte no Chat "vale a pena o cartão da loja?".',
     ],
-    qol: [],
+    qol: ['💡 Dica na hora certa: aparece também quando você anota pelo Lançar e, de vez em quando, ao abrir o app, olhando onde você mais compra.'],
   },
   {
     v: '2.7.1 Alfa',

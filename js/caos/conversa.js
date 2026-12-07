@@ -16,7 +16,7 @@ import { acharMoedaJogo, lerPacote, DICA_SEGURANCA, MOEDAS_JOGOS } from './moeda
 import { lerPorcentagem, textoPorcentagem, lerOfertas, analisarOfertas, textoOfertas, lerOfertaUnica, textoOfertaUnica } from './ofertas.js';
 import { lerComparacaoPreco, textoComparacaoPreco } from './precos.js';
 import { nomeImproprio, AVISO_NOME_IMPROPRIO } from './nome.js';
-import { redeDoTexto, dicaDaRede, textoCartaoDaLoja } from './economia.js';
+import { dicaDaCompra, textoCartaoDaLoja } from './economia.js';
 
 const GLOSSARIO_POR_TERMO = new Map(GLOSSARIO.map(g => [g.termo, g]));
 import { textoTendencia, quandoFoi, mercadoVelho, MOEDAS } from '../mercado.js';
@@ -2658,13 +2658,7 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
         gatilho: 'proposta_registro',
         dica: [avisoDaData(dataDoTexto(intencao.t, today), today), recorrente && !movel ? 'Isso parece conta de todo mês. Se for, cadastra em 📅 Mês → Compromissos que eu passo a lembrar do vencimento e já entra no planejamento.' : null,
           // 3.2.3 (JF, 07/12, no Atacadão): compra numa rede com cartão/clube próprio ganha a dica, uma vez por mês por rede
-          (() => {
-            const rede = redeDoTexto(intencao.t);
-            if (!rede || expenses.some(e => e.date.slice(0, 7) === mes && rede.re.test(norm(e.note)))) return null;
-            const pag = lerPagamento(intencao.t, dados.accounts);
-            const doCartao = c => c.tipo === 'cartao' && c.bank === rede.cartao;
-            return dicaDaRede(rede, { jaTem: (dados.accounts || []).some(doCartao), pagouComEle: (dados.accounts || []).some(c => c.id === pag.accountId && doCartao(c)), seed: intencao.valor });
-          })(),
+          dicaDaCompra({ texto: intencao.t, accountId: lerPagamento(intencao.t, dados.accounts).accountId, expenses, accounts: dados.accounts || [], data: mes, seed: intencao.valor }),
           // 15/11 (JF, que compra Robux): gasto com jogo ganha a dica de gift card × crédito
           cat?.id === 'jogos' && !lerPagamento(intencao.t, dados.accounts).forma ? 'Dica de gamer: gift card ajuda a gastar só o que você separou pro jogo; no crédito é mais prático pra compra que se repete (passe, assinatura), mas aí vale ficar de olho na fatura.' : null,
           // 2.3.0.1 (JF): fezinha anotada; a partir de R$ 50 no mês, ele mostra o total, sem sermão
