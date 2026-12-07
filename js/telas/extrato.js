@@ -3,7 +3,8 @@
 
 import { $, esc, state, renderizar } from '../estado.js';
 import { fontesDoEspaco, accountLabel, createExpense, createIncome, formatBRL, sugerirCategoria, toISODate, depoisDoSaldo } from '../engine.js';
-import { lerExtrato, prepararImportacao, resumoImportacao, textoDoArquivo } from '../extrato.js';
+import { lerExtrato, lerExtratoPdf, prepararImportacao, resumoImportacao, textoDoArquivo } from '../extrato.js';
+import { linhasDoPdf } from '../pdf.js';
 import { categoriaPeloNome } from '../caos/conversa.js';
 import * as db from '../db.js';
 import { toast } from '../app.js';
@@ -26,8 +27,21 @@ export async function arquivoEscolhido(ev) {
   if (!f || !alvo?.conta) return;
   try {
     if (f.size > 5 * 1024 * 1024) throw new Error('Arquivo grande demais (mais de 5 MB). Exporte um período menor, tipo um mês.');
-    const texto = textoDoArquivo(await f.arrayBuffer());
-    const lido = lerExtrato(texto, f.name);
+    const bytes = await f.arrayBuffer();
+    // 2.5.6 (JF, 07/12): PDF é lido aqui mesmo (js/pdf.js); se tiver senha (às vezes o CPF), a pessoa digita
+    const ehPdf = /\.pdf$/i.test(f.name) || new TextDecoder().decode(new Uint8Array(bytes, 0, 5)) === '%PDF-';
+    let lido;
+    if (ehPdf) {
+      toast('Lendo o PDF…');
+      let senha;
+      for (let tentativa = 0; ; tentativa++) {
+        try { lido = lerExtratoPdf(await linhasDoPdf(bytes.slice(0), senha)); break; } catch (e) {
+          if (!e.senha || tentativa >= 2) throw e;
+          senha = prompt(`${e.message} Digite a senha do PDF (em muitos bancos é o CPF, só os números). Ela não sai do seu aparelho.`);
+          if (!senha) throw new Error('Sem a senha não dá pra abrir esse PDF.');
+        }
+      }
+    } else lido = lerExtrato(textoDoArquivo(bytes), f.name);
     const categoria = d => {
       const n = categoriaPeloNome(d, state.categories);
       if (n && n !== 'outros') return n;

@@ -2397,7 +2397,7 @@ export function responder(intencao, dados, { today = toISODate(), emocao = 'calm
     }
     case 'recusa':
       return { fato: 'Tranquilo! Se mudar de ideia, é só pedir.', cru: true, sugestoes: [] };
-    case 'importar_extrato': return { fato: 'Dá sim! No app do seu banco, procure "Exportar extrato" (ou "Baixar extrato") e escolha OFX ou CSV, o período que quiser. Depois, aqui em 🏦 Contas, abra o banco e toque em "Importar extrato" na conta ou no cartão. Eu leio tudo, separo gasto e entrada, sugiro a categoria e te mostro a lista pra conferir: só grava o que ficar marcado, e o que já estava anotado eu não repito. O arquivo não sai do seu celular. PDF eu ainda não leio.',
+    case 'importar_extrato': return { fato: 'Dá sim! No app do seu banco, procure "Exportar extrato" (ou "Baixar extrato") e escolha PDF, OFX ou CSV, o período que quiser. Depois, aqui em 🏦 Contas, abra o banco e toque em "Importar extrato" na conta ou no cartão. Eu leio tudo, separo gasto e entrada, sugiro a categoria e te mostro a lista pra conferir: só grava o que ficar marcado, e o que já estava anotado eu não repito. O arquivo não sai do seu celular. Se o PDF tiver senha (às vezes é o CPF), eu peço. Print de tela manda aqui no Chat.',
       cru: true, sugestoes: ['Pra onde vai o gasto de cada cartão?', 'Como estão meus cartões?'] };
     case 'uso_contas': return { fato: textoUsoContas(accounts, expenses, categories, today), cru: true,
       sugestoes: ['Onde estou gastando mais?', 'Como estão meus cartões?'] };

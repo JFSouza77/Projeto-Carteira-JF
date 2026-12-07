@@ -121,9 +121,136 @@ export function lerCsv(texto) {
   return { formato: 'CSV', cartao: cartaoNubank, itens };
 }
 
+// ---------- PDF (2.5.6, JF, 07/12: "uns bancos só mandam PDF") ----------
+// O js/pdf.js tira o texto do PDF no aparelho e manda as linhas (colunas separadas por 3 espaços). Aqui, sem saber de
+// banco nenhum em especial, a gente acha: o período (pro ano e o mês), o dono da conta (pra Pix pra si mesmo virar
+// "entre contas suas") e cada movimento (data + descrição + valor), pulando linha de saldo, cabeçalho e rodapé.
+// Três jeitos de quebrar a descrição em 2 linhas, vistos nos extratos de verdade (dados de teste são inventados):
+//  · "antes": o pedaço sem valor vem ANTES da linha com o valor (Banestes, Inter e a maioria);
+//  · "centro": a descrição fica uma linha acima e outra abaixo da data, centralizada (Mercado Pago);
+//  · "depois": a linha com o valor vem primeiro e o resto da descrição embaixo (PicPay).
+
+const MESES = { jan: 1, fev: 2, mar: 3, abr: 4, mai: 5, jun: 6, jul: 7, ago: 8, set: 9, out: 10, nov: 11, dez: 12 };
+const semAcentoX = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '');
+const DINHEIRO = /(?:^|\s)([-+]?\s?(?:R\$\s?)?[-+]?\s?\d{1,3}(?:\.\d{3})*,\d{2}(?:\s?[CD]\b)?)(?=\s|$)/g;
+const LINHA_SALDO = /(?<!com )\bsaldo\b|^saldos$|\bentradas\s*:|\bsa[ií]das\s*:|rendimento previsto|total (de )?(entradas|sa[ií]das|lan[cç]amentos)|limite (dispon|total)/i;
+const LIXO = /^(data|hora)\b.*(valor|descri|tipo|lan[cç]amento|hist[oó]rico)|^\d+\s*(\/|de)\s*\d+$|documento emitido|d[uú]vidas\?|ouvidoria|\bcnpj\b|\bcpf\b|ag[eê]ncia\s*:|^extrato|per[ií]odo|^detalhe dos movimentos|^p[aá]gina|data\/hora emiss|consolidado|^[A-Za-z0-9+/]{20,}$/i;
+
+function periodoDoTexto(linhas) {
+  const t = semAcentoX(linhas.join(' \n ')).toLowerCase();
+  const datas = [...t.matchAll(/(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/g)].map(m => lerData(`${m[1]}/${m[2]}/${m[3]}`)).filter(Boolean);
+  const porExtenso = [...t.matchAll(/(\d{1,2}) de ([a-z]{3})[a-z]*(?: de)? (\d{4})/g)].map(m => MESES[m[2]] && lerData(`${m[1]}/${MESES[m[2]]}/${m[3]}`)).filter(Boolean);
+  const per = t.match(/per[ií]odo[^\n]*/);
+  const doPer = per ? [...per[0].matchAll(/(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/g)].map(m => lerData(`${m[1]}/${m[2]}/${m[3]}`)).filter(Boolean) : [];
+  const todas = doPer.length ? doPer : [...datas, ...porExtenso];
+  return todas.length ? { inicio: todas.reduce((a, b) => (a < b ? a : b)), fim: todas.reduce((a, b) => (a > b ? a : b)) } : null;
+}
+
+function titularDoTexto(linhas) {
+  for (const [i, l] of linhas.slice(0, 15).entries()) {
+    const m = l.match(/(?:cliente|titular|nome)\s*:\s*([A-Za-zÀ-ú ]{5,60}?)(?:\s{3}|$)/i);
+    if (m) return m[1].trim();
+    // "Fulano de Tal" sozinho na linha, logo antes (ou na mesma linha) do CPF
+    if (/\bcpf\b/i.test(l)) {
+      const mesma = l.split(/\s{3,}/)[0].replace(/cpf.*/i, '').trim();
+      if (/^[A-Za-zÀ-ú]+( [A-Za-zÀ-ú]+){1,8}$/.test(mesma)) return mesma;
+      const ant = (linhas[i - 1] || '').trim();
+      if (/^[A-Za-zÀ-ú]+( [A-Za-zÀ-ú]+){1,8}$/.test(ant)) return ant;
+    }
+  }
+  return null;
+}
+
+function bancoDoTexto(linhas) {
+  const t = semAcentoX(linhas.slice(0, 40).join(' ')).toLowerCase();
+  if (/picpay/.test(t)) return { nome: 'PicPay', modo: 'depois' };
+  if (/mercado ?pago|detalhe dos movimentos|id da operacao/.test(t)) return { nome: 'Mercado Pago', modo: 'centro' };
+  if (/banestes|rende\+/.test(t)) return { nome: 'Banestes', modo: 'antes' };
+  if (/\binter\b|banco inter/.test(t)) return { nome: 'Inter', modo: 'antes' };
+  if (/\bc6\b|c6 bank|c6bank/.test(t)) return { nome: 'C6', modo: 'antes' };
+  if (/nubank|nu pagamentos/.test(t)) return { nome: 'Nubank', modo: 'antes' };
+  return { nome: null, modo: 'antes' };
+}
+
+/** Dia sem mês ("01", como no Banestes): usa o mês do período e não deixa passar do fim dele. */
+function diaNoPeriodo(dia, mesAtual, periodo) {
+  const fim = periodo?.fim || toISODate();
+  let [y, m] = mesAtual || [Number(fim.slice(0, 4)), Number(fim.slice(5, 7))];
+  let iso = lerData(`${dia}/${m}/${y}`);
+  if (!mesAtual && iso && iso > fim) { m -= 1; if (m < 1) { m = 12; y -= 1; } iso = lerData(`${dia}/${m}/${y}`); }
+  return iso;
+}
+
+/** As linhas do PDF → { formato: 'PDF', banco, titular, itens: [{ data, valorCents, descricao, idBanco }] }. */
+export function lerExtratoPdf(linhasBrutas) {
+  const linhas = (linhasBrutas || []).map(l => String(l).replace(/[−–—]/g, '-').replace(/ /g, ' ').trimEnd()).filter(l => l.trim());
+  if (!linhas.length) throw new Error('Esse PDF não tem texto (parece foto ou print). Manda o print no 💬 Chat que eu leio com a IA, ou baixe o extrato em PDF pelo app do banco.');
+  const periodo = periodoDoTexto(linhas);
+  const titular = titularDoTexto(linhas);
+  const banco = bancoDoTexto(linhas);
+  const itens = [];
+  let dataAtual = null, mesAtual = null, pendente = [], colarNoAnterior = false;
+  for (const bruta of linhas) {
+    let l = bruta.trim();
+    const sa = semAcentoX(l).toLowerCase();
+    // "04 de dezembro 2026" (PicPay): muda o dia, mesmo com o "saldo ao final do dia" do lado
+    const ext = sa.match(/^(\d{1,2}) de ([a-z]{3})[a-z]*(?: de)? (\d{4})\b/);
+    if (ext && MESES[ext[2]]) { dataAtual = lerData(`${ext[1]}/${MESES[ext[2]]}/${ext[3]}`) || dataAtual; pendente = []; colarNoAnterior = false; continue; }
+    if (/^(saldos|resumo|informa[cç][oõ]es)$/i.test(sa) || /^saldos\b/.test(sa)) { pendente = []; colarNoAnterior = false; continue; }
+    if (LINHA_SALDO.test(sa)) { pendente = []; colarNoAnterior = false; continue; }
+    if (LIXO.test(l) || LIXO.test(sa)) { pendente = []; colarNoAnterior = false; continue; }
+    // "DEZ/26" (Banestes): o mês da coluna de data
+    const mes = sa.match(/^([a-z]{3})\/(\d{2})\b/);
+    if (mes && MESES[mes[1]]) { mesAtual = [2000 + Number(mes[2]), MESES[mes[1]]]; l = l.slice(mes[0].length).trim(); }
+    let dataLinha = null;
+    let m;
+    if ((m = l.match(/^(\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4})\b/))) { dataLinha = lerData(m[1]); l = l.slice(m[0].length).trim(); }
+    else if ((m = l.match(/^(\d{1,2})\/(\d{1,2})(?=\s)/))) { dataLinha = diaNoPeriodo(m[1], [Number((periodo?.fim || toISODate()).slice(0, 4)), Number(m[2])], periodo); l = l.slice(m[0].length).trim(); }
+    else if ((m = l.match(/^(\d{1,2})(?=\s{2,})/))) { dataLinha = diaNoPeriodo(m[1], mesAtual, periodo); l = l.slice(m[0].length).trim(); }
+    if (dataLinha) dataAtual = dataLinha;
+    const hora = l.match(/^(\d{2}):(\d{2})(?::\d{2})?\b/);
+    if (hora) l = l.slice(hora[0].length).trim();
+    const valores = [...l.matchAll(DINHEIRO)];
+    if (!valores.length) {
+      // pedaço de descrição: no PicPay é o fim da anterior; no Mercado Pago, o fim da anterior se ela começou em cima
+      const texto = l.replace(/\s{3,}/g, ' ').trim();
+      if (!texto) continue;
+      const ant = itens[itens.length - 1];
+      if (ant && (banco.modo === 'depois' || colarNoAnterior) && !ant.fechado) {
+        ant.descricao += ` ${texto}`;
+        if (banco.modo === 'centro') { ant.fechado = true; colarNoAnterior = false; }
+        continue;
+      }
+      pendente.push(texto);
+      if (pendente.length > 2) pendente.shift();
+      continue;
+    }
+    // com valor: 2 ou mais valores na linha = valor e saldo (o saldo é o último)
+    const v = valores.length >= 2 ? valores[valores.length - 2] : valores[0];
+    const cents = lerValor(v[1].replace(/\s/g, ''));
+    let desc = l;
+    for (const x of valores) desc = desc.replace(x[1], ' ');
+    const idOp = [...pendente, desc].join(' ').match(/\b(\d{8,})\b/);
+    pendente = pendente.map(p => p.replace(/\b\d{8,}\b/g, ' '));
+    desc = desc.replace(/\b\d{8,}\b/g, ' ').replace(/\b(com saldo( \+ cart[aã]o)?|cart[aã]o de cr[eé]dito|d[eé]bito)\s*$/i, ' ');
+    const proprio = desc.replace(/\s+/g, ' ').trim();
+    desc = [...pendente, proprio].join(' ').replace(/\s+/g, ' ').trim();
+    const dentro = desc.match(/\b(\d{2}\/\d{2}\/\d{4})(?:[- ]\d{2}:\d{2})?/); // "Pix Enviado 01/12/2026-14:23:23"
+    const data = (dentro && lerData(dentro[1])) || dataAtual;
+    if (dentro) desc = desc.replace(dentro[0], ' ').replace(/:\d{2}\b/, '').replace(/\s+/g, ' ').trim();
+    colarNoAnterior = banco.modo === 'centro' && (pendente.length > 0 || !proprio);
+    pendente = [];
+    if (cents == null || cents === 0 || !data) continue;
+    itens.push({ data, valorCents: cents, descricao: desc || 'Lançamento do extrato', idBanco: idOp ? `${banco.nome || 'pdf'}:${idOp[1]}` : '' });
+  }
+  for (const it of itens) delete it.fechado;
+  if (!itens.length) throw new Error('Abri o PDF, mas não achei os lançamentos nele. Me manda um print desse extrato no 💬 Chat que eu leio com a IA (e conto pro Wally ensinar esse banco).');
+  return { formato: banco.nome ? `PDF do ${banco.nome}` : 'PDF', banco: banco.nome, titular, itens: itens.slice(0, 1000) };
+}
+
 /** OFX ou CSV, pelo conteúdo (não pelo nome do arquivo). PDF e planilha do Excel não dá: explica. */
 export function lerExtrato(texto, nomeArquivo = '') {
-  if (/\.pdf$/i.test(nomeArquivo) || String(texto).startsWith('%PDF')) throw new Error('PDF eu ainda não consigo ler. No app do banco, procure exportar em OFX (ou CSV, "planilha"), que eu leio na hora.');
+  if (/\.pdf$/i.test(nomeArquivo) || String(texto).startsWith('%PDF')) throw new Error('PDF vai pelo leitor de PDF (lerExtratoPdf).'); // a tela manda o PDF pro js/pdf.js antes de chegar aqui
   if (/\.xlsx?$/i.test(nomeArquivo) || String(texto).startsWith('PK')) throw new Error('Planilha do Excel eu não leio. Se o banco deixar, escolha CSV ou OFX.');
   const r = /<OFX>|OFXHEADER/i.test(texto) ? lerOfx(texto) : lerCsv(texto);
   if (!r.itens.length) throw new Error('Abri o arquivo, mas não achei nenhum lançamento nele. Confere se é o extrato do período certo.');
@@ -137,8 +264,16 @@ const ENTRADA_FONTE = [
   [/13[ºo°]?\s*sal|decimo terceiro/i, 'decimo'],
 ];
 // o que não é gasto nem entrada de verdade: pagamento da fatura do cartão, estorno de compra (fica marcado pra conferir)
-const PAGOU_FATURA = /pagamento (de |da )?fatura|pagto fatura|pgto fatura|fatura (do )?cart|pagamento recebido|pag fat|pagamento efetuado/i;
+const PAGOU_FATURA = /pagamento (de |da )?fatura|pagto fatura|pgto fatura|fatura (do )?cart|pagamento recebido|pag fat|pagamento efetuado|pagamento realizado fatura|fatura \w+ card/i; // 2.5.6: "Pagamento realizado Fatura PicPay Card"
 const MEU_ENTRE_CONTAS = /transfer[eê]ncia entre contas|resgate|aplica[cç][aã]o|guardad|cofrinho|caixinha|porquinho|reserva/i;
+// 2.5.6: "Pix enviado Fulano de Tal" com o nome do dono do extrato = dinheiro indo pra outra conta sua (2 primeiros nomes)
+function mesmoDono(desc, titular) {
+  if (!titular) return false;
+  const nomes = semAcentoX(titular).toLowerCase().split(/\s+/).filter(n => n.length > 2);
+  if (nomes.length < 2) return false;
+  const d = semAcentoX(desc).toLowerCase();
+  return /\b(pix|ted|doc|transfer)/.test(d) && d.includes(`${nomes[0]} ${nomes[1]}`);
+}
 
 /**
  * Monta a lista pra conferir: cada linha vira gasto ou entrada, com categoria sugerida, e já marca o que parece repetido
@@ -158,7 +293,10 @@ export function prepararImportacao(lido, conta, { expenses = [], incomes = [], c
       || (x.sinal === (gasto ? -1 : 1) && x.amountCents === valor && perto(x.date, it.data))));
     if (igual) usados.add(igual.id);
     const fatura = PAGOU_FATURA.test(desc) && (ehCartao ? !gasto : gasto);
-    const entreContas = !fatura && MEU_ENTRE_CONTAS.test(desc);
+    // 2.5.6 (extratos do JF): rendimento não é entre contas ("Rendimento de Resgate"), e Pix pro próprio dono da conta é
+    const rende = !gasto && /rendimento|\bjr\b|juros/i.test(desc);
+    const praSiMesmo = mesmoDono(desc, lido.titular);
+    const entreContas = !fatura && !rende && (MEU_ENTRE_CONTAS.test(desc) || praSiMesmo);
     const futuro = it.data > today;
     let categoryId = null, sourceId = null;
     if (gasto) categoryId = categoria(desc) || 'outros';

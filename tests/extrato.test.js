@@ -72,7 +72,7 @@ test('CSV com cabeçalho em cima, ponto e vírgula, e o do cartão do Nubank', (
 });
 
 test('PDF e Excel ganham uma explicação; letra do Windows-1252 é lida', () => {
-  assert.throws(() => lerExtrato('%PDF-1.4', 'extrato.pdf'), /PDF eu ainda não consigo/);
+  assert.throws(() => lerExtrato('%PDF-1.4', 'extrato.pdf'), /PDF/);
   assert.throws(() => lerExtrato('PK...', 'extrato.xlsx'), /Excel/);
   assert.throws(() => lerExtrato('qualquer coisa\n1;2', 'a.csv'), /colunas de data e valor/);
   assert.equal(textoDoArquivo(new Uint8Array([0x44, 0xe9, 0x62])), 'Déb');

@@ -7,6 +7,22 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.5.6 Alfa',
+    data: '07/12/2026',
+    nome: 'Extrato em PDF',
+    t: 'O PDF do extrato que o banco manda eu leio direto no seu celular.',
+    itens: [
+      '📄 Extrato em PDF: em 🏦 Contas, abra o banco e toque em Importar extrato. Escolha o PDF baixado do app do banco.',
+      '🏦 Seus bancos: Mercado Pago, PicPay e Banestes já leio certinho; outros bancos eu tento pelo jeito comum.',
+      '🔁 Entre contas suas: Pix pra você mesmo, cofrinho e troco guardado vêm desmarcados, pra não contar como gasto.',
+      '💳 Fatura paga: o pagamento da fatura também vem desmarcado, porque as compras do cartão já contam.',
+      '🔒 PDF com senha: se o banco pôs senha (às vezes é o CPF), eu peço. Ela não sai do seu celular.',
+    ],
+    qol: [
+      '💬 Pergunte no Chat: "como importo o extrato?" agora explica o caminho do PDF também.',
+    ],
+  },
+  {
     v: '2.5.5 Alfa',
     ate: '2.5.5.4',
     data: '07/12/2026',

@@ -1,6 +1,6 @@
 // Service worker: app shell em cache para funcionar offline + lembretes.
 // Mudou algum arquivo abaixo? Suba CACHE_VERSION.
-const CACHE_VERSION = 'v231';
+const CACHE_VERSION = 'v232';
 const CACHE = `carteira-jf-${CACHE_VERSION}`;
 const APP_SHELL = [
   './',
@@ -22,6 +22,7 @@ const APP_SHELL = [
   './js/telas/ajustes.js',
   './js/telas/extrato.js',
   './js/extrato.js',
+  './js/pdf.js',
   './js/engine.js',
   './js/db.js',
   './js/espaco.js',
@@ -93,6 +94,10 @@ self.addEventListener('fetch', event => {
   event.respondWith(
     caches.match(req, { ignoreSearch: true }).then(hit => {
       if (hit) return hit;
+      // 2.5.6: o leitor de PDF (vendor/pdfjs, ~1,8 MB) não entra no pacote de todo mundo: fica guardado na 1ª vez que é usado
+      if (new URL(req.url).pathname.includes('/vendor/')) {
+        return fetch(req).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(k => k.put(req, c)); } return r; });
+      }
       return fetch(req).catch(() => (req.mode === 'navigate' ? caches.match('./index.html') : Response.error()));
     }),
   );
