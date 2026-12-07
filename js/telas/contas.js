@@ -366,23 +366,27 @@ export async function informarCdi() {
 // cartão com a cor do banco. Tocar num cartão abre o banco dele na lista (lá ficam a fatura e os botões).
 function renderResumoCartoes() {
   const r = resumoCartoes(state.accounts, state.expenses, state.incomes, state.transferencias, toISODate());
-  $('#cartoes-card').hidden = !r.itens.length;
-  if (!r.itens.length) return;
+  $('#cartoes-card').hidden = !r.itens.length && !r.lojas.length;
+  if (!r.itens.length && !r.lojas.length) return;
   const cls = p => (p >= 100 ? 'cheio' : p >= 80 ? 'alto' : '');
-  $('#res-cartoes').textContent = `${saldoTxt(r.usadoCents)} de ${saldoTxt(r.limiteCents)}`;
-  $('#cartoes-resumo').innerHTML = `
+  $('#res-cartoes').textContent = r.itens.length ? `${saldoTxt(r.usadoCents)} de ${saldoTxt(r.limiteCents)}` : `${r.lojas.length} de loja`;
+  // 2.5.9.2 (JF, 07/12): o total é só dos cartões de banco; os de loja e o crediário aparecem embaixo, à parte
+  const linha = i => {
+    const tema = temaBanco(i.bank === 'Outro' ? i.nome : i.bank);
+    return `<li><button type="button" class="cartao-linha" data-cartao-banco="${esc(i.bank)}" style="--banco-cor:${tema.cor};--banco-fundo:${tema.fundo};--banco-letra:${tema.letra}">
+      <span class="cartao-mini" aria-hidden="true">${tema.marca || esc(tema.sigla)}</span>
+      <span class="cartao-info"><strong>${esc(i.nome.replace(/ · Cartão$/, ''))}</strong>${i.atrasada ? '<small class="bad">Fatura vencida</small>' : `<small class="muted">${i.pct}% usado</small>`}</span>
+      <span class="cartao-num"><strong class="num">${saldoTxt(i.usadoCents)}</strong><small class="muted">de ${saldoTxt(i.limiteCents)}</small></span>
+      <span class="limite-bar fina ${cls(i.pct)}" aria-hidden="true"><i style="width:${Math.min(100, i.pct)}%"></i></span>
+    </button></li>`;
+  };
+  $('#cartoes-resumo').innerHTML = `${r.itens.length ? `
     <p class="cartoes-titulo">Você usou <b>${saldoTxt(r.usadoCents)}</b> do limite ${r.itens.length === 1 ? 'do cartão' : `dos cartões${r.bancos > 1 ? ` em ${r.bancos} bancos` : ''}`}</p>
     <div class="limite-bar ${cls(r.pct)}" role="img" aria-label="${r.pct}% do limite total usado"><i style="width:${Math.min(100, r.pct)}%"></i></div>
-    <p class="muted cartoes-total">Limite total de ${saldoTxt(r.limiteCents)} · sobram ${saldoTxt(r.disponivelCents)}</p>
-    <ul class="cartoes-lista">${r.itens.map(i => {
-      const tema = temaBanco(i.bank === 'Outro' ? i.nome : i.bank);
-      return `<li><button type="button" class="cartao-linha" data-cartao-banco="${esc(i.bank)}" style="--banco-cor:${tema.cor};--banco-fundo:${tema.fundo};--banco-letra:${tema.letra}">
-        <span class="cartao-mini" aria-hidden="true">${tema.marca || esc(tema.sigla)}</span>
-        <span class="cartao-info"><strong>${esc(i.nome.replace(/ · Cartão$/, ''))}</strong>${i.atrasada ? '<small class="bad">Fatura vencida</small>' : `<small class="muted">${i.pct}% usado</small>`}</span>
-        <span class="cartao-num"><strong class="num">${saldoTxt(i.usadoCents)}</strong><small class="muted">de ${saldoTxt(i.limiteCents)}</small></span>
-        <span class="limite-bar fina ${cls(i.pct)}" aria-hidden="true"><i style="width:${Math.min(100, i.pct)}%"></i></span>
-      </button></li>`;
-    }).join('')}</ul>`;
+    <p class="muted cartoes-total">Limite total de ${saldoTxt(r.limiteCents)} · sobram ${saldoTxt(r.disponivelCents)}${r.lojas.length ? ' (só cartões de banco)' : ''}</p>
+    <ul class="cartoes-lista">${r.itens.map(linha).join('')}</ul>` : ''}${r.lojas.length ? `
+    <p class="cartoes-titulo cartoes-loja">Cartões de loja e crediário <small class="muted">(fora do total)</small></p>
+    <ul class="cartoes-lista">${r.lojas.map(linha).join('')}</ul>` : ''}`;
 }
 
 export function itemCartao(a) {

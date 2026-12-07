@@ -1938,19 +1938,31 @@ export function faturasFuturas(cartao, expenses, today = toISODate(), meses = 6)
   return out;
 }
 
+// 2.5.9.2 (JF, 07/12): cartão de loja (Amazon, Riachuelo, Americanas, C&A…) e crediário/carnê não são cartão de banco
+const LOJA_CARTAO = /\b(amazon|magalu|magazine luiza|carrefour|atacadao|renner|riachuelo|shopee|sparcelado|c ?& ?a|cea|havan|pernambucanas|americanas|submarino|casas bahia|mercado livre|mercado credito|marisa|leader|hering|centauro|netshoes|lojas? |carne|crediario|pagaleve|koin)/;
+export function cartaoDeLoja(a) {
+  if (!a || a.tipo !== 'cartao') return false;
+  if (a.modalidade === 'parcelado') return true;
+  const t = `${a.bank || ''} ${a.nickname || ''}`.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return LOJA_CARTAO.test(t);
+}
+
 /**
  * 2.4.0 (JF, 04/12, visto no Mercado Pago: "Você usou R$ 1.569 do limite dos cartões em 3 bancos"): o limite de
  * todos os cartões somado, quanto já foi usado e cada cartão com a sua parte. Só soma; não grava nada.
  */
 export function resumoCartoes(accounts = [], expenses = [], incomes = [], transferencias = [], today = toISODate()) {
-  const itens = accounts.filter(a => a.tipo === 'cartao').map(c => {
+  // 2.5.9.2 (JF, 07/12: "cartão de loja não entra no limite total, só os de banco"): os de loja e o crediário vêm à
+  // parte (lojas), fora da soma; cada lista em ordem alfabética (JF: "bancos e cartões em ordem alfabética")
+  const todos = accounts.filter(a => a.tipo === 'cartao').map(c => {
     const f = faturaDoCartao(comReforco(c, accounts, expenses, incomes, transferencias), expenses, today);
-    return { id: c.id, bank: c.bank, nome: f.nome, usadoCents: Math.max(0, f.usadoCents), limiteCents: f.limiteCents, disponivelCents: f.disponivelCents, pct: f.pct, atrasada: f.atrasada };
-  });
+    return { id: c.id, bank: c.bank, nome: f.nome, usadoCents: Math.max(0, f.usadoCents), limiteCents: f.limiteCents, disponivelCents: f.disponivelCents, pct: f.pct, atrasada: f.atrasada, loja: cartaoDeLoja(c) };
+  }).sort((x, y) => x.nome.localeCompare(y.nome, 'pt-BR'));
+  const itens = todos.filter(i => !i.loja), lojas = todos.filter(i => i.loja);
   const usadoCents = itens.reduce((s, i) => s + i.usadoCents, 0);
   const limiteCents = itens.reduce((s, i) => s + i.limiteCents, 0);
   return {
-    itens, usadoCents, limiteCents, disponivelCents: limiteCents - usadoCents,
+    itens, lojas, usadoCents, limiteCents, disponivelCents: limiteCents - usadoCents,
     pct: limiteCents ? Math.round((usadoCents / limiteCents) * 100) : 0,
     bancos: new Set(itens.map(i => i.bank)).size,
   };

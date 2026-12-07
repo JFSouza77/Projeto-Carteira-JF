@@ -8,7 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.5.9 Alfa',
-    ate: '2.5.9.1',
+    ate: '2.5.9.2',
     data: '07/12/2026',
     nome: 'Contas Lá Fora',
     t: 'Conta em dólar, euro ou libra agora tem lugar próprio, separado do seu saldo em reais.',
@@ -22,6 +22,10 @@ export const NOVIDADES = Object.freeze([
       '🧮 Saldo sem mistura: "qual meu saldo?" mostra o total em reais e as contas lá fora à parte.',
       '✏️ Editar gasto em dólar: mudou o valor em reais, o valor em dólar acompanha.',
       '🧺 Quem está falando: no Chat e nos avisos, o rostinho de texto deu lugar ao símbolo do avatar (Feirante, Turista…).',
+      '💳 Fatura no cartão certo: print da fatura com a legenda "cartão Inter" vai pro cartão do Inter, nunca pra conta.',
+      '🧾 Resumo completo: anotou vários gastos de um print, eu mostro o total e quanto foi em cada categoria.',
+      '🛍️ Cartão de loja à parte: em Contas → Cartões, Amazon, Riachuelo, C&A e crediário ficam fora do limite total.',
+      '🔤 Cartões em ordem: em Contas → Cartões, a lista sai em ordem alfabética e o cartão aberto fica alinhado.',
     ],
   },
   {

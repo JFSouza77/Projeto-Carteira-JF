@@ -2137,11 +2137,17 @@ export function lerPagamento(texto, accounts = []) {
   if (/\b(limite todo|valor todo|no limite|prende tudo|tudo no limite|prende o limite)\b/.test(t)) r.limiteModo = 'total';
   else if (/\b(dividido|so a parcela|a parcela|parcela do mes|por mes)\b/.test(t)) r.limiteModo = 'parcela';
   const filtro = CONTA_DE[r.forma] || (() => true);
-  const achou = accounts.filter(filtro).filter(a => {
+  const achou0 = accounts.filter(filtro).filter(a => {
     const nomes = [a.bank, a.nickname].filter(Boolean).map(norm);
     return nomes.some(n => n.length >= 2 && new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(t));
   });
-  if (achou.length === 1) { r.accountId = achou[0].id; if (!r.forma && achou[0].tipo === 'cartao') r.forma = 'credito'; }
+  // 2.5.9.2 (JF, 07/12: "Cartão de crédito Inter" numa fatura caiu na conta do Inter): o mesmo banco costuma ter conta e
+  // cartão (às vezes também o crediário). Falou cartão ou crédito: fica só o cartão; entre cartões, o de crédito comum
+  // ganha do crediário (quem fala de crediário cai no bloco de baixo)
+  let achou = achou0;
+  if (achou.length > 1 && (r.forma === 'cartao' || r.forma === 'credito')) { const c = achou.filter(a => a.tipo === 'cartao'); if (c.length) achou = c; }
+  if (achou.length > 1 && achou.every(a => a.tipo === 'cartao')) { const comum = achou.filter(a => a.modalidade !== 'parcelado'); if (comum.length === 1) achou = comum; }
+  if (achou.length === 1) { r.accountId = achou[0].id; if ((!r.forma || r.forma === 'cartao') && achou[0].tipo === 'cartao') r.forma = 'credito'; }
   // 2.3.6.13: "no Mercado Parcelado", "no SParcelado", "no crediário", "no carnê": vai pro crediário cadastrado (se só tem um
   // desse jeito, ou um do banco/loja citado)
   if (/\b(mercado parcelado|mercado credito|sparcelado|shopee parcelado|crediario|carne|parcelado da loja|parcelado do banco)\b/.test(t)) {
@@ -2151,6 +2157,26 @@ export function lerPagamento(texto, accounts = []) {
     if (esc) { r.accountId = esc.id; r.forma = 'credito'; }
   }
   return r;
+}
+
+const nomeiaConta = (t, a) => [a.bank, a.nickname].filter(Boolean).map(norm)
+  .some(n => n.length >= 2 && new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(t));
+
+/**
+ * 2.5.9.2 (JF, 07/12: a fatura do cartão Inter foi parar na conta do Inter e deixou a conta negativa): de qual CARTÃO é
+ * uma fatura. Só devolve cartão, nunca conta. Com a legenda, o cartão do banco citado (o de crédito comum antes do
+ * crediário, a não ser que a legenda fale de crediário); sem legenda, o único cartão de crédito cadastrado. Senão, null
+ * (aí o Chat pergunta). Pura.
+ */
+export function cartaoDaFatura(texto, accounts = []) {
+  const t = norm(texto || '');
+  const cartoes = accounts.filter(a => a.tipo === 'cartao');
+  const crediario = /\b(crediario|carne|parcelado|sparcelado)\b/.test(t);
+  const citados = cartoes.filter(a => nomeiaConta(t, a));
+  const cand = citados.length ? citados : accounts.some(a => nomeiaConta(t, a)) ? [] : cartoes; // citou só a conta do banco: não chuta
+  const doJeito = cand.filter(a => (crediario ? a.modalidade === 'parcelado' : a.modalidade !== 'parcelado'));
+  if (doJeito.length === 1) return doJeito[0];
+  return cand.length === 1 ? cand[0] : null;
 }
 
 /** A próxima pergunta sobre o pagamento, ou null quando já dá pra propor. */
@@ -2967,7 +2993,9 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       });
       // 2.4.0 (JF, 04/12, ideia do Mercado Pago): com 2 cartões ou mais, começa pelo total ("usou X do limite em N bancos")
       const rc = resumoCartoes(accounts, expenses, incomes, dados.transferencias || [], today);
-      const topo = cartoes.length > 1 ? `Somando os ${cartoes.length} cartões: você usou ${formatBRL(rc.usadoCents)} de ${formatBRL(rc.limiteCents)} (${rc.pct}%), ${rc.bancos === 1 ? 'num banco só' : `em ${rc.bancos} bancos`}; sobram ${formatBRL(rc.disponivelCents)}. ` : '';
+      // 2.5.9.2 (JF, 07/12): a soma é só dos cartões de banco; os de loja e o crediário ficam de fora
+      const foraLoja = rc.lojas.length ? ` (fora ${rc.lojas.length === 1 ? 'o de loja' : `os ${rc.lojas.length} de loja e crediário`})` : '';
+      const topo = rc.itens.length > 1 ? `Somando os ${rc.itens.length} cartões de banco${foraLoja}: você usou ${formatBRL(rc.usadoCents)} de ${formatBRL(rc.limiteCents)} (${rc.pct}%), ${rc.bancos === 1 ? 'num banco só' : `em ${rc.bancos} bancos`}; sobram ${formatBRL(rc.disponivelCents)}. ` : '';
       return { fato: topo + partes.join(' '), sugestoes: ['O que tenho parcelado?', 'O que tenho pra pagar?', 'Cabe no mês?'] };
     }
     case 'parcelados': { // 2.3.5.9 (André): cada compra parcelada, quantas faltam e até quando
