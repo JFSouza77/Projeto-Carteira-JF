@@ -1,7 +1,8 @@
 // Análise do mês (16/11, corte do app.js): gráficos feitos à mão, lista de lançamentos, busca e exportar CSV/PDF.
 
-import { $, cap, catById, esc, srcById, state } from '../estado.js';
-import { FORMAS_PAGAMENTO, accountLabel, formatBRL, gastoPorDia, incomeIn, monthKey, monthLabel, parseAmount, serieMensal, summarizeMonth, toISODate, valorProprio } from '../engine.js';
+import { $, cap, catById, dados, esc, srcById, state } from '../estado.js';
+import { mesDoRelatorio, montarRelatorio, pdfDoRelatorio } from '../relatorio.js';
+import { FORMAS_PAGAMENTO, INCOME_SOURCES, accountLabel, formatBRL, gastoPorDia, incomeIn, monthKey, monthLabel, parseAmount, serieMensal, summarizeMonth, toISODate, valorProprio } from '../engine.js';
 import * as conta from '../conta.js';
 import { corCategoria } from '../cores.js';
 import { toast } from '../app.js';
@@ -223,36 +224,19 @@ export function exportarCSV(linhas = state.extratoVisivel || [], nomeArquivo = `
   toast(`Exportei ${linhas.length} ${linhas.length === 1 ? 'lançamento' : 'lançamentos'}.`);
 }
 
-export function exportarPDF() {
-  const mes = state.viewMonth;
-  const linhas = lancamentosDoMes(mes);
-  if (!linhas.length) return toast('Nada lançado neste mês ainda.');
-  const s = summarizeMonth(state.expenses, state.categories, mes);
-  const entradas = incomeIn(state.incomes, mes);
-  const cats = s.rows.filter(r => r.spentCents > 0).sort((a, b) => b.spentCents - a.spentCents);
-  const nomeLinha = x => x.kind === 'gasto' ? (x.note || catById(x.categoryId)?.name || 'Gasto')
-    : x.kind === 'entrada' ? (x.note || srcById(x.sourceId)?.name || 'Entrada') : (x.note || 'Transferência');
-  const valor = x => x.kind === 'gasto' ? `−${formatBRL(valorProprio(x))}` : x.kind === 'entrada' ? `+${formatBRL(x.amountCents)}` : formatBRL(x.amountCents);
-  const el = document.createElement('div');
-  el.id = 'relatorio-print';
-  el.innerHTML = `
-    <h1>C.A.O.S. Finanças · ${esc(cap(monthLabel(mes)))}</h1>
-    <p class="r-sub">Resumo gerado em ${new Date().toLocaleDateString('pt-BR')}${state.perfil?.apelido ? ` para ${esc(state.perfil.apelido)}` : ''}.</p>
-    <table class="r-tot"><tr><th>Entradas</th><th>Gastos</th><th>Saldo do mês</th></tr>
-      <tr><td>${formatBRL(entradas)}</td><td>${formatBRL(s.totalCents)}</td><td>${formatBRL(entradas - s.totalCents)}</td></tr></table>
-    <h2>Gastos por categoria</h2>
-    <table><tr><th>Categoria</th><th>Gasto</th><th>Limite</th></tr>
-      ${cats.map(r => `<tr><td>${esc(r.name)}</td><td>${formatBRL(r.spentCents)}</td><td>${r.budgetCents ? formatBRL(r.budgetCents) : '—'}</td></tr>`).join('')}</table>
-    <h2>Lançamentos (${linhas.length})</h2>
-    <table><tr><th>Data</th><th>Descrição</th><th>Tipo</th><th>Valor</th></tr>
-      ${linhas.map(x => `<tr><td>${x.date.slice(8)}/${x.date.slice(5, 7)}</td><td>${esc(nomeLinha(x))}</td><td>${x.kind === 'gasto' ? 'Gasto' : x.kind === 'entrada' ? 'Entrada' : 'Transf.'}</td><td>${valor(x)}</td></tr>`).join('')}</table>
-    <p class="r-sub">Gasto em conta rachada aparece só com a sua parte.</p>`;
-  document.body.append(el);
-  document.body.classList.add('imprimindo');
-  const limpar = () => { document.body.classList.remove('imprimindo'); el.remove(); };
-  window.addEventListener('afterprint', limpar, { once: true });
-  window.print();
-  setTimeout(() => { if (document.body.contains(el) && !matchMedia('print').matches) limpar(); }, 60000);
+// 2.6.3 (JF, 07/12: relatório do mês em PDF): o PDF agora é um arquivo de verdade, feito no aparelho (js/relatorio.js),
+// que baixa direto. Antes abria a impressão do navegador, que no iPhone com o app instalado nem sempre aparecia.
+export function exportarPDF(mes = state.viewMonth) {
+  const d = dados();
+  const r = montarRelatorio({ ...d, sources: INCOME_SOURCES }, mes, { hoje: toISODate(), apelido: state.perfil?.apelido || '' });
+  if (!r.lancamentos.length) { toast('Nada lançado neste mês ainda.'); return false; }
+  const url = URL.createObjectURL(new Blob([pdfDoRelatorio(r)], { type: 'application/pdf' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = `caos-financas-relatorio-${mes}.pdf`;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  toast(`Relatório de ${monthLabel(mes)} pronto: olhe nos seus downloads.`);
+  return true;
 }
 
 export function filtroDeBusca(busca) {
@@ -268,4 +252,21 @@ export function filtroDeBusca(busca) {
     const forma = x.forma ? FORMAS_PAGAMENTO[x.forma] || x.forma : '';
     return [x.note, nome, conta ? accountLabel(conta) : '', forma].some(t => n(t).includes(q));
   };
+}
+
+// 2.6.3 (JF, 07/12: "relatório no último dia do mês"): o aviso no Início, no último dia do mês e nos 3 primeiros do
+// seguinte, até a pessoa baixar (o "já baixei" fica só neste aparelho: é só uma conveniência do aviso).
+const lerVisto = () => { try { return localStorage.getItem('carteira-relatorio-visto'); } catch { return null; } };
+export function renderAvisoRelatorio() {
+  const el = $('#relatorio-aviso');
+  if (!el) return;
+  const mes = mesDoRelatorio(toISODate());
+  const tem = mes && lerVisto() !== mes && state.expenses.some(e => e.month === mes);
+  el.hidden = !tem;
+  if (tem) { el.dataset.mes = mes; $('#relatorio-aviso-txt').textContent = `Seu relatório de ${monthLabel(mes)} está pronto. Toque pra baixar o PDF.`; }
+}
+export function baixarRelatorioDoAviso() {
+  const mes = $('#relatorio-aviso').dataset.mes;
+  if (mes && exportarPDF(mes)) { try { localStorage.setItem('carteira-relatorio-visto', mes); } catch { /* sem storage: o aviso volta amanhã */ } }
+  renderAvisoRelatorio();
 }
