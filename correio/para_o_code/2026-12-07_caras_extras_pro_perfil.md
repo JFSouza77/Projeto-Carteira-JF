@@ -11,3 +11,7 @@ O JF pediu pra mandar as caras extras pro Perfil também, e **já autorizou liga
   `ferramentas/exportar_caras_perfil.cjs`.
 
 — Wally
+
+**Atualização (07/12, 2.6.4):** o JF pediu que, durante a fala, o C.A.O.S. passe por 1 ou 2 dessas caras, bem de leve,
+nos dois projetos. Já está na Carteira; no mesmo PR (#269) foi a `caosExpressaoNaFala(el, emo, texto, { menosMov })`,
+com o passo a passo no LEIA-ME. Núcleo autorizado pelo JF.
