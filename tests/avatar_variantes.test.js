@@ -12,6 +12,9 @@ test('toda emoção usada por uma forma tem 4 caras extras, completas e diferent
     for (const c of caras) assert.ok(c.olhoE.d && c.olhoD.d && c.boca, emo);
     assert.equal(new Set(caras.map(c => JSON.stringify(c))).size, 4, `${emo} tem cara repetida`);
   }
+  for (const emo of EMOCOES_COM_VARIACAO) assert.equal(new Set(carasDaEmocao(emo).map(c => JSON.stringify(c))).size, 4, emo);
+  // as emoções do Perfil também (vão pra lá pelo exportar_caras_perfil.cjs)
+  for (const emo of ['furia', 'desafio', 'nojo', 'ansiedade', 'vergonha', 'inveja', 'nostalgia', 'esperanca']) assert.ok(EMOCOES_COM_VARIACAO.includes(emo), emo);
   assert.equal((VARIACOES_POR_EMOCAO + 1) % 5, 0, 'com a cara original, 5 por emoção (regra do 0 ou 5)');
 });
 
