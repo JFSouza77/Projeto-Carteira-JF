@@ -5,7 +5,7 @@
 import { $, catById, dados, esc, renderizar, state } from '../estado.js';
 import { FORMAS, formaPara, rostoDaForma } from '../avatar.js';
 import { IDENTIDADE, SUGESTOES, ajeitarRapaz, comoChamar, conversar, curiosidadeDoGasto, humorParaIA, emocaoDoMomento, rostoAvulso } from '../caos/index.js';
-import { accountBalance, saldoDePartida, contaDoPapel, textoPapel, createCompromisso, transferenciasNaDataDoGasto, accountLabel, createTransferencia, depoisDoSaldo, marcarRecebido, editarConta, editarLancamento, formatBRL, sugerirCategoria, toISODate, palpitePelaHora } from '../engine.js';
+import { accountBalance, lancamentoNaConta, formatMoeda, moedaDaConta, saldoDePartida, contaDoPapel, textoPapel, createCompromisso, transferenciasNaDataDoGasto, accountLabel, createTransferencia, depoisDoSaldo, marcarRecebido, editarConta, editarLancamento, formatBRL, sugerirCategoria, toISODate, palpitePelaHora } from '../engine.js';
 import * as conta from '../conta.js';
 import { assuntoDeDinheiro, categoriaPeloNome, lerPagamento, perguntaDePesquisaGeral, MEDIA_ESGOTADA, MEDIA_POR_DIA, PESADA_ESGOTADA, PESADA_USADA, respostaAcordando, respostaTextoLongo, textoLongoDemais, respostaForaDoFoco, respostaPapoLivre, seguirPagamento } from '../caos/conversa.js';
 import * as db from '../db.js';
@@ -499,11 +499,12 @@ export async function confirmarAcao(i, ok) {
     }
     if (a.tipo === 'transferir') {
       // "transferi 200 do Inter pro C6" (revisão do Gemini, 16/11): mesma gravação da tela de Contas
-      const t = createTransferencia({ deId: a.deId, paraId: a.paraId, amountCents: a.amountCents, date: a.date }, { accounts: state.accounts });
+      const t = createTransferencia({ deId: a.deId, paraId: a.paraId, amountCents: a.amountCents, date: a.date, recebidoCents: a.recebidoCents ?? null }, { accounts: state.accounts }); // 2.5.9: entre moedas
       state.transferencias = [...state.transferencias, t];
       await db.setMeta('transferencias', state.transferencias);
       renderizar();
-      addMsg({ de: 'caos', texto: `Transferência anotada: ${formatBRL(a.amountCents)}. Os saldos das duas contas já mudaram.` });
+      const deC = state.accounts.find(x => x.id === a.deId);
+      addMsg({ de: 'caos', texto: `Transferência anotada: ${formatMoeda(a.amountCents, moedaDaConta(deC))}. Os saldos das duas contas já mudaram.` });
       return;
     }
     if (a.tipo === 'registrar_varios') {
@@ -538,10 +539,17 @@ export async function confirmarAcao(i, ok) {
       a = { ...a, accountId: doPapel.id };
       setTimeout(() => addMsg({ de: 'caos', texto: `Anotei em ${accountLabel(doPapel)}, ${textoPapel(doPapel, state.categories)}. Se foi em outro, é só editar no Mês.` }), 400);
     }
+    // 2.5.9: caiu numa conta em dólar ou euro? O valor vai na moeda dela (e em reais pro mês); sem cotação, não grava
+    const contaEscolhida = a.accountId && state.accounts.find(x => x.id === a.accountId);
+    const naConta = lancamentoNaConta(a, contaEscolhida, state.mercado);
+    if (naConta.erro) { addMsg({ de: 'caos', texto: naConta.erro }); return; }
+    const extraMoeda = naConta.moeda ? { moeda: naConta.moeda, valorMoedaCents: naConta.valorMoedaCents } : {};
+    if (naConta.moeda && naConta.amountCents !== a.amountCents) a = { ...a, amountCents: naConta.amountCents };
+    if (naConta.moeda) setTimeout(() => addMsg({ de: 'caos', texto: `Em ${accountLabel(contaEscolhida)}: ${formatMoeda(naConta.valorMoedaCents, naConta.moeda)}, que dão uns ${formatBRL(naConta.amountCents)} no seu mês.` }), 300);
     const events = a.tipo === 'registrar_entrada'
-      ? await registrarEntrada({ amountCents: a.amountCents, sourceId: a.sourceId, note: a.note, date: a.date, accountId: a.accountId || null, prevista: !!a.prevista })
+      ? await registrarEntrada({ amountCents: a.amountCents, sourceId: a.sourceId, note: a.note, date: a.date, accountId: a.accountId || null, prevista: !!a.prevista, ...extraMoeda })
       : await registrarGasto({ amountCents: a.amountCents, categoryId: a.categoryId, note: a.note, date: a.date, imageId: a.imageId || fotoDaLegenda(a.amountCents), compromissoId: a.compromissoId, accountId: a.accountId,
-          forma: a.forma || null, parcelas: a.parcelas || 1, limiteModo: a.limiteModo || 'total' });
+          forma: a.forma || null, parcelas: a.parcelas || 1, limiteModo: a.limiteModo || 'total', ...extraMoeda });
     if (a.compromissoId) renderMes();
     // 2.3.9: sem o km, a pergunta vem agora, depois do Confirmar; a resposta ("57.400") volta pro C.A.O.S. pela memória
     if (a.pedirKmOleo) {

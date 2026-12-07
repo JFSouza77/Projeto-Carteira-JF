@@ -31,11 +31,11 @@ import { abrirBoasVindas } from './telas/tour.js';
 
 import { $, esc, cap, centsToInput, SERVIDOR_PADRAO, state, dados, catById, srcById, definirRender } from './estado.js';
 import { addMsg, confirmarAcao, enviarPergunta, fotoNoChat, ligarTeclado, processarFila, renderChat, tirarAnexo } from './telas/chat.js';
-import { abrirEditarConta, informarPartida, ajustarCartaoPeloBanco, acaoInvestimento, bancosAbertos, compraNoCartao, contasAbertas, informarCdi, marcarFaturaPaga, mostrarCamposConta, onAddAccount, onAddCartao, onAddInvestimento, onRemoveAccount, onTransferir, onUpdateAccount, opcoesDeConta, raioXAberto, renderContas, renderFormConta, renderInvestimentos, salvarConta } from './telas/contas.js';
+import { abrirEditarConta, informarPartida, ajustarCartaoPeloBanco, acaoInvestimento, bancosAbertos, compraNoCartao, contasAbertas, informarCdi, marcarFaturaPaga, mostrarCamposConta, onAddAccount, onAddCartao, onAddInvestimento, onRemoveAccount, onTransferir, moedaDaTransf, onUpdateAccount, opcoesDeConta, raioXAberto, renderContas, renderFormConta, renderInvestimentos, salvarConta } from './telas/contas.js';
 import { guardarEmMeta, iniciarMeta, lancarCompromisso, marcarPlano, onAddCompromisso, onAddPlano, onSimular, prepararFormCompromisso, removerCompromisso, removerPlano, renderMes, renderMetas, salvarMetas } from './telas/mes.js';
 import { exportarCSV, exportarPDF, filtroDeBusca, grafico, lancamentosDoMes, marcarSeg, renderGraficos, renderMeses, renderRitmo, renderRosca } from './telas/analise.js';
 import { abrirImportar, arquivoEscolhido, confirmarImportacao, mexeuNaLista, respondeuPergunta } from './telas/extrato.js';
-import { contaPeloPapel, editar, lerFotoComIA, limparFoto, mostrarFoto, onDelete, onFoto, onSubmit, perguntarContaDoPix, previaParcelas, previaRacha, renderLancar, salvarEdicao, verFoto } from './telas/lancar.js';
+import { contaPeloPapel, editar, lerFotoComIA, limparFoto, mostrarFoto, onDelete, onFoto, onSubmit, perguntarContaDoPix, previaParcelas, previaRacha, atualizarMoedaLancar, renderLancar, salvarEdicao, verFoto } from './telas/lancar.js';
 import { lembrarDoDAS, renderCaixa, abrirLimiteDiario, atalho, fecharGuia, guiar, hojeNaoGastei, mostrarEntradas, recebi, renderAReceber, renderComece, renderHoje, renderOfensiva, renderPainel, renderPodeGastar, renderResumoEntradas, renderUltimos, salvarLimiteDiario } from './telas/inicio.js';
 import { ESTILO_DESC, FOCO_DESC, abrirNovidades, alternarAntigas, alternarEstudio, comecarDoZero, exportBackup, importBackup, montarInfoCaos, onBudgetChange, onRemindTime, onRemindToggle, renderAvisoNovidade, renderBudgets, renderCalculadora, renderGlossario, renderSettings, zerarSaldosDosBancos } from './telas/ajustes.js';
 
@@ -1514,6 +1514,10 @@ function bind() {
   });
   $('#parcelas-select').addEventListener('change', previaParcelas);
   $('#amount').addEventListener('input', previaParcelas);
+  // 2.5.9: conta internacional (valor na moeda dela + quanto deu em reais)
+  $('#amount').addEventListener('input', () => atualizarMoedaLancar());
+  $('#account-select').addEventListener('change', () => atualizarMoedaLancar());
+  $('#valor-reais').addEventListener('input', () => atualizarMoedaLancar({ digitouReais: true }));
   for (const r of document.querySelectorAll('input[name="limite-modo"]')) r.addEventListener('change', previaParcelas);
   $('#photo-input').addEventListener('change', e => { const f = e.target.files?.[0]; if (f) onFoto(f); });
   $('#photo-remove').addEventListener('click', () => limparFoto({ apagar: true }));
@@ -1647,9 +1651,11 @@ function bind() {
   // Contas
   $('#account-form').addEventListener('submit', onAddAccount);
   $('#bank-subtipo').addEventListener('change', renderFormConta);
+  $('#bank-moeda')?.addEventListener('change', renderFormConta); // 2.5.9
   $('#bank-select').addEventListener('change', renderFormConta);
   $('#card-form').addEventListener('submit', onAddCartao);
   $('#transf-form').addEventListener('submit', onTransferir);
+  for (const s of ['#transf-de', '#transf-para']) $(s).addEventListener('change', moedaDaTransf); // 2.5.9
   $('#inv-form').addEventListener('submit', onAddInvestimento);
   $('#inv-list').addEventListener('click', acaoInvestimento);
   // 2.4.0: tocar num cartão do resumo abre o banco dele na lista (lá ficam a fatura e os botões)
@@ -1681,6 +1687,17 @@ function bind() {
     const ed = e.target.closest('[data-acc-edit]');
     if (ed) return abrirEditarConta(ed.dataset.accEdit);
     if (e.target.closest('[data-cdi]')) return informarCdi().catch(er => toast(er.message));
+    const d = e.target.closest('[data-acc-del]');
+    if (d) onRemoveAccount(d.dataset.accDel);
+  });
+  // 2.5.9: contas internacionais (atualizar, já tinha antes, editar, remover)
+  $('#fora-list')?.addEventListener('click', e => {
+    const u = e.target.closest('[data-acc-update]');
+    if (u) return onUpdateAccount(u.dataset.accUpdate);
+    const pt = e.target.closest('[data-acc-partida]');
+    if (pt) return informarPartida(pt.dataset.accPartida).catch(er => toast(er.message));
+    const ed = e.target.closest('[data-acc-edit]');
+    if (ed) return abrirEditarConta(ed.dataset.accEdit);
     const d = e.target.closest('[data-acc-del]');
     if (d) onRemoveAccount(d.dataset.accDel);
   });

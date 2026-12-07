@@ -2,7 +2,7 @@
 // Mudou só de arquivo. Quem grava continua sendo a UI (via db.js).
 
 import { $, catById, centsToInput, esc, state, renderizar } from '../estado.js';
-import { contaDoPapel, definirPapel, pedeSaldoDePartida, sugestaoDePapel, textoPapel, fontesDoEspaco, transferenciasNaDataDoGasto, FORMAS_PAGAMENTO, INCOME_SOURCES, accountBalance, accountLabel, comReforco, createExpense, createIncome, createTransferencia, guardarACadaCompra, depoisDoSaldo, detectExpenseEvents, dividirIgual, editarLancamento, faturaDoCartao, formatBRL, juntarNomes, parseAmount, toISODate, valorForaDoComum, valorProprio } from '../engine.js';
+import { contaDoPapel, definirPapel, pedeSaldoDePartida, sugestaoDePapel, textoPapel, fontesDoEspaco, transferenciasNaDataDoGasto, FORMAS_PAGAMENTO, INCOME_SOURCES, accountBalance, accountLabel, comReforco, comValorOriginal, cotacaoDe, moedaDaConta, MOEDAS_CONTA, createExpense, createIncome, createTransferencia, guardarACadaCompra, depoisDoSaldo, detectExpenseEvents, dividirIgual, editarLancamento, faturaDoCartao, formatBRL, juntarNomes, parseAmount, toISODate, valorForaDoComum, valorProprio } from '../engine.js';
 import * as conta from '../conta.js';
 import { corCategoria, corFonte, corForma } from '../cores.js';
 import * as db from '../db.js';
@@ -110,7 +110,26 @@ export function renderLancar() {
       Array.from({ length: 23 }, (_, i) => `<option value="${i + 2}">Parcelado em ${i + 2}x</option>`).join('');
   }
   previaParcelas();
+  atualizarMoedaLancar();
   $('#photo-ai').hidden = !(state.photo && state.settings.aiOn);
+}
+
+// 2.5.9 (JF, 07/12): conta internacional. O valor de cima vira o da moeda da conta (US$, €…); o "em reais" vem da
+// cotação do dia (dá pra corrigir) e é o que conta no mês e no orçamento. Sem cotação, a pessoa digita.
+export function atualizarMoedaLancar({ digitouReais = false } = {}) {
+  const conta = state.accounts.find(a => a.id === $('#account-select').value);
+  const moeda = moedaDaConta(conta);
+  const box = $('#moeda-box');
+  if (!box) return;
+  $('#amount-simbolo').textContent = MOEDAS_CONTA[moeda].simbolo;
+  box.hidden = moeda === 'BRL';
+  if (moeda === 'BRL') { $('#valor-reais').value = ''; delete $('#valor-reais').dataset.mexeu; return; }
+  if (digitouReais) { $('#valor-reais').dataset.mexeu = '1'; return; }
+  const cot = cotacaoDe(moeda, state.mercado);
+  const v = parseAmount($('#amount').value);
+  $('#moeda-dica').textContent = `${accountLabel(conta)} é em ${MOEDAS_CONTA[moeda].nome.toLowerCase()}: digite lá em cima o valor em ${MOEDAS_CONTA[moeda].simbolo}.`
+    + (cot ? ` Pela cotação de hoje, 1 ${MOEDAS_CONTA[moeda].simbolo} = ${formatBRL(Math.round(cot * 100))}.` : ' Sem a cotação de hoje: me diga quanto deu em reais.');
+  if (cot && v && !$('#valor-reais').dataset.mexeu) $('#valor-reais').value = centsToInput(Math.round(v * cot));
 }
 
 export function previaParcelas() {
@@ -142,11 +161,11 @@ export async function limparFoto({ apagar }) {
   mostrarFoto();
 }
 
-export async function registrarGasto({ amountCents, categoryId, note, date, accountId, imageId, compromissoId, rachaNomes = null, forma = null, parcelas = 1, limiteModo = 'total' }) {
+export async function registrarGasto({ amountCents, categoryId, note, date, accountId, imageId, compromissoId, rachaNomes = null, forma = null, parcelas = 1, limiteModo = 'total', moeda = null, valorMoedaCents = null }) {
   const ofAntes = ofensivaAgora();
   // escolheu um cartão sem dizer a forma: é crédito
   if (!forma && accountId && state.accounts.find(a => a.id === accountId)?.tipo === 'cartao') forma = 'credito';
-  const expense = createExpense({ amountCents, categoryId, note, date, accountId, imageId, compromissoId, forma, parcelas, limiteModo }, { categories: state.categories });
+  const expense = comValorOriginal(createExpense({ amountCents, categoryId, note, date, accountId, imageId, compromissoId, forma, parcelas, limiteModo }, { categories: state.categories }), moeda, valorMoedaCents); // 2.5.9
   if (rachaNomes?.length) expense.racha = dividirIgual(amountCents, rachaNomes);
   const conta = accountId && state.accounts.find(a => a.id === accountId);
   const cartao = conta?.tipo === 'cartao';
@@ -161,7 +180,7 @@ export async function registrarGasto({ amountCents, categoryId, note, date, acco
     if ((antes < 80 && f.pct >= 80) || (antes < 100 && f.pct >= 100)) {
       events.push({ type: 'cartao_limite', accountName: f.nome, pct: f.pct, amountCents: f.usadoCents, leftCents: f.disponivelCents, budgetCents: f.limiteCents });
     }
-  } else if (conta) {
+  } else if (conta && moedaDaConta(conta) === 'BRL') { // 2.5.9: o aviso de conta negativa é em reais
     const depois = accountBalance(conta, state.expenses, state.incomes, state.transferencias);
     if (antes >= 0 && depois < 0) events.push({ type: 'conta_negativa', accountName: accountLabel(conta), balanceCents: depois });
   }
@@ -252,9 +271,9 @@ export function avisarAntesDoSaldo(item) {
   setTimeout(() => toast(`Anotado com a data certa. O saldo de ${accountLabel(conta)} que você informou em ${dia} já inclui esse valor, então o saldo não mudou.`), 900);
 }
 
-export async function registrarEntrada({ amountCents, sourceId, note, date, accountId, prevista = false }) {
+export async function registrarEntrada({ amountCents, sourceId, note, date, accountId, prevista = false, moeda = null, valorMoedaCents = null }) {
   const ofAntes = ofensivaAgora();
-  const income = createIncome({ amountCents, sourceId, note, date, accountId, prevista });
+  const income = comValorOriginal(createIncome({ amountCents, sourceId, note, date, accountId, prevista }), moeda, valorMoedaCents); // 2.5.9
   await db.put(db.STORES.incomes, income);
   if (prevista) { // 15/11 (JF): fica na lista do "a receber" até a pessoa tocar em Recebi
     state.previstas.push(income);
@@ -275,13 +294,19 @@ export async function onSubmit(ev) {
   const err = $('#form-error');
   err.hidden = true;
   try {
-    const amountCents = parseAmount($('#amount').value);
-    if (!amountCents) throw new Error('Digite um valor, tipo 25,90.');
+    const digitado = parseAmount($('#amount').value);
+    if (!digitado) throw new Error('Digite um valor, tipo 25,90.');
+    // 2.5.9: conta internacional: o digitado é na moeda da conta; o que conta no mês é o "em reais"
+    const contaSel = state.accounts.find(a => a.id === $('#account-select').value);
+    const moeda = moedaDaConta(contaSel);
+    const amountCents = moeda === 'BRL' ? digitado : parseAmount($('#valor-reais').value);
+    if (!amountCents) throw new Error('Quanto deu em reais? Confira no app do banco.');
+    const extraMoeda = moeda === 'BRL' ? {} : { moeda, valorMoedaCents: digitado };
     // valor muito acima do normal (13/11): pergunta antes, pra um 124,50 não virar 12.450,00
     const ehGasto = state.kind === 'gasto';
     if (valorForaDoComum(amountCents, ehGasto ? state.expenses : state.incomes, { tipo: ehGasto ? 'gasto' : 'entrada' })
       && !(await confirmarEspanto(amountCents, ehGasto))) { $('#amount').focus(); return; }
-    const base = { amountCents, note: $('#note').value, date: $('#date').value, accountId: $('#account-select').value || null };
+    const base = { amountCents, note: $('#note').value, date: $('#date').value, accountId: $('#account-select').value || null, ...extraMoeda };
     let events;
     if (state.kind === 'gasto') {
       if (!state.selectedCategory) throw new Error('Escolha uma categoria.');
@@ -306,6 +331,7 @@ export async function onSubmit(ev) {
       await limparFoto({ apagar: true });
     }
     $('#amount').value = '';
+    $('#valor-reais').value = ''; delete $('#valor-reais').dataset.mexeu;
     $('#note').value = '';
     state.catSugerida = false;
     state.selectedCategory = null; // o próximo lançamento começa livre pra o C.A.O.S. sugerir pela descrição

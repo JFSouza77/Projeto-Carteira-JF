@@ -7,7 +7,7 @@ import {
   incomeIn, monthKey, shiftMonth, monthLabel, accountBalance, accountLabel, totalBalance, analyze, folgaDoPiso, dividirEntrePisos, resumoPisos, sugerirTransferencias,
   fluxoDeCaixa, spentIn, toISODate, faturasFuturas, parcelasDe, INCOME_SOURCES, idadeDe, faixaEtaria, situacaoCompromissos, analisarPlanejamento, cabeNoMes, sugerirCategoria, palavrasDe, faturaDoCartao, progressoMeta, resumoInvestimentos,
   formiguinhas, FORMIGA_LIMITE_CENTS, resumoCartoes, usoDasContas, textoPapel, sugestaoDePapel,
-  palpitePelaHora, cdiEmUso, rendeuDesde,
+  palpitePelaHora, cdiEmUso, rendeuDesde, moedaDaConta, cotacaoDe, lancamentoNaConta, formatMoeda, contaEmReais, contaInternacional, resumoInternacional, MOEDAS_CONTA,
 } from '../engine.js';
 import { IDENTIDADE, textoPodeNaoPode, textoVida, textoComoFunciona, textoPrivacidade } from './identidade.js';
 import { acharTermo, ATUALIZADO_EM, GLOSSARIO } from './glossario.js';
@@ -1266,6 +1266,8 @@ export function entender(texto, opcoes = {}) {
   return r;
 }
 
+// 2.5.9 (JF, 07/12): o que é pergunta de conta lá fora (não de cotação nem de boleto)
+const CONTA_FORA = /\b(wise|nomad|avenue|inter global|conta global|contas? internacional|contas internacionais|contas? (em|de) (dolar|dolares|euro|euros|libras?|moeda estrangeira|outra moeda)|contas? (la )?fora|contas? no exterior|(dinheiro|saldo|quanto (eu )?tenho|o que (eu )?tenho|guardado) (em|de) (dolar|dolares|euro|euros|libras?)|meus dolares|meus euros|mandar dinheiro (pra|para) (fora|o exterior)|enviar dinheiro (pra|para) (fora|o exterior)|remessa internacional|dinheiro (la )?fora)\b/;
 function entenderBase(texto, { categories = [], anterior = null } = {}) {
   const base = corrigirDigitacao(expandirGirias(norm(texto)), categories.map(c => norm(c.name)));
   // C.A.O.S. 3.0.0 (JF, 05/12, no mercado): "saco de toddy 400g por 18 ou pote 450g por 16". Vem antes do palavrão
@@ -1730,6 +1732,9 @@ function entenderSimples(t, { categories = [], anterior = null } = {}) {
   const perguntaDeSignificado = /^(o que (e|sao|significa|quer dizer)|me explica|explica|me ensina)\b/.test(t) && acharTermo(t);
   // 2.3.4 (JF): "como funciona o cartão de crédito/débito?" é aula, não os cartões da pessoa
   if (/como funciona(m)? (o |a |os |um )?(cartao|cartoes)/.test(t)) return { ...r, intent: 'glossario', termo: acharTermo(/debito/.test(t) ? 'debito' : 'credito'), quem: null, comMais: true };
+  // 2.5.9 (JF, 07/12): conta internacional (Wise, Nomad, Avenue, conta em dólar ou euro). Vem antes do "tenho conta"
+  // (contas a pagar) e do mercado: "tenho conta na wise" não é boleto, e "quanto tenho em dólar" não é a cotação.
+  if (!r.valor && CONTA_FORA.test(t)) return { ...r, intent: 'internacional' };
   // 2.3.5.9 (André): "o que tenho parcelado?", "quanto tenho de limite?"
   if (!perguntaDeSignificado && /\b(o que (eu )?tenho parcelado|minhas parcelas|quais (sao )?(as |minhas )?parcelas|compras parceladas|quanto falta (pagar )?(das|de) parcelas|parcelas (que faltam|pra pagar|futuras))\b/.test(t)) return { ...r, intent: 'parcelados' };
   if (!perguntaDeSignificado && /\b(quanto (eu )?(tenho|resta|sobra|ainda tenho) de limite|meu limite|limite disponivel|limite livre)\b/.test(t)) return { ...r, intent: 'cartao' };
@@ -2181,6 +2186,33 @@ function completarPagamento(acao, accounts = []) {
   return a;
 }
 
+/**
+ * 2.5.9 (teste de estresse do Wally, 07/12): o gasto caiu numa conta em dólar/euro ("gastei 20 no mercado no débito da
+ * Wise") e a proposta dizia "R$ 20,00", mas o Confirmar gravava US$ 20 (R$ 108). Aqui a proposta já sai na moeda da
+ * conta: sem moeda na fala, o número é na moeda dela (quem tem conta em dólar fala em dólar); com "reais" na fala, é em
+ * reais. Devolve { acao, fato } ou null (nada muda). Pura.
+ */
+export function acaoNaMoedaDaConta(acao, fato, { accounts = [], mercado = null, texto = '', categories = [] } = {}) {
+  if (!acao || !['registrar_gasto', 'registrar_entrada'].includes(acao.tipo) || !Number.isInteger(acao.amountCents)) return null;
+  const conta = acao.accountId && accounts.find(a => a.id === acao.accountId);
+  if (!contaInternacional(conta)) return null;
+  const moeda = moedaDaConta(conta);
+  if (acao.moeda === moeda && Number.isInteger(acao.valorMoedaCents)) return null; // já veio certo ("20 dólares")
+  const nome = MOEDAS_CONTA[moeda].nome.toLowerCase();
+  const emReais = !acao.moeda && /\b(reais|real)\b|r\$/i.test(String(texto));
+  const n = lancamentoNaConta(emReais ? { ...acao, moeda: 'BRL_FALADO' } : acao, conta, mercado);
+  if (n.erro) return { acao: null, fato: `${accountLabel(conta)} é em ${nome} e estou sem a cotação de hoje: pra anotar certinho, lança pela tela ➕ Lançar (lá vai o valor em ${MOEDAS_CONTA[moeda].simbolo} e quanto deu em reais).` };
+  const novo = { ...acao, amountCents: n.amountCents, moeda, valorMoedaCents: n.valorMoedaCents };
+  const antes = formatBRL(acao.amountCents);
+  const naMoeda = `${formatMoeda(n.valorMoedaCents, moeda)} (uns ${formatBRL(n.amountCents)} no seu mês)`;
+  const txt = String(fato || '');
+  if (txt.includes(antes) && !acao.moeda && !emReais) return { acao: novo, fato: txt.replace(antes, naMoeda) };
+  // sem texto pronto (a fala vinha do gerador), monta a proposta inteira
+  const cat = categories.find(c => c.id === acao.categoryId);
+  const oQue = acao.tipo === 'registrar_gasto' ? (cat ? ` em ${cat.name}` : '') : ' de entrada';
+  return { acao: novo, fato: txt ? `Em ${accountLabel(conta)} sai ${naMoeda}. ${txt}` : `${formatMoeda(n.valorMoedaCents, moeda)}${oQue} na ${accountLabel(conta)}, que dão uns ${formatBRL(n.amountCents)} no seu mês. Toca em Confirmar e eu anoto.` };
+}
+
 /** Proposta final (com o pagamento) ou a próxima pergunta, no formato de resposta do responder. */
 export function seguirPagamento(acao, dados) {
   const accounts = dados.accounts || [];
@@ -2358,10 +2390,18 @@ export function responder(intencao, dados, opcoes = {}) {
       cru: true, sugestoes: [], aguardar: { tipo: 'valor_gasto', t: tLimpo || intencao.t, categoria: intencao.categoria || null } };
   }
   const reais = Math.round(intencao.valor * cot);
-  const nota = `${origTxt} dá uns ${formatBRL(reais)} pela cotação de hoje (${fmtReal(cot)}).${intencao.intent === 'registrar_gasto' && !/\b(pix|dinheiro|especie)\b/.test(intencao.t || '') ? ' No cartão, o banco ainda soma o IOF e o spread: quando a fatura chegar, confira e me fala se o valor mudou.' : ''}`;
+  // 2.5.9: pagou com o saldo da conta lá fora, na moeda dela? Não tem IOF agora (ele foi cobrado quando o dinheiro foi pra lá)
+  const tN = String(intencao.t || '');
+  const daConta = (dados?.accounts || []).find(a => contaInternacional(a) && moedaDaConta(a) === moeda
+    && (tN.includes(norm(a.bank)) || (a.nickname && tN.includes(norm(a.nickname)))));
+  const aviso = intencao.intent !== 'registrar_gasto' ? ''
+    : daConta ? ` Sai do saldo em ${info.nome.toLowerCase()} de ${accountLabel(daConta)}: sem IOF agora, ele já foi quando o dinheiro foi pra lá.`
+    : !/\b(pix|dinheiro|especie)\b/.test(tN) ? ' No cartão, o banco ainda soma o IOF e o spread: quando a fatura chegar, confira e me fala se o valor mudou.' : '';
+  const nota = `${origTxt} dá uns ${formatBRL(reais)} pela cotação de hoje (${fmtReal(cot)}).${aviso}`;
   const r = responderBase({ ...intencao, valor: reais, t: tLimpo || intencao.t }, dados, opcoes);
   if (!r) return r;
-  const acao = r.acao && (r.acao.amountCents != null || r.acao.valorCents != null) ? { ...r.acao, note: [r.acao.note, origTxt].filter(Boolean).join(' · ') } : r.acao;
+  // 2.5.9: a ação leva a moeda e o valor original (se cair numa conta em dólar, o saldo dela usa o original)
+  const acao = r.acao && (r.acao.amountCents != null || r.acao.valorCents != null) ? { ...r.acao, note: [r.acao.note, origTxt].filter(Boolean).join(' · '), moeda, valorMoedaCents: intencao.valor } : r.acao;
   return { ...r, notaMoeda: nota, fato: r.fato ? `${nota} ${r.fato}` : r.fato, ...(acao ? { acao } : {}) };
 }
 
@@ -2571,6 +2611,15 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       const de = acharConta(` ${deTxt} `, contas), para = acharConta(` ${paraTxt} `, contas);
       if (!de || !para || de.id === para.id) {
         return { fato: `Não achei as duas contas nessa frase. Fala tipo "transferi 200 do Inter pro Nubank", com os nomes como estão em Contas.${contas.length < 2 ? ' Pra transferir, você precisa de 2 contas cadastradas.' : ''}`, cru: true, sugestoes: [] };
+      }
+      // 2.5.9: entre moedas (real → conta em dólar): estimo pela cotação e aviso que o banco desconta IOF e taxa
+      const md = moedaDaConta(de), mp = moedaDaConta(para);
+      if (md !== mp) {
+        const cd = cotacaoDe(md, dados.mercado), cp = cotacaoDe(mp, dados.mercado);
+        if (!cd || !cp) return { fato: `${accountLabel(de)} e ${accountLabel(para)} são de moedas diferentes, e eu estou sem a cotação de hoje. Anota em 🏦 Contas → Transferir entre contas: lá você põe quanto saiu e quanto chegou.`, cru: true, sugestoes: [] };
+        const chega = Math.round(intencao.valor * cd / cp);
+        return { fato: `Saindo ${formatMoeda(intencao.valor, md)} de ${accountLabel(de)}, pela cotação de hoje chegam uns ${formatMoeda(chega, mp)} em ${accountLabel(para)}. O banco costuma descontar IOF, spread e tarifa: se chegou outro valor, confirma e depois atualiza o saldo de ${accountLabel(para)} com o que o app do banco mostra.`, cru: true, sugestoes: [],
+          acao: { tipo: 'transferir', deId: de.id, paraId: para.id, amountCents: intencao.valor, recebidoCents: chega, date: dataDoTexto(intencao.t, today) } };
       }
       return { fato: `Anotar a transferência de ${formatBRL(intencao.valor)} de ${accountLabel(de)} pra ${accountLabel(para)}? Não é gasto nem entrada: o dinheiro só muda de lugar.`, cru: true, sugestoes: [],
         acao: { tipo: 'transferir', deId: de.id, paraId: para.id, amountCents: intencao.valor, date: dataDoTexto(intencao.t, today) } };
@@ -2934,6 +2983,32 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       const linhas = lista.slice(0, 6).map(({ e, ps, faltam }) => `${nomeDe(e)} (${formatBRL(e.amountCents)} em ${ps.length}x): ${faltam.length === 1 ? 'falta 1' : `faltam ${faltam.length}`} de ${formatBRL(faltam[0].valorCents)}`);
       return { fato: `${linhas.join('; ')}.${lista.length > 6 ? ` E mais ${lista.length - 6}.` : ''} Ao todo, ainda faltam ${formatBRL(total)} em parcelas.`, cru: true, sugestoes: ['Como está meu cartão?', 'Quanto vem na próxima fatura?'] };
     }
+    // 2.5.9 (JF, 07/12): contas internacionais. O saldo fica na moeda da conta e fora do total em reais; o "em reais" é
+    // só estimativa pela cotação guardada (o banco cobra IOF e spread na hora de trocar). Avatar: Turista, até o
+    // Cambista chegar do Perfil (pedido no correio).
+    case 'internacional': {
+      const t = intencao.t || '';
+      const r = resumoInternacional(accounts, expenses, incomes, dados.transferencias || [], dados.mercado);
+      const custo = /\b(vale a pena|compensa|iof|taxa|taxas|spread|mandar|enviar|remessa|como (faco|funciona))\b/.test(t)
+        ? ' Antes de trocar: real vira dólar com IOF (o governo muda a alíquota por decreto) e o spread do banco (a diferença pra cotação do dia). O app da conta mostra o total antes de você confirmar: compara 2 ou 3 antes de mandar.'
+        : '';
+      if (!r.contas.length) {
+        return {
+          fato: `Você ainda não tem conta em outra moeda aqui. Pra separar: 🏦 Contas → Adicionar conta → em "Moeda da conta" escolhe Dólar, Euro, Libra… Ela aparece no bloco 🌎 Contas internacionais, fora do total em reais, e o gasto feito nela fica na moeda dela.${custo}`,
+          cru: true, avatar: 'plano_viagem', sugestoes: ['Como está o dólar?'],
+        };
+      }
+      const lista = r.contas.map(c => `${accountLabel(c.conta)} ${formatMoeda(c.saldoCents, c.moeda)}`).join(', ');
+      const emReais = r.moedas.map(m => (m.emReaisCents == null
+        ? `${MOEDAS_CONTA[m.moeda]?.nome || m.moeda}: sem cotação guardada`
+        : `${formatMoeda(m.cents, m.moeda)} ≈ ${formatBRL(m.emReaisCents)}`)).join('; ');
+      const total = r.emReaisCents != null && r.moedas.length > 1 ? ` No total, uns ${formatBRL(r.emReaisCents)}.` : '';
+      const negativa = r.contas.find(c => c.saldoCents < 0);
+      return {
+        fato: `Lá fora você tem: ${lista}. Pela cotação guardada: ${emReais}.${total} Esse dinheiro fica fora do saldo em reais: só vira real quando você trocar, e aí entram IOF e spread.${negativa ? ` Atenção: ${accountLabel(negativa.conta)} está negativa.` : ''}${custo}`,
+        cru: true, avatar: 'plano_viagem', sugestoes: ['Como está o dólar?', 'Qual meu saldo?'],
+      };
+    }
     case 'saldo': {
       if (!accounts.length) {
         return { fato: 'Você ainda não cadastrou nenhuma conta. Vai na aba Contas, escolhe o banco e coloca o saldo atual.', sugestoes: ['Quanto gastei este mês?'] };
@@ -2942,13 +3017,19 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       const contas = accounts.filter(a => a.tipo !== 'cartao');
       const uma = contas.find(a => t.includes(norm(a.bank)) || (a.nickname && t.includes(norm(a.nickname))));
       if (uma) {
-        return { fato: `${accountLabel(uma)}: saldo estimado de ${formatBRL(accountBalance(uma, expenses, incomes, dados.transferencias || []))}.`, sugestoes: ['Algum alerta?'] };
+        // 2.5.9: conta em dólar/euro mostra na moeda dela (antes saía "R$" com o número em dólar)
+        return { fato: `${accountLabel(uma)}: saldo estimado de ${formatMoeda(accountBalance(uma, expenses, incomes, dados.transferencias || []), moedaDaConta(uma))}.`, sugestoes: ['Algum alerta?'] };
       }
+      // 2.5.9: o total em reais é só das contas em real; as de fora ganham uma linha à parte
+      const fora = contas.filter(contaInternacional);
+      const notaFora = fora.length ? ` Fora disso, ${fora.length === 1 ? 'a conta' : 'as contas'} em outra moeda: ${fora.map(a => `${accountLabel(a)} ${formatMoeda(accountBalance(a, expenses, incomes, dados.transferencias || []), moedaDaConta(a))}`).join(', ')} (não entra no total).` : '';
+      const emReais = contas.filter(a => !contaInternacional(a));
+      if (!emReais.length && fora.length) return { fato: `Você só tem conta em outra moeda: ${fora.map(a => `${accountLabel(a)} ${formatMoeda(accountBalance(a, expenses, incomes, dados.transferencias || []), moedaDaConta(a))}`).join(', ')}.`, sugestoes: ['Quanto tenho em dólar?'] };
       // 2.3.5.9: só cartão cadastrado saía "R$ 0,00 ()"
       if (!contas.length) return { fato: 'Você só cadastrou cartão de crédito, nenhuma conta com saldo. Pra ver o limite, pergunta "como está meu cartão?". Pra eu saber o saldo, cadastra o banco em 🏦 Contas.', sugestoes: ['Como está meu cartão?'] };
-      const lista = contas.map(a => `${accountLabel(a)} ${formatBRL(accountBalance(a, expenses, incomes, dados.transferencias || []))}`).join(', ');
+      const lista = emReais.map(a => `${accountLabel(a)} ${formatBRL(accountBalance(a, expenses, incomes, dados.transferencias || []))}`).join(', ');
       return {
-        fato: `Saldo estimado total: ${formatBRL(totalBalance(accounts, expenses, incomes, dados.transferencias || []))} (${lista}). É o saldo que você informou mais o que foi lançado depois.`,
+        fato: `Saldo estimado total: ${formatBRL(totalBalance(accounts, expenses, incomes, dados.transferencias || []))} (${lista}). É o saldo que você informou mais o que foi lançado depois.${notaFora}`,
         sugestoes: ['Quanto gastei este mês?', 'Tive rendimentos?'],
       };
     }
