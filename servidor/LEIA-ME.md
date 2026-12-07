@@ -47,14 +47,12 @@ Mesma conta do Cloudflare do Perfil serve. Tudo dentro da pasta `servidor/`.
    ```bash
    npx wrangler secret put ANTHROPIC_API_KEY
    ```
-5. **Lembretes:** gerar as chaves (na raiz do projeto), colar a pública em `VAPID_PUBLIC_KEY` no `wrangler.toml` e a
-   privada no segredo. Troque também o `VAPID_CONTATO` por um contato seu.
+5. **Lembretes:** um comando só (na raiz do projeto, depois do login do passo 1). Ele cria as duas chaves, grava a
+   pública no `wrangler.toml`, manda a privada direto pro segredo (sem aparecer na tela) e publica o servidor:
    ```bash
-   node ferramentas/gerar_vapid.js
+   node ferramentas/gerar_vapid.js --instalar
    ```
-   ```bash
-   npx wrangler secret put VAPID_PRIVATE_JWK
-   ```
+   No fim ele mostra a chave pública: ela pode ir pro repositório (é pública). A privada nunca.
 6. **Selo de criador (opcional, 12/11):** depois de criar a sua conta no app, coloque o apelido dela em
    `CRIADOR_CONTAS` no `wrangler.toml` (ou nas variáveis do Worker no painel). Só essa conta, com a senha certa, faz o
    C.A.O.S. te tratar como criador; digitar "JF" no nome não vale. Crie a conta **antes** de pôr o apelido aqui.
