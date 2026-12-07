@@ -8,7 +8,7 @@ import * as db from '../db.js';
 import { opcoesDeConta } from './contas.js';
 import { textoMeta } from '../caos/conversa.js';
 import { caosDiz, ic, icCat, narrate, toast } from '../app.js';
-import { registrarGasto } from './lancar.js';
+import { registrarGasto, renderLancar } from './lancar.js';
 
 export function iniciarMeta(nome = null, { jaFalou = false } = {}) {
   state.metaFlow = { passo: nome ? 'quanto' : 'pra_que', dados: { nome } };
@@ -266,6 +266,19 @@ export async function lancarCompromisso(id) {
   if (!c) return;
   const sit = situacaoCompromissos([c], state.expenses, toISODate())[0];
   let valor = sit?.faltaCents || c.valorCents;
+  // 2.6.7 (JF, 07/12: "todo gasto tem que saber de onde saiu"): sem a conta do compromisso, abre o Lançar já preenchido
+  // (valor, categoria, descrição) pra pessoa escolher como pagou e de qual banco; o gasto fica ligado ao compromisso
+  if (!c.accountId && state.accounts.length) {
+    state.kind = 'gasto';
+    state.selectedCategory = c.categoryId;
+    state.compromissoPendente = c.id;
+    $('#amount').value = (valor / 100).toFixed(2).replace('.', ',');
+    $('#note').value = c.nome;
+    location.hash = 'lancar';
+    renderLancar();
+    toast(`${c.nome}: escolha como pagou e de onde saiu, e toca em Adicionar.`);
+    return;
+  }
   const r = prompt(`Quanto foi ${c.nome}? (confira o valor)`, (valor / 100).toFixed(2).replace('.', ','));
   if (r == null) return;
   valor = parseAmount(r);
