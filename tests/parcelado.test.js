@@ -62,14 +62,16 @@ test('conversa pergunta como pagou, na ordem, e monta o parcelado', () => {
   assert.match(papo(['gastei 100 na loja', 'cartão'], d).texto, /crédito ou de débito/);
   assert.match(papo(['gastei 100 na loja', 'cartão', 'crédito'], d).texto, /À vista ou parcelado/);
   assert.match(papo(['gastei 100 na loja', 'crédito', '4x'], d).texto, /prende o valor todo/);
-  assert.match(papo(['gastei 100 na loja', 'crédito', '4x', 'só a parcela'], d).texto, /Qual cartão/);
-  const fim = papo(['gastei 100 na loja', 'crédito', '4x', 'só a parcela', 'Outro Teste · Cartão'], d);
+  // 3.1.4 (JF, 07/12): todo parcelado pergunta dos juros
+  assert.match(papo(['gastei 100 na loja', 'crédito', '4x', 'só a parcela'], d).texto, /foi sem juros/);
+  assert.match(papo(['gastei 100 na loja', 'crédito', '4x', 'só a parcela', 'sem juros'], d).texto, /Qual cartão/);
+  const fim = papo(['gastei 100 na loja', 'crédito', '4x', 'só a parcela', 'sem juros', 'Outro Teste · Cartão'], d);
   assert.deepEqual([fim.acao.forma, fim.acao.parcelas, fim.acao.limiteModo, fim.acao.accountId], ['credito', 4, 'parcela', cart2.id]);
 });
 
 test('pula o que a pessoa já disse e não pergunta nada sem conta cadastrada', () => {
   const d = dadosConv([cartao]);
-  const r = papo(['comprei 300 de roupa no banco teste em 3x', 'não sei'], d);
+  const r = papo(['comprei 300 de roupa no banco teste em 3x', 'não sei', 'sem juros'], d);
   assert.deepEqual([r.acao.forma, r.acao.parcelas, r.acao.limiteModo, r.acao.accountId, r.acao.note], ['credito', 3, 'total', cartao.id, 'Roupa']);
   const sem = papo(['gastei 30 no mercado'], dadosConv([]));
   assert.equal(sem.acao?.tipo, 'registrar_gasto');

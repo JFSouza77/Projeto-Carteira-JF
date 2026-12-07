@@ -1331,7 +1331,8 @@ export function analyze({ expenses, incomes = [], categories, accounts = [], com
 
   for (const c of situacaoCompromissos(compromissos, expenses, today)) {
     if (c.status === 'atrasado') {
-      out.push({ type: 'compromisso_atrasado', severity: 'alta', compromissoId: c.id, nome: c.nome, valorCents: c.faltaCents || c.valorCents, dia: c.diaNoMes, days: -c.diasParaVencer });
+      // 2.6.5: a parcela do mês passado diz o dia com o mês ("venceu dia 30/11")
+      out.push({ type: 'compromisso_atrasado', severity: 'alta', compromissoId: c.id, nome: c.nome, valorCents: c.faltaCents || c.valorCents, dia: c.anterior ? `${c.diaNoMes}/${c.vencimento.slice(5, 7)}` : c.diaNoMes, days: -c.diasParaVencer });
     } else if (c.status === 'aberto' && c.diasParaVencer <= 3) {
       out.push({ type: 'compromisso_vence', severity: c.diasParaVencer <= 1 ? 'alta' : 'media', compromissoId: c.id, nome: c.nome, valorCents: c.faltaCents || c.valorCents, dia: c.diaNoMes, days: c.diasParaVencer });
     } else if (c.status === 'pendente' && c.tipo === 'plano') {
@@ -1450,10 +1451,31 @@ export function diaNoMes(c, month) {
 export function situacaoCompromissos(compromissos, expenses, today = toISODate()) {
   const month = monthKey(today);
   const hoje = Number(today.slice(8, 10));
-  return compromissos.filter(c => c.ativo).map(c => {
+  const prevMes = shiftMonth(month, -1);
+  const anteriores = [];
+  const lista = compromissos.filter(c => c.ativo).map(c => {
     const noMes = ocorreNoMes(c, month);
     const pagos = expenses.filter(e => e.compromissoId === c.id && e.month === month);
-    const pagoCents = pagos.reduce((s, e) => s + e.amountCents, 0);
+    let pagoCents = pagos.reduce((s, e) => s + e.amountCents, 0);
+    // 2.6.5 (JF, 07/12, a geladeira: "a parcela vencia dia 30, hoje é dia 8: pagou? não pagou?"): parcela (conta com
+    // `vezes`) do mês passado sem pagamento não some quando vira o mês: vira um item atrasado à parte. O que for pago
+    // agora cobre primeiro a parcela atrasada (a mais antiga), depois a deste mês.
+    if (c.vezes && c.dia != null && ocorreNoMes(c, prevMes)) {
+      const pagoAntes = expenses.filter(e => e.compromissoId === c.id && e.month === prevMes).reduce((s, e) => s + e.amountCents, 0);
+      const divida = Math.max(0, c.valorCents - pagoAntes);
+      const cobre = Math.min(divida, pagoCents);
+      pagoCents -= cobre;
+      if (divida - cobre > 0) {
+        const diaAnt = diaNoMes(c, prevMes);
+        const venc = `${prevMes}-${String(diaAnt).padStart(2, '0')}`;
+        const n = parcelaDoMes(c, prevMes);
+        anteriores.push({
+          ...c, anterior: true, mesAnterior: prevMes, vencimento: venc, nome: `${c.nome.replace(/\s*\(parcelado\)$/, "")}, parcela ${n}/${c.vezes}`,
+          noMes: true, status: 'atrasado', pagoCents: c.valorCents - divida + cobre, faltaCents: divida - cobre, parcial: divida - cobre < c.valorCents,
+          diaNoMes: diaAnt, diasParaVencer: -daysBetween(venc, today), proximaVez: month,
+        });
+      }
+    }
     const dia = diaNoMes(c, month);
     let status = 'fora';
     // Pago só quando o total lançado cobre o valor (revisão 06/11). Pagou um pedaço: continua aberto, com o que falta.
@@ -1466,6 +1488,7 @@ export function situacaoCompromissos(compromissos, expenses, today = toISODate()
       proximaVez: proximaOcorrencia(c, noMes && quitado ? shiftMonth(month, 1) : month),
     };
   }).sort((a, b) => (a.noMes === b.noMes ? (a.diaNoMes ?? 99) - (b.diaNoMes ?? 99) : a.noMes ? -1 : 1));
+  return [...anteriores, ...lista]; // a atrasada do mês passado vem primeiro
 }
 
 /** Plano do mês: algo que a pessoa planejou comprar/gastar neste mês. */

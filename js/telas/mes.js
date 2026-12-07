@@ -140,6 +140,8 @@ export function textoStatus(c) {
   if (!c.noMes) return `próxima vez: ${nomeMes(c.proximaVez).toLowerCase()}`;
   if (c.status === 'pago') return `pago este mês (${formatBRL(c.pagoCents)})`;
   const parcial = c.parcial ? ` · pagou ${formatBRL(c.pagoCents)}, falta ${formatBRL(c.faltaCents)}` : '';
+  // 2.6.5 (JF, 07/12): parcela do mês passado sem pagar: diz quando venceu e lembra dos juros
+  if (c.anterior) return `venceu ${c.vencimento.slice(8, 10)}/${c.vencimento.slice(5, 7)}, há ${-c.diasParaVencer} ${-c.diasParaVencer === 1 ? 'dia' : 'dias'}: atraso gera juros e multa${parcial}`;
   if (c.status === 'atrasado') return `venceu dia ${c.diaNoMes}${parcial}`;
   if (c.parcial) return `${c.diaNoMes ? `vence dia ${c.diaNoMes}` : 'é deste mês'}${parcial}`;
   if (c.status === 'pendente') return 'é deste mês';
@@ -199,7 +201,7 @@ export function renderMes() {
       <span class="num">${formatBRL(c.valorCents)}</span>
       <span class="comp-acoes">
         ${c.noMes && c.status !== 'pago' ? `<button class="lancar" data-comp-lancar="${esc(c.id)}">Paguei · lançar</button>` : ''}
-        <button data-comp-del="${esc(c.id)}">Remover</button>
+        ${c.anterior ? '' : `<button data-comp-del="${esc(c.id)}">Remover</button>`}
       </span>
     </li>`;
   }).join('') : '<li class="muted">Nenhum compromisso ainda. Adicione contas fixas, faturas e assinaturas.</li>';
