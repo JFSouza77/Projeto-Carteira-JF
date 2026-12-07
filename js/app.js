@@ -15,6 +15,7 @@ import {
 } from './engine.js';
 import { reagir, conversar, falaAvulsa, MOODS, DEFAULT_MOOD, CAOS_VERSAO, SUGESTOES, IDENTIDADE, memoriaInicial, emocaoDoMomento, rostoAvulso, rostoEspantado, nomeAlerta, diaEspecial , comoChamar } from './caos/index.js';
 import { extrairNome, textoMeta, calcularJuros, categoriaPeloNome } from './caos/conversa.js';
+import { nomeImproprio, AVISO_NOME_IMPROPRIO } from './caos/nome.js';
 import { GLOSSARIO, ATUALIZADO_EM, GLOS_TEMAS, temaDoTermo } from './caos/glossario.js';
 import { fraseDoPrint, resumoDoPrint } from './caos/ofertas.js';
 import { corCategoria, corFonte, corForma, temaBanco } from './cores.js';
@@ -947,6 +948,8 @@ async function entrarNaConta(criar, campos = { apelido: '#conta-apelido', senha:
       : 'O apelido só pode ter letras, números, ponto, traço ou sublinhado (sem espaço), de 2 a 30. Tipo "maria.silva".';
     err.hidden = false; return false;
   }
+  // 3.2.0 (JF, 07/12): conta nova com apelido ofensivo não é criada (quem já tem conta continua entrando)
+  if (criar && nomeImproprio(apelido)) { err.textContent = 'Esse apelido não dá. Escolha outro, por favor.'; err.hidden = false; return false; }
   // Troca de conta (achado do GPT, 12/11): os dados deste aparelho são de outra conta? Não manda sem perguntar.
   const dona = await conta.contaDona().catch(() => null);
   const temDados = state.expenses.length + state.incomes.length + state.accounts.length > 0;
@@ -1195,6 +1198,8 @@ export async function onboardingResposta(t) {
     // 2.5.4: mandou uma pergunta em vez do nome: ele não chama a pessoa pelo pedaço da pergunta
     if (!nome && /\?|\d/.test(t)) return addMsg({ de: 'caos', texto: 'Já te ajudo com isso! Antes, só me diz seu nome. Ou toca em "Pular por enquanto" e me manda a pergunta de novo.', sugestoes: ['Pular por enquanto'] });
     if (!nome) return caosDiz('onb_nome', {}, ['Pular por enquanto']);
+    // 3.2.0 (JF, 07/12: "o Caos no Perfil já reconhece nicks ofensivos"): pede outro, sem repetir o nome
+    if (nomeImproprio(nome)) return addMsg({ de: 'caos', texto: AVISO_NOME_IMPROPRIO, sugestoes: ['Pular por enquanto'] });
     d.nome = nome;
     const partes = nome.split(' ').filter(Boolean);
     if (partes.length === 1) {
@@ -1211,7 +1216,10 @@ export async function onboardingResposta(t) {
     const curto = primeiro.length > 4 ? primeiro.slice(0, 2) : null;
     caosDiz('onb_apelido', { nome: primeiro }, [...new Set([primeiro, iniciais, curto].filter(Boolean))]);
   } else if (o.passo === 'apelido') {
-    d.apelido = extrairNome(t) || d.nome.split(' ')[0];
+    const apel = extrairNome(t);
+    // 3.2.0: apelido ofensivo também não passa (pede outro)
+    if (apel && nomeImproprio(apel)) return addMsg({ de: 'caos', texto: AVISO_NOME_IMPROPRIO });
+    d.apelido = apel || d.nome.split(' ')[0];
     o.passo = 'aniversario';
     caosDiz('onb_aniversario', { nome: d.apelido }, ['Prefiro não dizer']);
   } else if (o.passo === 'aniversario') {

@@ -48,3 +48,17 @@ Quando subir no Perfil, me avisa que eu puxo o `caos_nucleo.json` pra `docs/Do_P
 - "Me senti ofendido" / "pegou pesado": ele pede desculpa, tira aquela piada da lista com a pessoa (`memoria.vetadas`) e
   manda um reporte pro servidor (só o texto-modelo da piada, o tipo da fala e o humor). "Essa foi boa" também reporta.
   O JF vê o relatório no Chat ("relatório das piadas"). Pode servir pro Perfil: medir quais piadas a galera curte.
+
+## Atualização (mesmo dia, C.A.O.S. 3.2.0, depois da conversa do JF)
+
+- O JF explicou como funciona no Perfil: zoeira pesada só pra quem ele liberou, reconhecido pelo nick ("Carro Pika" etc.).
+  "Se eu liberei, não fere a segunda regra." Na Carteira isso ainda não dá pra fazer (não tem lista de amigos), então
+  aqui quem libera é a própria pessoa, escolhendo o Ácido. Ele pediu pra eu te avisar, pra não dar conflito com o Perfil.
+- Trouxe o seu filtro de nick (`nomeImproprio`, C.A.O.S. 4.2) pra `js/caos/nome.js`: a mesma lista e a mesma exceção
+  ("Carro Pika", agora também escrito "carro.pika"), mais os xingamentos que a Carteira já entendia no chat (fdp, idiota…).
+  Duas diferenças que podem servir pro Perfil: (1) a exceção é comparada antes de juntar letra repetida (senão "carro"
+  vira "caro"); (2) aqui a pessoa digita o nome de verdade, então "Pinto" e "Rola" sozinhos são barrados, mas dentro de
+  nome completo ("Maria Pinto") passam.
+- Sugestão pro núcleo, se o JF topar: "zoeira pesada é de quem liberou; nick ofensivo não é usado nem repetido".
+
+— Wally

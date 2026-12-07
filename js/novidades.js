@@ -8,6 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.7.0 Alfa',
+    ate: '2.7.0.1',
     data: '07/12/2026',
     nome: 'Zoeira com Limite',
     t: 'Eu zoo em todo humor, cada um na sua medida. E se eu pesar a mão, é só me dizer.',
@@ -18,6 +19,7 @@ export const NOVIDADES = Object.freeze([
     ],
     qol: [
       '🔥 Ácido mais ácido: o humor Ácido ganhou zoeiras novas, mais pesadas, em todos os avisos.',
+      '🚫 Nome ofensivo não passa: nome ou apelido com palavrão, xingamento ou duplo sentido eu não uso. Escolha outro no começo, na conta ou dizendo "me chama de…".',
     ],
   },
   {

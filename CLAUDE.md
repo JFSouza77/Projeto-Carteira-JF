@@ -91,7 +91,7 @@ Mapa do cérebro: `docs/CAOS_Carteira.md`.
 
 ## C.A.O.S.
 
-- **Sobe de versão sempre que for mexido** (`CAOS_VERSAO` em `js/caos/index.js`; hoje 3.1.9, núcleo 2.1.1). O número é dele, separado do app, e segue a regra do 9 (x.9 vira (x+1).0, nunca x.10), como diz o núcleo 1.3.0.
+- **Sobe de versão sempre que for mexido** (`CAOS_VERSAO` em `js/caos/index.js`; hoje 3.2.0, núcleo 2.1.1). O número é dele, separado do app, e segue a regra do 9 (x.9 vira (x+1).0, nunca x.10), como diz o núcleo 1.3.0.
 - **Quantidades sempre terminam em 0 ou 5**: cada lista de falas tem 5, 10, 15… (teste confere).
 - **Quem ele é** (nome, sigla, criador, origem, pode/não pode, anatomia): só em `js/caos/identidade.js`. O app e o
   servidor da IA leem dali, pra nunca ficarem diferentes.
@@ -103,6 +103,9 @@ Mapa do cérebro: `docs/CAOS_Carteira.md`.
   trabalho (fatura, gasto) não vai. O JF quer um dia transformar o C.A.O.S. num agente de verdade: o núcleo é a bagagem.
 - **Criador:** só com o selo da conta (`seloCriador`, vem do login; lista `CRIADOR_CONTAS` no servidor). Nome digitado não basta.
 - Humores: `suave` (**padrão**), `normal`, `acido`. **2ª lei (JF, 07/12): nunca ofender a pessoa de graça** (xingar, humilhar sem motivo); não é "piada só no Ácido". O C.A.O.S. foi feito pra zoar e implicar; muda a intensidade: piada de amigo no balde `zoeira_leve` (Suave de vez em quando, Normal mais, Ácido sempre) e zoeira pesada, quase sem filtro, no `humor_acido`. Formal: sem zoeira; criança: só a leve.
+  **Zoeira pesada é de quem liberou (JF, 07/12):** no Perfil o JF libera por nick (amigos que ele conhece); na Carteira
+  ainda não tem lista de liberados, então quem libera é a própria pessoa, escolhendo o Ácido. Se liberou, não fere a 2ª lei.
+  Nunca "filho da puta" e afins. **Nick ofensivo** (sexual, palavrão, xingamento) é recusado como no Perfil: `js/caos/nome.js`.
 - Alerta sempre traz o número e, quando der, um empurrão útil.
 - **Avatar (04/12; corrigido pelo JF em 07/12):** os avatares começaram aqui, com o Wally (2.3.6.12); na 2.3.8 a base veio
   do Perfil. A base (`js/avatar.js`, `css/avatar.css`) é atualizada com `node ferramentas/importar_avatar_perfil.cjs

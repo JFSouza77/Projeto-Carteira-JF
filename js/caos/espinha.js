@@ -9,7 +9,9 @@
 //            intensidade"). Zoeira de amigo ("ganhou na loteria e não me contou?") sai em todo humor, mais ou menos:
 //            Suave de vez em quando (balde zoeira_leve), Normal mais, Ácido quase sem filtro (humor_acido). Xingar ou
 //            humilhar sem motivo, nunca. Tratamento formal não leva zoeira, criança só a leve, e o que a pessoa
-//            desligou (voz, humor) é respeitado.
+//            desligou (voz, humor) é respeitado. Zoeira pesada só pra quem liberou (JF, 07/12): no Perfil o JF
+//            libera amigos pelo nick; na Carteira quem libera é a própria pessoa, escolhendo o Ácido. Nick ofensivo
+//            ele não usa nem repete (js/caos/nome.js).
 //   3ª lei · NUNCA TRAVA O APP. Erro dentro dele vira silêncio: a rotina devolve "nada" e o erro fica anotado.
 
 const LOG_MAX = 30;
