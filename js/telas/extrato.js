@@ -3,7 +3,7 @@
 
 import { $, esc, state, renderizar } from '../estado.js';
 import { fontesDoEspaco, accountLabel, createExpense, createIncome, formatBRL, sugerirCategoria, toISODate, depoisDoSaldo, palpitePelaHora } from '../engine.js';
-import { lerExtrato, lerExtratoPdf, prepararImportacao, resumoImportacao, textoDoArquivo, contaCertaDoExtrato, totaisDoExtrato, lugarDoLancamento } from '../extrato.js';
+import { lerExtrato, lerExtratoPdf, prepararImportacao, resumoImportacao, textoDoArquivo, contaCertaDoExtrato, lugarDoLancamento } from '../extrato.js';
 import { linhasDoPdf } from '../pdf.js';
 import { categoriaPeloNome } from '../caos/conversa.js';
 import * as db from '../db.js';
@@ -118,7 +118,8 @@ function mostrarLista() {
   const antes = conta.tipo !== 'cartao' && linhas.some(l => !depoisDoSaldo({ date: l.data, createdAt: Date.now() }, conta));
   const { lido } = alvo;
   // 2.5.6.1 (JF, 07/12: "entender períodos, como entrou, como saiu"): o resumo do extrato antes da lista
-  const tot = totaisDoExtrato(lido);
+  // 2.5.7.3: soma pelas linhas já entendidas (na fatura do cartão, compra positiva é saída)
+  const tot = { entrou: linhas.filter(l => l.tipo === 'entrada').reduce((t, l) => t + l.valorCents, 0), saiu: linhas.filter(l => l.tipo === 'gasto').reduce((t, l) => t + l.valorCents, 0) };
   const per = lido.periodo?.inicio ? `De ${dia(lido.periodo.inicio)} a ${dia(lido.periodo.fim)}: ` : '';
   $('#extrato-resumo').textContent = `${per}entrou ${formatBRL(tot.entrou)} e saiu ${formatBRL(tot.saiu)}.`;
   const proCartao = linhas.filter(l => l.contaId && l.contaId !== conta.id).length;

@@ -118,7 +118,17 @@ export function lerCsv(texto) {
     const desc = [iDesc >= 0 ? c[iDesc] : '', iDesc2 >= 0 ? c[iDesc2] : ''].filter(Boolean).join(' · ');
     itens.push({ data, valorCents: valor, descricao: desc || 'Sem descrição', idBanco: iId >= 0 && c[iId] ? c[iId] : null });
   }
-  return { formato: 'CSV', cartao: cartaoNubank, itens };
+  // 2.5.7.3 (CSV do Inter, JF 07/12): "Período ;07/11/2026 a 07/12/2026" e "Saldo ;1,82" vêm em cima da tabela
+  let periodo = null, saldoFinal = null;
+  for (const l of linhas.slice(0, iCab)) {
+    const c = separarLinha(l, sep).map(x => x.trim());
+    const k = semAcento(c[0] || '');
+    const ds = [...(c[1] || '').matchAll(/(\d{1,2}\/\d{1,2}\/\d{4})/g)].map(m => lerData(m[1])).filter(Boolean);
+    if (/^periodo/.test(k) && ds.length === 2) periodo = { inicio: ds[0], fim: ds[1] };
+    if (/^saldo( atual| final| disponivel)?$/.test(k) && lerValor(c[1]) != null) saldoFinal = { cents: lerValor(c[1]) };
+  }
+  if (saldoFinal) saldoFinal.data = periodo?.fim || itens.map(i => i.data).sort().pop() || null;
+  return { formato: 'CSV', cartao: cartaoNubank, itens, ...(periodo ? { periodo } : {}), ...(saldoFinal?.data ? { saldoFinal } : {}) };
 }
 
 // ---------- PDF (2.5.6, JF, 07/12: "uns bancos só mandam PDF") ----------
@@ -134,7 +144,7 @@ const MESES = { jan: 1, fev: 2, mar: 3, abr: 4, mai: 5, jun: 6, jul: 7, ago: 8, 
 const semAcentoX = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '');
 const DINHEIRO = /(?:^|\s)([-+]?\s?(?:R\$\s?)?[-+]?\s?\d{1,3}(?:\.\d{3})*,\d{2}(?:\s?[CD]\b)?)(?=\s|$)/g;
 const LINHA_SALDO = /(?<!com )\bsaldo\b|^saldos$|\bentradas\s*:|\bsa[ií]das\s*:|rendimento previsto|total (de )?(entradas|sa[ií]das|lan[cç]amentos)|limite (dispon|total)/i;
-const LIXO = /^(data|hora)\b.*(valor|descri|tipo|lan[cç]amento|hist[oó]rico)|^\d+\s*(\/|de)\s*\d+$|documento emitido|d[uú]vidas\?|ouvidoria|\bcnpj\b|\bcpf\b|ag[eê]ncia\s*:|^extrato|per[ií]odo|^detalhe dos movimentos|^p[aá]gina|data\/hora emiss|consolidado|^[A-Za-z0-9+/]{20,}$/i;
+const LIXO = /^(data|hora)\b.*(valor|descri|tipo|lan[cç]amento|hist[oó]rico)|^\d+\s*(\/|de)\s*\d+$|documento emitido|d[uú]vidas\?|ouvidoria|\bcnpj\b|\bcpf\b|ag[eê]ncia\s*:|^extrato|per[ií]odo|^detalhe dos movimentos|^p[aá]gina|data\/hora emiss|consolidado|^da transa[cç][aã]o\b|de processamento$|^exportado em|informa[cç][oõ]es sujeitas|^[A-Za-z0-9+/]{20,}$/i;
 
 function periodoDoTexto(linhas) {
   const t = semAcentoX(linhas.join(' \n ')).toLowerCase();
@@ -152,7 +162,7 @@ function titularDoTexto(linhas) {
     if (m) return m[1].trim();
     // "Fulano de Tal" sozinho na linha, logo antes (ou na mesma linha) do CPF
     if (/\bcpf\b/i.test(l)) {
-      const mesma = l.split(/\s{3,}/)[0].replace(/cpf.*/i, '').trim();
+      const mesma = l.split(/\s{3,}/).find(p => /\bcpf\b/i.test(p))?.replace(/cpf.*/i, '').replace(/[•·|-]\s*$/, '').trim() || ''; // C6: "FULANO • CPF: …"
       if (/^[A-Za-zÀ-ú]+( [A-Za-zÀ-ú]+){1,8}$/.test(mesma)) return mesma;
       const ant = (linhas[i - 1] || '').trim();
       if (/^[A-Za-zÀ-ú]+( [A-Za-zÀ-ú]+){1,8}$/.test(ant)) return ant;
@@ -161,15 +171,26 @@ function titularDoTexto(linhas) {
   return null;
 }
 
+// 2.5.7.3: o banco é o que mais aparece fora das linhas de lançamento (cabeçalho e rodapé), com o topo valendo mais.
+// Assim um "Pagamento BANCO INTER" no extrato do C6, ou um Pix pro "MERCADO PAGO" no do Banestes, não muda o banco.
+const BANCOS = [
+  ['PicPay', 'depois', /picpay/g],
+  ['Mercado Pago', 'centro', /mercado ?pago|detalhe dos movimentos|id da operacao/g],
+  ['Banestes', 'antes', /banestes|rende\+/g],
+  ['Inter', 'antes', /\binter\b|banco inter/g],
+  ['C6', 'antes', /\bc6\b|c6 ?bank/g],
+  ['Nubank', 'antes', /nubank|nu pagamentos/g],
+];
 function bancoDoTexto(linhas) {
-  const t = semAcentoX(linhas.slice(0, 40).join(' ')).toLowerCase();
-  if (/picpay/.test(t)) return { nome: 'PicPay', modo: 'depois' };
-  if (/mercado ?pago|detalhe dos movimentos|id da operacao/.test(t)) return { nome: 'Mercado Pago', modo: 'centro' };
-  if (/banestes|rende\+/.test(t)) return { nome: 'Banestes', modo: 'antes' };
-  if (/\binter\b|banco inter/.test(t)) return { nome: 'Inter', modo: 'antes' };
-  if (/\bc6\b|c6 bank|c6bank/.test(t)) return { nome: 'C6', modo: 'antes' };
-  if (/nubank|nu pagamentos/.test(t)) return { nome: 'Nubank', modo: 'antes' };
-  return { nome: null, modo: 'antes' };
+  // fora = linhas que não são de lançamento: nem começam com data/hora/mês, nem têm valor (a não ser as de saldo)
+  const lancamento = l => /^\s*(\d{1,2}([/:-]|\s{2,}|\s+de\s)|[a-z]{3}\/\d{2}\b)/i.test(l) || (/\d,\d{2}\b/.test(l) && !/saldo/i.test(l));
+  const fora = linhas.filter(l => !lancamento(l)).map(l => semAcentoX(l).toLowerCase());
+  let melhor = null;
+  for (const [nome, modo, re] of BANCOS) {
+    const pontos = fora.reduce((t, l, i) => t + (l.match(re)?.length || 0) * (i < 8 ? 10 : 1), 0);
+    if (pontos && (!melhor || pontos > melhor.pontos)) melhor = { nome, modo, pontos };
+  }
+  return melhor ? { nome: melhor.nome, modo: melhor.modo } : { nome: null, modo: 'antes' };
 }
 
 /** Dia sem mês ("01", como no Banestes): usa o mês do período e não deixa passar do fim dele. */
@@ -203,8 +224,11 @@ export function lerExtratoPdf(linhasBrutas) {
       esperaSaldoFinal = false; // 2.5.6.2: o valor do "Saldo final do período" vem só na linha logo abaixo
       const fin = sa.match(/saldo final[^\d-]*?(r\$\s*-?[\d.]+,\d{2}|-?[\d.]+,\d{2})/);
       if (fin) saldos.push({ peso: 4, data: periodo?.fim, cents: lerValor(fin[1].replace(/\s|r\$/g, '')) });
-      else if (/saldo final do per/.test(sa)) esperaSaldoFinal = true; // PicPay: o valor vem na linha de baixo
-      else if (esperava && valorDaLinha(l) != null) saldos.push({ peso: 4, data: periodo?.fim, cents: valorDaLinha(l) });
+      else if (/saldo final do per|saldo no dia da exporta/.test(sa)) { // PicPay e C6: o valor vem na linha de baixo
+        if (valorDaLinha(l) != null) saldos.push({ peso: 4, data: periodo?.fim, cents: valorDaLinha(l) }); else esperaSaldoFinal = true;
+      } else if (esperava && valorDaLinha(l) != null) { saldos.push({ peso: 4, data: periodo?.fim, cents: valorDaLinha(l) }); continue; } // a linha é o quadro do saldo, não lançamento
+      const cont = sa.match(/saldo contabil do dia (\d{2}\/\d{2}\/\d{2,4})/); // C6: o último do dia
+      if (cont && valorDaLinha(l) != null) saldos.push({ peso: 1, data: lerData(cont[1]), cents: valorDaLinha(l) });
       if (/^saldo conta\b|saldo dispon[ií]vel/.test(sa) && valorDaLinha(l) != null) saldos.push({ peso: 3, data: periodo?.fim, cents: valorDaLinha(l) });
       if (/^saldo total\b/.test(sa) && valorDaLinha(l) != null) saldos.push({ peso: 2, data: periodo?.fim, cents: valorDaLinha(l) });
     }
@@ -224,7 +248,10 @@ export function lerExtratoPdf(linhasBrutas) {
     let dataLinha = null;
     let m;
     if ((m = l.match(/^(\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4})\b/))) { dataLinha = lerData(m[1]); l = l.slice(m[0].length).trim(); }
-    else if ((m = l.match(/^(\d{1,2})\/(\d{1,2})(?=\s)/))) { dataLinha = diaNoPeriodo(m[1], [Number((periodo?.fim || toISODate()).slice(0, 4)), Number(m[2])], periodo); l = l.slice(m[0].length).trim(); }
+    else if ((m = l.match(/^(\d{1,2})\/(\d{1,2})(?=\s)/))) {
+      dataLinha = diaNoPeriodo(m[1], [Number((periodo?.fim || toISODate()).slice(0, 4)), Number(m[2])], periodo);
+      l = l.slice(m[0].length).trim().replace(/^\d{1,2}\/\d{1,2}(?=\s)/, '').trim(); // C6: a data de processamento vem do lado
+    }
     else if ((m = l.match(/^(\d{1,2})(?=\s{2,})/))) { dataLinha = diaNoPeriodo(m[1], mesAtual, periodo); l = l.slice(m[0].length).trim(); }
     if (dataLinha) dataAtual = dataLinha;
     const hora = l.match(/^(\d{2}):(\d{2})(?::\d{2})?\b/);
@@ -295,6 +322,12 @@ export function contaCertaDoExtrato(lido, escolhida, accounts = []) {
   return { conta: escolhida, aviso: `Atenção: esse extrato parece do ${lido.banco}, mas você abriu ${escolhida.bank}. Se for isso mesmo, pode seguir; senão, cadastre o ${lido.banco} em Contas antes.` };
 }
 
+/** O nome do banco aparece como palavra na descrição? ("Pagamento BANCO INTER S A" tem "Inter") */
+function palavraDoBanco(banco, desc) {
+  const b = semAcentoX(banco).toLowerCase().replace(/\b(banco|bank|s\.?a\.?)\b/g, ' ').trim();
+  return b.length >= 2 && new RegExp(`\\b${b.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(semAcentoX(desc).toLowerCase());
+}
+
 /** O cartão de crédito do mesmo banco da conta (o primeiro, se tiver mais de um; crediário fica de fora). */
 export function cartaoDoBanco(conta, accounts = []) {
   if (!conta || conta.tipo === 'cartao') return null;
@@ -315,7 +348,8 @@ const RUIDO_DO_BANCO = [
 ];
 /** "Pix enviado EXTRABOM SUPERMERCADOS LTDA" → "extrabom supermercados". Pura. */
 export function lugarDoLancamento(desc) {
-  let t = semAcentoX(String(desc || '')).toLowerCase();
+  let t = semAcentoX(lojaDaMaquininha(String(desc || ''))).replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase(); // "PostoColorado" → "posto colorado"
+  t = t.replace(/\s+bra$/, ' '); // país no fim ("VILA VELHA BRA")
   for (const re of RUIDO_DO_BANCO) t = t.replace(re, ' ');
   // "de", "para"… soltos no começo ou no fim (sobra de "cartão de débito") saem; sobrou só isso? Não tinha lugar nenhum
   const vazia = w => /^(de|da|do|das|dos|para|pra|em|no|na|a|o|e|com|por)$/.test(w);
@@ -326,6 +360,14 @@ export function lugarDoLancamento(desc) {
   const lugar = palavras.join(' ');
   const app = lugar.match(/^(ifood|rappi|aiqfome|99 ?food|uber ?eats|ze delivery)\b/);
   return app ? app[0] : lugar;
+}
+
+/**
+ * 2.5.7.3 (CSV do Inter): a maquininha manda o nome com 22 letras, a cidade com 13 e o país, tudo colado
+ * ("Hortifruti Dois Amigosvila Velha   Bra"). Separa: "Hortifruti Dois Amigos (Vila Velha)".
+ */
+export function lojaDaMaquininha(desc) {
+  return String(desc).replace(/(^|· )([^·]{22})([^·]{13})BRA\s*$/i, (_, a, loja, cidade) => `${a}${loja.trim()} (${cidade.trim()})`);
 }
 
 /** Quanto entrou e quanto saiu no extrato inteiro (antes de marcar ou desmarcar nada). */
@@ -350,7 +392,7 @@ const ENTRADA_FONTE = [
   [/13[ºo°]?\s*sal|decimo terceiro/i, 'decimo'],
 ];
 // o que não é gasto nem entrada de verdade: pagamento da fatura do cartão, estorno de compra (fica marcado pra conferir)
-const PAGOU_FATURA = /pagamento (de |da )?fatura|pagto fatura|pgto fatura|fatura (do )?cart|pagamento recebido|pag fat|pagamento efetuado|pagamento realizado fatura|fatura \w+ card/i; // 2.5.6: "Pagamento realizado Fatura PicPay Card"
+const PAGOU_FATURA = /pagamento (de |da )?fatura|pagto fatura|pgto fatura|fatura (do )?cart|pagamento recebido|pag fat|pagamento efetuado|pagamento realizado fatura|fatura \w+ card|pgto fat\b/i; // 2.5.6: "Pagamento realizado Fatura PicPay Card"
 const MEU_ENTRE_CONTAS = /transfer[eê]ncia entre contas|resgate|aplica[cç][aã]o|guardad|cofrinho|caixinha|porquinho|reserva/i;
 // 2.5.6: "Pix enviado Fulano de Tal" com o nome do dono do extrato = dinheiro indo pra outra conta sua (2 primeiros nomes)
 function mesmoDono(desc, titular) {
@@ -372,14 +414,23 @@ export function prepararImportacao(lido, conta, { expenses = [], incomes = [], c
   const daConta = [...expenses.map(e => ({ ...e, sinal: -1 })), ...incomes.map(i => ({ ...i, sinal: 1 }))].filter(x => x.accountId === conta?.id || (cartao && x.accountId === cartao.id));
   const usados = new Set();
   const perto = (a, b) => Math.abs(new Date(`${a}T12:00:00`) - new Date(`${b}T12:00:00`)) <= 2 * 864e5;
-  return lido.itens.map((it, n) => {
+  // 2.5.7.3 (JF, 07/12: "o Inter eu uso muito o cartão de crédito"): fatura de cartão costuma trazer a compra com valor
+  // positivo. No cartão, se a maioria vem positiva, positivo é compra e negativo é pagamento/estorno.
+  const pos = lido.itens.filter(i => i.valorCents > 0).length;
+  const inverter = ehCartao && !lido.cartao && pos > lido.itens.length - pos;
+  return lido.itens.map((it0, n) => {
+    const it = inverter ? { ...it0, valorCents: -it0.valorCents } : it0;
     const gasto = it.valorCents < 0;
     const valor = Math.abs(it.valorCents);
-    const desc = it.descricao.replace(/\s+/g, ' ').trim().slice(0, 120);
+    const desc = lojaDaMaquininha(it.descricao).replace(/\s+/g, ' ').trim().slice(0, 120);
     const igual = daConta.find(x => !usados.has(x.id) && ((it.idBanco && x.importId === it.idBanco)
       || (x.sinal === (gasto ? -1 : 1) && x.amountCents === valor && perto(x.date, it.data))));
     if (igual) usados.add(igual.id);
-    const fatura = PAGOU_FATURA.test(desc) && (ehCartao ? !gasto : gasto);
+    // 2.5.7.3: "Pagamento BANCO INTER" saindo do C6 = fatura do cartão Inter (já contado nas compras do cartão)
+    const faturaOutro = gasto && !ehCartao && /\b(pagamento|pagto|pgto|boleto)\b/i.test(desc) && accounts.some(a => a.tipo === 'cartao' && a.modalidade !== 'parcelado' && a.id !== cartao?.id && palavraDoBanco(a.bank, desc));
+    const fatura = (PAGOU_FATURA.test(desc) && (ehCartao ? !gasto : gasto)) || faturaOutro;
+    // Inter: o "ressarcimento" do débito automático da fatura é o troco da fatura, não entrada de verdade
+    const voltaFatura = !gasto && /ressarc|estorno|devolu/i.test(desc) && /fatura|cart[aã]o|d[eé]bito autom/i.test(desc);
     // 2.5.6 (extratos do JF): rendimento não é entre contas ("Rendimento de Resgate"), e Pix pro próprio dono da conta é
     const rende = !gasto && /rendimento|\bjr\b|juros/i.test(desc);
     const praSiMesmo = mesmoDono(desc, lido.titular);
@@ -401,7 +452,7 @@ export function prepararImportacao(lido, conta, { expenses = [], incomes = [], c
     if (categoryId && !categories.some(c => c.id === categoryId)) categoryId = null;
     const semCategoria = gasto && (!categoryId || categoryId === 'outros');
     if (gasto && !categoryId) categoryId = 'outros';
-    const motivo = igual ? 'já anotado' : fatura ? 'pagamento da fatura' : entreContas ? 'entre contas suas' : futuro ? 'data futura' : ehCartao && !gasto ? 'estorno ou crédito' : '';
+    const motivo = igual ? 'já anotado' : fatura ? 'pagamento da fatura' : voltaFatura ? 'volta do pagamento da fatura' : entreContas ? 'entre contas suas' : futuro ? 'data futura' : ehCartao && !gasto ? 'estorno ou crédito' : '';
     const proCartao = gasto && it.cartao === 'credito' && cartao;
     return { n, tipo: gasto ? 'gasto' : 'entrada', data: it.data, valorCents: valor, descricao: desc, categoryId, sourceId,
       contaId: proCartao ? cartao.id : conta?.id, ...(proCartao ? { destino: 'vai pro cartão' } : it.cartao === 'misto' && gasto ? { destino: 'saldo + cartão: confira' } : {}),
