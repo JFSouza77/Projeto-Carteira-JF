@@ -133,3 +133,55 @@ test('montarLinhas: pedaços na mesma altura viram uma linha, e vão grande vira
   ]);
   assert.deepEqual(linhas, ['Linha de cima', '03-12-2026   Pix recebido   R$ 10,00']);
 });
+
+// 2.5.6.1 (JF, 07/12: "período atual de cada banco, cada um no seu quadrado, gasto de cartão pro cartão certo")
+import { contaCertaDoExtrato, cartaoDoBanco, totaisDoExtrato, mesmoBanco } from '../js/extrato.js';
+
+test('período, saldo do fim e quanto entrou/saiu', () => {
+  const r = lerExtratoPdf(MP);
+  assert.deepEqual(r.periodo, { inicio: '2026-12-01', fim: '2026-12-06' });
+  assert.deepEqual(r.saldoFinal, { cents: 15000, data: '2026-12-06' });
+  assert.deepEqual(totaisDoExtrato(r), { entrou: 100002, saiu: 85002 });
+});
+
+test('Banestes: o saldo do fim é o "Saldo Conta" (sem o rendimento previsto)', () => {
+  const r = lerExtratoPdf([
+    'Cliente: MARIA TESTE   Período: 01/12/2026 à 07/12/2026', 'Banestes',
+    '01   Rendimento de Resgate   1,92', 'DEZ/26',
+    'Saldo Conta/Rende+   1.234,56', 'Rendimento Previsto Rende+   10,00', 'Saldo Total   1.244,56',
+  ]);
+  assert.deepEqual(r.saldoFinal, { cents: 123456, data: '2026-12-07' });
+});
+
+test('PicPay: "Saldo final do período" com o valor embaixo; compra no crédito vai pro cartão do PicPay', () => {
+  const r = lerExtratoPdf([
+    'Maria Teste', 'PicPay', 'Período   Saldo final do período', '7 de novembro de 2026 a   R$ 47,00', '6 de dezembro de 2026',
+    '04 de dezembro 2026   Saldo ao final do dia: R$ 47,00',
+    '13:25   Compra   LOJA EXEMPLO   Cartão de crédito   -R$ 30,00',
+    '13:20   Pix enviado   PADARIA EXEMPLO   Com saldo + cartão   -R$ 10,00',
+    '13:10   Pix enviado   MERCADO EXEMPLO   Com saldo   -R$ 5,00',
+  ]);
+  assert.equal(r.saldoFinal.cents, 4700);
+  assert.deepEqual(r.itens.map(i => i.cartao || ''), ['credito', 'misto', '']);
+  const contas = [{ id: 'pp', bank: 'PicPay', tipo: 'conta' }, { id: 'ppc', bank: 'PicPay', tipo: 'cartao' }, { id: 'nu', bank: 'Nubank', tipo: 'cartao' }];
+  const l = prepararImportacao(r, contas[0], { categories: [{ id: 'outros' }], today: '2026-12-07', accounts: contas });
+  assert.deepEqual(l.map(x => [x.contaId, x.destino || '']), [['ppc', 'vai pro cartão'], ['pp', 'saldo + cartão: confira'], ['pp', '']]);
+});
+
+test('extrato de outro banco: vai pra conta certa (corrente primeiro); sem a conta, avisa', () => {
+  const contas = [
+    { id: 'b1', bank: 'Banestes', tipo: 'conta', subtipo: 'poupanca' },
+    { id: 'b2', bank: 'Banestes', tipo: 'conta', subtipo: 'corrente' },
+    { id: 'mp', bank: 'Mercado Pago', tipo: 'conta' },
+  ];
+  assert.equal(contaCertaDoExtrato({ banco: 'Banestes' }, contas[2], contas).conta.id, 'b2');
+  assert.match(contaCertaDoExtrato({ banco: 'Banestes' }, contas[2], contas).aviso, /Banestes/);
+  assert.deepEqual(contaCertaDoExtrato({ banco: 'Mercado Pago' }, contas[2], contas), { conta: contas[2], aviso: '' });
+  const semConta = contaCertaDoExtrato({ banco: 'Inter' }, contas[2], contas);
+  assert.equal(semConta.conta.id, 'mp');
+  assert.match(semConta.aviso, /cadastre o Inter/);
+  assert.equal(mesmoBanco('Banco Inter', 'Inter'), true);
+  assert.equal(mesmoBanco('Nubank', 'PicPay'), false);
+  assert.equal(cartaoDoBanco(contas[2], [...contas, { id: 'c', bank: 'Mercado Pago', tipo: 'cartao' }]).id, 'c');
+  assert.equal(cartaoDoBanco(contas[0], contas), null);
+});
