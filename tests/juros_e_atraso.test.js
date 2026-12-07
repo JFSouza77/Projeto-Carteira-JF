@@ -82,3 +82,26 @@ test('crediário: a resposta dos juros aceita a taxa ao mês', () => {
   assert.match(r3.fala.texto, /de juros no total \(uns 3% ao mês\)/);
   assert.equal(r3.fala.acao.tipo, 'parcelar_lancamento');
 });
+
+// 3.1.5 (JF, 07/12): "tem que falar quantos dias está atrasado… olha o tanto que você tem que pagar agora"
+import { estimativaAtraso } from '../js/engine.js';
+import { entender } from '../js/caos/conversa.js';
+test('estimativa do atraso: multa de 2% + 1% ao mês por dia', () => {
+  assert.deepEqual(estimativaAtraso(8770, 8), { multaCents: 175, moraCents: 23, contratoCents: 0, totalCents: 8968, dias: 8 });
+  assert.equal(estimativaAtraso(10000, 0).totalCents, 10000);
+  assert.ok(estimativaAtraso(10000, 30, 5).contratoCents === 500);
+});
+
+test('"quanto vou pagar de juros?" faz a conta, diz os dias e chama a pesquisa', () => {
+  assert.equal(entender('quanto vou pagar de juros?', { accounts: [] }).intent, 'juros_atraso');
+  assert.equal(entender('o que é juros compostos?', { accounts: [] }).intent, 'glossario');
+  const c = createCompromisso({ nome: 'Geladeira (parcelado)', valorCents: 8770, categoryId: 'moradia', dia: 30, inicioMes: '2026-11', vezes: 3 }, { id: 'g' });
+  const dd = { expenses: [], incomes: [], accounts: [], categories: DEFAULT_CATEGORIES, budgets: {}, compromissos: [c], planos: [] };
+  const r = conversar('quanto vou pagar de juros?', dd, { now: Date.UTC(2026, 11, 8, 15) });
+  assert.match(r.fala.texto, /8 dias de atraso/);
+  assert.match(r.fala.texto, /89,68/);
+  assert.match(r.fala.perguntaIA, /8 dias de atraso/);
+  assert.doesNotMatch(r.fala.perguntaIA, /Geladeira/); // a IA não recebe o nome da compra
+  const al = analyze(dd, '2026-12-08').find(a => a.type === 'compromisso_atrasado');
+  assert.equal(al.comAtrasoCents, 8968);
+});

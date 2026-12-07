@@ -2034,11 +2034,13 @@ Object.assign(GERADORES, {
     },
     fato: {
       geral: [
-        '{conta} venceu dia {dia} e eu não vi o pagamento ({valor}).',
-        'Não achei o lançamento de {conta}, que venceu dia {dia}: {valor}.',
-        '{conta} ({valor}) passou do vencimento, dia {dia}.',
-        'O vencimento de {conta} foi dia {dia} e ainda não tem lançamento.',
-        '{conta} está atrasada há {dias} dias: {valor}.',
+        // 3.1.5 (JF, 07/12: "tem que falar quantos dias está atrasado… olha o tanto que você tem que pagar agora"):
+        // toda fala diz os dias de atraso e a estimativa com multa e juros de mora (o mínimo comum; contrato pode cobrar mais)
+        '{conta} venceu dia {dia} e já está {atraso} atrasada. Era {valor}; com multa e juros de atraso, já deve passar de {total}.',
+        'Não achei o pagamento de {conta}: venceu dia {dia}, faz {atraso}. Os {valor} já devem estar em uns {total} com multa e juros.',
+        '{conta} está {atraso} atrasada (venceu dia {dia}). De {valor} foi pra pelo menos {total}, contando multa e juros de atraso.',
+        'Faz {atraso} que {conta} venceu (dia {dia}). Com a multa e os juros, os {valor} viraram uns {total}, no mínimo.',
+        '{conta} está atrasada há {atraso}: era {valor}, agora deve estar perto de {total} com multa e juros. E cresce a cada dia.',
       ],
     },
     fecho: {
@@ -2046,7 +2048,7 @@ Object.assign(GERADORES, {
         'Se já pagou, lança na aba Mês que eu atualizo.',
         'Vale pagar logo pra fugir dos juros.',
         'Confere no app do banco e me conta.',
-        'Se pagou, foi só esquecer de anotar. Acontece.',
+        'Quer a conta dos juros? Me pergunta no Chat "quanto vou pagar de juros?".',
         'Eu não consigo pagar por você, mas posso lembrar até você pagar.',
       ],
     },

@@ -1272,7 +1272,11 @@ export function analyze({ expenses, incomes = [], categories, accounts = [], com
     else if (f.pct >= 80) out.push({ type: 'cartao_limite', severity: 'media', accountId: f.id, accountName: f.nome, pct: f.pct, amountCents: f.usadoCents, leftCents: f.disponivelCents, budgetCents: f.limiteCents });
     if (f.atrasada) {
       // venceu e ninguém marcou como paga: lembra (pode ter sido paga fora do app; aí é só marcar)
-      out.push({ type: 'compromisso_atrasado', severity: 'alta', accountId: f.id, nome: `Fatura do ${f.nome}`, valorCents: f.fechadaCents, dia: Number(f.vencimento.slice(8)), days: -f.diasParaVencer });
+      // 2.6.6: atrasada de um ciclo anterior (o vencimento da fatura fechada ainda não chegou): conta do vencimento de antes
+      const venc = f.diasParaVencer < 0 ? f.vencimento : `${shiftMonth(f.vencimento.slice(0, 7), -1)}-${f.vencimento.slice(8)}`;
+      const diasAtraso = Math.max(1, daysBetween(venc, today));
+      out.push({ type: 'compromisso_atrasado', severity: 'alta', accountId: f.id, nome: `Fatura do ${f.nome}`, valorCents: f.fechadaCents, dia: Number(venc.slice(8)), days: diasAtraso,
+        comAtrasoCents: estimativaAtraso(f.fechadaCents, diasAtraso).totalCents });
     } else if (f.fechadaCents > 0 && f.diasParaVencer >= 0 && f.diasParaVencer <= 3) {
       out.push({ type: 'cartao_vence', severity: f.diasParaVencer <= 1 ? 'alta' : 'media', accountId: f.id, accountName: f.nome, amountCents: f.fechadaCents, days: f.diasParaVencer, dia: Number(f.vencimento.slice(8)) });
     }
@@ -1332,7 +1336,8 @@ export function analyze({ expenses, incomes = [], categories, accounts = [], com
   for (const c of situacaoCompromissos(compromissos, expenses, today)) {
     if (c.status === 'atrasado') {
       // 2.6.5: a parcela do mês passado diz o dia com o mês ("venceu dia 30/11")
-      out.push({ type: 'compromisso_atrasado', severity: 'alta', compromissoId: c.id, nome: c.nome, valorCents: c.faltaCents || c.valorCents, dia: c.anterior ? `${c.diaNoMes}/${c.vencimento.slice(5, 7)}` : c.diaNoMes, days: -c.diasParaVencer });
+      out.push({ type: 'compromisso_atrasado', severity: 'alta', compromissoId: c.id, nome: c.nome, valorCents: c.faltaCents || c.valorCents, dia: c.anterior ? `${c.diaNoMes}/${c.vencimento.slice(5, 7)}` : c.diaNoMes, days: -c.diasParaVencer,
+        comAtrasoCents: estimativaAtraso(c.faltaCents || c.valorCents, -c.diasParaVencer).totalCents }); // 2.6.6
     } else if (c.status === 'aberto' && c.diasParaVencer <= 3) {
       out.push({ type: 'compromisso_vence', severity: c.diasParaVencer <= 1 ? 'alta' : 'media', compromissoId: c.id, nome: c.nome, valorCents: c.faltaCents || c.valorCents, dia: c.diaNoMes, days: c.diasParaVencer });
     } else if (c.status === 'pendente' && c.tipo === 'plano') {
@@ -1445,6 +1450,21 @@ export function proximaOcorrencia(c, month) {
 /** Dia efetivo no mês (dia 31 em fevereiro vira o último dia). */
 export function diaNoMes(c, month) {
   return c.dia == null ? null : Math.min(c.dia, daysInMonth(month));
+}
+
+/**
+ * 2.6.6 (JF, 07/12: "olha o tanto que você tem que pagar agora por conta dessa multa"): estimativa do que uma conta
+ * atrasada já custa. Usa o mínimo comum no Brasil: multa de 2% (teto do Código de Defesa do Consumidor) e juros de mora
+ * de 1% ao mês, contados por dia. Com a taxa do contrato (% ao mês), soma também os juros dela no período. Cartão no
+ * rotativo costuma cobrar bem mais: aí é "pelo menos". Pura.
+ */
+export function estimativaAtraso(valorCents, dias, taxaContratoMes = 0) {
+  const d = Math.max(0, Math.floor(dias || 0));
+  if (!(valorCents > 0) || !d) return { multaCents: 0, moraCents: 0, contratoCents: 0, totalCents: valorCents || 0, dias: d };
+  const multaCents = Math.round(valorCents * 0.02);
+  const moraCents = Math.round(valorCents * 0.01 * d / 30);
+  const contratoCents = taxaContratoMes > 0 ? Math.round(valorCents * (Math.pow(1 + taxaContratoMes / 100, d / 30) - 1)) : 0;
+  return { multaCents, moraCents, contratoCents, totalCents: valorCents + multaCents + moraCents + contratoCents, dias: d };
 }
 
 /** Situação de cada compromisso no mês: pago (lançamentos ligados cobrem o valor), vence em X dias, atrasado, ou não é deste mês. Pagamento parcial: `parcial` e `faltaCents`. */
