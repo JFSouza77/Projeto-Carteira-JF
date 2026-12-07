@@ -25,6 +25,11 @@ const BANCOS = Object.freeze([
   B(/cart[aã]o amazon|^amazon/i, 'a', '#232F3E', '#FF9900', '#FF9900', '#FFC266'),
   B(/cart[aã]o magalu|magalu|magazine luiza/i, 'M', '#0086FF', '#FFFFFF', '#2E9BFF', '#8CC8FF'),
   B(/cart[aã]o carrefour/i, 'C', '#004E9F', '#FFFFFF', '#2B74C7', '#E1000F'),
+  // 2.7.2 (JF, 07/12, no Atacadão): cartões de mercado, com a cor de cada rede
+  B(/atacad[aã]o/i, 'A', '#D71920', '#FFFFFF', '#E8333A', '#FFC20E'),
+  B(/sam.?s club/i, 'S', '#0067A0', '#FFFFFF', '#2E86C1', '#8CC8FF'),
+  B(/passa[ií]|assa[ií]/i, 'A', '#00529B', '#FFFFFF', '#2B74C7', '#F7941D'),
+  B(/p[aã]o de a[çc][uú]car/i, 'PA', '#00843D', '#FFFFFF', '#1FA35A', '#8FD9A8'),
   B(/renner|realize/i, 'R', '#CC0000', '#FFFFFF', '#E02626', '#FF8A8A'),
   B(/riachuelo|midway/i, 'R', '#000000', '#FFFFFF', '#8A8F98', '#C9CDD3'),
   B(/nubank|roxinho/i, 'nu', '#820AD1', '#FFFFFF', '#9B3FE0', '#C77DFF'),
