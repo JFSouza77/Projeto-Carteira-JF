@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.5.5.4 Alfa | 07/12/2026 | (prints do JF, 07/12: "não aparece o botão de resetar") O "Mais sobre o C.A.O.S." estava sem fechar desde a 2.3.6.12 e escondia App, Seus dados (Recomeçar) e Backup dentro dele; fechado, e teste novo confere que toda caixa do index fecha. |
 | 2.5.5.3 Alfa | 07/12/2026 | (prints do JF, 07/12) A abertura cobre a tela inteira no iPhone e esconde o app por baixo até sair (as abas apareciam cortadas no pé); leis e linha do tempo do C.A.O.S. com maiúscula e ponto na tela; "como eu reseto meus dados?" leva ao Recomeçar (caía na privacidade), que ganhou "Resetar" no subtítulo. C.A.O.S. 3.0.5. |
 | 2.5.5.2 Alfa | 05/12/2026 | (JF, 05/12: "bom dia, o dia mal começou e você já tá gastando?") O comentário do horário vale também de manhã cedo (6h às 8h59) e no fim do dia (20h às 21h59), 5 falas cada. C.A.O.S. 3.0.4. |
 | 2.5.5.1 Alfa | 05/12/2026 | (JF, 05/12: "não alimente os gremlins depois da meia-noite") Gasto anotado das 22h às 4h59 ganha um comentário (`comentarioDaNoite`: 5 falas da noite, 5 da madrugada), só no primeiro gasto em 3 h. C.A.O.S. 3.0.3. |
