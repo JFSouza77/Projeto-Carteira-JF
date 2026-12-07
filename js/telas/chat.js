@@ -172,8 +172,26 @@ export async function enviarPergunta(texto, { doPrint = false } = {}) {
     await anotarUso('local');
     return;
   }
+  // 3.1.9 (JF, 07/12: "a gente pode dar um reporte nisso"): o criador pede o relatório das piadas no Chat
+  if (state.perfil?.seloCriador && /relat[oó]rio d[ae]s? (piadas|zoeiras|feedback)/i.test(t) && state.settings.aiUrl) {
+    try {
+      const { itens = [] } = await ia.relatorioFeedback(state.settings.aiUrl);
+      const linhas = itens.slice(0, 10).map(x => `• ${x.trecho ? `"${x.trecho}"` : `(sem piada, ${x.evento})`}: ${x.ofendeu} não curtiram, ${x.gostou} curtiram`);
+      addMsg({ de: 'caos', texto: linhas.length ? `Relatório das piadas (as que mais incomodaram primeiro):\n${linhas.join('\n')}` : 'Ninguém reportou nada ainda. Ou todo mundo ri, ou ninguém fala.' });
+    } catch (e) {
+      addMsg({ de: 'caos', texto: `Não consegui pegar o relatório: ${e.message}` });
+    }
+    return;
+  }
   const { fala, memoria } = conversar(t, dados(), { mood: state.settings.mood, memory: state.caosMemory, now: Date.now(), perfil: state.perfil });
   guardarMemoria(memoria);
+  // 3.1.9 (JF, 07/12): o "me senti ofendido" / "essa foi boa" vai pro servidor (se tiver servidor), sem esperar e sem
+  // atrapalhar a conversa se falhar. Resposta da IA online não tem piada do banco: vai só o tipo.
+  if (fala.feedback && state.settings.aiUrl) {
+    const ultima = [...state.chat].reverse().find(m => m.de === 'caos');
+    const fb = ultima?.ia && !fala.feedback.trechos.length ? { ...fala.feedback, evento: 'ia_online' } : fala.feedback;
+    ia.mandarFeedback(state.settings.aiUrl, fb).catch(() => {});
+  }
   pintarRosto(fala.rosto, fala.avatar || fala.intent);
 
   // Travas de crédito no aparelho (15/11, JF: "IA de bolso, sem abusar"): a mesma pergunta na última meia hora usa a

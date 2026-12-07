@@ -30,7 +30,8 @@ test('C6 não vira R$ 6; jades e VP; jogo vai pra Jogos; maluco como adjetivo n�
 test('Ácido não some depois de umas falas (gerador)', () => {
   const g = createExpense({ amountCents: 45000, categoryId: 'lazer', date: '2026-11-16' }, { categories: C, id: 'g1' });
   const d = { ...base, expenses: [g], accounts: [] };
-  const acid = [...GERADORES.resposta.abre.humor_acido, ...GERADORES.resposta.fecho.humor_acido, ...Object.values(GERADORES.cutucada.zoa).flat()];
+  // 3.1.9 (JF, 07/12): no Ácido entra a zoeira leve e a pesada; as duas contam
+  const acid = [...GERADORES.resposta.abre.humor_acido, ...GERADORES.resposta.fecho.humor_acido, ...GERADORES.resposta.abre.zoeira_leve, ...GERADORES.resposta.fecho.zoeira_leve, ...Object.values(GERADORES.cutucada.zoa).flat()];
   let m, n = 0, x = 3;
   const rng = () => ((x = (x * 9301 + 49297) % 233280) / 233280);
   for (let i = 0; i < 60; i++) { const r = conversar('quanto gastei este mês?', d, { memory: m, mood: 'acido', now: now + i * 60_000, rng }); m = r.memoria; if (acid.some(a => `${r.fala.texto} ${r.fala.posTexto || ''}`.includes(a))) n++; }

@@ -91,7 +91,7 @@ Mapa do cérebro: `docs/CAOS_Carteira.md`.
 
 ## C.A.O.S.
 
-- **Sobe de versão sempre que for mexido** (`CAOS_VERSAO` em `js/caos/index.js`; hoje 3.1.8, núcleo 2.1.1). O número é dele, separado do app, e segue a regra do 9 (x.9 vira (x+1).0, nunca x.10), como diz o núcleo 1.3.0.
+- **Sobe de versão sempre que for mexido** (`CAOS_VERSAO` em `js/caos/index.js`; hoje 3.1.9, núcleo 2.1.1). O número é dele, separado do app, e segue a regra do 9 (x.9 vira (x+1).0, nunca x.10), como diz o núcleo 1.3.0.
 - **Quantidades sempre terminam em 0 ou 5**: cada lista de falas tem 5, 10, 15… (teste confere).
 - **Quem ele é** (nome, sigla, criador, origem, pode/não pode, anatomia): só em `js/caos/identidade.js`. O app e o
   servidor da IA leem dali, pra nunca ficarem diferentes.
@@ -144,6 +144,8 @@ Mapa do cérebro: `docs/CAOS_Carteira.md`.
   do repositório ou no chat. O Code **nunca pede chave ao JF**; teste usa chave de mentira.
 - A IA online recebe só **totais agregados**; a foto só vai quando a pessoa toca em "Ler com IA". O push é vazio.
   A voz natural (Azure, 17/11) recebe só o texto da fala do C.A.O.S. (o mesmo do balão); com voz desligada, nada vai.
+  O reporte de piada (3.1.9, "me senti ofendido"/"essa foi boa") leva só o texto-modelo da piada (o mesmo pra todo mundo),
+  o tipo da fala e o humor; o servidor recusa texto que não está no banco de falas. O relatório é só do criador.
 - Nada de identificador de modelo de IA em commit, PR ou texto do repositório fora da configuração do servidor.
 
 ## Publicação

@@ -50,7 +50,8 @@ function escolherSlot(g, slot, def, ctx, usados, ja, memG, rng) {
   if (def.geral) ordem.push('geral');
   for (const repetir of [false, true]) {
     for (const b of ordem) {
-      let lista = (def[b] || []).map((t, i) => ({ t, id: `${b}:${i}` })).filter(x => ok(x.t));
+      // 3.1.9 (JF, 07/12): piada que a pessoa disse que ofendeu não sai mais com ela (ctx.vetadas)
+      let lista = (def[b] || []).map((t, i) => ({ t, id: `${b}:${i}` })).filter(x => ok(x.t) && !ctx.vetadas?.has(x.t));
       if (!lista.length) continue;
       if (ja.size) {
         const sem = lista.filter(x => ![...palavrasFortes(x.t)].some(w => ja.has(w)));

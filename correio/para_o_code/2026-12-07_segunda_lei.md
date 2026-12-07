@@ -41,3 +41,10 @@ Quando subir no Perfil, me avisa que eu puxo o `caos_nucleo.json` pra `docs/Do_P
 - Vale pro Perfil: a ideia do balde leve com chance por humor pode servir pro Suave e pro Normal de lá também.
 
 — Wally
+
+## Atualização (mesmo dia, C.A.O.S. 3.1.9)
+
+- Separei todas as zoeiras de Ácido da Carteira em leve (todo humor) e pesada (5 novas por lugar, sem palavrão).
+- "Me senti ofendido" / "pegou pesado": ele pede desculpa, tira aquela piada da lista com a pessoa (`memoria.vetadas`) e
+  manda um reporte pro servidor (só o texto-modelo da piada, o tipo da fala e o humor). "Essa foi boa" também reporta.
+  O JF vê o relatório no Chat ("relatório das piadas"). Pode servir pro Perfil: medir quais piadas a galera curte.
