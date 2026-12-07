@@ -2,8 +2,8 @@
 // O arquivo é lido aqui no aparelho e não vai pra internet. A pessoa confere a lista e só o que ficar marcado é gravado.
 
 import { $, esc, state, renderizar } from '../estado.js';
-import { fontesDoEspaco, accountLabel, createExpense, createIncome, formatBRL, sugerirCategoria, toISODate, depoisDoSaldo } from '../engine.js';
-import { lerExtrato, lerExtratoPdf, prepararImportacao, resumoImportacao, textoDoArquivo, contaCertaDoExtrato, totaisDoExtrato } from '../extrato.js';
+import { fontesDoEspaco, accountLabel, createExpense, createIncome, formatBRL, sugerirCategoria, toISODate, depoisDoSaldo, palpitePelaHora } from '../engine.js';
+import { lerExtrato, lerExtratoPdf, prepararImportacao, resumoImportacao, textoDoArquivo, contaCertaDoExtrato, totaisDoExtrato, lugarDoLancamento } from '../extrato.js';
 import { linhasDoPdf } from '../pdf.js';
 import { categoriaPeloNome } from '../caos/conversa.js';
 import * as db from '../db.js';
@@ -42,11 +42,7 @@ export async function arquivoEscolhido(ev) {
         }
       }
     } else lido = lerExtrato(textoDoArquivo(bytes), f.name);
-    const categoria = d => {
-      const n = categoriaPeloNome(d, state.categories);
-      if (n && n !== 'outros') return n;
-      return sugerirCategoria(d, state.expenses)?.categoryId || null;
-    };
+    const categoria = escolherCategoria();
     // 2.5.6.1 (JF, 07/12: "cada um no seu quadrado"): extrato do PicPay aberto na conta do Banestes vai pro PicPay
     const certa = contaCertaDoExtrato(lido, alvo.conta, state.accounts);
     alvo.conta = certa.conta;
@@ -59,6 +55,43 @@ export async function arquivoEscolhido(ev) {
   } catch (e) {
     toast(e.message || 'Não consegui ler esse arquivo.');
   }
+}
+
+/**
+ * 2.5.6.2 (JF, 07/12: "ele tem que ler cada palavra e achar as palavras-chave… cada hora e cada lugar importam").
+ * Ordem: 1) o que você já me ensinou sobre esse lugar; 2) o nome do lugar (Extrabom Supermercados → Mercado,
+ * Posto Shell → Transporte; em Pix é palpite); 3) palavra parecida com o que você já lançou (palpite); 4) a hora
+ * (palpite, só compra, nunca Pix pra pessoa). Palpite e "nada disso" (Outros) eu pergunto um por um depois de importar.
+ */
+function escolherCategoria() {
+  const ensinado = {}; // lugar → { categoria: votos }
+  const historico = [];
+  for (const e of state.expenses) {
+    if (!e.note || !e.categoryId) continue;
+    const lugar = lugarDoLancamento(e.note);
+    if (!lugar) continue;
+    // Outros só conta como "ensinado" quando a pessoa escolheu Outros de propósito
+    if (e.categoryId !== 'outros' || e.categoriaConfirmada) (ensinado[lugar] ||= {})[e.categoryId] = (ensinado[lugar]?.[e.categoryId] || 0) + 1;
+    if (e.categoryId !== 'outros') historico.push({ note: lugar, categoryId: e.categoryId });
+  }
+  const existe = id => id && state.categories.some(c => c.id === id);
+  return (desc, { lugar, hora, valorCents }) => {
+    if (!lugar) return null;
+    const ja = Object.entries(ensinado[lugar] || {}).sort((a, b) => b[1] - a[1])[0];
+    if (ja && existe(ja[0])) return ja[0];
+    // Pix e transferência podem ser pra uma pessoa ("Fulano da Luz" não é conta de luz): o chute vira pergunta
+    const praPessoa = /\b(pix|ted|doc|transf)/i.test(desc);
+    const n = categoriaPeloNome(lugar, state.categories);
+    if (n && n !== 'outros') return praPessoa ? { id: n, por: 'palpite pelo nome' } : n;
+    // parecido com o que você já lançou (uma palavra em comum, tipo o bairro) também é só palpite
+    const h = sugerirCategoria(lugar, historico)?.categoryId;
+    if (existe(h) && h !== 'outros') return { id: h, por: 'palpite pelo que você já lançou' };
+    if (!praPessoa) {
+      const p = palpitePelaHora({ nome: lugar, hora, valorCents });
+      if (existe(p)) return { id: p, por: `palpite pelo horário (${hora}h)` };
+    }
+    return null;
+  };
 }
 
 const dia = iso => iso ? `${iso.slice(8)}/${iso.slice(5, 7)}` : '';
@@ -92,7 +125,7 @@ function mostrarLista() {
       <label class="extrato-check"><input type="checkbox" data-ext-marca="${l.n}" ${l.marcado ? 'checked' : ''} aria-label="Importar ${esc(l.descricao)}"></label>
       <div class="extrato-info">
         <span class="extrato-desc">${esc(l.descricao)}</span>
-        <small class="muted">${dia(l.data)}${l.motivo ? ` · <span class="tag outro">${esc(l.motivo)}</span>` : ''}${l.destino ? ` · <span class="tag">${esc(l.destino)}</span>` : ''}</small>
+        <small class="muted">${dia(l.data)}${l.motivo ? ` · <span class="tag outro">${esc(l.motivo)}</span>` : ''}${l.destino ? ` · <span class="tag">${esc(l.destino)}</span>` : ''}${l.palpite ? ` · <span class="tag">${esc(l.palpite)}</span>` : l.semCategoria && !l.motivo ? ' · <span class="tag outro">sem categoria</span>' : ''}</small>
         <select data-ext-cat="${l.n}" aria-label="Categoria">${l.tipo === 'gasto' ? cats : fontes}</select>
       </div>
       <span class="num extrato-valor ${l.tipo === 'gasto' ? 'bad' : 'ok'}">${l.tipo === 'gasto' ? '−' : '+'}${formatBRL(l.valorCents)}</span>
@@ -119,7 +152,7 @@ export function mexeuNaLista(ev) {
   const c = ev.target.closest('[data-ext-cat]');
   if (c) {
     const l = alvo.linhas[Number(c.dataset.extCat)];
-    if (l.tipo === 'gasto') l.categoryId = c.value; else l.sourceId = c.value;
+    if (l.tipo === 'gasto') { l.categoryId = c.value; l.escolhida = true; } else l.sourceId = c.value; // escolheu na lista: não pergunto de novo
   }
 }
 
@@ -128,7 +161,7 @@ export async function confirmarImportacao(ev) {
   if (ev.submitter?.value !== 'ok') return;
   ev.preventDefault();
   const { conta, linhas, lido } = alvo;
-  const gastos = [], entradas = [];
+  const gastos = [], entradas = [], perguntar = [];
   // 2.5.6.1: se o saldo vai virar o do fim do extrato, o que é do último dia já está dentro dele: conta como anotado
   // antes do saldo (senão somaria de novo). O resto fica com a hora de agora (a ofensiva não ganha dia falso).
   const diaSaldo = $('#extrato-saldo').checked && !$('#extrato-saldo-campo').hidden ? lido?.saldoFinal?.data : null;
@@ -140,7 +173,9 @@ export async function confirmarImportacao(ev) {
     if (l.tipo === 'gasto') {
       const noCartao = state.accounts.find(a => a.id === contaId)?.tipo === 'cartao';
       const forma = noCartao ? 'credito' : /\bpix\b/i.test(l.descricao) ? 'pix' : 'debito';
-      gastos.push({ ...createExpense({ amountCents: l.valorCents, categoryId: l.categoryId, note: l.descricao, date: l.data, accountId: contaId, forma }, { categories: state.categories }), createdAt: anotado(l.data), importId: l.idBanco });
+      const g = { ...createExpense({ amountCents: l.valorCents, categoryId: l.categoryId, note: l.descricao, date: l.data, accountId: contaId, forma }, { categories: state.categories }), createdAt: anotado(l.data), importId: l.idBanco };
+      gastos.push(g);
+      if ((l.semCategoria || l.palpite) && !l.escolhida) perguntar.push({ id: g.id, descricao: l.descricao, data: l.data, valorCents: l.valorCents, categoryId: g.categoryId, palpite: l.palpite });
     } else {
       entradas.push({ ...createIncome({ amountCents: l.valorCents, sourceId: l.sourceId, note: l.descricao, date: l.data, accountId: contaId }), createdAt: anotado(l.data), importId: l.idBanco });
     }
@@ -163,4 +198,49 @@ export async function confirmarImportacao(ev) {
   const r = resumoImportacao(linhas);
   toast(`Pronto! Importei ${r.n} de ${accountLabel(conta)}: ${[r.gastos ? `${formatBRL(r.gastos)} em gastos` : '', r.entradas ? `${formatBRL(r.entradas)} em entradas` : ''].filter(Boolean).join(' e ')}.${saldoNovo} Se uma categoria ficou errada, é só editar no Mês.`);
   alvo = null;
+  // 2.5.6.2 (JF, 07/12): o que ficou sem categoria (ou foi palpite) eu pergunto um por um, pra ninguém ir pro lugar errado
+  if (perguntar.length) setTimeout(() => comecarPerguntas(perguntar), 600);
+}
+
+// ---------- Um por um: "ficou sem categoria, me ensina?" (2.5.6.2, JF, 07/12) ----------
+let fila = null; // { itens, i }
+
+function comecarPerguntas(itens) {
+  fila = { itens, i: 0 };
+  $('#ensinar-cat').innerHTML = state.categories.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  mostrarPergunta();
+  $('#ensinar-dialog').showModal();
+}
+
+function mostrarPergunta() {
+  const x = fila.itens[fila.i];
+  const nome = state.categories.find(c => c.id === x.categoryId)?.name || 'Outros';
+  $('#ensinar-conta').textContent = `${fila.i + 1} de ${fila.itens.length}`;
+  $('#ensinar-texto').textContent = x.palpite
+    ? `"${x.descricao}" (${dia(x.data)}, ${formatBRL(x.valorCents)}): chutei ${nome}, ${x.palpite}. Acertei? Se não, me mostra onde foi.`
+    : `"${x.descricao}" (${dia(x.data)}, ${formatBRL(x.valorCents)}) ficou sem categoria. Onde você gastou? Me ensina que da próxima vez eu já sei. Ou deixo em Outros?`;
+  $('#ensinar-cat').value = x.categoryId;
+}
+
+/** Botões da pergunta: Salvar (a categoria escolhida), Deixar em Outros, ou Depois (para tudo; fica onde está). */
+export async function respondeuPergunta(ev) {
+  ev.preventDefault();
+  const botao = ev.submitter?.value;
+  if (!fila || botao === 'parar' || !botao) { $('#ensinar-dialog').close(); fila = null; return; }
+  const x = fila.itens[fila.i];
+  const cat = botao === 'outros' ? 'outros' : $('#ensinar-cat').value;
+  const g = state.expenses.find(e => e.id === x.id);
+  if (g && state.categories.some(c => c.id === cat)) {
+    // categoriaConfirmada: a pessoa escolheu (até o Outros); da próxima vez esse lugar já vai direto
+    const novo = { ...g, categoryId: cat, categoriaConfirmada: true };
+    await db.put(db.STORES.expenses, novo);
+    state.expenses[state.expenses.indexOf(g)] = novo;
+  }
+  fila.i++;
+  if (fila.i < fila.itens.length) return mostrarPergunta();
+  $('#ensinar-dialog').close();
+  const n = fila.itens.length;
+  fila = null;
+  renderizar();
+  toast(n === 1 ? 'Valeu! Anotei onde vai esse lugar.' : `Valeu! Os ${n} foram pro lugar certo, e eu aprendi esses lugares.`);
 }

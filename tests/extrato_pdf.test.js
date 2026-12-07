@@ -185,3 +185,69 @@ test('extrato de outro banco: vai pra conta certa (corrente primeiro); sem a con
   assert.equal(cartaoDoBanco(contas[2], [...contas, { id: 'c', bank: 'Mercado Pago', tipo: 'cartao' }]).id, 'c');
   assert.equal(cartaoDoBanco(contas[0], contas), null);
 });
+
+// 2.5.6.2 (JF, 07/12: "ler cada palavra, achar as palavras-chave e distribuir; não achou, Outros e pergunta")
+import { lugarDoLancamento } from '../js/extrato.js';
+import { categoriaPeloNome } from '../js/caos/conversa.js';
+import { DEFAULT_CATEGORIES } from '../js/engine.js';
+
+test('o lugar sai sem o "Pix enviado", "Compra no débito", LTDA, banco e números', () => {
+  assert.equal(lugarDoLancamento('Pix enviado EXTRABOM SUPERMERCADOS LTDA'), 'extrabom supermercados');
+  assert.equal(lugarDoLancamento('Compra no Debito POSTO SHELL CENTRO'), 'posto shell centro');
+  assert.equal(lugarDoLancamento('Pagamento QR Code Drogaria Exemplo'), 'drogaria exemplo');
+  assert.equal(lugarDoLancamento('Pix Enviado MERCADO PAGO INSTITUICAO DE PAGAMENTO LT'), '');
+  assert.equal(lugarDoLancamento('UBER *TRIP 12/04'), 'uber trip');
+  assert.equal(lugarDoLancamento('Mercado Livre'), 'mercado livre');
+  assert.equal(lugarDoLancamento('Compra NETFLIX.COM'), 'netflix');
+  assert.equal(lugarDoLancamento('IFOOD *PIZZARIA EXEMPLO'), 'ifood');
+});
+
+test('cada lugar na sua categoria (mercado, posto, farmácia, iFood); Pix pra pessoa fica sem categoria', () => {
+  const cats = DEFAULT_CATEGORIES;
+  const pelo = d => categoriaPeloNome(lugarDoLancamento(d), cats);
+  assert.equal(pelo('Pix enviado EXTRABOM SUPERMERCADOS LTDA'), 'mercado');
+  assert.equal(pelo('Compra no Debito POSTO SHELL CENTRO'), 'transporte');
+  assert.equal(pelo('Pagamento QR Code Drogaria Exemplo'), 'saude');
+  assert.equal(pelo('Compra no cartão de crédito IFOOD *RESTAURANTE'), 'delivery');
+  assert.equal(pelo('Pix enviado Maria Teste da Silva'), null);
+  assert.equal(pelo('Pix Enviado MERCADO PAGO INSTITUICAO DE PAGAMENTO LT'), null, 'Mercado Pago não é mercado');
+});
+
+test('importar: o que não achou vai pra Outros com "sem categoria"; palpite pela hora vem marcado; a hora do PDF vai junto', () => {
+  const r = lerExtratoPdf([
+    'Maria Teste', 'PicPay', '04 de dezembro 2026   Saldo ao final do dia: R$ 47,00',
+    '22:34   Compra   BRASA URBANA   Cartão de débito   -R$ 38,00',
+    '13:25   Pix enviado   EXTRABOM SUPERMERCADOS   Com saldo   -R$ 70,00',
+    '13:20   Pix enviado   JOANA EXEMPLO   Com saldo   -R$ 10,00',
+  ]);
+  assert.deepEqual(r.itens.map(i => i.hora), [22, 13, 13]);
+  const visto = [];
+  const categoria = (desc, info) => {
+    visto.push(info);
+    if (info.lugar.includes('extrabom')) return 'mercado';
+    if (info.hora >= 19) return { id: 'restaurante', por: 'palpite pelo horário (22h)' };
+    return null;
+  };
+  const l = prepararImportacao(r, { id: 'p', tipo: 'conta' }, { categoria, categories: [{ id: 'outros' }, { id: 'mercado' }, { id: 'restaurante' }], today: '2026-12-07' });
+  assert.deepEqual(l.map(x => [x.categoryId, !!x.semCategoria, x.palpite || '']), [
+    ['restaurante', false, 'palpite pelo horário (22h)'],
+    ['mercado', false, ''],
+    ['outros', true, ''],
+  ]);
+  assert.equal(visto[0].lugar, 'brasa urbana');
+  assert.equal(visto[0].valorCents, 3800);
+});
+
+test('categoria que não existe na lista da pessoa vira Outros sem categoria (não grava id inventado)', () => {
+  const l = prepararImportacao({ itens: [{ data: '2026-12-01', valorCents: -500, descricao: 'X' }] }, { id: 'c' }, { categoria: () => 'nao-existe', categories: [{ id: 'outros' }], today: '2026-12-07' });
+  assert.equal(l[0].categoryId, 'outros');
+  assert.equal(l[0].semCategoria, true);
+});
+
+test('PDF com linha gigante não trava e "Saldo final do período" só pega a linha de baixo', () => {
+  const t = Date.now();
+  assert.throws(() => lerExtratoPdf(['x'.repeat(100000) + ' 1,00'.repeat(5000)]));
+  assert.ok(Date.now() - t < 1000);
+  const r = lerExtratoPdf(['PicPay', 'Saldo final do período', 'sem valor aqui', '04 de dezembro 2026', '10:00   Pix recebido   FULANO   +R$ 5,00']);
+  assert.equal(r.saldoFinal, null);
+});
