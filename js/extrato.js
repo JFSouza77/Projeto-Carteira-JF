@@ -366,7 +366,7 @@ function mesmoDono(desc, titular) {
  * (mesmo valor na mesma conta, até 2 dias de diferença, ou o mesmo id do banco). Repetido, fatura paga e movimento entre
  * contas suas vêm desmarcados: a pessoa decide.
  */
-export function prepararImportacao(lido, conta, { expenses = [], incomes = [], categories = [], categoria = () => null, today = toISODate(), accounts = [] } = {}) {
+export function prepararImportacao(lido, conta, { expenses = [], incomes = [], categories = [], categoria = () => null, fonte = () => null, today = toISODate(), accounts = [] } = {}) {
   const ehCartao = conta?.tipo === 'cartao';
   const cartao = cartaoDoBanco(conta, accounts); // 2.5.6.1: compra no crédito vai pro cartão do banco
   const daConta = [...expenses.map(e => ({ ...e, sinal: -1 })), ...incomes.map(i => ({ ...i, sinal: 1 }))].filter(x => x.accountId === conta?.id || (cartao && x.accountId === cartao.id));
@@ -393,7 +393,11 @@ export function prepararImportacao(lido, conta, { expenses = [], incomes = [], c
       const r = categoria(desc, { lugar: lugarDoLancamento(desc), hora: it.hora ?? null, valorCents: valor });
       categoryId = (typeof r === 'string' ? r : r?.id) || null;
       palpite = typeof r === 'object' && r?.por ? r.por : '';
-    } else sourceId = (ENTRADA_FONTE.find(([re]) => re.test(desc)) || [null, 'outros'])[1];
+    } else {
+      // 2.5.7.1 (JF, 07/12: "a empresa que eu trabalho é o meu salário"): a fonte que a pessoa já usou pra esse nome vale
+      // primeiro; depois as palavras (salário, rendimento, 13º)
+      sourceId = fonte(desc, { lugar: lugarDoLancamento(desc) }) || (ENTRADA_FONTE.find(([re]) => re.test(desc)) || [null, 'outros'])[1];
+    }
     if (categoryId && !categories.some(c => c.id === categoryId)) categoryId = null;
     const semCategoria = gasto && (!categoryId || categoryId === 'outros');
     if (gasto && !categoryId) categoryId = 'outros';

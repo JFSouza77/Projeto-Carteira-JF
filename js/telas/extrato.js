@@ -43,12 +43,13 @@ export async function arquivoEscolhido(ev) {
       }
     } else lido = lerExtrato(textoDoArquivo(bytes), f.name);
     const categoria = escolherCategoria();
+    const fonte = escolherFonte();
     // 2.5.6.1 (JF, 07/12: "cada um no seu quadrado"): extrato do PicPay aberto na conta do Banestes vai pro PicPay
     const certa = contaCertaDoExtrato(lido, alvo.conta, state.accounts);
     alvo.conta = certa.conta;
     alvo.avisoBanco = certa.aviso;
     alvo.lido = lido;
-    alvo.linhas = prepararImportacao(lido, alvo.conta, { expenses: state.expenses, incomes: state.incomes, categories: state.categories, categoria, today: toISODate(), accounts: state.accounts });
+    alvo.linhas = prepararImportacao(lido, alvo.conta, { expenses: state.expenses, incomes: state.incomes, categories: state.categories, categoria, fonte, today: toISODate(), accounts: state.accounts });
     alvo.formato = lido.formato;
     mostrarLista();
     $('#extrato-dialog').showModal();
@@ -92,6 +93,17 @@ function escolherCategoria() {
     }
     return null;
   };
+}
+
+/** 2.5.7.1 (JF, 07/12): entrada de quem já pagou antes (a empresa → Salário) vai pra mesma fonte. */
+function escolherFonte() {
+  const visto = {}; // lugar → { fonte: vezes }
+  for (const i of state.incomes) {
+    if (!i.note || !i.sourceId || i.sourceId === 'outros') continue;
+    const lugar = lugarDoLancamento(i.note);
+    if (lugar) (visto[lugar] ||= {})[i.sourceId] = (visto[lugar]?.[i.sourceId] || 0) + 1;
+  }
+  return (desc, { lugar }) => Object.entries(visto[lugar] || {}).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
 }
 
 const dia = iso => iso ? `${iso.slice(8)}/${iso.slice(5, 7)}` : '';

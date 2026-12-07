@@ -8,6 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.5.7 Alfa',
+    ate: '2.5.7.1',
     data: '07/12/2026',
     nome: 'Cada Gasto no Seu Lugar',
     t: 'No extrato, eu leio o nome de cada lugar e ponho o gasto na categoria certa. O que eu não souber, eu pergunto.',
@@ -20,6 +21,7 @@ export const NOVIDADES = Object.freeze([
     ],
     qol: [
       '🔒 Extrato mais seguro: PDF esquisito, com linha enorme, não trava mais a leitura.',
+      '💼 Salário reconhecido: marcou uma vez que o Pix da empresa é Salário? No próximo extrato ele já vem assim.',
     ],
   },
   {
