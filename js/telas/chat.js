@@ -4,7 +4,7 @@
 
 import { $, catById, dados, esc, renderizar, state } from '../estado.js';
 import { FORMAS, criarAvatar, formaPara, rostoDaForma } from '../avatar.js';
-import { aplicarVariante, varianteDaMsg } from '../avatar_variantes.js'; // 2.6.2 (JF, 07/12): 4 caras extras por emoção
+import { aplicarVariante, expressaoNaFala, pararExpressao, varianteDaMsg } from '../avatar_variantes.js'; // 2.6.2 (JF, 07/12): 4 caras extras por emoção
 import { IDENTIDADE, SUGESTOES, ajeitarRapaz, comoChamar, conversar, curiosidadeDoGasto, humorParaIA, emocaoDoMomento, rostoAvulso } from '../caos/index.js';
 import { accountBalance, lancamentoNaConta, formatMoeda, moedaDaConta, saldoDePartida, contaDoPapel, textoPapel, createCompromisso, transferenciasNaDataDoGasto, accountLabel, createTransferencia, depoisDoSaldo, marcarRecebido, editarConta, editarLancamento, formatBRL, sugerirCategoria, toISODate, palpitePelaHora } from '../engine.js';
 import * as conta from '../conta.js';
@@ -65,6 +65,7 @@ function retratoDaForma(forma, v = 0) {
 }
 let ultimaFalada = -1; // o índice do último balão cuja boca já falou (re-render não fala de novo)
 function avatarDosBaloes(log) {
+  if (avatares.balao) pararExpressao(avatares.balao.el); // 2.6.4: trocas de cara pendentes não sobram pro balão novo
   try { avatares.balao?.destruir(); } catch { /* segue */ }
   avatares.balao = null;
   const els = [...log.querySelectorAll('[data-msg]')];
@@ -80,7 +81,13 @@ function avatarDosBaloes(log) {
       try {
         avatares.balao = criarAvatar(el, { tamanho: 'pequeno', forma: f });
         aplicarVariante(el, f, varianteDaMsg(i));
-        if (i > ultimaFalada && !m.digitando && !m.temp) { ultimaFalada = i; avatares.balao.falarPor?.(String(m.texto || '').slice(0, 400)); }
+        if (i > ultimaFalada && !m.digitando && !m.temp) {
+          ultimaFalada = i;
+          const fala = String(m.texto || '').slice(0, 400);
+          avatares.balao.falarPor?.(fala);
+          // 2.6.4 (JF, 07/12): enquanto fala, a cara muda de leve 1 ou 2 vezes e volta
+          expressaoNaFala(el, { forma: f, texto: fala, av: avatares.balao, menosMov: MENOS_MOVIMENTO.matches });
+        }
         continue;
       } catch { /* cai no retrato */ }
     }

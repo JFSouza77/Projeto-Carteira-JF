@@ -1976,7 +1976,10 @@ const MESES_NOME = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 
 export function descricaoAutomatica(acao, { texto = '' } = {}) {
   if (!acao) return null;
   const n = semAcento(acao.note), t = semAcento(texto);
-  const junto = (base, generico) => (generico.test(n) ? base : `${base} · ${acao.note}`);
+  // 2.6.4 (07/12, teste do Wally: "compra do mês no mercado" virou "Compra do mês · Compra mes mercado"): se a nota é só
+  // palavra genérica (compra, mês, mercado, do, no…), não vira nome de loja
+  const SO_GENERICO = /^(compras?|do|da|de|no|na|em|o|a|mes|mensal|mercado|supermercado|feira|rancho|gasolina|etanol|alcool|diesel|gnv|combustivel|abastec\w*|posto|semana|da semana)$/;
+  const junto = (base, generico) => (generico.test(n) || n.split(/\s+/).every(w => SO_GENERICO.test(w)) ? base : `${base} · ${acao.note}`);
   if (acao.tipo === 'registrar_gasto' || acao.tipo === 'gasto') {
     if (acao.categoryId === 'mercado' && acao.amountCents >= 50000 && !/compra do mes/.test(n)) return junto('Compra do mês', /^(|mercado|supermercado|feira|compras?|compra (do|no) mercado|rancho)$/);
     const comb = `${n} ${t}`.match(/\b(gasolina|etanol|alcool|diesel|gnv|combustivel|abasteci\w*|abastecimento)\b/);

@@ -2160,6 +2160,15 @@ export function lerPagamento(texto, accounts = []) {
   // cartão (às vezes também o crediário). Falou cartão ou crédito: fica só o cartão; entre cartões, o de crédito comum
   // ganha do crediário (quem fala de crediário cai no bloco de baixo)
   let achou = achou0;
+  // 3.1.2 (07/12, teste do Wally): "comprei 120 na riachuelo no cartão" com o "Cartão Riachuelo" cadastrado perguntava
+  // "crédito ou débito?". Falou cartão/crédito e não achou pelo nome inteiro: vale a palavra própria do nome do cartão
+  // (tira "cartão", "crédito", "loja"…), se só um cartão tiver ela.
+  if (!achou.length && (r.forma === 'cartao' || r.forma === 'credito')) {
+    const GEN = /^(cartao|cartoes|credito|debito|conta|loja|banco|meu|minha|do|da|de|card)$/;
+    const porPalavra = accounts.filter(a => a.tipo === 'cartao' && [a.bank, a.nickname].filter(Boolean).map(norm)
+      .some(n => n.split(/\s+/).some(w => w.length >= 4 && !GEN.test(w) && new RegExp(`\\b${w}\\b`).test(t))));
+    if (porPalavra.length === 1) achou = porPalavra;
+  }
   if (achou.length > 1 && (r.forma === 'cartao' || r.forma === 'credito')) { const c = achou.filter(a => a.tipo === 'cartao'); if (c.length) achou = c; }
   if (achou.length > 1 && achou.every(a => a.tipo === 'cartao')) { const comum = achou.filter(a => a.modalidade !== 'parcelado'); if (comum.length === 1) achou = comum; }
   if (achou.length === 1) { r.accountId = achou[0].id; if ((!r.forma || r.forma === 'cartao') && achou[0].tipo === 'cartao') r.forma = 'credito'; }

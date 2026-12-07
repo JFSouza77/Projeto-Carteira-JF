@@ -33,6 +33,7 @@ import { $, esc, cap, centsToInput, SERVIDOR_PADRAO, state, dados, catById, srcB
 import { addMsg, confirmarAcao, enviarPergunta, fotosNoChat, FOTOS_POR_VEZ, ligarTeclado, processarFila, renderChat, tirarAnexo } from './telas/chat.js';
 import { abrirEditarConta, informarPartida, ajustarCartaoPeloBanco, acaoInvestimento, bancosAbertos, compraNoCartao, contasAbertas, informarCdi, marcarFaturaPaga, mostrarCamposConta, onAddAccount, onAddCartao, onAddInvestimento, onRemoveAccount, onTransferir, moedaDaTransf, onUpdateAccount, opcoesDeConta, raioXAberto, renderContas, renderFormConta, renderInvestimentos, salvarConta } from './telas/contas.js';
 import { guardarEmMeta, iniciarMeta, lancarCompromisso, marcarPlano, onAddCompromisso, onAddPlano, onSimular, prepararFormCompromisso, removerCompromisso, removerPlano, renderMes, renderMetas, salvarMetas } from './telas/mes.js';
+import { expressaoNaFala } from './avatar_variantes.js';
 import { baixarRelatorioDoAviso, exportarCSV, exportarPDF, filtroDeBusca, renderAvisoRelatorio, grafico, lancamentosDoMes, marcarSeg, renderGraficos, renderMeses, renderRitmo, renderRosca } from './telas/analise.js';
 import { abrirImportar, arquivoEscolhido, confirmarImportacao, mexeuNaLista, respondeuPergunta } from './telas/extrato.js';
 import { contaPeloPapel, editar, lerFotoComIA, limparFoto, mostrarFoto, onDelete, onFoto, onSubmit, perguntarContaDoPix, previaParcelas, previaRacha, atualizarMoedaLancar, renderLancar, salvarEdicao, verFoto } from './telas/lancar.js';
@@ -160,7 +161,13 @@ function ligarBocaNaVoz() {
 // direto por esse tempo. Com a voz ligada, quem manda na boca é a voz.
 export function avatarFala(textoOuMs) {
   if (falandoVoz) return;
-  for (const k of ['caos', 'chat', 'painel']) avatares[k]?.falarPor?.(textoOuMs);
+  for (const k of ['caos', 'chat', 'painel']) {
+    const av = avatares[k];
+    if (!av) continue;
+    avatares[k]?.falarPor?.(textoOuMs);
+    // 2.6.4 (JF, 07/12): a cara muda de leve durante a fala (só quando veio o texto; número é tempo, sem texto)
+    if (typeof textoOuMs === 'string') expressaoNaFala(av.el, { forma: av.atual, texto: textoOuMs, av, menosMov: MENOS_MOVIMENTO.matches });
+  }
 }
 
 // Bug do JF (13/11 à noite): o rostinho roxo do balão e o nome no topo ("deboche") não batiam com o avatar
