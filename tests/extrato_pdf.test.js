@@ -258,3 +258,103 @@ test('entrada: a fonte que a pessoa já usou pra esse nome vem primeiro (a empre
   const l = prepararImportacao(lido, { id: 'c' }, { fonte, categories: [{ id: 'outros' }], today: '2026-12-07' });
   assert.deepEqual(l.map(x => x.sourceId), ['salario', 'rendimento']);
 });
+
+// 2.5.7.3 (JF, 07/12: CSV do Inter e extrato do C6). Dados INVENTADOS, no mesmo jeito dos arquivos dos bancos.
+import { lojaDaMaquininha } from '../js/extrato.js';
+
+const INTER_CSV = [
+  ' Extrato Conta Corrente ',
+  'Conta ;12345678',
+  'Período ;07/11/2026 a 07/12/2026',
+  'Saldo ;3,50',
+  '',
+  'Data Lançamento;Histórico;Descrição;Valor;Saldo',
+  '03/12/2026;Ressarcimento - pagamento cartão;Débito Automático Parcial;2,00;3,50',
+  '01/12/2026;Compra no débito;Loja Exemplo          Serra        Bra;-10,00;1,50',
+  '01/12/2026;Pagamento efetuado;Pagamento Fatura - MARIA TESTE DA SILVA;-2,00;11,50',
+  '16/11/2026;Pix enviado ;Fulano Exemplo Da Costa;-20,00;13,50',
+  '11/11/2026;Compra no débito;Hortifruti Bom Exemplovila Velha   Bra;-41,70;33,50',
+].join('\n');
+
+test('CSV do Inter: período, saldo, loja separada da cidade, fatura e o troco dela desmarcados', () => {
+  const r = lerExtrato(INTER_CSV, 'extrato.csv');
+  assert.deepEqual(r.periodo, { inicio: '2026-11-07', fim: '2026-12-07' });
+  assert.deepEqual(r.saldoFinal, { cents: 350, data: '2026-12-07' });
+  const l = prepararImportacao(r, { id: 'i', tipo: 'conta' }, { categories: [{ id: 'outros' }], today: '2026-12-07' });
+  assert.deepEqual(l.map(x => [x.descricao, x.motivo]), [
+    ['Ressarcimento - pagamento cartão · Débito Automático Parcial', 'volta do pagamento da fatura'],
+    ['Compra no débito · Loja Exemplo (Serra)', ''],
+    ['Pagamento efetuado · Pagamento Fatura - MARIA TESTE DA SILVA', 'pagamento da fatura'],
+    ['Pix enviado · Fulano Exemplo Da Costa', ''],
+    ['Compra no débito · Hortifruti Bom Exemplo (vila Velha)', ''],
+  ]);
+  assert.equal(lugarDoLancamento(l[4].descricao), 'hortifruti bom exemplo vila velha');
+  assert.equal(lojaDaMaquininha('Sem padrão nenhum'), 'Sem padrão nenhum');
+});
+
+const C6 = [
+  'Extrato da conta',
+  'MARIA TESTE DA SILVA • CPF: 000.000.000-00',
+  'Agência: 1 • Conta: 99999',
+  'Exportado em 07/12/26 às 09:44',
+  'Período da Exportação   Saldo no dia da exportação',
+  '22/11/2026 a 07/12/2026   R$ 1.000,00',
+  'Novembro 2026   ( 22/11/2026 - 30/11/2026 )   Entradas: R$ 0,00 • Saídas: R$ 25,00',
+  'Data   Data   Tipo   Descrição   Valor',
+  'da transação   de processamento',
+  '23/11   23/11   Débito de Cartão   ATACADO EXEMPLO UTILID VILA VELHA BRA   -R$ 25,00',
+  'Saldo contábil do dia 23/11/26   R$ 900,00',
+  'Dezembro 2026   ( 01/12/2026 - 07/12/2026 )   Entradas: R$ 600,00 • Saídas: R$ 300,00',
+  'Data   Data   Tipo   Descrição   Valor',
+  'da transação   de processamento',
+  '01/12   01/12   Entrada PIX   Pix recebido de Fulano Exemplo   R$ 100,00',
+  '02/12   01/12   Pagamento   BANCO INTER S A   -R$ 41,50',
+  '04/12   04/12   Débito de Cartão   PostoExemplo VILA VELHA BRA   -R$ 100,00',
+  '05/12   07/12   Entrada PIX   Pix recebido de Maria Teste da Silva   R$ 500,00',
+  '05/12   07/12   Pagamento   PGTO FAT CARTAO C6   -R$ 133,50',
+  'Saldo contábil do dia 07/12/26   R$ 1.000,00',
+  'Informações sujeitas a alteração até o final do dia',
+  'C6 Bank • Av. Exemplo, 100 - São Paulo/SP',
+];
+
+test('PDF do C6: duas datas, saldo da exportação, Pix pra si mesmo, fatura do C6 e a do Inter', () => {
+  const r = lerExtratoPdf(C6);
+  assert.equal(r.banco, 'C6');
+  assert.equal(r.titular, 'MARIA TESTE DA SILVA');
+  assert.deepEqual(r.periodo, { inicio: '2026-11-22', fim: '2026-12-07' });
+  assert.deepEqual(r.saldoFinal, { cents: 100000, data: '2026-12-07' });
+  assert.deepEqual(r.itens.map(i => [i.data, i.valorCents, i.descricao]), [
+    ['2026-11-23', -2500, 'Débito de Cartão ATACADO EXEMPLO UTILID VILA VELHA BRA'],
+    ['2026-12-01', 10000, 'Entrada PIX Pix recebido de Fulano Exemplo'],
+    ['2026-12-02', -4150, 'Pagamento BANCO INTER S A'],
+    ['2026-12-04', -10000, 'Débito de Cartão PostoExemplo VILA VELHA BRA'],
+    ['2026-12-05', 50000, 'Entrada PIX Pix recebido de Maria Teste da Silva'],
+    ['2026-12-05', -13350, 'Pagamento PGTO FAT CARTAO C6'],
+  ]);
+  const contas = [{ id: 'c6', bank: 'C6', tipo: 'conta' }, { id: 'ic', bank: 'Inter', tipo: 'cartao' }];
+  const l = prepararImportacao(r, contas[0], { categories: [{ id: 'outros' }], today: '2026-12-07', accounts: contas });
+  assert.deepEqual(l.map(x => x.motivo), ['', '', 'pagamento da fatura', '', 'entre contas suas', 'pagamento da fatura']);
+  assert.equal(lugarDoLancamento(r.itens[3].descricao), 'posto exemplo vila velha');
+  assert.equal(categoriaPeloNome(lugarDoLancamento(r.itens[3].descricao), DEFAULT_CATEGORIES), 'transporte');
+  assert.equal(categoriaPeloNome(lugarDoLancamento(r.itens[0].descricao), DEFAULT_CATEGORIES), 'mercado');
+});
+
+test('banco: Pix pro Mercado Pago no meio do extrato do Banestes não troca o banco', () => {
+  const r = lerExtratoPdf([
+    'BANESTES', 'Extrato de Conta Corrente', 'Cliente: MARIA TESTE   Período: 01/12/2026 à 07/12/2026',
+    'DEZ/26   Pix Enviado 01/12/2026-14:23:23 1261286451262   MERCADO PAGO INSTITUICAO DE',
+    'PAGAMENTO LT   - 87,70',
+    'Pix Enviado MERCADO PAGO   - 10,00', 'Pix Enviado MERCADO PAGO   - 10,00',
+  ]);
+  assert.equal(r.banco, 'Banestes');
+});
+
+test('fatura do cartão com compra positiva: no cartão, vira gasto; o pagamento da fatura vem desmarcado', () => {
+  const lido = { itens: [
+    { data: '2026-12-01', valorCents: 5000, descricao: 'POSTO EXEMPLO' },
+    { data: '2026-12-02', valorCents: 3000, descricao: 'IFOOD *PIZZA' },
+    { data: '2026-12-03', valorCents: -8000, descricao: 'Pagamento de fatura' },
+  ] };
+  const l = prepararImportacao(lido, { id: 'k', tipo: 'cartao' }, { categories: [{ id: 'outros' }], today: '2026-12-07' });
+  assert.deepEqual(l.map(x => [x.tipo, x.marcado, x.motivo]), [['gasto', true, ''], ['gasto', true, ''], ['entrada', false, 'pagamento da fatura']]);
+});
