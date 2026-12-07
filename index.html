@@ -139,6 +139,8 @@
     <main>
       <!-- 2.4.1 (JF: Pessoal × Empresa): deixa claro quando o app está no espaço da Empresa -->
       <button type="button" class="espaco-faixa" id="espaco-faixa" hidden>🏢 <span><strong>Espaço Empresa</strong> · o dinheiro da empresa, separado do seu. Toque pra trocar.</span></button>
+      <!-- 2.6.3 (JF, 07/12): no último dia do mês (e nos 3 primeiros do seguinte), o relatório em PDF fica a um toque -->
+      <button type="button" class="novidade-aviso" id="relatorio-aviso" hidden>📄 <span id="relatorio-aviso-txt">Seu relatório do mês está pronto. Toque pra baixar.</span></button>
       <button type="button" class="novidade-aviso" id="novidade-aviso" hidden>🆕 <span>Tem novidade no app! Toque pra ver.</span></button>
       <button class="caos" id="caos" aria-live="polite" type="button" aria-label="Conversar com o C.A.O.S.">
         <span class="caos-avatar" id="caos-avatar"></span>
@@ -548,8 +550,8 @@
 
       <details class="card bloco" id="exportar-card" data-bloco="exportar-card">
         <summary class="bloco-topo"><svg class="ico" aria-hidden="true"><use href="#i-recibo"/></svg><span class="bloco-tit">Levar o mês pra fora</span><span class="bloco-res" id="res-exportar"></span></summary>
-        <p class="muted small">Todos os lançamentos do mês, sem filtro. O PDF abre a impressão: escolha "Salvar como PDF".</p>
-        <div class="exportar-botoes"><button type="button" class="ghost" id="mes-csv">Planilha (CSV)</button><button type="button" class="ghost" id="mes-pdf">Resumo em PDF</button></div>
+        <p class="muted small">Todos os lançamentos do mês, sem filtro. O relatório em PDF traz o resumo, as categorias, os maiores gastos e a palavra do C.A.O.S.</p>
+        <div class="exportar-botoes"><button type="button" class="ghost" id="mes-csv">Planilha (CSV)</button><button type="button" class="ghost" id="mes-pdf">Relatório em PDF</button></div>
       </details>
 
     </main>

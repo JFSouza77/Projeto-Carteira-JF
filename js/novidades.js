@@ -7,6 +7,20 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.6.3 Alfa',
+    data: '07/12/2026',
+    nome: 'Relatório do Mês',
+    t: 'O relatório do mês agora é um PDF de verdade, que baixa direto, e chega sozinho no último dia do mês.',
+    itens: [
+      '📄 Relatório em PDF: em Análise, toque em "Relatório em PDF" e o arquivo baixa na hora, com resumo, categorias, maiores gastos e onde está seu dinheiro.',
+      '📅 No último dia do mês: o Início avisa que o relatório está pronto; um toque e ele baixa.',
+      '💬 A palavra do C.A.O.S.: no fim do relatório eu conto como o mês fechou e dou um toque pro próximo.',
+    ],
+    qol: [
+      '📱 Funciona no iPhone: o PDF baixa sem precisar da tela de imprimir, também com o app instalado.',
+    ],
+  },
+  {
     v: '2.6.2 Alfa',
     data: '07/12/2026',
     nome: 'Mil e Uma Caras',

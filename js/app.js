@@ -33,7 +33,7 @@ import { $, esc, cap, centsToInput, SERVIDOR_PADRAO, state, dados, catById, srcB
 import { addMsg, confirmarAcao, enviarPergunta, fotosNoChat, FOTOS_POR_VEZ, ligarTeclado, processarFila, renderChat, tirarAnexo } from './telas/chat.js';
 import { abrirEditarConta, informarPartida, ajustarCartaoPeloBanco, acaoInvestimento, bancosAbertos, compraNoCartao, contasAbertas, informarCdi, marcarFaturaPaga, mostrarCamposConta, onAddAccount, onAddCartao, onAddInvestimento, onRemoveAccount, onTransferir, moedaDaTransf, onUpdateAccount, opcoesDeConta, raioXAberto, renderContas, renderFormConta, renderInvestimentos, salvarConta } from './telas/contas.js';
 import { guardarEmMeta, iniciarMeta, lancarCompromisso, marcarPlano, onAddCompromisso, onAddPlano, onSimular, prepararFormCompromisso, removerCompromisso, removerPlano, renderMes, renderMetas, salvarMetas } from './telas/mes.js';
-import { exportarCSV, exportarPDF, filtroDeBusca, grafico, lancamentosDoMes, marcarSeg, renderGraficos, renderMeses, renderRitmo, renderRosca } from './telas/analise.js';
+import { baixarRelatorioDoAviso, exportarCSV, exportarPDF, filtroDeBusca, renderAvisoRelatorio, grafico, lancamentosDoMes, marcarSeg, renderGraficos, renderMeses, renderRitmo, renderRosca } from './telas/analise.js';
 import { abrirImportar, arquivoEscolhido, confirmarImportacao, mexeuNaLista, respondeuPergunta } from './telas/extrato.js';
 import { contaPeloPapel, editar, lerFotoComIA, limparFoto, mostrarFoto, onDelete, onFoto, onSubmit, perguntarContaDoPix, previaParcelas, previaRacha, atualizarMoedaLancar, renderLancar, salvarEdicao, verFoto } from './telas/lancar.js';
 import { lembrarDoDAS, renderCaixa, abrirLimiteDiario, atalho, fecharGuia, guiar, hojeNaoGastei, mostrarEntradas, recebi, renderAReceber, renderComece, renderHoje, renderOfensiva, renderPainel, renderPodeGastar, renderResumoEntradas, renderUltimos, salvarLimiteDiario } from './telas/inicio.js';
@@ -413,6 +413,7 @@ export function render() {
 
   renderGraficos();
   renderPainel();
+  renderAvisoRelatorio(); // 2.6.3 (JF, 07/12): relatório do mês no último dia
 
   // Busca (ideia do AI Studio, 13/11): com algo digitado, procura em todos os meses por nome, categoria ou valor
   const busca = ($('#busca')?.value || '').trim();
@@ -1612,7 +1613,8 @@ function bind() {
   $('#grafico-meses').addEventListener('click', escolherMes);
   $('#exportar-csv').addEventListener('click', () => exportarCSV());
   $('#mes-csv').addEventListener('click', () => exportarCSV(lancamentosDoMes(), `caos-financas-${state.viewMonth}-completo.csv`));
-  $('#mes-pdf').addEventListener('click', exportarPDF);
+  $('#mes-pdf').addEventListener('click', () => exportarPDF()); // 2.6.3: sem passar o clique como mês
+  $('#relatorio-aviso').addEventListener('click', baixarRelatorioDoAviso); // 2.6.3 (JF, 07/12)
   $('#busca').addEventListener('input', () => { clearTimeout(state.buscaTimer); state.buscaTimer = setTimeout(render, 150); });
   $('#chat-log').addEventListener('click', e => {
     const b = e.target.closest('[data-acao]');
