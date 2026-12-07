@@ -914,6 +914,19 @@
     </form>
   </dialog>
 
+  <!-- 2.5.6.2 (JF, 07/12): depois de importar, o que ficou sem categoria ele pergunta um por um -->
+  <dialog id="ensinar-dialog" class="novidades-dialog pix-dialog" aria-labelledby="ensinar-titulo">
+    <form method="dialog" id="ensinar-form">
+      <header><h2 id="ensinar-titulo">Me ensina?</h2></header>
+      <div class="pix-corpo">
+        <p class="muted small" id="ensinar-conta"></p>
+        <p id="ensinar-texto"></p>
+        <label class="field"><span>Onde foi esse gasto?</span><select id="ensinar-cat"></select></label>
+        <menu class="pix-botoes"><button value="parar" class="ghost" formnovalidate>Depois</button><button value="outros" class="ghost">Deixar em Outros</button><button value="ok" class="primary">Salvar</button></menu>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="conta-dialog" class="novidades-dialog pix-dialog" aria-labelledby="cd-titulo">
     <form method="dialog" id="conta-form" novalidate>
       <header><h2 id="cd-titulo">Editar conta</h2></header>

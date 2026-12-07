@@ -183,7 +183,8 @@ function diaNoPeriodo(dia, mesAtual, periodo) {
 
 /** As linhas do PDF → { formato: 'PDF', banco, titular, itens: [{ data, valorCents, descricao, idBanco }] }. */
 export function lerExtratoPdf(linhasBrutas) {
-  const linhas = (linhasBrutas || []).map(l => String(l).replace(/[−–—]/g, '-').replace(/ /g, ' ').trimEnd()).filter(l => l.trim());
+  // 2.5.6.2: linha limitada a 600 letras (PDF montado de propósito com linha enorme não trava a leitura)
+  const linhas = (linhasBrutas || []).slice(0, 20000).map(l => String(l).slice(0, 600).replace(/[−–—]/g, '-').replace(/ /g, ' ').trimEnd()).filter(l => l.trim());
   if (!linhas.length) throw new Error('Esse PDF não tem texto (parece foto ou print). Manda o print no 💬 Chat que eu leio com a IA, ou baixe o extrato em PDF pelo app do banco.');
   const periodo = periodoDoTexto(linhas);
   const titular = titularDoTexto(linhas);
@@ -198,10 +199,12 @@ export function lerExtratoPdf(linhasBrutas) {
     let l = bruta.trim();
     const sa = semAcentoX(l).toLowerCase();
     {
+      const esperava = esperaSaldoFinal;
+      esperaSaldoFinal = false; // 2.5.6.2: o valor do "Saldo final do período" vem só na linha logo abaixo
       const fin = sa.match(/saldo final[^\d-]*?(r\$\s*-?[\d.]+,\d{2}|-?[\d.]+,\d{2})/);
       if (fin) saldos.push({ peso: 4, data: periodo?.fim, cents: lerValor(fin[1].replace(/\s|r\$/g, '')) });
       else if (/saldo final do per/.test(sa)) esperaSaldoFinal = true; // PicPay: o valor vem na linha de baixo
-      else if (esperaSaldoFinal && valorDaLinha(l) != null) { saldos.push({ peso: 4, data: periodo?.fim, cents: valorDaLinha(l) }); esperaSaldoFinal = false; }
+      else if (esperava && valorDaLinha(l) != null) saldos.push({ peso: 4, data: periodo?.fim, cents: valorDaLinha(l) });
       if (/^saldo conta\b|saldo dispon[ií]vel/.test(sa) && valorDaLinha(l) != null) saldos.push({ peso: 3, data: periodo?.fim, cents: valorDaLinha(l) });
       if (/^saldo total\b/.test(sa) && valorDaLinha(l) != null) saldos.push({ peso: 2, data: periodo?.fim, cents: valorDaLinha(l) });
     }
@@ -255,13 +258,16 @@ export function lerExtratoPdf(linhasBrutas) {
     desc = desc.replace(/\b\d{8,}\b/g, ' ').replace(/\b(com saldo( \+ cart[aã]o)?|cart[aã]o de cr[eé]dito|d[eé]bito)\s*$/i, ' ');
     const proprio = desc.replace(/\s+/g, ' ').trim();
     desc = [...pendente, proprio].join(' ').replace(/\s+/g, ' ').trim();
-    const dentro = desc.match(/\b(\d{2}\/\d{2}\/\d{4})(?:[- ]\d{2}:\d{2})?/); // "Pix Enviado 01/12/2026-14:23:23"
+    const dentro = desc.match(/\b(\d{2}\/\d{2}\/\d{4})(?:[- ](\d{2}):\d{2})?/); // "Pix Enviado 01/12/2026-14:23:23"
     const data = (dentro && lerData(dentro[1])) || dataAtual;
     if (dentro) desc = desc.replace(dentro[0], ' ').replace(/:\d{2}\b/, '').replace(/\s+/g, ' ').trim();
     colarNoAnterior = banco.modo === 'centro' && (pendente.length > 0 || !proprio);
     pendente = [];
     if (cents == null || cents === 0 || !data) continue;
-    itens.push({ data, valorCents: cents, descricao: desc || 'Lançamento do extrato', idBanco: idOp ? `${banco.nome || 'pdf'}:${idOp[1]}` : '', ...(comCartao ? { cartao: comCartao } : {}) });
+    // 2.5.6.2 (JF, sexta 04/12: "cada hora e cada lugar importam"): a hora vai junto, pro palpite de categoria
+    const hh = hora ? Number(hora[1]) : dentro?.[2] ? Number(dentro[2]) : null;
+    itens.push({ data, valorCents: cents, descricao: desc || 'Lançamento do extrato', idBanco: idOp ? `${banco.nome || 'pdf'}:${idOp[1]}` : '',
+      ...(comCartao ? { cartao: comCartao } : {}), ...(hh != null && hh < 24 ? { hora: hh } : {}) });
   }
   for (const it of itens) delete it.fechado;
   if (!itens.length) throw new Error('Abri o PDF, mas não achei os lançamentos nele. Me manda um print desse extrato no 💬 Chat que eu leio com a IA (e conto pro Wally ensinar esse banco).');
@@ -293,6 +299,33 @@ export function contaCertaDoExtrato(lido, escolhida, accounts = []) {
 export function cartaoDoBanco(conta, accounts = []) {
   if (!conta || conta.tipo === 'cartao') return null;
   return accounts.find(a => a.tipo === 'cartao' && a.modalidade !== 'parcelado' && mesmoBanco(a.bank, conta.bank)) || null;
+}
+
+// ---------- O lugar do gasto (2.5.6.2, JF, 07/12: "ele tem que ler cada palavra e achar as palavras-chave") ----------
+// O extrato escreve "Pix enviado", "Compra no débito", "Pagamento", "LTDA"… em volta do nome do lugar. Isso não diz
+// nada da categoria e ainda atrapalha (um "Pix enviado Fulano" parecia com qualquer outro Pix). Sobra só o lugar.
+const RUIDO_DO_BANCO = [
+  /\b(pix|ted|doc|transf\w*)( (enviad[oa]|recebid[oa]|realizad[oa]|agendad[oa]|programad[oa]|via pix|para|de))*\b/g,
+  /\b(compra|pagamento|pagto|pgto|pag|pagamentos)( (no|na|com|de|em|por|realizad[oa]|aprovad[oa]|efetuad[oa]))*( (cart[aã]o|qr ?code))?( (de )?(d[eé]bito|cr[eé]dito|elo|visa|master\w*))?\b/g,
+  /\b(d[eé]bito|cr[eé]dito|cart[aã]o|qr ?code|maquininha|contactless|aproxima[cç][aã]o|estabelecimento|lan[cç]amento|opera[cç][aã]o)\b/g,
+  /\b(mercado ?pago|picpay|nupay|pagseguro|pagbank|stone|cielo|getnet|sumup|sicredi|banestes|nubank|banco inter)\b( (institui[cç][aã]o|ip|s\.?a\.?))*/g,
+  /\binstitui[cç][aã]o de pagamento\b|\b(ltda|lt|eireli|epp|me|mei|s\/?a|s\.a\.|cia|com[eé]rcio de|comercio)\b\.?/g,
+  /\*|\b\d{2}\/\d{2}(\/\d{2,4})?\b|\b\d{1,2}:\d{2}\b|\b\d+\b|[|•·]/g,
+  /\.com(\.br)?\b|\bwww\.|[^a-z0-9\s]/g, // "NETFLIX.COM", "PAG*Loja", "Zé's" → só letras
+];
+/** "Pix enviado EXTRABOM SUPERMERCADOS LTDA" → "extrabom supermercados". Pura. */
+export function lugarDoLancamento(desc) {
+  let t = semAcentoX(String(desc || '')).toLowerCase();
+  for (const re of RUIDO_DO_BANCO) t = t.replace(re, ' ');
+  // "de", "para"… soltos no começo ou no fim (sobra de "cartão de débito") saem; sobrou só isso? Não tinha lugar nenhum
+  const vazia = w => /^(de|da|do|das|dos|para|pra|em|no|na|a|o|e|com|por)$/.test(w);
+  const palavras = t.split(/\s+/).filter(Boolean);
+  while (palavras.length && vazia(palavras[0])) palavras.shift();
+  while (palavras.length && vazia(palavras[palavras.length - 1])) palavras.pop();
+  // app de entrega na frente ("IFOOD *RESTAURANTE X") é entrega, não restaurante
+  const lugar = palavras.join(' ');
+  const app = lugar.match(/^(ifood|rappi|aiqfome|99 ?food|uber ?eats|ze delivery)\b/);
+  return app ? app[0] : lugar;
 }
 
 /** Quanto entrou e quanto saiu no extrato inteiro (antes de marcar ou desmarcar nada). */
@@ -353,13 +386,22 @@ export function prepararImportacao(lido, conta, { expenses = [], incomes = [], c
     const entreContas = !fatura && !rende && (MEU_ENTRE_CONTAS.test(desc) || praSiMesmo);
     const futuro = it.data > today;
     let categoryId = null, sourceId = null;
-    if (gasto) categoryId = categoria(desc) || 'outros';
-    else sourceId = (ENTRADA_FONTE.find(([re]) => re.test(desc)) || [null, 'outros'])[1];
-    if (categoryId && !categories.some(c => c.id === categoryId)) categoryId = 'outros';
+    // 2.5.6.2 (JF, 07/12): a categoria sai do lugar (sem o "Pix enviado" em volta) e, se precisar, da hora. Não achou?
+    // Vai pra Outros marcado como "sem categoria", e depois de importar eu pergunto um por um.
+    let palpite = '';
+    if (gasto) {
+      const r = categoria(desc, { lugar: lugarDoLancamento(desc), hora: it.hora ?? null, valorCents: valor });
+      categoryId = (typeof r === 'string' ? r : r?.id) || null;
+      palpite = typeof r === 'object' && r?.por ? r.por : '';
+    } else sourceId = (ENTRADA_FONTE.find(([re]) => re.test(desc)) || [null, 'outros'])[1];
+    if (categoryId && !categories.some(c => c.id === categoryId)) categoryId = null;
+    const semCategoria = gasto && (!categoryId || categoryId === 'outros');
+    if (gasto && !categoryId) categoryId = 'outros';
     const motivo = igual ? 'já anotado' : fatura ? 'pagamento da fatura' : entreContas ? 'entre contas suas' : futuro ? 'data futura' : ehCartao && !gasto ? 'estorno ou crédito' : '';
     const proCartao = gasto && it.cartao === 'credito' && cartao;
     return { n, tipo: gasto ? 'gasto' : 'entrada', data: it.data, valorCents: valor, descricao: desc, categoryId, sourceId,
       contaId: proCartao ? cartao.id : conta?.id, ...(proCartao ? { destino: 'vai pro cartão' } : it.cartao === 'misto' && gasto ? { destino: 'saldo + cartão: confira' } : {}),
+      ...(semCategoria ? { semCategoria: true } : {}), ...(palpite ? { palpite } : {}),
       idBanco: it.idBanco || `${it.data}|${it.valorCents}|${desc.toLowerCase()}`, marcado: !motivo, motivo };
   });
 }

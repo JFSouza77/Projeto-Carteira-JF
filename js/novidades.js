@@ -7,6 +7,22 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.5.7 Alfa',
+    data: '07/12/2026',
+    nome: 'Cada Gasto no Seu Lugar',
+    t: 'No extrato, eu leio o nome de cada lugar e ponho o gasto na categoria certa. O que eu não souber, eu pergunto.',
+    itens: [
+      '🏷️ Categoria pelo lugar: Extrabom Supermercados vai pra Mercado, Posto Shell pra Transporte, iFood pra Delivery.',
+      '❓ Um por um: o que ficou sem categoria eu pergunto depois de importar. Você escolhe, ou deixa em Outros.',
+      '🧠 Eu aprendo: me ensinou onde vai um lugar? No próximo extrato ele já cai lá sozinho.',
+      '🤔 Palpite com aviso: Pix pode ser pra uma pessoa. Quando eu chuto, a lista mostra "palpite" e eu confirmo com você.',
+      '🕙 A hora conta: compra de noite num lugar sem nome claro eu chuto lanche, e confirmo com você.',
+    ],
+    qol: [
+      '🔒 Extrato mais seguro: PDF esquisito, com linha enorme, não trava mais a leitura.',
+    ],
+  },
+  {
     v: '2.5.6 Alfa',
     ate: '2.5.6.1',
     data: '07/12/2026',
