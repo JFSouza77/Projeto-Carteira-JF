@@ -27,8 +27,9 @@ if (!process.argv.includes('--instalar')) {
 const servidor = join(dirname(fileURLToPath(import.meta.url)), '..', 'servidor');
 const toml = join(servidor, 'wrangler.toml');
 const passo = (n, t) => console.log(`\n${n}/3 ${t}`);
-// no Windows o npx é um .cmd: precisa do shell
-const npx = (args, entrada) => spawnSync('npx', args, { cwd: servidor, shell: true, input: entrada, stdio: [entrada ? 'pipe' : 'inherit', 'inherit', 'inherit'] });
+// no Windows o npx é um .cmd: precisa do shell. O comando vai inteiro numa frase (sem lista de argumentos), que é o
+// jeito que o Node não reclama (aviso DEP0190, JF 07/12); os argumentos são fixos, nada vem de fora
+const npx = (args, entrada) => spawnSync(`npx ${args.join(' ')}`, { cwd: servidor, shell: true, input: entrada, stdio: [entrada ? 'pipe' : 'inherit', 'inherit', 'inherit'] });
 
 passo(1, 'Guardando a chave pública no wrangler.toml…');
 const antes = readFileSync(toml, 'utf8');
