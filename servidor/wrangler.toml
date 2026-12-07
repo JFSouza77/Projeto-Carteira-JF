@@ -38,7 +38,8 @@ VAPID_PUBLIC_KEY = ""
 # Selo de criador (12/11): apelido(s) da conta do criador, separados por vírgula. Só com a senha certa vale.
 CRIADOR_CONTAS = "jf"
 # Contato exigido pelos serviços de push (pode ser um e-mail seu ou o site do app)
-VAPID_CONTATO = "mailto:troque@exemplo.com"
+# 2.5.5.5: o iPhone recusa lembrete com contato de exemplo; o endereço do app serve de contato (sem e-mail pessoal no repositório)
+VAPID_CONTATO = "https://carteira-jf.pages.dev"
 
 # Segredos (NUNCA aqui; use: npx wrangler secret put NOME):
 #   ANTHROPIC_API_KEY   chave da API da Anthropic
