@@ -39,6 +39,7 @@ import { resumoIdentidade } from '../js/caos/identidade.js';
 import { analisarSerie, MOEDAS } from '../js/mercado.js';
 import { vozEstado, vozFalar } from './voz.js';
 import { GERADORES } from '../js/caos/falas.js';
+import { nomeImproprio } from '../js/caos/nome.js';
 import { mesclar, mudancasDesde, estadoVazio, normalizarApelido, LIMITE_MUDANCAS, recCifrado, ACESSO_RE } from '../js/sincronia.js';
 
 const MODELO_PADRAO = 'claude-opus-5-5';
@@ -823,6 +824,8 @@ async function contaCriar(req, env) {
   precisaKV(env);
   const corpo = await lerCorpo(req);
   const { apelido, senha } = lerCredenciais(corpo);
+  // 3.2.0 (JF, 07/12): apelido ofensivo não vira conta nova (a mesma regra do app, que já avisa antes)
+  if (nomeImproprio(apelido)) throw new ErroHttp(400, 'Esse apelido não dá. Escolha outro, por favor.');
   await limiteTentativas(req, env, apelido);
   if (await env.CARTEIRA_KV.get(`conta:${apelido}`)) throw new ErroHttp(409, 'Esse apelido já tem conta. Se for seu, toque em Entrar.');
   const sal = hex(crypto.getRandomValues(new Uint8Array(16)));

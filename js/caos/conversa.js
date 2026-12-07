@@ -15,6 +15,7 @@ import { acharTermo, ATUALIZADO_EM, GLOSSARIO } from './glossario.js';
 import { acharMoedaJogo, lerPacote, DICA_SEGURANCA, MOEDAS_JOGOS } from './moedas_jogos.js';
 import { lerPorcentagem, textoPorcentagem, lerOfertas, analisarOfertas, textoOfertas, lerOfertaUnica, textoOfertaUnica } from './ofertas.js';
 import { lerComparacaoPreco, textoComparacaoPreco } from './precos.js';
+import { nomeImproprio, AVISO_NOME_IMPROPRIO } from './nome.js';
 
 const GLOSSARIO_POR_TERMO = new Map(GLOSSARIO.map(g => [g.termo, g]));
 import { textoTendencia, quandoFoi, mercadoVelho, MOEDAS } from '../mercado.js';
@@ -1283,6 +1284,10 @@ function entenderBase(texto, { categories = [], anterior = null } = {}) {
   // porque "saco" (de produto) seria lido como desabafo.
   const comp = lerComparacaoPreco(base);
   if (comp) return { t: base, intent: 'comparar_preco', comparacao: comp, categoria: null, periodo: 'mes' };
+  // 3.2.0 (JF, 07/12): "me chama de <nick ofensivo>" é lido antes do palavrão e do valor ("p1k4" não vira gasto de
+  // R$ 1, "idiota" não vira xingamento): cai em mudar_apelido, que recusa sem repetir o nome.
+  const apelidoRuim = String(texto || '').toLowerCase().match(/(?:me chama|pode me chamar|me chame) de (.{2,30})$/);
+  if (apelidoRuim && nomeImproprio(apelidoRuim[1])) return { t: base, intent: 'mudar_apelido', apelido: apelidoRuim[1].trim(), categoria: null, periodo: 'mes' };
   const pv = lerPalavroes(base);
   // Xingou E perguntou ("burro, quanto gastei?"): ele lê os dois. Responde a pergunta, com uma reação curta antes.
   // Só xingamento, sem pergunta de verdade: segue como xingamento (com a paciência escalando).
@@ -3285,6 +3290,8 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
         ? { fato: `Claro! Você é ${perfil.nome && perfil.nome !== perfil.apelido ? `${perfil.nome}, e eu te chamo de ${perfil.apelido}` : perfil.apelido}. Se quiser mudar, é só falar "me chama de…".` }
         : { fato: 'Ainda não sei seu nome. Me conta? Diz "me chama de" e o seu nome.' };
     case 'mudar_apelido': {
+      // 3.2.0 (JF, 07/12): nick ofensivo não vira proposta, e ele não repete o nome (igual ao Perfil)
+      if (nomeImproprio(intencao.apelido)) return { fato: AVISO_NOME_IMPROPRIO };
       const novo = intencao.apelido.split(' ').map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
       return { gatilho: 'proposta_registro', vars: { valor: novo, categoria: 'seu novo nome' },
         fato: `Quer que eu passe a te chamar de ${novo}?`, acao: { tipo: 'mudar_apelido', apelido: novo } };
