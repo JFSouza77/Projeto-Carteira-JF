@@ -8,6 +8,7 @@ import {
   fluxoDeCaixa, spentIn, toISODate, faturasFuturas, parcelasDe, INCOME_SOURCES, idadeDe, faixaEtaria, situacaoCompromissos, analisarPlanejamento, cabeNoMes, sugerirCategoria, palavrasDe, faturaDoCartao, progressoMeta, resumoInvestimentos,
   formiguinhas, FORMIGA_LIMITE_CENTS, resumoCartoes, distribuicaoDosSaldos, usoDasContas, textoPapel, sugestaoDePapel,
   palpitePelaHora, cdiEmUso, rendeuDesde, moedaDaConta, cotacaoDe, lancamentoNaConta, formatMoeda, contaEmReais, contaInternacional, resumoInternacional, MOEDAS_CONTA,
+  cartaoDeLoja,
 } from '../engine.js';
 import { IDENTIDADE, textoPodeNaoPode, textoVida, textoComoFunciona, textoPrivacidade } from './identidade.js';
 import { acharTermo, ATUALIZADO_EM, GLOSSARIO } from './glossario.js';
@@ -2168,6 +2169,23 @@ export function lerPagamento(texto, accounts = []) {
     const porPalavra = accounts.filter(a => a.tipo === 'cartao' && [a.bank, a.nickname].filter(Boolean).map(norm)
       .some(n => n.split(/\s+/).some(w => w.length >= 4 && !GEN.test(w) && new RegExp(`\\b${w}\\b`).test(t))));
     if (porPalavra.length === 1) achou = porPalavra;
+  }
+  // 3.1.3 (JF, 07/12: "cartão de loja, tipo Amazon, Riachuelo, C&A, Americanas, 90% só tem a função de crédito… o certo
+  // não é perguntar se foi crédito ou débito"): falou do cartão da loja ("cartão Riachuelo", "no débito do cartão da
+  // Amazon"), é crédito naquele cartão, sem perguntar. "Na Riachuelo no débito do Nubank" continua débito do Nubank (o
+  // cartão citado é o do banco); Pix e dinheiro também ficam como foram ditos.
+  if (r.forma !== 'pix' && r.forma !== 'dinheiro') {
+    const GEN2 = /^(cartao|cartoes|credito|debito|conta|loja|banco|meu|minha|do|da|de|card)$/;
+    const palavras = a => [a.bank, a.nickname].filter(Boolean).map(norm).flatMap(n => [n, ...n.split(/\s+/)])
+      .filter(w => w.length >= 3 && !GEN2.test(w));
+    const esc = w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const lojas = accounts.filter(a => cartaoDeLoja(a) && a.modalidade !== 'parcelado');
+    const doCartao = lojas.filter(a => palavras(a).some(w => new RegExp(`\\bcartao (d[aeo]s? )?${esc(w)}\\b`).test(t)));
+    const citada = lojas.filter(a => palavras(a).some(w => new RegExp(`\\b${esc(w)}\\b`).test(t)));
+    const outroBanco = achou0.some(a => !cartaoDeLoja(a));
+    const loja = doCartao.length === 1 ? doCartao[0]
+      : (citada.length === 1 && (r.forma === 'cartao' || r.forma === 'credito' || (!r.forma && /\bcartao\b/.test(t))) && !outroBanco) ? citada[0] : null;
+    if (loja) { achou = [loja]; r.forma = 'credito'; }
   }
   if (achou.length > 1 && (r.forma === 'cartao' || r.forma === 'credito')) { const c = achou.filter(a => a.tipo === 'cartao'); if (c.length) achou = c; }
   if (achou.length > 1 && achou.every(a => a.tipo === 'cartao')) { const comum = achou.filter(a => a.modalidade !== 'parcelado'); if (comum.length === 1) achou = comum; }

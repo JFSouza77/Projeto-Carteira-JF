@@ -8,6 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.6.4 Alfa',
+    ate: '2.6.4.1',
     data: '07/12/2026',
     nome: 'Cara de Conversa',
     t: 'Enquanto fala, o C.A.O.S. muda a expressão de leve, como gente conversando.',
@@ -16,6 +17,7 @@ export const NOVIDADES = Object.freeze([
       '💳 Cartão de loja pelo nome: "comprei 120 na Riachuelo no cartão" já vai pro seu cartão Riachuelo, sem perguntar crédito ou débito.',
     ],
     qol: [
+      '🛍️ Cartão de loja é crédito: compra no cartão da Amazon, Riachuelo, C&A… vai direto pro crédito dele, sem perguntar.',
       '❓ Pergunta não vira resposta: se eu perguntei como você pagou e você pergunta outra coisa, eu respondo a pergunta nova.',
       '🛒 Descrição mais limpa: "compra do mês no mercado" fica só "Compra do mês", sem palavra repetida.',
       '🧘 Menos movimento: com "reduzir movimento" ligado no celular, a cara não fica trocando.',
