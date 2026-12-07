@@ -7,6 +7,18 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.6.2 Alfa',
+    data: '07/12/2026',
+    nome: 'Mil e Uma Caras',
+    t: 'Cada jeito do C.A.O.S. ganhou mais 4 caras, e elas vão trocando a cada mensagem.',
+    itens: [
+      '🎭 Mais caras do C.A.O.S.: no Chat, cada balão mostra uma expressão diferente (olho de coração, de estrela, piscadinha…), sem repetir a do balão de cima.',
+    ],
+    qol: [
+      '🎩 Mesmo avatar, outra cara: o chapéu, o cartão e a cor de cada avatar continuam; só muda a expressão do rosto.',
+    ],
+  },
+  {
     v: '2.6.1 Alfa',
     data: '07/12/2026',
     nome: 'Onde Está o Dinheiro',
