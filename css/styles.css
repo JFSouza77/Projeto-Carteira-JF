@@ -1680,12 +1680,14 @@ li.feito .passo-n { background: transparent; color: var(--ok); box-shadow: inset
 .moeda-box p { margin: 0; }
 .moeda-box[hidden], #fora-card[hidden] { display: none; }
 
-/* 2.5.9.1 (JF, 07/12: kaomoji desligado): o selo do avatar que fala, no balão e no aviso. Símbolo da forma num círculo
-   com a cor dela: mostra quem está falando (Turista, Feirante, Professor…) sem o rostinho de texto. */
-.msg.caos-msg .who .caos-face.mini.selo, .toast-face.selo {
-  display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border-radius: 50%;
-  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; font-size: .95rem; line-height: 1;
-  border: 1.5px solid var(--emo-cor, var(--caos)); background: color-mix(in srgb, var(--emo-cor, var(--caos)) 14%, var(--face-bg, transparent));
-  text-shadow: none; box-shadow: 0 0 8px color-mix(in srgb, var(--emo-cor, var(--caos)) 45%, transparent); transform: none;
-}
-.toast-face.selo { color: inherit; }
+/* 2.5.9.3 (JF, 07/12: "eu queria que você realmente colocasse o avatar, igual no Perfil"): o avatar de verdade no
+   balão do Chat e no aviso, no lugar do rostinho de texto. Os balões antigos guardam um retrato parado da forma. */
+.msg.caos-msg .who .caos-face.mini.av-balao { width: 44px; height: 44px; padding: 0; margin-right: 8px; flex: none;
+  background: none; border: 0; box-shadow: none; transform: none; font-size: 0; }
+.msg.caos-msg .who .caos-face.mini.av-balao.parado .av-particulas { display: none; }
+.toast-face.av-toast { width: 40px; height: 40px; padding: 0; flex: none; background: none; border: 0; box-shadow: none; font-size: 0; }
+.caos-face.av-balao svg, .toast-face.av-toast svg { width: 100%; height: 100%; display: block; overflow: visible; }
+/* 2.5.9.3: o avatar fica ao lado do texto (o texto contorna), como um chat de verdade */
+.msg.caos-msg:has(.av-balao) > .who { float: left; margin: 0 10px 2px 0; }
+.msg.caos-msg:has(.av-balao)::after { content: ''; display: block; clear: both; }
+.msg.caos-msg:has(.av-balao) > .acao { clear: both; }

@@ -3,7 +3,7 @@
 // Quem grava continua sendo a UI (via db.js), depois do Confirmar da pessoa.
 
 import { $, catById, dados, esc, renderizar, state } from '../estado.js';
-import { FORMAS, formaPara, rostoDaForma } from '../avatar.js';
+import { FORMAS, criarAvatar, formaPara, rostoDaForma } from '../avatar.js';
 import { IDENTIDADE, SUGESTOES, ajeitarRapaz, comoChamar, conversar, curiosidadeDoGasto, humorParaIA, emocaoDoMomento, rostoAvulso } from '../caos/index.js';
 import { accountBalance, lancamentoNaConta, formatMoeda, moedaDaConta, saldoDePartida, contaDoPapel, textoPapel, createCompromisso, transferenciasNaDataDoGasto, accountLabel, createTransferencia, depoisDoSaldo, marcarRecebido, editarConta, editarLancamento, formatBRL, sugerirCategoria, toISODate, palpitePelaHora } from '../engine.js';
 import * as conta from '../conta.js';
@@ -14,7 +14,7 @@ import { falar, falaTerminou } from '../voz.js';
 import { fraseDoPrint, resumoDoPrint } from '../caos/ofertas.js';
 import * as ia from '../ia.js';
 import * as imagens from '../imagens.js';
-import { MENOS_MOVIMENTO, avatarFala, formaDaMsg, guardarMemoria, ic, narrate, onboardingResposta, pintarRosto, renderPerfil, setRosto } from '../app.js';
+import { MENOS_MOVIMENTO, avatarFala, avatares, formaDaMsg, guardarMemoria, ic, narrate, onboardingResposta, pintarRosto, renderPerfil, setRosto } from '../app.js';
 import { onDelete, registrarEntrada, registrarGasto } from './lancar.js';
 import { guardarEmMeta, iniciarMeta, metaResposta, renderMes, salvarMetas } from './mes.js';
 import { renderContas } from './contas.js';
@@ -41,8 +41,53 @@ export function addMsg(msg) {
   renderChat();
 }
 
-/** 2.5.9.1: o símbolo da forma ("✈️ Turista" → "✈️"), pro selo no balão e no aviso. */
-export const seloDaForma = forma => (forma?.nome || '').split(' ')[0] || '🙂';
+
+// 2.5.9.3: retrato parado de cada forma (feito uma vez, com o avatar de verdade, e reaproveitado nos balões antigos)
+const retratos = new Map();
+function retratoDaForma(forma) {
+  if (retratos.has(forma)) return retratos.get(forma);
+  const tmp = document.createElement('span');
+  tmp.style.cssText = 'position:fixed;left:-200px;top:0;width:40px;height:40px';
+  document.body.appendChild(tmp);
+  let r = null;
+  try {
+    const a = criarAvatar(tmp, { tamanho: 'pequeno', forma });
+    r = { html: tmp.innerHTML, cor: tmp.style.getPropertyValue('--cor'), forma: tmp.dataset.forma, veste: tmp.dataset.veste || '' };
+    a.destruir();
+  } catch { r = null; }
+  tmp.remove();
+  retratos.set(forma, r);
+  return r;
+}
+let ultimaFalada = -1; // o índice do último balão cuja boca já falou (re-render não fala de novo)
+function avatarDosBaloes(log) {
+  try { avatares.balao?.destruir(); } catch { /* segue */ }
+  avatares.balao = null;
+  const els = [...log.querySelectorAll('[data-msg]')];
+  const vivoEl = els.at(-1);
+  for (const el of els) {
+    const i = Number(el.dataset.msg), m = state.chat[i];
+    if (!m) continue;
+    const f = formaDaMsg(m), forma = FORMAS[f];
+    if (!forma) { setRosto(el, rostoDaForma(f, m.rosto, i)); continue; } // forma desconhecida: o rostinho segura (3ª lei)
+    el.className = 'caos-face mini av-balao';
+    el.title = forma.nome.replace(/^\S+\s/, '');
+    if (el === vivoEl) {
+      try {
+        avatares.balao = criarAvatar(el, { tamanho: 'pequeno', forma: f });
+        if (i > ultimaFalada && !m.digitando && !m.temp) { ultimaFalada = i; avatares.balao.falarPor?.(String(m.texto || '').slice(0, 400)); }
+        continue;
+      } catch { /* cai no retrato */ }
+    }
+    const r = retratoDaForma(f);
+    if (!r) { setRosto(el, rostoDaForma(f, m.rosto, i)); continue; }
+    el.classList.add('avatar', 'avatar-pequeno', 'parado');
+    el.setAttribute('aria-hidden', 'true');
+    el.style.setProperty('--cor', r.cor || forma.cor);
+    el.dataset.forma = r.forma; el.dataset.veste = r.veste;
+    el.innerHTML = r.html;
+  }
+}
 
 export function renderChat() {
   const log = $('#chat-log');
@@ -60,19 +105,10 @@ export function renderChat() {
       if (m.digitando) return `<li class="msg caos-msg pensando digitando" style="--msg-cor:${fcor}" aria-label="C.A.O.S. está digitando"><span class="who" aria-hidden="true"><span class="caos-face mini" data-msg="${i}"></span></span><span class="pontos" aria-hidden="true"><i></i><i></i><i></i></span> digitando</li>`;
       return `<li class="msg caos-msg ${m.temp ? 'pensando' : ''}" style="--msg-cor:${fcor}"><span class="who" aria-label="C.A.O.S.${m.ia ? ' com IA' : ''}"><span class="caos-face mini" data-msg="${i}" aria-hidden="true"></span>${m.ia ? '<span class="tag-ia">IA</span>' : ''}</span>${textoDaMsg(m.texto)}${acao}</li>`;
     }).join('');
-    // 2.5.9.1 (JF, 07/12: "os rostinhos em kaomoji a gente vai desligar pra dar lugar aos avatares corretos pra cada
-    // tipo de conversa"): o balão leva o selo do avatar que fala (o símbolo e a cor da forma), não mais o rostinho de
-    // texto. O avatar animado de verdade fica no topo da conversa; um por balão pesaria no celular.
-    for (const el of log.querySelectorAll('[data-msg]')) {
-      const i = Number(el.dataset.msg), m = state.chat[i];
-      if (!m) continue;
-      const f = formaDaMsg(m), forma = FORMAS[f];
-      if (!forma) { setRosto(el, rostoDaForma(f, m.rosto, i)); continue; } // forma desconhecida: o rostinho segura (3ª lei)
-      el.classList.add('selo');
-      el.textContent = seloDaForma(forma);
-      el.title = forma.nome.replace(/^\S+\s/, '');
-      el.style.setProperty('--emo-cor', forma.cor);
-    }
+    // 2.5.9.3 (JF, 07/12: "eu queria que você realmente colocasse o avatar, igual estão fazendo no Perfil"): cada balão
+    // leva o avatar da forma que fala, no lugar do rostinho de texto. O do balão mais novo é vivo (pisca, mexe e a boca
+    // acompanha a fala); os de antes ficam parados (um retrato da forma), pra conversa longa não pesar no celular
+    avatarDosBaloes(log);
   }
   const ult = [...state.chat].reverse().find(m => m.de === 'caos');
   const sug = ult?.sugestoes?.length ? ult.sugestoes : SUGESTOES.slice(0, 6);
