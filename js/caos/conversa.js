@@ -6,7 +6,7 @@ import {
   formatBRL, parseAmount, periodRange, ofensiva, aReceber, comReforco, sumInRange, topCategories, summarizeMonth, forecastMonth,
   incomeIn, monthKey, shiftMonth, monthLabel, accountBalance, accountLabel, totalBalance, analyze, folgaDoPiso, dividirEntrePisos, resumoPisos, sugerirTransferencias,
   fluxoDeCaixa, spentIn, toISODate, faturasFuturas, parcelasDe, INCOME_SOURCES, idadeDe, faixaEtaria, situacaoCompromissos, analisarPlanejamento, cabeNoMes, sugerirCategoria, palavrasDe, faturaDoCartao, progressoMeta, resumoInvestimentos,
-  formiguinhas, FORMIGA_LIMITE_CENTS, resumoCartoes, usoDasContas, textoPapel, sugestaoDePapel,
+  formiguinhas, FORMIGA_LIMITE_CENTS, resumoCartoes, distribuicaoDosSaldos, usoDasContas, textoPapel, sugestaoDePapel,
   palpitePelaHora, cdiEmUso, rendeuDesde, moedaDaConta, cotacaoDe, lancamentoNaConta, formatMoeda, contaEmReais, contaInternacional, resumoInternacional, MOEDAS_CONTA,
 } from '../engine.js';
 import { IDENTIDADE, textoPodeNaoPode, textoVida, textoComoFunciona, textoPrivacidade } from './identidade.js';
@@ -1765,6 +1765,8 @@ function entenderSimples(t, { categories = [], anterior = null } = {}) {
   // Agora tem resposta de verdade: o básico (reserva, prazo, renda fixa) e onde anota no app, sem indicar produto.
   if (/(como (eu )?(faco|faz) (pra|para) investir|como (eu )?(comeco|comecar|posso|devo|consigo) (a )?investir|como investir|(quero|queria|gostaria de|preciso) (comecar a |aprender a )?investir|onde (eu )?(posso |devo )?investir|por onde (eu )?comec\w* (a )?investir|(qual|quais) (e |eh |sao )?(o |os )?melhor(es)? investimentos?|como funciona(m)? (o |os )?investimentos?|dicas? de investimentos?|nunca investi|(adicion|cadastr|anot|coloc|lanc|registr)\w* (um |uma |meu |o |os |meus )?(investimento|aplicacao)|^investimentos?\W*$|^investir\W*$)/.test(t)) return { ...r, intent: 'como_investir' };
   if (/(quanto (eu )?(tenho )?investido|meus investimentos|minha carteira de investimento|quanto (meus investimentos|meu investimento) (rende|rendeu|renderam)|como (estao|esta) (meus|o meu|os meus) investimentos?)/.test(t)) return { ...r, intent: 'meus_investimentos' };
+  // 3.1.1 (JF, 07/12, ideia do PicPay): "onde está meu dinheiro?", "como está distribuído meu saldo?"
+  if (/(onde (esta|ta|fica|estao|tao) (o |todo o |os )?(meu|meus) (dinheiro|saldos?)|(meu|o) dinheiro (esta|ta) onde|distribui\w* (do |dos |de )?(meu |meus |o |os )?(saldos?|dinheiro)|como (esta|ta) (distribuido|dividido|espalhado) (o |meu )?(dinheiro|saldo)|em (qual|que) banco (esta|ta|tenho) mais)/.test(t)) return { ...r, intent: 'distribuicao' };
   // Saldo (06/11): "quanto eu tenho guardado no total?", "quanto tem nas contas?", "quanto poupei?"
   if (!/(pra|para) (pagar|gastar)/.test(t) && /(\bsaldo\b|quanto (eu )?(tenho|tem|ainda tenho|sobrou)\b(?! (pra|para|de) )|tenho guardado|guardad[oa]s?\b|poupad[oa]s?\b|quanto (eu )?(guardei|poupei|juntei)|dinheiro (no|na|nos|nas) (banco|conta)|tenho no banco|nas contas|no total)/.test(t)
     && !/(gast|entrada|recebi|rendimento|planej)/.test(t)) return { ...r, intent: 'saldo' };
@@ -2450,6 +2452,15 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
   const mes = monthKey(today);
 
   switch (intencao.intent) {
+    case 'distribuicao': { // 3.1.1 (JF, ideia do PicPay): por banco, com a porcentagem
+      const d = distribuicaoDosSaldos(accounts, expenses, incomes, dados.transferencias || []);
+      if (!d.itens.length) return { fato: 'Não achei saldo positivo em conta em reais. Atualize o saldo das contas em 🏦 Contas que eu mostro onde está o seu dinheiro.', cru: true, sugestoes: ['Qual meu saldo?'] };
+      const pct = p => `${String(p).replace('.', ',')}%`;
+      const lista = d.itens.map(i => `${i.nome}: ${formatBRL(i.cents)} (${pct(i.pct)})`).join('; ');
+      const topo = d.itens[0];
+      const dica = d.itens.length > 1 && topo.pct >= 70 ? ` Quase tudo está no ${topo.nome}: se ele sair do ar, você fica sem acesso. Vale ter uma reserva em outro banco.` : '';
+      return { fato: `Seu dinheiro em reais (${formatBRL(d.totalCents)}) está assim: ${lista}.${dica} O gráfico fica em 🏦 Contas → Onde está seu dinheiro.`, cru: true, sugestoes: ['Qual meu saldo?', 'Como está meu mês?'] };
+    }
     case 'chegada': { // 3.1.0 (JF, 07/12): oi de amigo, com o resumo do mês e a porta aberta pra mandar os gastos
       const t = intencao.t || '';
       const hora = new Date(now).getHours();

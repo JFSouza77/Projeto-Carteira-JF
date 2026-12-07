@@ -2,7 +2,7 @@
 // entre contas. Mudou só de arquivo, o jeito de funcionar é o mesmo.
 
 import { $, centsToInput, esc, state, renderizar } from '../estado.js';
-import { PAPEIS_CONTA, definirPapel, saldoDePartida, textoPapel, ajustarCartao, resumoCartoes, faturasFuturas, monthLabel, BANKS, TIPOS_CONTA, TIPOS_INVESTIMENTO, accountBalance, accountLabel, agruparPorBanco, atualizarInvestimento, comReforco, createAccount, createCartao, createExpense, createIncome, createInvestimento, createTransferencia, diferencaDoSaldo, editarConta, faturaDoCartao, folgaDoPiso, formatBRL, parseAmount, parseSignedAmount, raioXCartao, rendimentoEstimado, rendeuDesde, cdiEmUso, contaInternacional, moedaDaConta, formatMoeda, MOEDAS_CONTA, resumoInternacional, QUANDO_GUARDA, resumoInvestimentos, toISODate, totalBalance } from '../engine.js';
+import { distribuicaoDosSaldos, PAPEIS_CONTA, definirPapel, saldoDePartida, textoPapel, ajustarCartao, resumoCartoes, faturasFuturas, monthLabel, BANKS, TIPOS_CONTA, TIPOS_INVESTIMENTO, accountBalance, accountLabel, agruparPorBanco, atualizarInvestimento, comReforco, createAccount, createCartao, createExpense, createIncome, createInvestimento, createTransferencia, diferencaDoSaldo, editarConta, faturaDoCartao, folgaDoPiso, formatBRL, parseAmount, parseSignedAmount, raioXCartao, rendimentoEstimado, rendeuDesde, cdiEmUso, contaInternacional, moedaDaConta, formatMoeda, MOEDAS_CONTA, resumoInternacional, QUANDO_GUARDA, resumoInvestimentos, toISODate, totalBalance } from '../engine.js';
 import * as db from '../db.js';
 import { temaBanco } from '../cores.js';
 import { ic, narrate, pintarOlhos, saldoTxt, saldoVisivel, toast } from '../app.js';
@@ -55,6 +55,7 @@ export function renderContas() {
   $('#bank-total').textContent = saldoTxt(totalBalance(state.accounts, state.expenses, state.incomes, state.transferencias));
   pintarOlhos();
   renderResumoCartoes();
+  renderDistribuicao();
   // 2.5.9: conta em outra moeda sai dos bancos em reais e vai pro bloco Contas internacionais
   const gruposBanco = agruparPorBanco(state.accounts.filter(a => !contaInternacional(a)));
   renderInternacionais();
@@ -387,6 +388,29 @@ function renderResumoCartoes() {
     <ul class="cartoes-lista">${r.itens.map(linha).join('')}</ul>` : ''}${r.lojas.length ? `
     <p class="cartoes-titulo cartoes-loja">Cartões de loja e crediário <small class="muted">(fora do total)</small></p>
     <ul class="cartoes-lista">${r.lojas.map(linha).join('')}</ul>` : ''}`;
+}
+
+// 2.6.1 (JF, 07/12, ideia do PicPay): a barra dividida com a cor de cada banco e a lista com quanto e quantos %
+function renderDistribuicao() {
+  const d = distribuicaoDosSaldos(state.accounts, state.expenses, state.incomes, state.transferencias);
+  $('#dist-card').hidden = !d.itens.length;
+  if (!d.itens.length) return;
+  $('#res-dist').textContent = `${d.itens.length} ${d.itens.length === 1 ? 'banco' : 'bancos'}`;
+  const pct = p => `${String(p).replace('.', ',')}%`;
+  const cor = i => temaBanco(i.bank === 'Outro' ? i.nome : i.bank);
+  $('#dist-resumo').innerHTML = `
+    <p class="cartoes-titulo">Seu dinheiro em reais: <b>${saldoTxt(d.totalCents)}</b></p>
+    <div class="dist-barra" role="img" aria-label="${esc(d.itens.map(i => `${i.nome} ${pct(i.pct)}`).join(', '))}">${d.itens.map(i => `<i style="width:${i.pct}%;background:${cor(i).cor}"></i>`).join('')}</div>
+    <ul class="cartoes-lista">${d.itens.map(i => {
+    const tema = cor(i);
+    return `<li><button type="button" class="cartao-linha" data-cartao-banco="${esc(i.bank)}" style="--banco-cor:${tema.cor};--banco-fundo:${tema.fundo};--banco-letra:${tema.letra}">
+        <span class="cartao-mini" aria-hidden="true">${tema.marca || esc(tema.sigla)}</span>
+        <span class="cartao-info"><strong>${esc(i.nome)}</strong><small class="muted">${i.contas === 1 ? '1 conta' : `${i.contas} contas`}</small></span>
+        <span class="cartao-num"><strong class="num">${saldoTxt(i.cents)}</strong><small class="muted">${pct(i.pct)}</small></span>
+        <span class="limite-bar fina" aria-hidden="true"><i style="width:${Math.min(100, i.pct)}%;background:${tema.cor}"></i></span>
+      </button></li>`;
+  }).join('')}</ul>
+    <p class="muted small">Só contas em reais com saldo positivo. Cartão, conta no vermelho e dinheiro guardado pra outra pessoa ficam de fora.</p>`;
 }
 
 export function itemCartao(a) {

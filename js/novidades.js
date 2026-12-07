@@ -7,6 +7,19 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.6.1 Alfa',
+    data: '07/12/2026',
+    nome: 'Onde Está o Dinheiro',
+    t: 'Veja em que banco está cada pedaço do seu dinheiro, com a porcentagem de cada um.',
+    itens: [
+      '🏦 Onde está seu dinheiro: em Contas, um quadro novo mostra quanto você tem em cada banco e a porcentagem de cada um.',
+      '💬 Pergunte no Chat: "onde está meu dinheiro?" e eu conto banco por banco, e aviso se quase tudo está num lugar só.',
+    ],
+    qol: [
+      '👆 Toque no banco: no quadro "Onde está seu dinheiro", tocar num banco abre as contas dele.',
+    ],
+  },
+  {
     v: '2.6.0 Alfa',
     ate: '2.6.0.1',
     data: '07/12/2026',
