@@ -8,7 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.5.7 Alfa',
-    ate: '2.5.7.1',
+    ate: '2.5.7.2',
     data: '07/12/2026',
     nome: 'Cada Gasto no Seu Lugar',
     t: 'No extrato, eu leio o nome de cada lugar e ponho o gasto na categoria certa. O que eu não souber, eu pergunto.',
