@@ -7,6 +7,23 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.5.8 Alfa',
+    data: '07/12/2026',
+    nome: 'Rende, Dólar e Escrita',
+    t: 'Eu mostro quanto a conta já rendeu, entendo gasto em dólar e leio melhor o que você escreve.',
+    itens: [
+      '📈 Quanto já rendeu: na conta que rende % do CDI, eu mostro quanto rendeu desde que você atualizou o saldo.',
+      '💵 Gasto em dólar ou euro: "gastei 20 dólares na Steam" eu converto pela cotação do dia, ou pergunto quanto deu em reais.',
+      '✍️ Escrita do dia a dia: "trinta reais", "almosso", "gazolina", "abasteci 100" e "ifod" eu entendo.',
+      '🤔 Perguntas soltas: "tô no vermelho?", "tô devendo?" e "como tá meu mês?" agora têm resposta.',
+    ],
+    qol: [
+      '🔢 Valor com ponto e vírgula: "1,234.56" (jeito americano) não vira mais R$ 1,23.',
+      '📊 Um CDI só: a tela de Contas e o Chat usam o mesmo CDI (o mais recente).',
+      '🛡️ Valor por engano: número gigante digitado sem querer não entra como valor.',
+    ],
+  },
+  {
     v: '2.5.7 Alfa',
     ate: '2.5.7.4',
     data: '07/12/2026',

@@ -2,7 +2,7 @@
 // entre contas. Mudou só de arquivo, o jeito de funcionar é o mesmo.
 
 import { $, centsToInput, esc, state, renderizar } from '../estado.js';
-import { PAPEIS_CONTA, definirPapel, saldoDePartida, textoPapel, ajustarCartao, resumoCartoes, faturasFuturas, monthLabel, BANKS, TIPOS_CONTA, TIPOS_INVESTIMENTO, accountBalance, accountLabel, agruparPorBanco, atualizarInvestimento, comReforco, createAccount, createCartao, createExpense, createIncome, createInvestimento, createTransferencia, diferencaDoSaldo, editarConta, faturaDoCartao, folgaDoPiso, formatBRL, parseAmount, parseSignedAmount, raioXCartao, rendimentoEstimado, QUANDO_GUARDA, resumoInvestimentos, toISODate, totalBalance } from '../engine.js';
+import { PAPEIS_CONTA, definirPapel, saldoDePartida, textoPapel, ajustarCartao, resumoCartoes, faturasFuturas, monthLabel, BANKS, TIPOS_CONTA, TIPOS_INVESTIMENTO, accountBalance, accountLabel, agruparPorBanco, atualizarInvestimento, comReforco, createAccount, createCartao, createExpense, createIncome, createInvestimento, createTransferencia, diferencaDoSaldo, editarConta, faturaDoCartao, folgaDoPiso, formatBRL, parseAmount, parseSignedAmount, raioXCartao, rendimentoEstimado, rendeuDesde, cdiEmUso, QUANDO_GUARDA, resumoInvestimentos, toISODate, totalBalance } from '../engine.js';
 import * as db from '../db.js';
 import { temaBanco } from '../cores.js';
 import { ic, narrate, pintarOlhos, saldoTxt, saldoVisivel, toast } from '../app.js';
@@ -164,7 +164,7 @@ export function itemConta(a) {
     <li class="${a.paraQuem ? 'de-outro' : ''}"><details class="conta-det"${contasAbertas.has(a.id) ? ' open' : ''} data-conta-det="${esc(a.id)}">
       <summary class="account-head"><strong>${iconeConta(a)} ${esc(accountLabel(a))}</strong><span class="num ${bal < 0 && saldoVisivel() ? 'bad' : ''}">${saldoTxt(bal)}</span></summary>
       ${tags ? `<div class="tags">${tags}</div>` : ''}
-      <small class="muted">${saldoVisivel() ? `Saldo informado ${formatBRL(a.balanceCents)} em ${desde}${bal !== a.balanceCents ? ', mais os lançamentos desde então' : ''}.` : `Saldo atualizado em ${desde}. Toque no olhinho pra ver os valores.`}${a.paraQuem ? ' Não entra no seu saldo total.' : ''}</small>
+      <small class="muted">${saldoVisivel() ? `Saldo informado ${formatBRL(a.balanceCents)} em ${desde}${bal !== a.balanceCents ? ', mais os lançamentos desde então' : ''}.` : `Saldo atualizado em ${desde}. Toque no olhinho pra ver os valores.`}${a.paraQuem ? ' Não entra no seu saldo total.' : ''}${(() => { const r = saldoVisivel() && rendeuDesde(a, bal, cdiEmUso(state.perfil, state.mercado)?.valor); return r ? ` Pelo CDI, rendeu uns ${formatBRL(r.cents)} desde então (estimativa, antes do imposto): quando conferir no banco, atualize o saldo.` : ''; })()}</small>
       <div class="account-actions">
         <button class="ghost" data-acc-update="${esc(a.id)}">Atualizar saldo</button>
         <button class="ghost" data-acc-partida="${esc(a.id)}">Já tinha antes</button>
@@ -185,10 +185,9 @@ export const bancosAbertos = new Set();
 
 export function raioXDoBanco(g) {
   // CDI: o mais recente entre o que a pessoa digitou e o do servidor (mercado, atualizado todo dia útil)
-  const manual = state.perfil?.cdiAnualPct ? { v: state.perfil.cdiAnualPct, em: state.perfil.cdiEm || 0 } : null;
-  const doMercado = Number(state.mercado?.cdi?.valor) > 0 ? { v: Number(state.mercado.cdi.valor), em: Date.parse(state.mercado.atualizadoEm) || 0 } : null;
-  const fonte = [manual, doMercado].filter(Boolean).sort((a, b) => b.em - a.em)[0] || null;
-  const cdi = fonte?.v || null;
+  // 2.5.8: a mesma regra da conversa (cdiEmUso, no motor)
+  const fonte = cdiEmUso(state.perfil, state.mercado);
+  const cdi = fonte?.valor || null;
   // data do CDI (achado do GPT, 13/11): a taxa muda; depois de 30 dias avisa que pode estar velha
   const cdiEm = fonte?.em || null;
   const cdiVelho = !!(cdi && (!cdiEm || Date.now() - cdiEm > 30 * 864e5));
@@ -214,6 +213,7 @@ export function raioXDoBanco(g) {
         <dt>O que é</dt><dd>${esc(TIPOS_CONTA[a.subtipo || 'corrente'] || 'Conta')}</dd>
         <dt>Saldo</dt><dd>${formatBRL(bal)}</dd>
         <dt>Rendimento</dt><dd>${a.rendeCdiPct ? `${String(a.rendeCdiPct).replace('.', ',')}% do CDI${rende ? ` · ~${formatBRL(rende.mesCents)} por mês` : ''}` : '<span class="muted">não informado</span>'}</dd>
+        ${(() => { const r = rendeuDesde(a, bal, cdi); return r ? `<dt>Rendeu desde ${new Date(a.balanceAt).toLocaleDateString('pt-BR')}</dt><dd>~${formatBRL(r.cents)} <small class="muted">(${r.diasUteis} ${r.diasUteis === 1 ? 'dia útil' : 'dias úteis'}, antes do imposto)</small></dd>` : ''; })()}
         ${reforca ? `<dt>Aumenta o limite de</dt><dd>${esc(accountLabel(reforca))}</dd>` : ''}
         ${a.guardaCompra ? `<dt>Guarda a cada compra</dt><dd>${formatBRL(a.guardaCompra.valorCents)} ${esc(QUANDO_GUARDA[a.guardaCompra.quando] || '')}</dd>` : ''}
         <dt>De quem é</dt><dd>${a.paraQuem ? `de ${esc(a.paraQuem)} (fora do seu saldo)` : 'seu'}</dd>
