@@ -3697,7 +3697,7 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
         : { fato: 'Beleza! Se precisar de mais alguma coisa, é só chamar.', cru: true, sugestoes: [] };
     case 'recomecar': // 2.3.5.5 (Dona Débora): o caminho pro "Começar do zero", sem apagar nada daqui
       // 3.2.1 (JF, 07/12): os dois resets, cada um com o seu papel
-      return { fato: 'Dá sim! Fica em ⚙️ Ajustes → Seus dados → Recomeçar. Tem dois: "Zerar saldos" apaga entradas, gastos e transferências e zera os bancos, mas deixa bancos, cartões (com as faturas abertas) e contas a pagar. "Começar do zero" apaga tudo, até os bancos, e eu esqueço quem você é. Se quiser, antes faça um backup ali embaixo. Toca em Confirmar que eu te levo até lá.',
+      return { fato: 'Dá sim! Fica em ⚙️ Ajustes → Seus dados → Recomeçar. Tem dois: "Zerar saldos" zera o dinheiro: apaga entradas, gastos e transferências e zera bancos e faturas dos cartões, mas deixa o cadastro dos bancos, cartões e contas fixas. "Começar do zero" apaga tudo, até os bancos, e eu esqueço quem você é. Se quiser, antes faça um backup ali embaixo. Toca em Confirmar que eu te levo até lá.',
         cru: true, sugestoes: [], acao: { tipo: 'abrir_recomecar' } };
     case 'rende_conta': { // 2.3.5.9 (pergunta do André): estimativa pelo CDI, sem mexer no saldo (o motor nunca muda o saldo)
       const cdi = cdiEmUso(dados.perfil, dados.mercado)?.valor || null; // 2.5.8: a mesma regra da tela de Contas

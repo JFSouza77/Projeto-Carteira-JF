@@ -41,13 +41,14 @@ test('começar do zero: conta fixa que já venceu fica quitada, a que ainda vai 
 });
 
 // 2.7.1.2 (JF: "começar do zero zera tudo e ele esquece quem você é; o reset de saldo só entrada, saída e saldo")
-test('os dois resets: zerar saldos guarda cartão e contas a pagar; começar do zero apaga tudo', () => {
+test('os dois resets: zerar saldos zera o dinheiro (cartão junto) e guarda os cadastros; começar do zero apaga tudo', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('id="zerar-saldos"') && html.includes('id="recomecar-tudo"'));
   const aj = readFileSync(new URL('../js/telas/ajustes.js', import.meta.url), 'utf8');
   const zerar = aj.slice(aj.indexOf('async function apagarLancamentos'));
   assert.match(zerar, /db\.remove\(db\.STORES\.incomes/);
-  assert.match(zerar, /cartoes\.has\(g\.accountId\)/, 'compra no cartão fica');
+  assert.ok(!/cartoes\.has/.test(zerar), 'compra no cartão também sai (zerar o dinheiro)');
+  assert.match(zerar, /faturaPagaAte: null/);
   assert.match(zerar, /quitarVencidos/);
   const tudo = aj.slice(aj.indexOf('export async function comecarDoZero'), aj.indexOf('async function apagarLancamentos'));
   for (const s of ['S.accounts', 'S.compromissos', "setMeta('perfil', null)", "'chat'", "'caosMemory'"]) assert.ok(tudo.includes(s), s);

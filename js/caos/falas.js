@@ -1590,7 +1590,7 @@ export const GERADORES = {
         'Foi mal, pesei a mão. Essa eu não repito mais com você.',
         'Desculpa, a ideia era brincar, não ofender. Anotei aqui pra não repetir.',
         'Poxa, desculpa. Vou tirar essa do meu repertório com você.',
-        'Entendi, passei do ponto. Não repito essa. E valeu por falar.',
+        'Entendi, passei do ponto. Foi mal, não repito essa. E valeu por falar.',
         'Foi mal mesmo. Brincadeira boa é a que os dois riem; essa sai da lista.',
       ],
     },
