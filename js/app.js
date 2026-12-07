@@ -1652,9 +1652,14 @@ function bind() {
     b.classList.add('ouvindo');
     b.setAttribute('aria-label', 'Ouvindo… toque pra parar');
     toast('Pode falar, tô ouvindo…');
+    const campoMic = $('#chat-input');
     try {
-      enviarPergunta(await ouvir());
+      // 2.6.0.1: o que ele vai ouvindo aparece no campo; no fim, envia
+      const ouvido = await ouvir({ parcial: t => { if (campoMic) campoMic.value = t; } });
+      if (campoMic) campoMic.value = '';
+      enviarPergunta(ouvido);
     } catch (e) {
+      if (campoMic) campoMic.value = '';
       addMsg({ de: 'caos', texto: `${e.message} Plano B: toca no campo de mensagem e usa o microfone do próprio teclado (o 🎤 perto da barra de espaço). Ele escreve o que você falar e aí é só enviar.` });
       $('#chat-input')?.focus();
     } finally {

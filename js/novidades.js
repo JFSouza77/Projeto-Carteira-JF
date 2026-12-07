@@ -8,6 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.6.0 Alfa',
+    ate: '2.6.0.1',
     data: '07/12/2026',
     nome: 'Fala, C.A.O.S.!',
     t: 'Eu respondo seu "bom dia" como amigo, escrevo a descrição sozinho e leio até 5 fotos de uma vez.',
@@ -18,6 +19,7 @@ export const NOVIDADES = Object.freeze([
     ],
     qol: [
       '📎 Quantas fotos vão: no Chat, o anexo mostra quantas fotos seguem junto antes de enviar.',
+      '🎤 Microfone no iPhone: no Chat, o que você fala aparece no campo enquanto fala; se o iPhone bloquear, eu ensino o atalho do teclado.',
     ],
   },
   {

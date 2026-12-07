@@ -366,7 +366,17 @@ export function pararDeOuvir() {
   try { atual?.stop(); } catch {}
 }
 
-export function ouvir({ limiteMs = 12000 } = {}) {
+// 2.6.0.1 (JF, 07/12: "o botão de usar o microfone não está funcionando", iPhone com o app instalado): no iPhone o
+// reconhecimento costuma mandar só o texto parcial e encerrar sem o "final"; agora o parcial vale (e aparece no campo
+// enquanto a pessoa fala). Com o app instalado na tela inicial, o iPhone às vezes nega o ditado do navegador: aí o
+// recado explica o plano B (o 🎤 do teclado), em vez de mandar ligar um ditado que já está ligado.
+export const appInstaladoNoIphone = () => {
+  try {
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    return ios && (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches);
+  } catch { return false; }
+};
+export function ouvir({ limiteMs = 12000, parcial = null } = {}) {
   return new Promise((resolve, reject) => {
     const R = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!R) return reject(new Error('Ditado não disponível neste navegador.'));
@@ -382,11 +392,20 @@ export function ouvir({ limiteMs = 12000 } = {}) {
     try {
       r = new R();
       r.lang = 'pt-BR';
-      r.interimResults = false;
+      r.interimResults = true;
       r.maxAlternatives = 1;
       r.continuous = false;
-      r.onresult = e => { texto = (e.results?.[0]?.[0]?.transcript || '').trim(); if (texto) fim(); };
-      r.onerror = e => fim(MOTIVO[e.error] || `Não consegui ouvir (${e.error || 'erro desconhecido'}).`);
+      r.onresult = e => {
+        const res = [...(e.results || [])];
+        texto = res.map(x => x?.[0]?.transcript || '').join(' ').replace(/\s+/g, ' ').trim();
+        try { parcial?.(texto); } catch { /* só mostra */ }
+        if (texto && res.length && res.every(x => x.isFinal)) fim();
+      };
+      r.onerror = e => {
+        if (texto && e.error !== 'not-allowed') return fim(); // já ouviu alguma coisa: vale o que ouviu
+        const negado = ['service-not-allowed', 'not-allowed'].includes(e.error) && appInstaladoNoIphone();
+        fim(negado ? 'O iPhone não deixa o app instalado usar o ditado do navegador.' : MOTIVO[e.error] || `Não consegui ouvir (${e.error || 'erro desconhecido'}).`);
+      };
       r.onnomatch = () => fim('Não entendi o áudio. Tenta de novo, mais devagar.');
       r.onend = () => fim(texto ? null : 'O navegador parou de ouvir sem me passar o que você disse.');
       atual = r;
