@@ -6,6 +6,7 @@
 // A cara da mensagem i é a (i % 5): duas mensagens seguidas nunca repetem a mesma cara.
 import { EMO_DA_FORMA } from './avatar.js';
 
+// <dados> (daqui até </dados> o ferramentas/exportar_caras_perfil.cjs copia pro Perfil, sem mudar nada)
 const L = 161, R = 239; // centro do olho esquerdo e do direito (o mesmo desenho do avatar.js)
 
 // Olhos: (cx) => { d, cheio }. Desenhados em volta do centro, pra servir nos dois lados.
@@ -81,7 +82,17 @@ const CARAS = {
   recompondo: [['arcoBaixo', null, 'tristes', 'sorrisinho'], ['lado', null, 'tristes', 'onda'], ['meio', null, 'altas', 'gato'], ['bolinha', null, 'tristes', 'lado']],
   espantado: [['bolao', null, 'arqueadas', 'oGrande'], ['bola', null, 'altas', 'aberto'], ['xis', null, 'arqueadas', 'o'], ['bolao', null, 'altas', 'zigue']],
   medo: [['bolao', null, 'tristes', 'zigue'], ['bolinha', null, 'tristes', 'o'], ['bolao', null, 'arqueadas', 'dentes'], ['alto', null, 'tristes', 'onda']],
+  // 2.6.3.1 (JF, 07/12: "o que estiver faltando, faz você, pra ir pro Perfil"): as emoções que só o Perfil usa
+  furia: [['fenda', null, 'bravas', 'zigue'], ['quadrado', null, 'bravas', 'dentes'], ['bolao', null, 'bravas', 'dentes'], ['seta', 'setaD', 'bravas', 'reta']],
+  desafio: [['meio', null, 'bravas', 'lado'], ['quadrado', 'fenda', 'umaAlta', 'ladoE'], ['estrela', null, 'bravas', 'abertoMeio'], ['fenda', null, 'retas', 'sorriso']],
+  nojo: [['seta', 'quadrado', 'tristes', 'onda'], ['fenda', null, 'bravas', 'tristinho'], ['linha', null, 'umaAlta', 'zigue'], ['meio', 'lado', 'tristes', 'ladoE']],
+  ansiedade: [['bola', null, 'tristes', 'zigue'], ['bolao', 'bolinha', 'tristes', 'onda'], ['lado', null, 'tristes', 'dentes'], ['alto', null, 'arqueadas', 'retaCurta']],
+  vergonha: [['arcoBaixo', null, 'tristes', 'onda'], ['lado', null, 'tristes', 'sorrisinho'], ['linha', null, 'tristes', 'gato'], ['bolinha', null, 'arqueadas', 'tristinho']],
+  inveja: [['lado', null, 'bravas', 'reta'], ['fenda', 'quadrado', 'umaAlta', 'ladoE'], ['meio', null, 'bravas', 'onda'], ['lado', null, 'umaAlta', 'tristinho']],
+  nostalgia: [['arcoBaixo', null, 'tristes', 'sorrisinho'], ['arcoLeve', null, 'arqueadas', 'tristinho'], ['linha', null, 'altas', 'sorriso'], ['bolinha', null, 'tristes', 'sorrisinho']],
+  esperanca: [['estrela', null, 'altas', 'sorriso'], ['bola', null, 'arqueadas', 'sorrisinho'], ['arco', null, 'altas', 'abertoMeio'], ['coracao', null, 'altas', 'sorrisinho']],
 };
+// </dados>
 
 export const VARIACOES_POR_EMOCAO = 4;
 export const EMOCOES_COM_VARIACAO = Object.freeze(Object.keys(CARAS));
@@ -100,9 +111,9 @@ export function varianteDaMsg(i) {
 }
 
 /** Desenha a cara extra v (1 a 4) no avatar já montado em el (vivo ou retrato). v = 0 deixa como está. */
-export function aplicarVariante(el, forma, v) {
+export function aplicarVariante(el, forma, v, emo = EMO_DA_FORMA[forma] || 'calmo') { // emo: pra testar uma emoção do Perfil
   if (!el || !v) return false;
-  const cara = carasDaEmocao(EMO_DA_FORMA[forma] || 'calmo')[v - 1];
+  const cara = carasDaEmocao(emo)[v - 1];
   const q = n => el.querySelector(`.av-${n}`);
   if (!cara || !q('olhoE') || !q('boca')) return false;
   for (const lado of ['olhoE', 'olhoD']) {
