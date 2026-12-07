@@ -1975,6 +1975,74 @@ Object.assign(GERADORES, {
     },
   },
 
+  // 3.1.7 (JF, 07/12): "de acordo com suas finanças, nesse ritmo você vai atingir o limite dos seus cartões antes do
+  // próximo salário. Aconselho segurar um pouco o crédito." Zoeira (a da loteria) só no Ácido (2ª lei).
+  credito_vai_estourar: {
+    moldes: ['{abre} {fato} {fecho}', '{fato} {fecho}'],
+    abre: {
+      geral: ['Fiz a conta do crédito.', 'Olhando seus cartões:', 'Aviso do crédito.', 'Projeção dos cartões:', 'Um toque sobre o crédito:'],
+      temNome: ['{nome}, fiz a conta do crédito:', 'Ei, {nome}, olha os cartões:', '{nome}, um toque sobre o crédito:', '{nome}, presta atenção nisso:', 'Aviso pra você, {nome}:'],
+    },
+    fato: {
+      geral: [
+        'No ritmo de {porDia} por dia no crédito, o limite que sobra ({resta}) acaba em {dias} dias, {ateQuando}.',
+        'Seus cartões têm {resta} de limite. Gastando {porDia} por dia, acaba em {dias} dias, {ateQuando}.',
+        'Nesse ritmo, o limite dos cartões acaba {ateQuando}: sobram {resta} e saem uns {porDia} por dia.',
+        'Pelo que você me passou, o crédito ({resta} livres) não chega {ateQuando}. Dura uns {dias} dias.',
+        'Do jeito que está indo ({porDia} por dia), os cartões batem no limite {ateQuando}.',
+      ],
+    },
+    fecho: {
+      geral: [
+        'Aconselho segurar um pouco o crédito.',
+        'Vale passar o que der pro débito ou Pix até lá.',
+        'Que tal dar uma segurada no cartão?',
+        'Segura o que não for essencial, que eu sigo de olho.',
+        'Diminuindo um pouco por dia, a conta fecha.',
+      ],
+      humor_acido: [
+        'Calma aí, você ainda não ganhou na loteria. Ou ganhou e não me contou?',
+        'O limite não é salário, viu?',
+        'Seu cartão já está suando frio.',
+        'Ganhou na Mega e esqueceu de me avisar?',
+        'O cartão não é poço sem fundo, chefe.',
+      ],
+    },
+  },
+
+  credito_pesado: {
+    moldes: ['{abre} {fato} {fecho}', '{fato} {fecho}'],
+    abre: {
+      geral: ['Anotado. E olha só:', 'Lancei. Mas repara:', 'Feito. Uma observação:', 'Anotei. Só um toque:', 'Pronto. Agora, cá entre nós:'],
+      temNome: ['Anotado, {nome}. E olha só:', 'Lancei, {nome}. Mas repara:', 'Feito, {nome}. Uma observação:', '{nome}, anotei. Só um toque:', 'Pronto, {nome}. Cá entre nós:'],
+    },
+    fato: {
+      geral: [
+        'Tô vendo que você tem gastado bastante no crédito: {pct}% do que saiu em 30 dias ({total}).',
+        'Nos últimos 30 dias, {pct}% dos seus gastos foram no cartão: {total} em {qtd} compras.',
+        'O crédito levou {total} em 30 dias, {pct}% de tudo que saiu.',
+        'Foram {qtd} compras no crédito em 30 dias, somando {total}.',
+        'Quase tudo está indo pro cartão: {pct}% dos gastos do último mês.',
+      ],
+    },
+    fecho: {
+      geral: [
+        'Você não acha que é uma boa dar uma segurada?',
+        'Lembra: o crédito de hoje é a fatura do mês que vem.',
+        'Que tal usar mais o débito ou o Pix por uns dias?',
+        'Dá uma segurada, que a fatura chega.',
+        'Eu sigo de olho, mas vale maneirar.',
+      ],
+      humor_acido: [
+        'Calma aí, cara, você ainda não ganhou na loteria. Ou se ganhou, pelo menos não me contou ainda.',
+        'O cartão não é dinheiro infinito, viu?',
+        'Desse jeito a fatura vai chegar de limusine.',
+        'Ganhou na loteria e não me chamou pra comemorar?',
+        'O cartão já pediu pra tirar férias de você.',
+      ],
+    },
+  },
+
   cartao_vence: {
     moldes: ['{abre} {fato} {fecho}', '{fato} {fecho}'],
     abre: {

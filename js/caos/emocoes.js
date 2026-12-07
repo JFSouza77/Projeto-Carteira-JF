@@ -60,6 +60,8 @@ const EFEITO = {
   piso_geral_estourado: { ansiedade: 3, medo: 1.5, carinho: 1.5 },
   piso_geral_perto: { ansiedade: 2, carinho: 1 },
   cartao_limite: { ansiedade: 3, medo: 2 },
+  credito_vai_estourar: { ansiedade: 3.5, medo: 1.5, carinho: 1 }, // 3.1.7
+  credito_pesado: { ansiedade: 2, curiosidade: 0.5, carinho: 0.5 }, // 3.1.7
   sem_registro: { tedio: 2.5, carinho: 0.5 },
   pergunta: { curiosidade: 1, tedio: -1 },
   nao_entendi: { vergonha: 1.5, curiosidade: 0.5 },

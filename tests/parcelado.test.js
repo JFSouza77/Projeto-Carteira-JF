@@ -60,12 +60,13 @@ test('conversa pergunta como pagou, na ordem, e monta o parcelado', () => {
   const d = dadosConv([cartao, cart2, createAccount({ bank: 'Banco Teste', balanceCents: 1000 })]);
   assert.match(papo(['gastei 100 na loja'], d).texto, /Pagou como/);
   assert.match(papo(['gastei 100 na loja', 'cartão'], d).texto, /crédito ou de débito/);
-  assert.match(papo(['gastei 100 na loja', 'cartão', 'crédito'], d).texto, /À vista ou parcelado/);
-  assert.match(papo(['gastei 100 na loja', 'crédito', '4x'], d).texto, /prende o valor todo/);
+  // 3.1.7 (JF, 07/12): no crédito, primeiro qual cartão, depois à vista ou parcelado
+  assert.match(papo(['gastei 100 na loja', 'cartão', 'crédito'], d).texto, /Qual cartão/);
+  assert.match(papo(['gastei 100 na loja', 'cartão', 'crédito', 'Outro Teste · Cartão'], d).texto, /À vista ou parcelado/);
+  assert.match(papo(['gastei 100 na loja', 'crédito', 'Outro Teste · Cartão', '4x'], d).texto, /prende o valor todo/);
   // 3.1.4 (JF, 07/12): todo parcelado pergunta dos juros
-  assert.match(papo(['gastei 100 na loja', 'crédito', '4x', 'só a parcela'], d).texto, /foi sem juros/);
-  assert.match(papo(['gastei 100 na loja', 'crédito', '4x', 'só a parcela', 'sem juros'], d).texto, /Qual cartão/);
-  const fim = papo(['gastei 100 na loja', 'crédito', '4x', 'só a parcela', 'sem juros', 'Outro Teste · Cartão'], d);
+  assert.match(papo(['gastei 100 na loja', 'crédito', 'Outro Teste · Cartão', '4x', 'só a parcela'], d).texto, /foi sem juros/);
+  const fim = papo(['gastei 100 na loja', 'crédito', 'Outro Teste · Cartão', '4x', 'só a parcela', 'sem juros'], d);
   assert.deepEqual([fim.acao.forma, fim.acao.parcelas, fim.acao.limiteModo, fim.acao.accountId], ['credito', 4, 'parcela', cart2.id]);
 });
 
