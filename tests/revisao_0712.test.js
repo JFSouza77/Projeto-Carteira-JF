@@ -34,3 +34,13 @@ test('"compra do mês no mercado" não vira "Compra do mês · Compra mes mercad
   assert.equal(g('Compra mês mercado'), 'Compra do mês');
   assert.equal(g('Assaí'), 'Compra do mês · Assaí');
 });
+
+// 3.1.3 (JF, 07/12): cartão de loja só tem crédito
+test('cartão de loja é sempre crédito; débito/pix do banco continuam como ditos', () => {
+  const acc = [...accounts, { id: 'a', tipo: 'cartao', bank: 'Amazon', limiteCents: 100000, fechamentoDia: 1, vencimentoDia: 10 }];
+  assert.deepEqual(lerPagamento('comprei 120 no débito do cartão riachuelo', acc), { forma: 'credito', accountId: 'r' });
+  assert.deepEqual(lerPagamento('gastei 50 no cartão da amazon', acc), { forma: 'credito', accountId: 'a' });
+  assert.deepEqual(lerPagamento('comprei 80 na amazon no cartão', acc), { forma: 'credito', accountId: 'a' });
+  assert.deepEqual(lerPagamento('comprei 120 na riachuelo no débito do nubank', acc), { forma: 'debito', accountId: 'n' });
+  assert.equal(lerPagamento('comprei 120 na riachuelo no pix', acc).forma, 'pix');
+});
