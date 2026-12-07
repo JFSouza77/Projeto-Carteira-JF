@@ -1965,12 +1965,19 @@ Object.assign(GERADORES, {
         'Se der, paga à vista o que for pequeno.',
         'Eu sigo de olho na fatura com você.',
       ],
-      humor_acido: [
+      zoeira_leve: [
         'O cartão está pedindo férias.',
         'O limite não é meta, viu?',
         'Seu cartão mandou um pedido de socorro.',
         'Calma, o limite não é desafio.',
         'Mais um pouco e o cartão pede demissão.',
+      ],
+      humor_acido: [
+        'Bater o limite não dá troféu, viu?',
+        'Seu cartão está mais estourado que pipoca.',
+        'Nesse ritmo, o próximo cartão vai ser o de visita do gerente.',
+        'O limite está no talo e você aí, fazendo compra de milionário.',
+        'Vai, gasta mais um pouco, que a fatura adora surpresa.',
       ],
     },
   },
@@ -2000,12 +2007,20 @@ Object.assign(GERADORES, {
         'Segura o que não for essencial, que eu sigo de olho.',
         'Diminuindo um pouco por dia, a conta fecha.',
       ],
-      humor_acido: [
+      // 3.1.8: piada de amigo (qualquer humor, com intensidade); a pesada fica no Ácido
+      zoeira_leve: [
         'Calma aí, você ainda não ganhou na loteria. Ou ganhou e não me contou?',
         'O limite não é salário, viu?',
         'Seu cartão já está suando frio.',
         'Ganhou na Mega e esqueceu de me avisar?',
-        'O cartão não é poço sem fundo, chefe.',
+        'O cartão não é poço sem fundo.',
+      ],
+      humor_acido: [
+        'Nesse pique, o cartão vai pedir medida protetiva contra você.',
+        'Vai devagar, que o banco já está esfregando as mãos.',
+        'Continua assim e a gente vai viver de miojo até o salário.',
+        'O limite acabando e você aí, de rei do camarote.',
+        'Se fosse corrida, você já tinha batido o recorde de gastar o que não tem.',
       ],
     },
   },
@@ -2033,12 +2048,19 @@ Object.assign(GERADORES, {
         'Dá uma segurada, que a fatura chega.',
         'Eu sigo de olho, mas vale maneirar.',
       ],
-      humor_acido: [
+      zoeira_leve: [
         'Calma aí, cara, você ainda não ganhou na loteria. Ou se ganhou, pelo menos não me contou ainda.',
         'O cartão não é dinheiro infinito, viu?',
         'Desse jeito a fatura vai chegar de limusine.',
         'Ganhou na loteria e não me chamou pra comemorar?',
         'O cartão já pediu pra tirar férias de você.',
+      ],
+      humor_acido: [
+        'Mão de vaca ao contrário: você é mão de cartão.',
+        'O gerente do banco já te mandou cesta de Natal, de tanto juro que vem por aí.',
+        'Tá achando que fatura é boleto de brincadeira?',
+        'Desse jeito, nem a loteria te salva.',
+        'Cartão na mão e juízo na gaveta, hein?',
       ],
     },
   },

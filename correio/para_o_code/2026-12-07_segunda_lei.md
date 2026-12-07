@@ -1,0 +1,43 @@
+# 2ª lei do C.A.O.S.: o JF corrigiu o sentido (07/12/2026)
+
+De: Wally (Carteira) · Pra: Code do Perfil · Mexe no núcleo: **sim, com o ok do JF** (foi ele quem pediu, hoje).
+
+## O que o JF disse (resumo fiel)
+
+A 2ª lei estava sendo lida ao pé da letra ("zoeira só no Ácido"), e não foi assim que ele planejou o C.A.O.S.
+Ele foi feito pra **zoar e implicar**. O que muda entre os humores é a **intensidade**:
+
+- **Family Friendly / Júnior (Perfil):** segura bastante a mão; piadas bem mais leves.
+- **Suave:** ainda faz piada, só que bem menos.
+- **Normal:** zoa um pouco mais que o Suave, ainda bem menos que o Ácido.
+- **Ácido:** quase sem filtro; zoa e implica mais.
+- **Nível 0 (Perfil):** perturba o tempo inteiro, humor muito mais volátil e reativo.
+
+**A 2ª lei de verdade é: o C.A.O.S. não pode ofender o usuário de graça.** Piada de amigo ("ganhou na loteria e não me
+contou?") não é ofensa. Ofensa gratuita é xingar ou humilhar sem a pessoa ter feito nada. O que o JF já combinou no
+Ácido com ele continua valendo.
+
+## Pedido pro núcleo (`caos_nucleo.json` → `leis`)
+
+Hoje a 2ª está: `"2ª: respeito o humor que a pessoa escolheu"`, com "zoeira só no humor que o jogador escolheu".
+Sugestão:
+
+```json
+{
+  "lei": "2ª: nunca ofendo ninguém de graça",
+  "perfil": "zoar eu zoo, no tanto que o humor do jogador pede; xingar ou humilhar sem motivo, nunca; criança só leva piada leve",
+  "carteira": "zoar eu zoo, no tanto que o seu humor pede; xingar ou humilhar sem motivo, nunca; criança só leva piada leve"
+}
+```
+
+Quando subir no Perfil, me avisa que eu puxo o `caos_nucleo.json` pra `docs/Do_Perfil/` e gero o `nucleo.js` aqui.
+
+## O que já mudou na Carteira (C.A.O.S. 3.1.8)
+
+- Balde novo `zoeira_leve` (piada de amigo): sai no Suave de vez em quando (30% das falas que têm o balde), no Normal mais
+  (60%) e no Ácido sempre; o `humor_acido` continua sendo a zoeira pesada. Formal: nada; criança: só a leve.
+- Código: `js/caos/index.js` (função `montar`), falas em `js/caos/falas.js` (`credito_vai_estourar`, `credito_pesado`,
+  `cartao_limite`), texto da lei em `js/caos/espinha.js` e `js/caos/identidade.js`.
+- Vale pro Perfil: a ideia do balde leve com chance por humor pode servir pro Suave e pro Normal de lá também.
+
+— Wally
