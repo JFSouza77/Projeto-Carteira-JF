@@ -359,6 +359,12 @@ export function esquemaImagem(ids) {
       hora: { type: 'string', description: 'Hora da compra no formato HH:MM (24 h), ou vazio se não aparecer.' },
       estabelecimento: { type: 'string', description: 'Nome da loja ou de quem recebeu, curto. Vazio se não achar.' },
       categoria: { type: 'string', enum: [...ids, ''] },
+      // 3.2.5 (JF, 07/12: "o C.A.O.S. tem que ler o print pagando com esses apps; não só interpretar, ler"): o que está
+      // ESCRITO no print sobre como pagou, em qual app, e o desconto. Copiado do print, nunca deduzido.
+      pagamento: { type: 'string', description: 'Como pagou, copiado do jeito que está escrito no print (ex.: "Pix", "Crédito Nubank •••• 1234", "Saldo 99Pay", "Cartão Atacadão", "Vale-refeição Alelo"). Vazio se o print não mostrar.' },
+      forma: { type: 'string', enum: ['pix', 'debito', 'credito', 'dinheiro', 'vale', 'saldo_app', ''], description: 'A forma de pagamento que está escrita no print. Vazio se não estiver escrita.' },
+      app: { type: 'string', description: 'App ou plataforma onde a compra foi feita, se o print for de um app (iFood, 99, Uber, Rappi, Mercado Livre, app do mercado). Vazio se não for print de app.' },
+      desconto_centavos: { type: 'integer', description: 'Desconto que aparece escrito no print (cupom, clube, oferta do app), em centavos. 0 se não aparecer.' },
       resumo: { type: 'string', description: 'Uma frase curta, em português, dizendo o que é a imagem.' },
       confianca: { type: 'string', enum: ['alta', 'media', 'baixa'] },
       // 14/11 (JF: "mandei print com 5 pagamentos e ele só lançou um"): cada pagamento visível, um por item
@@ -378,7 +384,7 @@ export function esquemaImagem(ids) {
         },
       },
     },
-    required: ['tipo', 'valor_centavos', 'data', 'hora', 'estabelecimento', 'categoria', 'resumo', 'confianca', 'pagamentos'],
+    required: ['tipo', 'valor_centavos', 'data', 'hora', 'estabelecimento', 'categoria', 'pagamento', 'forma', 'app', 'desconto_centavos', 'resumo', 'confianca', 'pagamentos'],
     additionalProperties: false,
   };
 }
@@ -463,7 +469,7 @@ async function iaImagem(req, env) {
     model: modelo(env),
     max_tokens: 16000,
     output_config: { effort: 'medium', format: { type: 'json_schema', schema: esquemaImagem(cats.map(c => c.id)) } },
-    system: 'Você lê fotos de comprovantes, notas fiscais, faturas e extratos para um app pessoal de controle de gastos no Brasil. Extraia só o que estiver visível. Não invente: se não tiver certeza, use 0, vazio e confiança baixa. Se a imagem tiver VÁRIOS pagamentos (extrato, lista de Pix, fatura), coloque CADA um em "pagamentos" (só saídas de dinheiro, não entradas nem saldo); valor_centavos fica com a soma. A legenda da pessoa, se vier, é uma pista (ex.: qual categoria ou forma de pagamento). Em fatura ou extrato: se o banco mostrar a categoria do gasto (Supermercado, Restaurantes, Drogaria…), use ela pra escolher a categoria; a data de cada gasto é a do título do dia logo acima dele; estabelecimento é só o nome da loja, sem a cidade e sem "BRA"; deixe de fora pagamento de fatura, estorno, débito automático parcial e crédito (valor positivo/verde); compra parcelada ("Parcela 1 de 2") vale o valor da parcela mostrada.', // 2.5.7.4 (JF, 07/12: prints da fatura do Inter)
+    system: 'Você lê fotos de comprovantes, notas fiscais, faturas e extratos para um app pessoal de controle de gastos no Brasil. Extraia só o que estiver visível. Não invente: se não tiver certeza, use 0, vazio e confiança baixa. Se a imagem tiver VÁRIOS pagamentos (extrato, lista de Pix, fatura), coloque CADA um em "pagamentos" (só saídas de dinheiro, não entradas nem saldo); valor_centavos fica com a soma. A legenda da pessoa, se vier, é uma pista (ex.: qual categoria ou forma de pagamento). Em fatura ou extrato: se o banco mostrar a categoria do gasto (Supermercado, Restaurantes, Drogaria…), use ela pra escolher a categoria; a data de cada gasto é a do título do dia logo acima dele; estabelecimento é só o nome da loja, sem a cidade e sem "BRA"; deixe de fora pagamento de fatura, estorno, débito automático parcial e crédito (valor positivo/verde); compra parcelada ("Parcela 1 de 2") vale o valor da parcela mostrada. Print de app (iFood, 99, Uber, Rappi, app do mercado): o valor é o total pago (depois do desconto), estabelecimento é a loja ou o restaurante (numa corrida, "Corrida 99"/"Corrida Uber"), e leia LITERALMENTE a forma de pagamento e o desconto que estiverem escritos; não deduza o que não está na imagem.', // 2.5.7.4 / 3.2.5 (JF, 07/12: prints da fatura do Inter)
     messages: [{
       role: 'user',
       content: [
@@ -488,6 +494,10 @@ async function iaImagem(req, env) {
     hora: /^([01]\d|2[0-3]):[0-5]\d$/.test(dados.hora || '') ? dados.hora : '',
     estabelecimento: String(dados.estabelecimento || '').slice(0, 80),
     categoria: cats.some(c => c.id === dados.categoria) ? dados.categoria : '',
+    pagamento: String(dados.pagamento || '').slice(0, 60),
+    forma: ['pix', 'debito', 'credito', 'dinheiro', 'vale', 'saldo_app'].includes(dados.forma) ? dados.forma : '',
+    app: String(dados.app || '').slice(0, 40),
+    desconto_centavos: Number.isInteger(dados.desconto_centavos) && dados.desconto_centavos > 0 ? dados.desconto_centavos : 0,
     resumo: String(dados.resumo || '').slice(0, 200),
     confianca: ['alta', 'media', 'baixa'].includes(dados.confianca) ? dados.confianca : 'baixa',
     itens: limparPagamentos(dados.pagamentos, cats),
