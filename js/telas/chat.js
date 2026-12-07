@@ -9,6 +9,7 @@ import { accountBalance, saldoDePartida, contaDoPapel, textoPapel, createComprom
 import * as conta from '../conta.js';
 import { assuntoDeDinheiro, categoriaPeloNome, lerPagamento, perguntaDePesquisaGeral, MEDIA_ESGOTADA, MEDIA_POR_DIA, PESADA_ESGOTADA, PESADA_USADA, respostaAcordando, respostaTextoLongo, textoLongoDemais, respostaForaDoFoco, respostaPapoLivre, seguirPagamento } from '../caos/conversa.js';
 import * as db from '../db.js';
+import { nomeDoPrint, separarRepetidos, lugarDoLancamento } from '../extrato.js';
 import { falar, falaTerminou } from '../voz.js';
 import { fraseDoPrint, resumoDoPrint } from '../caos/ofertas.js';
 import * as ia from '../ia.js';
@@ -701,15 +702,31 @@ export async function fotoNoChat(arquivo, legenda = '') {
     const itens = Array.isArray(r.itens) ? r.itens.filter(x => x.valor_centavos > 0) : [];
     if (itens.length > 1) {
       const hoje = toISODate();
-      const lista = itens.map(x => {
-        const c = catById(peloNome(x.categoria)) || catById(sugerirCategoria(x.estabelecimento, state.expenses)?.categoryId) || catById(peloNome(categoriaPeloNome(x.estabelecimento || '', state.categories))) || catById('outros');
-        return { amountCents: x.valor_centavos, categoryId: c.id, date: /^\d{4}-\d{2}-\d{2}$/.test(x.data || '') ? x.data : hoje, note: (x.estabelecimento || '').slice(0, 120) };
+      // 2.5.7.4 (JF, 07/12, prints da fatura do Inter): de qual cartão é. A legenda diz ("fatura do Inter"); sem legenda,
+      // fatura com um cartão só cadastrado vai pra ele
+      const pag = lerPagamento(legenda || '', state.accounts);
+      const cartoes = state.accounts.filter(a => a.tipo === 'cartao' && a.modalidade !== 'parcelado');
+      if (!pag.accountId && r.tipo === 'fatura' && cartoes.length === 1) { pag.accountId = cartoes[0].id; pag.forma = 'credito'; }
+      const destino = pag.accountId ? { accountId: pag.accountId, ...(pag.forma ? { forma: pag.forma } : {}) } : {};
+      const todos = itens.map(x => {
+        // o nome sem cidade e "BRA" (como vem da maquininha) acha a categoria melhor; a do banco (Supermercado,
+        // Restaurantes…) a IA já traduz em x.categoria
+        const nome = nomeDoPrint(x.estabelecimento);
+        const lugar = lugarDoLancamento(nome);
+        const c = catById(peloNome(x.categoria)) || catById(peloNome(sugerirCategoria(lugar, state.expenses)?.categoryId)) || catById(peloNome(categoriaPeloNome(lugar, state.categories))) || catById('outros');
+        return { amountCents: x.valor_centavos, categoryId: c.id, date: /^\d{4}-\d{2}-\d{2}$/.test(x.data || '') ? x.data : hoje, note: nome.slice(0, 120), ...destino };
       });
+      // print que pega o pedaço de outro (ou o que já anotei): não anota duas vezes
+      const { novos: lista, repetidos } = separarRepetidos(todos, state.expenses);
+      const jaTinha = repetidos.length ? ` ${repetidos.length === 1 ? '1 já estava anotado' : `${repetidos.length} já estavam anotados`} (${repetidos.map(x => `${x.note || 'sem nome'} ${formatBRL(x.amountCents)}`).join(', ')}), então deixei de fora.` : '';
+      if (!lista.length) { addMsg({ de: 'caos', ia: true, texto: `Esses ${todos.length} eu já tenho anotados, nada de novo nesse print.` }); return; }
+      const contaNome = pag.accountId ? ` no ${accountLabel(state.accounts.find(a => a.id === pag.accountId))}` : '';
+      const semCartao = !pag.accountId && r.tipo === 'fatura' && cartoes.length > 1 ? ' De qual cartão é essa fatura? Manda de novo com a legenda (tipo "fatura do Inter") que eu ponho no cartão certo. Se confirmar assim, anoto sem cartão.' : '';
       const total = lista.reduce((t, x) => t + x.amountCents, 0);
       const linhas = lista.map((x, i) => `${i + 1}. ${x.note || 'Sem nome'}: ${formatBRL(x.amountCents)} em ${catById(x.categoryId).name} (${x.date.slice(8)}/${x.date.slice(5, 7)})`).join('\n');
       addMsg({
         de: 'caos', ia: true,
-        texto: `Achei ${lista.length} pagamentos, total ${formatBRL(total)}:\n${linhas}\nAnoto todos?${r.confianca === 'baixa' ? ' Li com pouca certeza, confere os valores.' : ''} Se algum sair errado, dá pra corrigir no lápis depois.`,
+        texto: `Achei ${lista.length} ${lista.length === 1 ? 'gasto' : 'gastos'}${contaNome}, total ${formatBRL(total)}:\n${linhas}\n${jaTinha.trim() ? `${jaTinha.trim()}\n` : ''}Anoto ${lista.length === 1 ? 'esse' : 'todos'}?${r.confianca === 'baixa' ? ' Li com pouca certeza, confere os valores.' : ''}${semCartao} Se algum sair errado, dá pra corrigir no lápis depois.`,
         acao: { tipo: 'registrar_varios', itens: lista, imageId: img.id },
       });
       return;
