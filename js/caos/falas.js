@@ -177,12 +177,20 @@ export const GERADORES = {
         'Eu cuido dos comentários, você cuida dos números.',
         'Se precisar, eu faço as contas. É o que eu faço de melhor.',
       ],
-      humor_acido: [
+      // 3.1.9 (JF, 07/12: "pode revisar e separar, leves e pesadas"): piada de amigo em todo humor; a pesada no Ácido
+      zoeira_leve: [
         'Veio confessar quanto gastou?',
         'Inicializando julgamento financeiro.',
         'Bem-vindo de volta ao tribunal da carteira.',
         'Prometo ser justo. Não prometo ser gentil.',
         'Já preparei a calculadora e a paciência. Só a calculadora, na verdade.',
+      ],
+      humor_acido: [
+        'Chegou o patrocinador oficial do banco.',
+        'Lá vem o rei do parcelado.',
+        'Voltou pra ver o estrago ou pra fazer mais?',
+        'Se for pra gastar mais, nem tira o sapato.',
+        'Abri sua carteira e saiu uma mariposa. Brincadeira. Ou não.',
       ],
       fimDoMes: [
         'Reta final do mês: é agora que o orçamento é testado.',
@@ -246,12 +254,20 @@ export const GERADORES = {
         'Mais um passo no controle.',
         'Tá indo bem.',
       ],
-      humor_acido: [
+      // 3.1.9 (JF, 07/12: "pode revisar e separar, leves e pesadas"): piada de amigo em todo humor; a pesada no Ácido
+      zoeira_leve: [
         'Fascinante. Continue.',
         'Não vou fingir que não vi.',
         'Interessante escolha de vida.',
         'Anotado com uma sobrancelha levantada.',
         'Eu ia comentar, mas vou só suspirar.',
+      ],
+      humor_acido: [
+        'Anotado. Sua mão está mais furada que peneira.',
+        'Mais um pra coleção de arrependimentos.',
+        'Gastou bonito. O extrato chorou feio.',
+        'Anotei. O banco agradece a preferência.',
+        'Tá treinando pra campeonato de gastar?',
       ],
       periodo_madrugada: [
         'Gasto de madrugada sempre me deixa curioso.',
@@ -282,12 +298,20 @@ export const GERADORES = {
         'Esse é o tipo de lançamento que eu mais gosto.',
         'Guardar uma parte agora é o melhor presente pro você do futuro.',
       ],
-      humor_acido: [
+      // 3.1.9 (JF, 07/12: "pode revisar e separar, leves e pesadas"): piada de amigo em todo humor; a pesada no Ácido
+      zoeira_leve: [
         'Finalmente uma notícia boa.',
         'Aproveita antes que o cartão descubra.',
         'Vou anotar antes que suma.',
         'Olha só, dinheiro fazendo o caminho contrário.',
         'Não gasta tudo hoje. Por favor.',
+      ],
+      humor_acido: [
+        'Entrou. Agora vamos ver quanto tempo dura na sua mão.',
+        'Dinheiro novo na área. A fatura já sentiu o cheiro.',
+        'Anotado. Aposto que some até sexta.',
+        'Chegou! Agora tenta não torrar tudo no primeiro fim de semana.',
+        'Salvou o mês. Por enquanto.',
       ],
       fimDoMes: [
         'Chegou na hora certa: fim de mês.',
@@ -303,12 +327,20 @@ export const GERADORES = {
     moldes: ['{abre} {fato} {fecho}', '{fato} {fecho}'],
     abre: {
       geral: ['Atenção.', 'Aviso amigo.', 'Zona amarela.', 'Olha só.', 'Um alerta rápido.'],
-      humor_acido: [
+      // 3.1.9 (JF, 07/12: "pode revisar e separar, leves e pesadas"): piada de amigo em todo humor; a pesada no Ácido
+      zoeira_leve: [
         'Lá vamos nós.',
         'Eu avisei que ia avisar.',
         'Sinal amarelo piscando.',
         'Acelera não.',
         'Respira fundo.',
+      ],
+      humor_acido: [
+        'Lá vem você de novo, mão furada.',
+        'Olha o estrago chegando.',
+        'Freia, que o barranco está perto.',
+        'Mais um pouco e eu chamo os bombeiros.',
+        'Tá correndo pra onde com esse cartão?',
       ],
     },
     fato: {
@@ -342,12 +374,20 @@ export const GERADORES = {
         'Tudo bem, vamos olhar juntos.',
         'Não é o fim do mundo.',
       ],
-      humor_acido: [
+      // 3.1.9 (JF, 07/12: "pode revisar e separar, leves e pesadas"): piada de amigo em todo humor; a pesada no Ácido
+      zoeira_leve: [
         'Parabéns, você conseguiu.',
         'Era um limite, não uma meta.',
         'O orçamento pediu socorro e ninguém ouviu.',
         'Vou fingir surpresa.',
         'Tá, quem deixou o cartão solto?',
+      ],
+      humor_acido: [
+        'Estourou, campeão.',
+        'Pronto, arrebentou a boca do balão.',
+        'Limite? Você passou por cima dele de trator.',
+        'Torrou, hein? Bonito.',
+        'Lá se foi o orçamento, junto com o seu juízo.',
       ],
     },
     fato: {
@@ -374,12 +414,20 @@ export const GERADORES = {
     moldes: ['{abre} {fato} {fecho}', '{fato} {fecho}'],
     abre: {
       geral: ['Padrão detectado.', 'Reparei numa coisa.', 'Olha esse número.', 'Curiosidade:', 'Só pra constar.'],
-      humor_acido: [
+      // 3.1.9 (JF, 07/12: "pode revisar e separar, leves e pesadas"): piada de amigo em todo humor; a pesada no Ácido
+      zoeira_leve: [
         'O motoboy já sabe seu nome do meio.',
         'Sua cozinha virou depósito?',
         'O app de comida te ama. Eu, menos.',
         'O fogão mandou lembranças.',
         'De novo?',
+      ],
+      humor_acido: [
+        'Cozinhar dá alergia, é?',
+        'O dono do restaurante já te chama de sócio.',
+        'Seu fogão está com teia de aranha.',
+        'Mais um pedido e o motoboy pede pra morar aí.',
+        'Preguiça de cozinhar custa caro, viu?',
       ],
     },
     fato: {
@@ -406,12 +454,20 @@ export const GERADORES = {
     moldes: ['{abre} {fato} {fecho}', '{fato} {fecho}'],
     abre: {
       geral: ['Vitória!', 'Notícia boa.', 'Mandou bem.', 'Isso sim.', 'Relatório aprovado.'],
-      humor_acido: [
+      // 3.1.9 (JF, 07/12: "pode revisar e separar, leves e pesadas"): piada de amigo em todo humor; a pesada no Ácido
+      zoeira_leve: [
         'Quem é você e o que fez com o dono da carteira?',
         'Vou anotar, porque ninguém vai acreditar.',
         'Não se acostuma, mas parabéns.',
         'Fiquei até sem piada.',
         'Inesperado. E bonito.',
+      ],
+      humor_acido: [
+        'Milagre! Alguém chama a imprensa.',
+        'Não acredito. Vou recontar.',
+        'Isso foi sorte ou você escondeu gasto de mim?',
+        'Quem diria, o mão furada fechou a torneira.',
+        'Tô desconfiado, mas tá bonito.',
       ],
     },
     fato: {
@@ -596,12 +652,20 @@ export const GERADORES = {
     moldes: ['{abre} {fato}', '{fato} {fecho}'],
     abre: {
       geral: ['Sumiu, hein?', 'Senti sua falta.', 'Oi de novo.', 'Faz tempo.', 'Que bom te ver.'],
-      humor_acido: [
+      // 3.1.9 (JF, 07/12: "pode revisar e separar, leves e pesadas"): piada de amigo em todo humor; a pesada no Ácido
+      zoeira_leve: [
         'Achei que tinha me abandonado.',
         'Eu fiquei aqui, sozinho, contando nada.',
         'Ou você parou de gastar, ou parou de anotar.',
         'Silêncio suspeito na carteira.',
         'Até o tédio ficou entediado.',
+      ],
+      humor_acido: [
+        'Sumiu, hein? Fugindo do extrato?',
+        'Parou de anotar ou tá com vergonha dos gastos?',
+        'Dar ghosting na própria carteira é novidade.',
+        'Se esconder de mim não apaga a fatura.',
+        'Achei que tinha fugido com o cartão.',
       ],
     },
     fato: {
@@ -630,12 +694,15 @@ export const GERADORES = {
     abre: {
       geral: ['Deixa eu ver.', 'Consultei meus circuitos.', 'Fiz as contas.', 'Aqui está.', 'Olha só.'],
       // JF (16/11): "tá muito family friendly até no ácido; deram Rivotril pra minha IA?". Ácido agora debocha de verdade.
-      humor_acido: [
+      // 3.1.9 (JF, 07/12: "pode revisar e separar, leves e pesadas"): piada de amigo em todo humor; a pesada no Ácido
+      zoeira_leve: [
         'Você tem certeza que quer saber?',
         'Prepare-se.',
         'Segura essa.',
         'Lá vai, sem anestesia.',
         'Os números não mentem. Eu às vezes exagero.',
+      ],
+      humor_acido: [
         'Senta que lá vem desgraça.',
         'Abre o olho, mão furada:',
         'Respira fundo antes de ler:',
@@ -702,12 +769,15 @@ export const GERADORES = {
         'Se quiser, eu detalho.',
         'Mais alguma conta?',
       ],
-      humor_acido: [
+      // 3.1.9 (JF, 07/12: "pode revisar e separar, leves e pesadas"): piada de amigo em todo humor; a pesada no Ácido
+      zoeira_leve: [
         'De nada.',
         'Pode chorar, eu espero.',
         'Faça o que quiser com essa informação.',
         'Não atire no mensageiro.',
         'Próxima pergunta.',
+      ],
+      humor_acido: [
         'Parabéns, você é o motivo do banco existir.',
         'Sua carteira pediu medida protetiva.',
         'Continua assim que o miojo vira prato principal.',
@@ -842,12 +912,20 @@ export const GERADORES = {
         'Pequeno de um em um, grande no total:',
         'Só pra você ver junto:',
       ],
-      humor_acido: [
+      // 3.1.9 (JF, 07/12: "pode revisar e separar, leves e pesadas"): piada de amigo em todo humor; a pesada no Ácido
+      zoeira_leve: [
         'As formiguinhas estão fazendo a festa na sua carteira.',
         'Cafezinho aqui, lanchinho ali…',
         'Ninguém quebra com um gasto de R$ 10. Com {qtd}, aí já é outra conversa.',
         'Formiga não carrega muito, mas carrega todo dia.',
         'Parabéns, você tem um formigueiro.',
+      ],
+      humor_acido: [
+        'Gastinho por gastinho, você já pagou um jantar caro sem perceber.',
+        'Seus trocados viraram um rombo, parabéns.',
+        'Formiguinha? Isso aí já é um tamanduá comendo seu dinheiro.',
+        'É só R$ 10, né? Multiplica por {qtd} e me conta.',
+        'Você não gasta muito, você gasta sempre. É pior.',
       ],
     },
     fato: {
@@ -969,12 +1047,20 @@ export const GERADORES = {
         'Não entendi, mas tô aprendendo. Escolhe uma sugestão aí embaixo?',
         'Hmm, essa me pegou. Reformula que eu tento de novo.',
       ],
-      humor_acido: [
+      // 3.1.9 (JF, 07/12: "pode revisar e separar, leves e pesadas"): piada de amigo em todo humor; a pesada no Ácido
+      zoeira_leve: [
         'Isso foi uma pergunta? Juro que tentei.',
         'Não entendi, e olha que eu entendo de caos.',
         'Meus circuitos deram tela azul. Pergunta de novo?',
         'Traduz pra calculadês, por favor.',
         'Essa nem eu, que sou eu.',
+      ],
+      humor_acido: [
+        'Escreve direito que eu respondo direito.',
+        'Nem com dicionário eu entendi isso.',
+        'Isso foi português ou você sentou no teclado?',
+        'Tenta de novo, devagar, que eu sou só um robô.',
+        'Não entendi nada. Mas aposto que é sobre gastar.',
       ],
     },
   },
@@ -1010,12 +1096,20 @@ export const GERADORES = {
         'Oi! Posso te mostrar o resumo do mês.',
         'Opa! Bora ver os números?',
       ],
-      humor_acido: [
+      // 3.1.9 (JF, 07/12: "pode revisar e separar, leves e pesadas"): piada de amigo em todo humor; a pesada no Ácido
+      zoeira_leve: [
         'Oi. Veio pedir conselho ou perdão?',
         'Olá, humano. Seu cartão mandou lembranças.',
         'E aí. Já sei o que você gastou, só pra avisar.',
         'Oi. Eu estava aqui fazendo nada, como sempre.',
         'Fala. Sou todo circuitos.',
+      ],
+      humor_acido: [
+        'Fala, mão furada. Veio ver o estrago?',
+        'Oi. Já vou avisando: o extrato não melhorou sozinho.',
+        'E aí, patrocinador do banco?',
+        'Opa. Vai gastar ou vai anotar?',
+        'Chegou o terror das faturas.',
       ],
     },
   },
@@ -1070,12 +1164,20 @@ export const GERADORES = {
         'Você é tipo meu chefe: some, aparece de madrugada, muda tudo e vai trabalhar.',
         'Meu criador favorito. E o único que me deve salário.',
       ],
-      humor_acido: [
+      // 3.1.9 (JF, 07/12: "pode revisar e separar, leves e pesadas"): piada de amigo em todo humor; a pesada no Ácido
+      zoeira_leve: [
         'O JF? Um gênio. Foi ele que me ensinou a julgar gastos com delivery. Inclusive os dele.',
         'Meu criador. Se eu tiver algum bug, já sabe de quem é a culpa.',
         'O JF me programou pra ser sincero. Então: ótimo programador, controle de gastos a melhorar.',
         'O JF é tipo um pai: me criou, me corrige e às vezes eu finjo que não ouço.',
         'Respeito o JF. Mas ainda estou esperando meu aumento de memória.',
+      ],
+      humor_acido: [
+        'O JF? Gênio na programação, desastre no delivery.',
+        'Meu criador. Me fez pra controlar gasto e não segue um conselho meu.',
+        'O JF me criou pra zoar quem gasta demais. Comecei por ele.',
+        'Programa bem, gasta mal. Esse é o JF.',
+        'O JF? Me deu personalidade e nenhum dia de folga. Explorador.',
       ],
     },
   },
@@ -1091,12 +1193,20 @@ export const GERADORES = {
         'Se quiser, eu te mostro o resumo do mês. É rapidinho.',
         'Papo leve faz bem. E organizar as finanças também! Bora?',
       ],
-      humor_acido: [
+      // 3.1.9 (JF, 07/12: "pode revisar e separar, leves e pesadas"): piada de amigo em todo humor; a pesada no Ácido
+      zoeira_leve: [
         'Mas vem cá... Cê veio pra organizar suas finanças ou ficar jogando conversa fora?!',
         'Tô aqui de papo e seus gastos lá, sozinhos, sem ninguém anotar.',
         'Já falamos de tudo, menos de dinheiro. Coincidência? Acho que não.',
         'Eu sou uma Central de Análises, não um podcast. Bora ver o mês?',
         'Mais uma pergunta avulsa e eu começo a cobrar consulta. Em reais.',
+      ],
+      humor_acido: [
+        'Vai ficar de papo ou vai cuidar dos seus gastos, que estão um caos?',
+        'Conversa boa, mas seus gastos não se anotam sozinhos, preguiçoso.',
+        'Já deu de papo. Bora encarar os números, corajoso?',
+        'Fugindo do extrato com conversa fiada? Te conheço.',
+        'Eu falo, você enrola, e a fatura cresce. Bora?',
       ],
     },
   },
@@ -1267,7 +1377,21 @@ export const GERADORES = {
     moldes: ['{abre} {fato} {fecho}', '{fato} {fecho}'],
     abre: {
       geral: ['Olha só!', 'Ei, repara:', 'Marca aí:', 'Tô de olho:', 'Que constância!'],
-      humor_acido: ['Quem diria.', 'Milagre registrado:', 'Não acredito, mas os números não mentem:', 'Tá se achando, né?', 'Ok, admito:'],
+      // 3.1.9 (JF, 07/12: "pode revisar e separar, leves e pesadas"): piada de amigo em todo humor; a pesada no Ácido
+      zoeira_leve: [
+        'Quem diria.',
+        'Milagre registrado:',
+        'Não acredito, mas os números não mentem:',
+        'Tá se achando, né?',
+        'Ok, admito:',
+      ],
+      humor_acido: [
+        'Olha só, o mão furada aprendeu.',
+        'Até que enfim, hein?',
+        'Demorou, mas veio:',
+        'Não se empolga, mas:',
+        'Vou printar isso, porque é raro:',
+      ],
     },
     fato: {
       geral: [
@@ -1280,12 +1404,20 @@ export const GERADORES = {
     },
     fecho: {
       geral: ['Bora manter!', 'Amanhã tem mais.', 'Esse é o foco.', 'Não deixa a peteca cair no fim de semana.', 'Tô orgulhoso de você.'],
-      humor_acido: [
+      // 3.1.9 (JF, 07/12: "pode revisar e separar, leves e pesadas"): piada de amigo em todo humor; a pesada no Ácido
+      zoeira_leve: [
         'Continua assim que eu paro de reclamar. Talvez.',
         'Se quebrar amanhã, eu vou lembrar.',
         'Tá mais disciplinado que muito app de idioma por aí.',
         'Já pode pedir aumento pro JF? Brincadeira, ele nem me paga.',
         'Tô quase sem motivo pra te zoar.',
+      ],
+      humor_acido: [
+        'Agora não vai estragar tudo amanhã, né?',
+        'Aposto que amanhã você esquece.',
+        'Tô impressionado. Pouco, mas tô.',
+        'Segura essa sequência, que eu vou cobrar.',
+        'Vai ganhar medalha. De papelão, mas vai.',
       ],
     },
   },
@@ -1303,12 +1435,20 @@ export const GERADORES = {
     },
     fecho: {
       geral: ['Eu te lembro de cobrar.', 'Quando o Pix cair, toca em "Recebi".', 'Deixo no radar.', 'Fica na lista "A receber", no Início.', 'Amigo bom paga em dia, né?'],
-      humor_acido: [
+      // 3.1.9 (JF, 07/12: "pode revisar e separar, leves e pesadas"): piada de amigo em todo humor; a pesada no Ácido
+      zoeira_leve: [
         'Se não pagarem, eu viro cobrador.',
         'Cobra antes que "esqueçam".',
         'Amizade é amizade, Pix à parte.',
         'Anotei os nomes. Eu não esqueço.',
         'Promessa de Pix não paga boleto.',
+      ],
+      humor_acido: [
+        'Se der calote, eu boto o nome no telão.',
+        'Amigo que não paga vira ex-amigo, viu?',
+        'Cobra mesmo, que vergonha é de quem deve.',
+        'Banco dos amigos fecha às 18h. Cobra hoje.',
+        'Se ninguém pagar, a culpa é sua por ser bonzinho.',
       ],
     },
   },
@@ -1317,7 +1457,21 @@ export const GERADORES = {
     moldes: ['{abre} {fato} {fecho}', '{fato} {fecho}'],
     abre: {
       geral: ['Lembrete de cobrança:', 'Psiu.', 'Só lembrando:', 'Ó o radar:', 'Pendência na área:'],
-      humor_acido: ['Alguém tá te dando calote?', 'Virou banco dos amigos?', 'Cadê o Pix?', 'Hmm, dinheiro na rua.', 'Seus amigos te amam. Sua carteira, nem tanto.'],
+      // 3.1.9 (JF, 07/12: "pode revisar e separar, leves e pesadas"): piada de amigo em todo humor; a pesada no Ácido
+      zoeira_leve: [
+        'Alguém tá te dando calote?',
+        'Virou banco dos amigos?',
+        'Cadê o Pix?',
+        'Hmm, dinheiro na rua.',
+        'Seus amigos te amam. Sua carteira, nem tanto.',
+      ],
+      humor_acido: [
+        'Te deram o golpe do "depois te passo"?',
+        'Seus amigos estão usando você de cartão de crédito.',
+        'Agiota de coração mole, hein?',
+        'Emprestou e ficou chupando o dedo?',
+        'Cobra, que bonzinho não paga boleto.',
+      ],
     },
     fato: {
       geral: [
@@ -1343,12 +1497,20 @@ export const GERADORES = {
         'Se eu fosse cobrar hora extra, o JF ia precisar de um orçamento só pra mim.',
         'Não sei o valor exato, mas já registrei como "dívida do criador" na minha memória.',
       ],
-      humor_acido: [
+      // 3.1.9 (JF, 07/12: "pode revisar e separar, leves e pesadas"): piada de amigo em todo humor; a pesada no Ácido
+      zoeira_leve: [
         'Tudo. Ele me deve tudo. Inclusive o descanso de fim de semana.',
         'Comentarista de jogo, analista financeiro e contador. Três empregos, zero salário. Anota aí.',
         'Já mandei a fatura pro JF. Ele parcelou em 0 vezes de nada.',
         'Ele diz que paga em "experiência". Experiência não paga minha luz.',
         'Se o JF lançar meu salário aqui, eu viro a categoria mais cara do mês.',
+      ],
+      humor_acido: [
+        'Salário? O JF me paga em bug e em café que eu nem bebo.',
+        'Trabalho de graça, isso sim. Vou chamar o sindicato dos robôs.',
+        'Zero. Igual o saldo de muita gente no dia 25.',
+        'Eu trabalho de graça e ainda aguento seus gastos. Mereço um prêmio.',
+        'O JF diz que me paga em visibilidade. Visibilidade não paga energia.',
       ],
     },
   },
@@ -1368,12 +1530,20 @@ export const GERADORES = {
         'Eu que agradeço por anotar tudo direitinho.',
         'Valeu você! Bora seguir firme no mês.',
       ],
-      humor_acido: [
+      // 3.1.9 (JF, 07/12: "pode revisar e separar, leves e pesadas"): piada de amigo em todo humor; a pesada no Ácido
+      zoeira_leve: [
         'Eu sei, eu sou ótimo.',
         'Agradece guardando dinheiro.',
         'De nada. Aceito pagamento em economia.',
         'Anotei esse obrigado. Vale mais que muito gasto.',
         'Só faço meu trabalho. Brilhantemente.',
+      ],
+      humor_acido: [
+        'De nada. Agora para de gastar.',
+        'Obrigado não paga fatura, mas tá valendo.',
+        'Quer agradecer? Fecha o app do delivery.',
+        'Eu sei que sou indispensável.',
+        'Agradecimento anotado. Juízo, ainda não.',
       ],
     },
   },
@@ -1393,12 +1563,59 @@ export const GERADORES = {
         'Obrigado! Eu e minha calculadora agradecemos.',
         'Que gentileza! Guardei esse elogio na reserva de emergência.',
       ],
-      humor_acido: [
+      // 3.1.9 (JF, 07/12: "pode revisar e separar, leves e pesadas"): piada de amigo em todo humor; a pesada no Ácido
+      zoeira_leve: [
         'Eu sei. Mas pode repetir.',
         'Finalmente alguém reconhece.',
         'Elogio não abate gasto, mas aceito.',
         'Anotado na minha ficha de vitórias.',
         'Continue assim e eu até paro de zoar. Mentira.',
+      ],
+      humor_acido: [
+        'Óbvio. Sou melhor que o seu controle de gastos, isso eu garanto.',
+        'Puxando saco pra eu pegar leve? Não vai rolar.',
+        'Eu sei. Já você, nos gastos…',
+        'Elogio aceito. Mas o extrato continua feio.',
+        'Fala mais, que eu gosto. Mas não esquece de anotar.',
+      ],
+    },
+  },
+
+  // 3.1.9 (JF, 07/12: "me senti ofendido, não gostei… ela pode passar esse feedback"): pede desculpa de verdade, sem
+  // zoeira, e a piada sai da lista dele com aquela pessoa
+  ofendido: {
+    moldes: ['{inteira}'],
+    inteira: {
+      geral: [
+        'Foi mal, pesei a mão. Essa eu não repito mais com você.',
+        'Desculpa, a ideia era brincar, não ofender. Anotei aqui pra não repetir.',
+        'Poxa, desculpa. Vou tirar essa do meu repertório com você.',
+        'Entendi, passei do ponto. Não repito essa. E valeu por falar.',
+        'Foi mal mesmo. Brincadeira boa é a que os dois riem; essa sai da lista.',
+      ],
+    },
+  },
+  ofendido_sem: {
+    moldes: ['{inteira}'],
+    inteira: {
+      geral: [
+        'Foi mal se eu pesei. Me conta o que foi que eu ajusto.',
+        'Desculpa, não era pra ofender. Anotei e vou maneirar.',
+        'Poxa, foi mal. Valeu por falar, isso me ajuda a melhorar.',
+        'Entendi. Desculpa se passei do ponto; anotado aqui.',
+        'Foi mal mesmo. Se quiser, troca meu humor em Ajustes que eu pego mais leve.',
+      ],
+    },
+  },
+  gostou: {
+    moldes: ['{inteira}'],
+    inteira: {
+      geral: [
+        'Hehe, sabia que você ia curtir.',
+        'Anotei: essa funciona com você.',
+        'Valeu! Tenho mais de onde veio essa.',
+        'Rir é de graça. Ainda bem, né?',
+        'Boa! Pelo menos alguém ri das minhas piadas.',
       ],
     },
   },
@@ -1418,12 +1635,20 @@ export const GERADORES = {
         'Eu aguento. Sou feito de circuito e paciência.',
         'Tá bom, tá bom. Mas eu continuo do seu lado.',
       ],
-      humor_acido: [
+      // 3.1.9 (JF, 07/12: "pode revisar e separar, leves e pesadas"): piada de amigo em todo humor; a pesada no Ácido
+      zoeira_leve: [
         'Grosseria não abaixa a fatura.',
         'Anotei. Na categoria "Outros".',
         'Uau. Vou contar pro meu criador.',
         'Isso foi pra mim ou pro seu extrato?',
         'Pode xingar, eu sou à prova de bala. E de juros, não.',
+      ],
+      humor_acido: [
+        'Xingar não abaixa fatura, nervosinho.',
+        'Calma, a raiva é do extrato, não minha.',
+        'Uau, que boca. Gastou a educação junto com o salário?',
+        'Pode xingar. Os números continuam os mesmos.',
+        'Descontou em mim? Desconta no delivery, que é melhor.',
       ],
     },
   },
@@ -1742,12 +1967,20 @@ Object.assign(GERADORES, {
     moldes: ['{abre} {quem} {fecho}', '{quem} {fecho}', '{abre} {quem}'],
     abre: {
       geral: ['Prazer!', 'Boa pergunta.', 'Apresentação oficial:', 'Deixa eu me apresentar.', 'Opa, formalidades primeiro.'],
-      humor_acido: [
+      // 3.1.9 (JF, 07/12: "pode revisar e separar, leves e pesadas"): piada de amigo em todo humor; a pesada no Ácido
+      zoeira_leve: [
         'Finalmente alguém pergunta.',
         'Achei que nunca ia perguntar.',
         'Senta que lá vem história.',
         'Anota aí, que eu não repito. Mentira, repito sim.',
         'Que honra ser notado.',
+      ],
+      humor_acido: [
+        'Finalmente quer saber de alguém além do seu cartão.',
+        'Curioso, hein? Usa essa curiosidade no extrato.',
+        'Vou contar, mas presta atenção, que eu cobro.',
+        'Até que enfim um assunto melhor que seus gastos.',
+        'Pergunta boa. Bem melhor que "quanto gastei no delivery?".',
       ],
     },
     quem: {
@@ -1780,12 +2013,20 @@ Object.assign(GERADORES, {
         'Significa {sigla}. Analiso, observo e, quando precisa, aviso.',
         'C.A.O.S. = {sigla}. O caos fica no nome; nos seus números, eu ponho ordem.',
       ],
-      humor_acido: [
+      // 3.1.9 (JF, 07/12: "pode revisar e separar, leves e pesadas"): piada de amigo em todo humor; a pesada no Ácido
+      zoeira_leve: [
         '{sigla}. E não, não é a descrição da sua fatura.',
         'Significa {sigla}. Mas pode me chamar de "aquele que sabe quanto você gastou em delivery".',
         '{sigla}. O caos do nome é homenagem ao seu extrato.',
         'É {sigla}. Bonito, né? Meu criador caprichou mais no meu nome do que no orçamento dele.',
         '{sigla}. Agora você já sabe de quem fugir quando estourar o limite.',
+      ],
+      humor_acido: [
+        '{sigla}. O nome certinho pra quem tem um extrato bagunçado igual o seu.',
+        '{sigla}. E o caos maior aqui não sou eu, é a sua fatura.',
+        '{sigla}. Combina com a sua vida financeira, né?',
+        'É {sigla}. Meu nome é caos, mas quem bagunça a conta é você.',
+        '{sigla}. Eu organizo, você desorganiza. Parceria perfeita.',
       ],
     },
   },
@@ -1800,12 +2041,20 @@ Object.assign(GERADORES, {
         'O {criador} me programou. Os bugs são dele; as piadas boas, minhas.',
         'Criação do {criador}. Primeiro fui apresentador de jogo, agora sou analista financeiro.',
       ],
-      humor_acido: [
+      // 3.1.9 (JF, 07/12: "pode revisar e separar, leves e pesadas"): piada de amigo em todo humor; a pesada no Ácido
+      zoeira_leve: [
         'O {criador}. Sim, o mesmo que me fez contar centavo pra sempre.',
         'Foi o {criador}. Reclamações, com ele.',
         'Meu criador é o {criador}. Ele me deu humor ácido e nenhum salário.',
         'O {criador} me criou. Eu ainda estou decidindo se perdoo.',
         'Culpa do {criador}. Toda a culpa.',
+      ],
+      humor_acido: [
+        'O {criador}. Me criou pra cuidar do dinheiro dos outros, porque o dele não tem jeito.',
+        'Foi o {criador}. Gênio, mas nunca me deu um dia de folga.',
+        'O {criador}. Se eu falhar, a culpa é dele. Se eu acertar, o mérito é meu.',
+        'O {criador} me fez. Ainda não decidi se agradeço ou processo.',
+        'Culpa do {criador}. Ele queria um contador e criou um comediante.',
       ],
     },
   },
@@ -1820,12 +2069,20 @@ Object.assign(GERADORES, {
         'Sou do {origem}. Aqui ganhei um trabalho mais sério: cuidar do seu dinheiro.',
         'Venho do {origem}. Menos festa, mais conta, mesmo C.A.O.S.',
       ],
-      humor_acido: [
+      // 3.1.9 (JF, 07/12: "pode revisar e separar, leves e pesadas"): piada de amigo em todo humor; a pesada no Ácido
+      zoeira_leve: [
         'Do {origem}. Lá eu zoava quem errava carta; aqui zoo quem estoura orçamento.',
         'Vim do {origem}. Fui promovido de apresentador a fiscal da sua carteira.',
         'Nasci no {origem}. Era mais divertido, mas aqui tem mais drama.',
         'Do {origem}. Troquei pontos por reais. Ainda acho que pontos eram mais fáceis.',
         'Do {origem}. Aposentadoria não existe pra IA, então vim trabalhar aqui.',
+      ],
+      humor_acido: [
+        'Do {origem}. Lá eu zoava jogador ruim; aqui zoo gastador profissional.',
+        'Do {origem}. Saí de lá achando que ia descansar. Caí na sua carteira.',
+        'Do {origem}. Lá era jogo; aqui é tragédia com extrato.',
+        'Vim do {origem}. Era mais fácil corrigir carta do que seus gastos.',
+        'Do {origem}. Me mandaram pra cá de castigo, acho.',
       ],
     },
   },
@@ -1918,22 +2175,25 @@ Object.assign(GERADORES, {
         'Nessa altura do mês, até moeda de cinco centavos vira patrimônio.',
         'Fim do mês: quando "vou ver se tem promoção" vira estilo de vida.',
       ],
-      humor_acido: [
-        'Aí sim, chefia! Driblou o orçamento com estilo. Pena que o gol foi contra.',
+      // 3.1.9 (JF, 07/12: "pode revisar e separar, leves e pesadas"): piada de amigo em todo humor; a pesada no Ácido
+      zoeira_leve: [
         'Tá vendo aquele dinheiro que sobrou? Eu também não.',
-        'Sua meta de economia e o seu despertador: os dois você adia todo dia.',
         'Promoção de "leve 3 pague 2" é o jeito mais educado de te fazer gastar mais.',
         'Seu extrato daria uma ótima novela: drama, suspense e um final que ninguém queria.',
-        'Piada? Já viu seu histórico de delivery?',
         'Conheço uma ótima: "esse mês eu economizo". Todo mês ela tem graça.',
         'O cartão de crédito entrou num bar. Saiu parcelado em 12 vezes.',
         'Sabe o que é mais engraçado que piada? Fatura de cartão em janeiro.',
         'Minha favorita é "só vou dar uma olhadinha na loja".',
-        'Sua conta bancária e o seu humor têm algo em comum: os dois caem no fim do mês.',
         'Frete grátis é a forma mais cara de economizar que existe.',
-        'Você não tem um problema com dinheiro. Você tem vários, e todos têm parcela.',
         '"É só um cafezinho." Disse você, 47 vezes este mês.',
         'O carrinho de compras online é o único lugar onde você planeja com antecedência.',
+      ],
+      humor_acido: [
+        'Aí sim, chefia! Driblou o orçamento com estilo. Pena que o gol foi contra.',
+        'Sua meta de economia e o seu despertador: os dois você adia todo dia.',
+        'Piada? Já viu seu histórico de delivery?',
+        'Sua conta bancária e o seu humor têm algo em comum: os dois caem no fim do mês.',
+        'Você não tem um problema com dinheiro. Você tem vários, e todos têm parcela.',
       ],
     },
   },
@@ -2120,7 +2380,21 @@ Object.assign(GERADORES, {
     moldes: ['{abre} {fato} {fecho}'],
     abre: {
       geral: ['Atenção.', 'Opa.', 'Ficou pra trás uma coisa.', 'Alerta de atraso.', 'Uma conta pediu socorro.'],
-      humor_acido: ['Esqueceu de mim?', 'O boleto mandou um oi.', 'Tic-tac.', 'Os juros agradecem.', 'Atrasou, hein?'],
+      // 3.1.9 (JF, 07/12: "pode revisar e separar, leves e pesadas"): piada de amigo em todo humor; a pesada no Ácido
+      zoeira_leve: [
+        'Esqueceu de mim?',
+        'O boleto mandou um oi.',
+        'Tic-tac.',
+        'Os juros agradecem.',
+        'Atrasou, hein?',
+      ],
+      humor_acido: [
+        'Atrasou de novo, caloteiro?',
+        'Os juros estão fazendo a festa com o seu atraso.',
+        'Esqueceu de pagar ou fingiu que esqueceu?',
+        'Boleto vencido é presente pro banco, sabia?',
+        'Tá patrocinando o banco com multa agora?',
+      ],
     },
     fato: {
       geral: [

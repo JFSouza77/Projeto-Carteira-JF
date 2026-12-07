@@ -24,6 +24,8 @@
  *   POST /conta/apagar    → { apelido, senha } → { ok }   (19/11: exclui a conta e os dados dela no servidor)
  *   POST /sync            → (Authorization) { desde, mudancas:[{store,id,em,rec}] } → { versao, mudancas }
  *   POST /sync/empresa    → o mesmo, no pacote do espaço Empresa (2.5.0)
+ *   POST /feedback        → { tipo: ofendeu|gostou, evento, humor, trechos:[piadas] } → { ok } (3.1.9: o que a galera curte ou não)
+ *   POST /feedback/relatorio → (Authorization do criador) → { itens:[{ trecho, evento, ofendeu, gostou, humores }] }
  *   cron (15 em 15 min)   → manda os lembretes do horário e, em dia útil depois das 10h, atualiza o mercado
  *
  * Segredos (npx wrangler secret put NOME): ANTHROPIC_API_KEY, VAPID_PRIVATE_JWK; voz (17/11): AZURE_SPEECH_KEY +
@@ -36,6 +38,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { resumoIdentidade } from '../js/caos/identidade.js';
 import { analisarSerie, MOEDAS } from '../js/mercado.js';
 import { vozEstado, vozFalar } from './voz.js';
+import { GERADORES } from '../js/caos/falas.js';
 import { mesclar, mudancasDesde, estadoVazio, normalizarApelido, LIMITE_MUDANCAS, recCifrado, ACESSO_RE } from '../js/sincronia.js';
 
 const MODELO_PADRAO = 'claude-opus-5-5';
@@ -840,6 +843,47 @@ async function contaEntrar(req, env) {
   return { ...(await novaSessao(env, apelido)), ...(criador ? { criador: true } : {}) };
 }
 
+// 3.1.9 (JF, 07/12: "me senti ofendido, não gostei… ela pode passar esse feedback pro servidor; assim fica mais fácil
+// controlar o que a galera está gostando e o que não está; a gente pode dar um reporte nisso"). Sem conta, sem nome,
+// sem número: só aceita piada que existe no banco de falas (o texto-modelo, igual pra todo mundo), o tipo da fala e o
+// humor. Guarda a contagem num resumo só; o relatório é só pro criador.
+const PIADAS = new Set(Object.values(GERADORES).flatMap(def => Object.entries(def).filter(([k, b]) => k !== 'moldes' && b && !Array.isArray(b))
+  .flatMap(([, b]) => [...(b.zoeira_leve || []), ...(b.humor_acido || [])])));
+const FEEDBACK_MAX = 2000;
+async function feedback(req, env) {
+  precisaKV(env);
+  const c = await lerCorpo(req);
+  const tipo = c.tipo === 'ofendeu' || c.tipo === 'gostou' ? c.tipo : null;
+  if (!tipo) throw new ErroHttp(400, 'Tipo de feedback inválido.');
+  const humor = ['suave', 'normal', 'acido'].includes(c.humor) ? c.humor : 'outro';
+  const evento = typeof c.evento === 'string' && /^[a-z0-9_]{1,40}$/.test(c.evento) ? c.evento : 'desconhecido';
+  const trechos = (Array.isArray(c.trechos) ? c.trechos : []).filter(t => typeof t === 'string' && PIADAS.has(t)).slice(0, 3);
+  // limite por endereço (segura abuso): 30 por dia
+  const kIp = `fbl:${hojeUTC()}:${await sha256(req.headers.get('cf-connecting-ip') || 'sem-ip')}`;
+  const n = Number((await env.CARTEIRA_KV.get(kIp)) || 0);
+  if (n >= 30) throw new ErroHttp(429, 'Muitos reportes hoje. Valeu, já anotei!');
+  await env.CARTEIRA_KV.put(kIp, String(n + 1), { expirationTtl: 172800 });
+  const resumo = JSON.parse((await env.CARTEIRA_KV.get('feedback:resumo')) || '{}');
+  for (const trecho of trechos.length ? trechos : [null]) {
+    const k = trecho ? await sha256(trecho) : `sem:${evento}`;
+    const it = resumo[k] || { trecho, evento, ofendeu: 0, gostou: 0, humores: {} };
+    it[tipo] += 1;
+    it.humores[humor] = (it.humores[humor] || 0) + 1;
+    it.ultimo = hojeUTC();
+    resumo[k] = it;
+  }
+  const chaves = Object.keys(resumo);
+  if (chaves.length > FEEDBACK_MAX) for (const k of chaves.sort((a, b) => (resumo[a].ultimo || '').localeCompare(resumo[b].ultimo || '')).slice(0, chaves.length - FEEDBACK_MAX)) delete resumo[k];
+  await env.CARTEIRA_KV.put('feedback:resumo', JSON.stringify(resumo));
+  return { ok: true };
+}
+async function feedbackRelatorio(req, env) {
+  precisaKV(env);
+  if (!(await criadorDaSessao(req, env))) throw new ErroHttp(403, 'Só o criador vê o relatório.');
+  const resumo = JSON.parse((await env.CARTEIRA_KV.get('feedback:resumo')) || '{}');
+  return { itens: Object.values(resumo).sort((a, b) => (b.ofendeu - a.ofendeu) || (b.gostou - a.gostou)) };
+}
+
 async function sessaoDe(req, env) {
   precisaKV(env);
   const m = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.get('authorization') || '');
@@ -926,7 +970,7 @@ export default {
       }
       if (req.method === 'POST') {
         const rotas = { '/ia/perguntar': iaPerguntar, '/ia/imagem': iaImagem, '/ia/ofertas': iaOfertas, '/ia/explicar': iaExplicar, '/ia/bancos': iaBancos, '/push/inscrever': pushInscrever, '/push/sair': pushSair,
-          '/conta/criar': contaCriar, '/conta/entrar': contaEntrar, '/conta/sair': contaSair, '/conta/apagar': contaApagar, '/sync': sincronizar, '/sync/empresa': sincronizarEmpresa };
+          '/conta/criar': contaCriar, '/conta/entrar': contaEntrar, '/conta/sair': contaSair, '/conta/apagar': contaApagar, '/sync': sincronizar, '/sync/empresa': sincronizarEmpresa, '/feedback': feedback, '/feedback/relatorio': feedbackRelatorio };
         const rota = rotas[url.pathname];
         if (rota) return json(await rota(req, env), 200, h);
       }

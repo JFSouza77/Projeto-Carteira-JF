@@ -7,6 +7,20 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.7.0 Alfa',
+    data: '07/12/2026',
+    nome: 'Zoeira com Limite',
+    t: 'Eu zoo em todo humor, cada um na sua medida. E se eu pesar a mão, é só me dizer.',
+    itens: [
+      '😏 Zoeira na medida do humor: no Suave eu brinco de vez em quando, no Normal um pouco mais e no Ácido eu não perdoo.',
+      '🙏 Pesei a mão? Me fala: diga no Chat "me senti ofendido" ou "pegou pesado". Eu peço desculpa e não repito aquela piada com você.',
+      '😂 Curtiu a piada?: diga "essa foi boa" e eu fico sabendo do que você gosta.',
+    ],
+    qol: [
+      '🔥 Ácido mais ácido: o humor Ácido ganhou zoeiras novas, mais pesadas, em todos os avisos.',
+    ],
+  },
+  {
     v: '2.6.9 Alfa',
     ate: '2.6.9.1',
     data: '07/12/2026',

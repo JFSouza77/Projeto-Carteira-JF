@@ -22,7 +22,7 @@ async function chamar(base, rota, corpo) {
   try {
     const r = await fetch(base.replace(/\/+$/, '') + rota, {
       method: corpo ? 'POST' : 'GET',
-      headers: { ...(corpo ? { 'content-type': 'application/json' } : {}), ...(tokenCriador && rota.startsWith('/ia/') ? { authorization: `Bearer ${tokenCriador}` } : {}) },
+      headers: { ...(corpo ? { 'content-type': 'application/json' } : {}), ...(tokenCriador && (rota.startsWith('/ia/') || rota === '/feedback/relatorio') ? { authorization: `Bearer ${tokenCriador}` } : {}) },
       body: corpo ? JSON.stringify(corpo) : undefined,
       signal: ctrl.signal,
     });
@@ -88,6 +88,16 @@ export async function explicarImagem(base, { base64, duvida, humor }) {
 }
 
 export { chamar };
+
+// 3.1.9 (JF, 07/12): "me senti ofendido" / "essa foi boa" vira reporte no servidor. Vai só o que o C.A.O.S. devolve em
+// fala.feedback (tipo, de onde veio a fala, humor e o texto-modelo da piada): nada de nome, valor ou conta.
+export function mandarFeedback(base, { tipo, evento, humor, trechos }) {
+  return chamar(base, '/feedback', { tipo, evento, humor, trechos });
+}
+/** Só o criador: o que a galera curtiu e o que ofendeu. */
+export function relatorioFeedback(base) {
+  return chamar(base, '/feedback/relatorio', {});
+}
 
 /** Resumo do mercado que o servidor atualiza todo dia útil às 10h (o app guarda pra usar offline). */
 export function baixarMercado(base) {

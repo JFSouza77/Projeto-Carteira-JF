@@ -67,6 +67,9 @@ const EFEITO = {
   nao_entendi: { vergonha: 1.5, curiosidade: 0.5 },
   elogio: { carinho: 2.5, alegria: 1.5, vergonha: 0.5 },
   xingamento: { raiva: 2.5, tristeza: 1.5, nojo: 1 },
+  ofendido: { vergonha: 3, carinho: 2 }, // 3.1.9
+  ofendido_sem: { vergonha: 2, carinho: 2 }, // 3.1.9
+  gostou: { alegria: 2.5, carinho: 1 }, // 3.1.9
   agradecimento: { carinho: 2, alegria: 0.5 },
   piada: { alegria: 2, tedio: -2 },
   compromisso_vence: { ansiedade: 2, carinho: 0.5 },
