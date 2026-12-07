@@ -16,6 +16,7 @@ import { acharMoedaJogo, lerPacote, DICA_SEGURANCA, MOEDAS_JOGOS } from './moeda
 import { lerPorcentagem, textoPorcentagem, lerOfertas, analisarOfertas, textoOfertas, lerOfertaUnica, textoOfertaUnica } from './ofertas.js';
 import { lerComparacaoPreco, textoComparacaoPreco } from './precos.js';
 import { nomeImproprio, AVISO_NOME_IMPROPRIO } from './nome.js';
+import { redeDoTexto, dicaDaRede, textoCartaoDaLoja } from './economia.js';
 
 const GLOSSARIO_POR_TERMO = new Map(GLOSSARIO.map(g => [g.termo, g]));
 import { textoTendencia, quandoFoi, mercadoVelho, MOEDAS } from '../mercado.js';
@@ -1730,6 +1731,9 @@ function entenderSimples(t, { categories = [], anterior = null } = {}) {
   if (/(minhas metas|minha meta|\bmetas?\b.*(como|quanto|esta|estao|vai)|(como|quanto).*\bmetas?\b|quanto falta (pra|para) (a )?meta)/.test(t)) return { ...r, intent: 'metas' };
   // Compromissos, planos e "cabe no mês?" (1.3.0)
   if (/(qual (e )?(o )?meu nome|como (e|eh) meu nome|voce sabe (o )?meu nome|lembra (de )?mim|quem sou eu)/.test(t)) return { ...r, intent: 'meu_nome' };
+  // 3.2.3 (JF, 07/12, no Atacadão): "vale a pena fazer o cartão da loja?", "clube de desconto compensa?"
+  if (!r.valor && /\bcartao (da|de|do) (loja|mercado|supermercado|atacadao|carrefour|assai|extra)\b/.test(t) && /(vale|compensa|devo|fazer|aceitar|faco|presta|bom)/.test(t)) return { ...r, categoria: null, intent: 'dica_cartao_loja' };
+  if (!r.valor && /\bclube\b/.test(t) && /(desconto|vale|compensa|extra|extrabom|carrefour|carone|fidelidade|entrar|participar)/.test(t)) return { ...r, categoria: null, intent: 'dica_clube' };
   const apelido = t.match(/(?:me chama|pode me chamar|me chame) de ([a-z0-9 ]{2,30})$/);
   if (apelido) return { ...r, intent: 'mudar_apelido', apelido: apelido[1].trim() };
   // "quanto sobra do orçamento de mercado?" é orçamento, não "cabe no mês" (achado do Gemini, 06/11)
@@ -2653,6 +2657,14 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       return {
         gatilho: 'proposta_registro',
         dica: [avisoDaData(dataDoTexto(intencao.t, today), today), recorrente && !movel ? 'Isso parece conta de todo mês. Se for, cadastra em 📅 Mês → Compromissos que eu passo a lembrar do vencimento e já entra no planejamento.' : null,
+          // 3.2.3 (JF, 07/12, no Atacadão): compra numa rede com cartão/clube próprio ganha a dica, uma vez por mês por rede
+          (() => {
+            const rede = redeDoTexto(intencao.t);
+            if (!rede || expenses.some(e => e.date.slice(0, 7) === mes && rede.re.test(norm(e.note)))) return null;
+            const pag = lerPagamento(intencao.t, dados.accounts);
+            const doCartao = c => c.tipo === 'cartao' && c.bank === rede.cartao;
+            return dicaDaRede(rede, { jaTem: (dados.accounts || []).some(doCartao), pagouComEle: (dados.accounts || []).some(c => c.id === pag.accountId && doCartao(c)), seed: intencao.valor });
+          })(),
           // 15/11 (JF, que compra Robux): gasto com jogo ganha a dica de gift card × crédito
           cat?.id === 'jogos' && !lerPagamento(intencao.t, dados.accounts).forma ? 'Dica de gamer: gift card ajuda a gastar só o que você separou pro jogo; no crédito é mais prático pra compra que se repete (passe, assinatura), mas aí vale ficar de olho na fatura.' : null,
           // 2.3.0.1 (JF): fezinha anotada; a partir de R$ 50 no mês, ele mostra o total, sem sermão
@@ -3266,6 +3278,8 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       const f = forecastMonth(expenses, mes, today);
       return { fato: `Média deste mês: ${formatBRL(f.perDayCents)} por dia, em ${f.day} ${f.day === 1 ? 'dia' : 'dias'}.` };
     }
+    case 'dica_cartao_loja': return { fato: textoCartaoDaLoja() };
+    case 'dica_clube': return { fato: textoCartaoDaLoja({ clube: true }) };
     case 'dica': {
       const top = topCategories(expenses, categories, periodRange('mes', today));
       const alertas = analyze(dados, today);
@@ -3276,8 +3290,10 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       const c = top.find(x => !ESSENCIAIS.has(x.id)) || top[0];
       const corte = Math.round(c.totalCents * 0.15);
       const semOrc = categories.filter(x => !x.budgetCents).length;
+      // 3.2.3 (JF): mercado pesando? lembra do cartão e do clube da própria loja
+      const mercadoPesa = top.slice(0, 3).some(x => x.id === 'mercado');
       return {
-        fato: `${c === top[0] ? 'Sua maior categoria no mês' : 'Onde dá pra segurar mais fácil'} é ${c.emoji} ${c.name} (${formatBRL(c.totalCents)}). Cortar 15% dela daria ${formatBRL(corte)} de folga.${semOrc ? ` E ${semOrc} categorias estão sem orçamento: definir um limite ajuda a segurar.` : ''}`,
+        fato: `${c === top[0] ? 'Sua maior categoria no mês' : 'Onde dá pra segurar mais fácil'} é ${c.emoji} ${c.name} (${formatBRL(c.totalCents)}). Cortar 15% dela daria ${formatBRL(corte)} de folga.${semOrc ? ` E ${semOrc} categorias estão sem orçamento: definir um limite ajuda a segurar.` : ''}${mercadoPesa ? ' No mercado: às vezes o cartão ou o clube de desconto da própria loja (tipo Clube Extra, Clube Carone) deixa a compra mais barata. Vale perguntar no caixa.' : ''}`,
       };
     }
     case 'alertas': {

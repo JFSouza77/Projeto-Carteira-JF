@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.7.2.1 Alfa | 07/12/2026 | Dica de economia na loja (JF, no Atacadão) C.A.O.S. 3.2.3: compra numa rede com cartão/clube (`js/caos/economia.js`) ganha a dica uma vez por mês por rede, com ironia; perguntas "cartão da loja vale a pena?" e "clube de desconto compensa?"; a dica geral lembra quando o mercado pesa. |
 | 2.7.2 Alfa | 07/12/2026 | Cartão de Mercado (JF, 07/12, no Atacadão): grupo "Cartões de mercado" na lista (`GRUPOS_BANCO`, 10 cartões novos: Atacadão, Sam's Club, Passaí, Pão de Açúcar, Extra, Crediffato, Zaffari, Cencosud, Mateuscard, Supermercados BH; Carrefour mudou de grupo); a lista do formulário vem por grupo; todos contam como cartão de loja (só crédito); cores de Atacadão, Sam's, Assaí e Pão de Açúcar. |
 | 2.7.1.3 Alfa | 07/12/2026 | "Zerar saldos" = zerar o dinheiro (JF): apaga também as compras no cartão e zera "já usado" e faturas; cadastros ficam. C.A.O.S. 3.2.2. |
 | 2.7.1.2 Alfa | 07/12/2026 | Os dois resets do jeito do JF ("qual é a lógica?"): "Zerar saldos" apaga entradas, gastos fora do cartão e transferências e zera os bancos (compras no cartão, faturas abertas e contas a pagar ficam); "Começar do zero" apaga tudo (bancos, cartões, contas, metas, conversa, perfil) e recarrega como app novo. C.A.O.S. 3.2.1 explica os dois. |
