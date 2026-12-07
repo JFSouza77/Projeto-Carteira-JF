@@ -7,6 +7,20 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.7.3 Alfa',
+    data: '07/12/2026',
+    nome: 'Economista de Bolso',
+    t: 'Dicas de economia nos apps de entrega e prints lidos de verdade.',
+    itens: [
+      '📈 Economista na área: quando o assunto é economizar (cartão da loja, clube, cupom), quem fala comigo é o avatar Economista.',
+      '🛵 Clube de app: anotou iFood, Uber, Rappi ou Mercado Livre? Eu conto quantas vezes você usou e digo se o clube pago compensa. Pergunte "Uber One vale a pena?".',
+      '🎟️ Cupom da 99: compra ou corrida na 99 ganha o lembrete de olhar os cupons do app antes de pagar.',
+      '📲 App do Atacadão: lembro que dá pra baixar o app do Atacadão (e o Meu Carrefour, o Meu Assaí) e ativar as ofertas. É de graça.',
+      '🧾 Print lido de verdade: mandou print do iFood, da 99 ou do mercado? Eu leio a forma de pagamento escrita (Pix, cartão, saldo do app) e o desconto, e já marco o banco certo.',
+    ],
+    qol: [],
+  },
+  {
     v: '2.7.2 Alfa',
     ate: '2.7.2.2',
     data: '07/12/2026',

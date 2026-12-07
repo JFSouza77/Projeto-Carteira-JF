@@ -1,7 +1,8 @@
 // Tela de Lançar (16/11, corte do app.js): formulário de gasto e entrada, parcelas, racha, foto, editar e apagar.
 // Mudou só de arquivo. Quem grava continua sendo a UI (via db.js).
 
-import { dicaDaCompra } from '../caos/economia.js'; // 3.2.4: dica de loja no Lançar
+import { dicaDaCompra, notaDoPrint, pagamentoDoPrint } from '../caos/economia.js'; // 3.2.4: dica de loja no Lançar; 3.2.5: print de app
+import { lerPagamento } from '../caos/conversa.js'; // 3.2.5: forma e banco lidos no print
 import { $, catById, centsToInput, esc, state, renderizar } from '../estado.js';
 import { contaDoPapel, descricaoAutomatica, ritmoCredito, definirPapel, pedeSaldoDePartida, sugestaoDePapel, textoPapel, fontesDoEspaco, transferenciasNaDataDoGasto, FORMAS_PAGAMENTO, INCOME_SOURCES, accountBalance, accountLabel, comReforco, comValorOriginal, cotacaoDe, moedaDaConta, MOEDAS_CONTA, createExpense, createIncome, createTransferencia, guardarACadaCompra, depoisDoSaldo, detectExpenseEvents, dividirIgual, editarLancamento, faturaDoCartao, formatBRL, juntarNomes, parseAmount, toISODate, valorForaDoComum, valorProprio } from '../engine.js';
 import * as conta from '../conta.js';
@@ -386,14 +387,21 @@ export async function lerFotoComIA() {
     const r = await ia.lerImagem(state.settings.aiUrl, { base64: await imagens.paraBase64(img.blob), categorias: state.categories });
     if (r.valor_centavos > 0) $('#amount').value = centsToInput(r.valor_centavos);
     if (/^\d{4}-\d{2}-\d{2}$/.test(r.data || '')) $('#date').value = r.data;
-    if (r.estabelecimento && !$('#note').value) $('#note').value = r.estabelecimento.slice(0, 120);
+    const nota = notaDoPrint(r); // 3.2.5: "iFood · Burger do Zé"
+    if (nota && !$('#note').value) $('#note').value = nota;
+    // 3.2.5 (JF, 07/12: "ler o print pagando com esses apps"): a forma e o banco escritos no print já vêm marcados
+    const pag = lerPagamento(pagamentoDoPrint(r).print, state.accounts);
+    if (['pix', 'debito', 'credito', 'dinheiro'].includes(pag.forma)) state.forma = pag.forma;
+    const contaLida = pag.accountId;
     if (r.categoria && catById(r.categoria)) {
       state.kind = 'gasto';
       document.querySelector('input[name="kind"][value="gasto"]').checked = true;
       state.selectedCategory = r.categoria;
     }
     renderLancar();
-    toast(r.confianca === 'baixa' ? 'Li, mas com pouca certeza. Confere os campos!' : 'Pronto! Confere e toca em Adicionar.');
+    if (contaLida && [...$('#account-select').options].some(o => o.value === contaLida)) $('#account-select').value = contaLida;
+    const extra = [r.pagamento ? `pagamento: ${r.pagamento}` : '', r.desconto_centavos > 0 ? `desconto de ${formatBRL(r.desconto_centavos)}` : ''].filter(Boolean).join(', ');
+    toast(r.confianca === 'baixa' ? 'Li, mas com pouca certeza. Confere os campos!' : `Pronto!${extra ? ` Li ${extra}.` : ''} Confere e toca em Adicionar.`);
   } catch (e) {
     toast(e.message || 'Não consegui ler a foto.');
   } finally {

@@ -16,7 +16,7 @@ import { acharMoedaJogo, lerPacote, DICA_SEGURANCA, MOEDAS_JOGOS } from './moeda
 import { lerPorcentagem, textoPorcentagem, lerOfertas, analisarOfertas, textoOfertas, lerOfertaUnica, textoOfertaUnica } from './ofertas.js';
 import { lerComparacaoPreco, textoComparacaoPreco } from './precos.js';
 import { nomeImproprio, AVISO_NOME_IMPROPRIO } from './nome.js';
-import { dicaDaCompra, textoCartaoDaLoja } from './economia.js';
+import { dicaDaCompra, textoCartaoDaLoja, textoClubeDoApp, redeDoTexto, usoDaRede } from './economia.js';
 
 const GLOSSARIO_POR_TERMO = new Map(GLOSSARIO.map(g => [g.termo, g]));
 import { textoTendencia, quandoFoi, mercadoVelho, MOEDAS } from '../mercado.js';
@@ -1733,7 +1733,9 @@ function entenderSimples(t, { categories = [], anterior = null } = {}) {
   if (/(qual (e )?(o )?meu nome|como (e|eh) meu nome|voce sabe (o )?meu nome|lembra (de )?mim|quem sou eu)/.test(t)) return { ...r, intent: 'meu_nome' };
   // 3.2.3 (JF, 07/12, no Atacadão): "vale a pena fazer o cartão da loja?", "clube de desconto compensa?"
   if (!r.valor && /\bcartao (da|de|do) (loja|mercado|supermercado|atacadao|carrefour|assai|extra)\b/.test(t) && /(vale|compensa|devo|fazer|aceitar|faco|presta|bom)/.test(t)) return { ...r, categoria: null, intent: 'dica_cartao_loja' };
-  if (!r.valor && /\bclube\b/.test(t) && /(desconto|vale|compensa|extra|extrabom|carrefour|carone|fidelidade|entrar|participar)/.test(t)) return { ...r, categoria: null, intent: 'dica_clube' };
+  if (!r.valor && /\bclube\b/.test(t) && /(desconto|vale|compensa|extra|extrabom|carrefour|carone|fidelidade|entrar|participar|ifood|assinar|assinatura)/.test(t)) return { ...r, categoria: null, intent: 'dica_clube' };
+  // 3.2.5 (JF, 07/12): "Uber One vale a pena?", "Rappi Prime compensa?", "Meli+ vale?"
+  if (!r.valor && /\b(uber one|rappi prime|meli ?(\+|mais)|clube (do )?i ?food)\b/.test(t) && /(vale|compensa|devo|assinar|bom|presta)/.test(t)) return { ...r, categoria: null, intent: 'dica_clube' };
   const apelido = t.match(/(?:me chama|pode me chamar|me chame) de ([a-z0-9 ]{2,30})$/);
   if (apelido) return { ...r, intent: 'mudar_apelido', apelido: apelido[1].trim() };
   // "quanto sobra do orçamento de mercado?" é orçamento, não "cabe no mês" (achado do Gemini, 06/11)
@@ -2654,11 +2656,13 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       const recorrente = /\b(internet|luz|energia|agua|aluguel|condominio|netflix|spotify|streaming|academia|plano|celular|telefone|assinatura|mensalidade|escola|faculdade|seguro|gas)\b/.test(intencao.t)
         || ['contas', 'moradia', 'streaming'].includes(cat?.id);
       const movel = /\b(armario|guarda roupa|sofa|colchao|estante|rack|movel|moveis|cortina|geladeira|fogao|maquina de lavar|micro ondas|cama box)\b/.test(intencao.t); // 2.3.4.9
+      // 3.2.3/3.2.5: dica do cartão/clube da loja ou do app (fala com o Economista quando é ela que aparece)
+      const dicaLojaChat = dicaDaCompra({ texto: intencao.t, accountId: lerPagamento(intencao.t, dados.accounts).accountId, expenses, accounts: dados.accounts || [], data: today, seed: intencao.valor });
       return {
         gatilho: 'proposta_registro',
         dica: [avisoDaData(dataDoTexto(intencao.t, today), today), recorrente && !movel ? 'Isso parece conta de todo mês. Se for, cadastra em 📅 Mês → Compromissos que eu passo a lembrar do vencimento e já entra no planejamento.' : null,
           // 3.2.3 (JF, 07/12, no Atacadão): compra numa rede com cartão/clube próprio ganha a dica, uma vez por mês por rede
-          dicaDaCompra({ texto: intencao.t, accountId: lerPagamento(intencao.t, dados.accounts).accountId, expenses, accounts: dados.accounts || [], data: mes, seed: intencao.valor }),
+          dicaLojaChat,
           // 15/11 (JF, que compra Robux): gasto com jogo ganha a dica de gift card × crédito
           cat?.id === 'jogos' && !lerPagamento(intencao.t, dados.accounts).forma ? 'Dica de gamer: gift card ajuda a gastar só o que você separou pro jogo; no crédito é mais prático pra compra que se repete (passe, assinatura), mas aí vale ficar de olho na fatura.' : null,
           // 2.3.0.1 (JF): fezinha anotada; a partir de R$ 50 no mês, ele mostra o total, sem sermão
@@ -2683,7 +2687,7 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
           dados.espaco === 'empresa' && (cat?.id === 'prolabore') ? 'Pró-labore é o seu "salário" saindo da empresa. Depois do Confirmar eu ofereço levar pro seu espaço Pessoal, como entrada.' : null,
           dados.espaco === 'empresa' && COISA_PESSOAL.test(intencao.t) ? 'Isso parece gasto seu, não da empresa. Se foi pessoal, anote no espaço Pessoal; se a empresa pagou pra você, o certo é pró-labore.' : null,
           ...cuidados.textos].filter(Boolean).join(' ') || null,
-        avatar: cuidados.assunto || (FAZ_TUDO.test(intencao.t) ? 'faz_tudo' : null),
+        avatar: cuidados.assunto || (FAZ_TUDO.test(intencao.t) ? 'faz_tudo' : null) || (dicaLojaChat ? 'plano_economizar' : null),
         vars: { valor: formatBRL(intencao.valor), categoria: cat?.name ?? 'Outros' },
         acao: { tipo: 'registrar_gasto', ...(TROCA_OLEO.test(intencao.t) ? (lerKm(intencao.t) ? { carroOleo: { km: lerKm(intencao.t) } } : { pedirKmOleo: true }) : {}), amountCents: intencao.valor, categoryId: (planoFeito?.categoryId && !intencao.categoria ? planoFeito.categoryId : cat?.id) ?? 'outros', date: dataDoTexto(intencao.t, today), ...(planoFeito?.fonte === 'plano' ? { planoId: planoFeito.id } : {}),
           note: intencao.vaquinha ? 'Vaquinha (minha parte)' : LOTERIA.test(intencao.t) ? nomeDaFezinha(intencao.t) : desc ? desc[0].toUpperCase() + desc.slice(1) : TROCA_OLEO.test(intencao.t) ? 'Troca de óleo' : COMPLETA_OLEO.test(intencao.t) ? 'Completar o óleo' : '', ...lerPagamento(intencao.t, dados.accounts) },
@@ -3272,8 +3276,13 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       const f = forecastMonth(expenses, mes, today);
       return { fato: `Média deste mês: ${formatBRL(f.perDayCents)} por dia, em ${f.day} ${f.day === 1 ? 'dia' : 'dias'}.` };
     }
-    case 'dica_cartao_loja': return { fato: textoCartaoDaLoja() };
-    case 'dica_clube': return { fato: textoCartaoDaLoja({ clube: true }) };
+    // 3.2.5 (JF, 07/12: "podemos criar um avatar chamado economista"): dica de economia sai com o Economista
+    case 'dica_cartao_loja': return { fato: textoCartaoDaLoja(), avatar: 'plano_economizar' };
+    case 'dica_clube': {
+      const rede = redeDoTexto(intencao.t);
+      if (rede?.pago) return { fato: textoClubeDoApp(rede, usoDaRede(rede, expenses, today)), avatar: 'plano_economizar' };
+      return { fato: textoCartaoDaLoja({ clube: true }), avatar: 'plano_economizar' };
+    }
     case 'dica': {
       const top = topCategories(expenses, categories, periodRange('mes', today));
       const alertas = analyze(dados, today);

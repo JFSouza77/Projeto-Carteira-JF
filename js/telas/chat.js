@@ -13,6 +13,7 @@ import * as db from '../db.js';
 import { nomeDoPrint, separarRepetidos, lugarDoLancamento } from '../extrato.js';
 import { falar, falaTerminou } from '../voz.js';
 import { fraseDoPrint, resumoDoPrint } from '../caos/ofertas.js';
+import { dicaDaCompra, notaDoPrint, pagamentoDoPrint } from '../caos/economia.js'; // 3.2.5: print de app
 import * as ia from '../ia.js';
 import * as imagens from '../imagens.js';
 import { MENOS_MOVIMENTO, avatarFala, avatares, formaDaMsg, guardarMemoria, ic, narrate, onboardingResposta, pintarRosto, renderPerfil, setRosto } from '../app.js';
@@ -884,11 +885,22 @@ export async function fotoNoChat(arquivo, legenda = '') {
     const itens = Array.isArray(r.itens) ? r.itens.filter(x => x.valor_centavos > 0) : [];
     if (itens.length > 1) return proporVarios(itens.map(x => ({ ...x, imageId: img.id })), { legenda, fatura: r.tipo === 'fatura', baixa: r.confianca === 'baixa', imageId: img.id });
     if (r.valor_centavos > 0) {
-      const leitura = `${r.resumo || 'Li o comprovante.'} ${formatBRL(r.valor_centavos)} em ${cat.name}${r.estabelecimento ? ` (${r.estabelecimento})` : ''}.${r.confianca === 'baixa' ? ' Li com pouca certeza, confere o valor.' : ''}${pelaHora}`;
-      const base = { tipo: 'registrar_gasto', amountCents: r.valor_centavos, categoryId: cat.id, date: /^\d{4}-\d{2}-\d{2}$/.test(r.data || '') ? r.data : toISODate(), note: (r.estabelecimento || '').slice(0, 120), imageId: img.id };
+      // 3.2.5 (JF, 07/12: "ler o print pagando com esses apps; não só interpretar, ler"): o que está escrito no print
+      // sobre o pagamento (Pix, cartão final tal, saldo do app), o app e o desconto aparecem na leitura e valem pra conta
+      const nota = notaDoPrint(r);
+      const pp = pagamentoDoPrint(r, legenda);
+      const leuPag = r.pagamento ? ` Pagamento no print: ${r.pagamento}.` : '';
+      const leuDesc = r.desconto_centavos > 0 ? ` O print mostra ${formatBRL(r.desconto_centavos)} de desconto: boa!` : '';
+      const leitura = `${r.resumo || 'Li o comprovante.'} ${formatBRL(r.valor_centavos)} em ${cat.name}${nota ? ` (${nota})` : ''}.${leuPag}${leuDesc}${r.confianca === 'baixa' ? ' Li com pouca certeza, confere o valor.' : ''}${pelaHora}`;
+      const base = { tipo: 'registrar_gasto', amountCents: r.valor_centavos, categoryId: cat.id, date: /^\d{4}-\d{2}-\d{2}$/.test(r.data || '') ? r.data : toISODate(), note: nota, imageId: img.id };
       // revisão do Gemini (16/11): com conta cadastrada, a foto também pergunta "pagou como?" e de qual conta (a legenda
-      // já pode dizer: "pix do inter"), senão o gasto entrava sem conta e não mexia no saldo nem na fatura
-      const acao = { ...base, ...lerPagamento(legenda || '', state.accounts) };
+      // já pode dizer: "pix do inter"), senão o gasto entrava sem conta e não mexia no saldo nem na fatura.
+      // 3.2.5: sem forma na legenda, vale o pagamento lido no print
+      const pagLeg = lerPagamento(pp.legenda, state.accounts);
+      const pagPrint = lerPagamento(pp.print, state.accounts);
+      const acao = { ...base, ...(pagLeg.forma || pagLeg.accountId ? pagLeg : pagPrint.forma || pagPrint.accountId ? pagPrint : pagLeg) };
+      // 3.2.5: compra numa rede ou app com cartão/clube/cupom ganha a dica de economia (a mesma do Chat e do Lançar)
+      const dicaPrint = dicaDaCompra({ texto: nota, accountId: acao.accountId, expenses: state.expenses, accounts: state.accounts, data: base.date, seed: r.valor_centavos });
       const segue = state.accounts.length ? seguirPagamento(acao, dados()) : { acao: base };
       if (segue.aguardar) {
         guardarMemoria({ ...state.caosMemory, aguardando: { ...segue.aguardar, em: Date.now() } });
@@ -896,6 +908,7 @@ export async function fotoNoChat(arquivo, legenda = '') {
       } else {
         addMsg({ de: 'caos', ia: true, texto: `${leitura} Anoto?`, acao: segue.acao });
       }
+      if (dicaPrint) addMsg({ de: 'caos', texto: dicaPrint, assunto: 'plano_economizar' });
     } else {
       if (await legendaComoGasto(img, legenda)) return;
       addMsg({ de: 'caos', ia: true, texto: `${r.resumo || 'Não achei um valor nessa imagem.'}${legenda ? '' : ' Se for a foto do que você comprou, manda de novo com a legenda contando o gasto, tipo "comprei esse tênis por 250".'}` });

@@ -271,6 +271,8 @@ test('2ª lei na IA (14/11): no Suave a instrução proíbe sarcasmo e bronca no
 test('foto com vários pagamentos: esquema pede a lista e a limpeza joga fora o que não presta', async () => {
   const { limparPagamentos } = await import('../worker.js');
   assert.ok(esquemaImagem(['mercado']).required.includes('pagamentos'));
+  // 3.2.5 (JF, 07/12: "ler o print pagando com esses apps"): a forma escrita, o app e o desconto vêm da leitura
+  for (const k of ['pagamento', 'forma', 'app', 'desconto_centavos']) assert.ok(esquemaImagem(['mercado']).required.includes(k), k);
   const l = limparPagamentos([
     { valor_centavos: 1250, data: '2026-11-13', estabelecimento: 'Padaria', categoria: 'mercado' },
     { valor_centavos: 0, data: '', estabelecimento: 'zero', categoria: '' },

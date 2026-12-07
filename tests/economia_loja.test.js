@@ -15,8 +15,10 @@ test('acha a rede no texto e monta a dica do cartão e do clube', () => {
   assert.equal(redeDoTexto('gastei 40 no mercado'), null);
   assert.match(dicaDaRede(redeDoTexto('atacadão')), /Cartão Atacadão/);
   assert.match(dicaDaRede(redeDoTexto('carone')), /Clube Carone/);
-  assert.equal(dicaDaRede(redeDoTexto('atacadão'), { jaTem: true }), null, 'já tem o cartão: não insiste');
-  for (const r of REDES) assert.ok(r.cartao || r.clube, r.nome);
+  assert.equal(dicaDaRede(redeDoTexto('zaffari'), { jaTem: true }), null, 'já tem o cartão: não insiste');
+  // 3.2.5: já tem o Cartão Atacadão: sobra só o app de ofertas (gratuito)
+  assert.match(dicaDaRede(redeDoTexto('atacadão'), { jaTem: true }), /baixa o app do Atacadão/);
+  for (const r of REDES) assert.ok(r.cartao || r.clube || r.cupons, r.nome);
 });
 
 test('compra no Atacadão ganha a dica, uma vez por mês', () => {
@@ -47,12 +49,12 @@ test('3.2.4: dica da compra pelo Lançar só na primeira do mês na rede (ignora
 test('3.2.4: ao abrir, a dica vem da rede onde mais gastou nos últimos 30 dias', () => {
   const gastos = [
     { id: '1', date: '2026-12-01', note: 'Carone', amountCents: 5000 },
-    { id: '2', date: '2026-11-20', note: 'Atacadão', amountCents: 40000 },
+    { id: '2', date: '2026-11-20', note: 'Zaffari', amountCents: 40000 },
     { id: '3', date: '2026-09-01', note: 'Zaffari', amountCents: 900000 }, // velho demais
   ];
-  assert.match(dicaDasCompras(gastos, [], '2026-12-07'), /Atacadão/);
-  // já tem o Cartão Atacadão e o Atacadão não tem clube: passa pra próxima rede (Carone, com clube)
-  assert.match(dicaDasCompras(gastos, [{ tipo: 'cartao', bank: 'Cartão Atacadão' }], '2026-12-07'), /Clube Carone/);
+  assert.match(dicaDasCompras(gastos, [], '2026-12-07'), /Zaffari/);
+  // já tem o Zaffari Card e o Zaffari não tem clube: passa pra próxima rede (Carone, com clube)
+  assert.match(dicaDasCompras(gastos, [{ tipo: 'cartao', bank: 'Zaffari Card' }], '2026-12-07'), /Clube Carone/);
   assert.equal(dicaDasCompras([], [], '2026-12-07'), null);
 });
 
@@ -64,4 +66,44 @@ test('3.2.4: o C.A.O.S. fala a dica com abertura de amigo e respeita o intervalo
   assert.match(r.fala.texto, /DICA-X\./);
   const r2 = reagirLoja(ev, { now: now + 3_600_000, memory: r.memoria, rng: () => 0.1 });
   assert.notEqual(r2.fala?.evento, 'dica_loja');
+});
+
+// 3.2.5 (JF, 07/12: "app do Atacadão", "99, iFood… têm seus clubes", "ler o print pagando com esses apps")
+import { usoDaRede, textoClubeDoApp, notaDoPrint, pagamentoDoPrint } from '../js/caos/economia.js';
+import { lerPagamento as lerPag } from '../js/caos/conversa.js';
+
+test('3.2.5: apps de entrega e corrida; "99" de valor não vira a 99', () => {
+  assert.equal(redeDoTexto('pedi no ifood').nome, 'iFood');
+  assert.equal(redeDoTexto('corrida na 99').nome, '99');
+  assert.equal(redeDoTexto('uber pro trabalho').nome, 'Uber');
+  assert.equal(redeDoTexto('gastei 99 no posto'), null);
+  assert.equal(redeDoTexto('paguei 99 reais'), null);
+  assert.equal(redeDoTexto('comprei na 99 reais'), null);
+  assert.match(dicaDaRede(redeDoTexto('99 food')), /cupons/);
+});
+
+test('3.2.5: clube pago usa a conta da própria pessoa', () => {
+  const rede = redeDoTexto('ifood');
+  const gastos = [1, 2, 3, 4, 5].map(i => ({ id: String(i), date: `2026-12-0${i}`, note: 'iFood', amountCents: 4000 }));
+  const uso = usoDaRede(rede, gastos, '2026-12-07');
+  assert.deepEqual(uso, { vezes: 5, totalCents: 20000 });
+  assert.match(dicaDaRede(rede, { uso }), /5 vezes.*R\$ 200,00.*mensalidade/);
+  assert.match(dicaDaRede(rede, { uso: { vezes: 1, totalCents: 3000 } }), /só compensa pra quem usa toda semana/);
+  assert.match(textoClubeDoApp(redeDoTexto('uber one'), { vezes: 0, totalCents: 0 }), /hoje não compensaria/);
+});
+
+test('3.2.5: "Uber One vale a pena?" responde com o Economista e os números', () => {
+  const r = conversar('uber one vale a pena?', { expenses: [], incomes: [], categories: [], accounts: [], budgets: {} }, { memory: memoriaInicial(), today: '2026-12-07', rng: () => 0.5 });
+  assert.match(r.fala.texto, /Uber One é assinatura/);
+});
+
+test('3.2.5: print de app: lê a forma e o banco escritos e monta a descrição com o app', () => {
+  const contas = [{ id: 'nu', tipo: 'cartao', bank: 'Nubank' }, { id: 'nuc', tipo: 'conta', bank: 'Nubank' }];
+  const r = { estabelecimento: 'Burger do Zé', app: 'iFood', forma: 'credito', pagamento: 'Crédito Nubank •••• 1234' };
+  assert.equal(notaDoPrint(r), 'iFood · Burger do Zé');
+  assert.equal(notaDoPrint({ estabelecimento: 'Corrida 99', app: '99' }), 'Corrida 99');
+  const p = lerPag(pagamentoDoPrint(r).print, contas);
+  assert.equal(p.forma, 'credito');
+  assert.equal(p.accountId, 'nu');
+  assert.equal(lerPag(pagamentoDoPrint({ forma: 'pix', pagamento: 'Pix' }).print, contas).forma, 'pix');
 });

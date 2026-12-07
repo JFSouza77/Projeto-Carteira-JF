@@ -236,7 +236,7 @@ export function narrate(events, { ignoreCooldown = false } = {}) {
   // ignorar cooldown nesta fala não pode apagar os cooldowns dos outros eventos
   guardarMemoria({ ...memoria, lastAt: { ...state.caosMemory.lastAt, ...memoria.lastAt } });
   if (!fala) { pintarOlho(); return null; }
-  pintarRosto(fala.rosto, fala.evento);
+  pintarRosto(fala.rosto, fala.avatar || fala.evento); // 3.2.5: fala com avatar próprio (Economista na dica da loja)
   avatarFala(fala.texto);
   const box = $('#caos');
   $('#caos-line').textContent = fala.texto;
