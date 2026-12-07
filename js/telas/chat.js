@@ -4,6 +4,7 @@
 
 import { $, catById, dados, esc, renderizar, state } from '../estado.js';
 import { FORMAS, criarAvatar, formaPara, rostoDaForma } from '../avatar.js';
+import { aplicarVariante, varianteDaMsg } from '../avatar_variantes.js'; // 2.6.2 (JF, 07/12): 4 caras extras por emoção
 import { IDENTIDADE, SUGESTOES, ajeitarRapaz, comoChamar, conversar, curiosidadeDoGasto, humorParaIA, emocaoDoMomento, rostoAvulso } from '../caos/index.js';
 import { accountBalance, lancamentoNaConta, formatMoeda, moedaDaConta, saldoDePartida, contaDoPapel, textoPapel, createCompromisso, transferenciasNaDataDoGasto, accountLabel, createTransferencia, depoisDoSaldo, marcarRecebido, editarConta, editarLancamento, formatBRL, sugerirCategoria, toISODate, palpitePelaHora } from '../engine.js';
 import * as conta from '../conta.js';
@@ -44,19 +45,22 @@ export function addMsg(msg) {
 
 // 2.5.9.3: retrato parado de cada forma (feito uma vez, com o avatar de verdade, e reaproveitado nos balões antigos)
 const retratos = new Map();
-function retratoDaForma(forma) {
-  if (retratos.has(forma)) return retratos.get(forma);
+// 2.6.2 (JF, 07/12): o retrato guarda também a cara (v), pra mensagens seguidas não repetirem a mesma expressão
+function retratoDaForma(forma, v = 0) {
+  const chave = `${forma}:${v}`;
+  if (retratos.has(chave)) return retratos.get(chave);
   const tmp = document.createElement('span');
   tmp.style.cssText = 'position:fixed;left:-200px;top:0;width:40px;height:40px';
   document.body.appendChild(tmp);
   let r = null;
   try {
     const a = criarAvatar(tmp, { tamanho: 'pequeno', forma });
+    aplicarVariante(tmp, forma, v);
     r = { html: tmp.innerHTML, cor: tmp.style.getPropertyValue('--cor'), forma: tmp.dataset.forma, veste: tmp.dataset.veste || '' };
     a.destruir();
   } catch { r = null; }
   tmp.remove();
-  retratos.set(forma, r);
+  retratos.set(chave, r);
   return r;
 }
 let ultimaFalada = -1; // o índice do último balão cuja boca já falou (re-render não fala de novo)
@@ -75,11 +79,12 @@ function avatarDosBaloes(log) {
     if (el === vivoEl) {
       try {
         avatares.balao = criarAvatar(el, { tamanho: 'pequeno', forma: f });
+        aplicarVariante(el, f, varianteDaMsg(i));
         if (i > ultimaFalada && !m.digitando && !m.temp) { ultimaFalada = i; avatares.balao.falarPor?.(String(m.texto || '').slice(0, 400)); }
         continue;
       } catch { /* cai no retrato */ }
     }
-    const r = retratoDaForma(f);
+    const r = retratoDaForma(f, varianteDaMsg(i));
     if (!r) { setRosto(el, rostoDaForma(f, m.rosto, i)); continue; }
     el.classList.add('avatar', 'avatar-pequeno', 'parado');
     el.setAttribute('aria-hidden', 'true');
