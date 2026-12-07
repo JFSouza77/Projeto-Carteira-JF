@@ -34,7 +34,7 @@ NOTICIAS_LIGADAS = "1"
 NOTICIAS_MODELO = "claude-haiku-5-5"
 NOTICIAS_TETO_MES = "62"
 # Chave PÚBLICA dos lembretes (gerada por: node ferramentas/gerar_vapid.js). A privada vai em segredo.
-VAPID_PUBLIC_KEY = ""
+VAPID_PUBLIC_KEY = "BDesH0VBR77W5bwi8_fXuQWSUTKk6zxbs8ie5r8MtOidMv0KQGuarpmNGcZD8wWX8f6CMii8TEbZZv4Zl-xNqBY"
 # Selo de criador (12/11): apelido(s) da conta do criador, separados por vírgula. Só com a senha certa vale.
 CRIADOR_CONTAS = "jf"
 # Contato exigido pelos serviços de push (pode ser um e-mail seu ou o site do app)
