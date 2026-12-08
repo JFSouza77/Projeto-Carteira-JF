@@ -108,7 +108,12 @@ export function renderResumoEntradas() {
   $('#transf-sub').textContent = tMes.length
     ? `${tMes.length} ${tMes.length === 1 ? 'transferência' : 'transferências'} neste mês. Dinheiro que só mudou de lugar: não é gasto nem entrada.`
     : 'Nenhuma transferência neste mês. Pra transferir, vá em Contas → Transferir entre contas.';
-  $('#transf-lista').innerHTML = tMes.slice(0, 8).map(t => `<li><span>${t.date.slice(8, 10)}/${t.date.slice(5, 7)} · ${esc(nome(t.deId))} → ${esc(nome(t.paraId))}${t.note ? ` <small>${esc(t.note)}</small>` : ''}${t.agendada ? ' <small>(agendada)</small>' : ''}</span><span class="num">${formatBRL(t.amountCents)}</span></li>`).join(''); // 3.5.0
+  // 3.5.0 (JF, 08/12: Pix agendado/recorrente): as agendadas aparecem já no mês de hoje, com Cancelar (que para a repetição)
+  const noMesAtual = state.viewMonth === monthKey(toISODate());
+  const agendadas = noMesAtual ? state.transferencias.filter(t => t.agendada && !tMes.includes(t)).sort((a, b) => a.date.localeCompare(b.date)) : [];
+  const linha = t => `<li><span>${t.date.slice(8, 10)}/${t.date.slice(5, 7)} · ${esc(nome(t.deId))} → ${esc(nome(t.paraId))}${t.note ? ` <small>${esc(t.note)}</small>` : ''}${t.agendada ? ` <small>(${t.repete ? 'todo mês, próxima' : 'agendada'})</small>` : ''}</span><span class="num">${formatBRL(t.amountCents)}</span>${t.agendada ? `<button type="button" class="ghost small" data-cancela-transf="${esc(t.id)}">Cancelar</button>` : ''}</li>`;
+  $('#transf-lista').innerHTML = [...agendadas, ...tMes.slice(0, 8)].map(linha).join('');
+  ligarCancelarTransf();
   $('#stat-semana').textContent = formatBRL(semana);
   $('#stat-mes').textContent = formatBRL(doMes);
   $('#stat-semana').className = `num ${cor}`;
@@ -440,4 +445,21 @@ export function pintarTerceiroQuadrinho(modo = state.resumoModo || 'gasto') {
   $('#stat-net').className = `num ${tipo === 'deficit' ? 'warn' : 'ok'}`;
   box.classList.toggle('deficit', tipo === 'deficit');
   box.classList.toggle('sobra', tipo === 'sobra');
+}
+
+// 3.5.0: cancelar a transferência agendada (e a repetição dela). Pergunta antes: apagar é com a pessoa.
+let cancelarLigado = false;
+function ligarCancelarTransf() {
+  if (cancelarLigado) return;
+  cancelarLigado = true;
+  $('#transf-lista').addEventListener('click', async ev => {
+    const b = ev.target.closest('[data-cancela-transf]');
+    if (!b) return;
+    const t = state.transferencias.find(x => x.id === b.dataset.cancelaTransf);
+    if (!t || !confirm(`Cancelar a transferência agendada de ${formatBRL(t.amountCents)}${t.repete ? ' (e as próximas de todo mês)' : ''}?`)) return;
+    state.transferencias = state.transferencias.filter(x => x.id !== t.id);
+    await db.setMeta('transferencias', state.transferencias);
+    toast('Transferência agendada cancelada.');
+    renderizar();
+  });
 }

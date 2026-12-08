@@ -1157,9 +1157,27 @@ export function resumoInternacional(accounts, expenses = [], incomes = [], trans
  * Devolve a lista nova (ou a mesma, se nada mudou). Não grava nada.
  */
 /** 3.5.0: chegou o dia da transferência agendada? Ela passa a valer (sai o `agendada`). Devolve a mesma lista se nada mudou. */
-export function efetivarAgendadas(transferencias = [], today = toISODate()) {
+// A recorrente (JF, 08/12: "se está agendado, possivelmente é recorrente"): quando uma vale, nasce a do mês seguinte
+// (sempre uma só agendada pra frente; cancelar ela para a repetição).
+export function efetivarAgendadas(transferencias = [], today = toISODate(), { now = new Date() } = {}) {
   if (!transferencias.some(t => t.agendada && t.date <= today)) return transferencias;
-  return transferencias.map(t => (t.agendada && t.date <= today ? (({ agendada, ...r }) => r)(t) : t));
+  const fora = [];
+  for (const t of transferencias) {
+    if (!(t.agendada && t.date <= today)) { fora.push(t); continue; }
+    let atual = t;
+    for (let k = 0; k < 36 && atual.agendada && atual.date <= today; k++) {
+      const { agendada, repete, dia, ...feita } = atual;
+      fora.push(feita);
+      if (repete !== 'mensal') { atual = null; break; }
+      const [y, m] = atual.date.split('-').map(Number);
+      const ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1;
+      const ultimo = new Date(ny, nm, 0).getDate();
+      const prox = `${ny}-${String(nm).padStart(2, '0')}-${String(Math.min(dia || Number(atual.date.slice(8, 10)), ultimo)).padStart(2, '0')}`;
+      atual = { ...feita, id: newId(), date: prox, month: monthKey(prox), createdAt: now.getTime(), agendada: true, repete: 'mensal', dia };
+    }
+    if (atual && atual.agendada) fora.push(atual);
+  }
+  return fora;
 }
 
 export function transferenciasNaDataDoGasto(transferencias, gastoId, date) {
@@ -1167,7 +1185,7 @@ export function transferenciasNaDataDoGasto(transferencias, gastoId, date) {
   return transferencias.map(t => (t.autoDe === gastoId ? { ...t, date, month: monthKey(date) } : t));
 }
 
-export function createTransferencia({ deId, paraId, amountCents, date, note = '', recebidoCents = null }, { accounts = [], now = new Date(), id } = {}) {
+export function createTransferencia({ deId, paraId, amountCents, date, note = '', recebidoCents = null, repete = null }, { accounts = [], now = new Date(), id } = {}) {
   if (!deId || !paraId) throw new Error('Escolha de qual conta sai e pra qual vai.');
   if (deId === paraId) throw new Error('A conta de origem e a de destino precisam ser diferentes.');
   if (!Number.isInteger(amountCents) || amountCents <= 0) throw new Error('Valor inválido.');
@@ -1189,7 +1207,7 @@ export function createTransferencia({ deId, paraId, amountCents, date, note = ''
   }
   // 3.5.0 (JF, 08/12, Pix agendado no Mercado Pago): data no futuro = transferência agendada; só mexe nos saldos no dia
   const agendada = day > toISODate(now);
-  return { id: id || newId(), deId, paraId, amountCents, ...(trocaMoeda ? { recebidoCents } : {}), date: day, month: monthKey(day), note: String(note).trim().slice(0, 120), createdAt: now.getTime(), ...(agendada ? { agendada: true } : {}) };
+  return { id: id || newId(), deId, paraId, amountCents, ...(trocaMoeda ? { recebidoCents } : {}), date: day, month: monthKey(day), note: String(note).trim().slice(0, 120), createdAt: now.getTime(), ...(agendada ? { agendada: true } : {}), ...(agendada && repete === 'mensal' ? { repete: 'mensal', dia: Number(day.slice(8, 10)) } : {}) };
 }
 
 // ---------- Gráficos (13/11, ideia do AI Studio): dados prontos, o desenho é do app ----------
@@ -1944,7 +1962,7 @@ export function validarBackup(bruto) {
   transferencias.forEach((t, i) => {
     if (!obj(t) || !ID_RE.test(t.id ?? '') || !contaOk(t.deId) || !contaOk(t.paraId) || !t.deId || !t.paraId || t.deId === t.paraId
       || !centavos(t.amountCents, 1) || !isValidISODate(t.date ?? '') || t.month !== monthKey(t.date) || !textoOuNada(t.note, 120)
-      || !(t.recebidoCents == null || centavos(t.recebidoCents, 1)) || !(t.agendada == null || t.agendada === true)) erro(`Transferência ${i + 1} do backup está com dado inválido.`);
+      || !(t.recebidoCents == null || centavos(t.recebidoCents, 1)) || !(t.agendada == null || t.agendada === true) || !(t.repete == null || t.repete === 'mensal')) erro(`Transferência ${i + 1} do backup está com dado inválido.`);
   });
   unicos(transferencias.filter(obj), 'transferência');
 
