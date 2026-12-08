@@ -8,6 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.7.5 Alfa',
+    ate: '2.7.5.1',
     data: '08/12/2026',
     nome: 'Cartão Recusado',
     t: 'Compra recusada não vira gasto, e o C.A.O.S. ainda tira uma onda.',
@@ -17,6 +18,7 @@ export const NOVIDADES = Object.freeze([
     ],
     qol: [
       '🧾 Extrato sem recusa: num print de extrato, compra recusada fica de fora da lista de gastos.',
+      '🎭 Avatar combinando: quando o Economista responde no chat, o avatar lá de cima troca junto.',
     ],
   },
   {
