@@ -1645,7 +1645,16 @@ li.feito .passo-n { background: transparent; color: var(--ok); box-shadow: inset
 
 /* 2.5.3 (JF, 04/12): importar extrato — lista pra conferir antes de gravar */
 .extrato-dialog { width: min(560px, calc(100vw - 24px)); }
-.extrato-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 55vh; overflow-y: auto; }
+/* 2.8.4.4 (JF, 08/12: "não consigo sair da tela de extrato, não tem a opção de confirmar"): com lista grande, os botões
+   ficavam lá embaixo, fora da tela, e no iPhone o dedo rolava só a lista. Agora a janela é uma coluna: título e resumo
+   em cima, só a lista rola no meio, e o total + Cancelar/Importar ficam sempre visíveis embaixo. */
+.extrato-dialog[open] { display: flex; flex-direction: column; max-height: 88vh; max-height: 88dvh; overflow: hidden; }
+.extrato-dialog > form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.extrato-dialog .pix-corpo { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+.extrato-dialog .pix-corpo > * { flex: 0 0 auto; margin: 0; }
+.extrato-dialog #extrato-aviso { max-height: 22vh; overflow-y: auto; }
+.extrato-lista { list-style: none; margin: 0; padding: 0; display: grid; align-content: start; gap: 6px; flex: 1 1 auto !important; min-height: 96px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.extrato-dialog .pix-botoes { padding-top: 8px; border-top: 1px solid var(--line); }
 .extrato-item { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: start; padding: 8px; border: 1px solid var(--line); border-radius: 10px; }
 .extrato-item.desmarcado { opacity: .6; }
 .extrato-check input { width: 22px; height: 22px; margin-top: 2px; }
