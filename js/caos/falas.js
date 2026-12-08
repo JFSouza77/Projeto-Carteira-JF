@@ -2442,6 +2442,15 @@ Object.assign(GERADORES, {
       ],
     },
   },
+  // 3.2.8 (JF, 08/12: "o C.A.O.S. pode aprender rotinas… entendi, então você tá fazendo feira, né?"): o texto da
+  // rotina vem pronto de rotinas.js; aqui só a abertura de amigo
+  rotina: {
+    moldes: ['{abre} {dica}'],
+    abre: {
+      geral: ['Ó, eu reparei numa coisa:', 'Tô de olho no seu ritmo:', 'Lembrei de você:', 'Rotina é rotina:', 'Opa:'],
+      temNome: ['{nome}, eu reparei numa coisa:', '{nome}, tô de olho no seu ritmo:', 'Lembrei de você, {nome}:', '{nome}, rotina é rotina:', 'Opa, {nome}:'],
+    },
+  },
   // 3.2.4 (JF, 07/12: "ei, deixa eu passar uma ideia… já parou pra pensar nisso? Fica a dica, meu brother"): a dica
   // do cartão/clube da loja ao abrir o app ou ao anotar pelo Lançar. O texto da dica vem pronto de economia.js.
   dica_loja: {
