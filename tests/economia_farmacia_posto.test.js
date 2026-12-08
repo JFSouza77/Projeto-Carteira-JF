@@ -45,3 +45,10 @@ test('comprando muito na Amazon: Prime e, se não tem, o cartão Amazon', () => 
   const jaTem = dicaDaCompra({ texto: 'amazon 80', expenses: ex, data: '2026-12-02', accounts: [{ id: 'c', tipo: 'cartao', bank: 'Cartão Amazon' }] });
   assert.doesNotMatch(jaTem, /considera o Cartão Amazon/);
 });
+
+test('3.3.4: Uber Eats é Delivery; Uber sozinho continua Transporte', () => {
+  assert.equal(cat('gastei 40 no uber eats'), 'delivery');
+  assert.equal(cat('pedi 35 no ubereats'), 'delivery');
+  assert.equal(cat('gastei 20 no uber'), 'transporte');
+  assert.match(dica('pedi 35 no ubereats'), /Uber One/);
+});
