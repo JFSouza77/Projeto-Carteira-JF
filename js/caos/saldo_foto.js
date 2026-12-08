@@ -57,6 +57,9 @@ export function saldosDaLeitura(r = {}) {
 export const PERGUNTA_SALDO = 'Qual é o SALDO que aparece neste print do app do banco? Não conte Pix, transações, favoritos nem limite: só o saldo. Responda só assim, uma linha por saldo: SALDO: <tipo da conta, ex.: Conta corrente ou Poupança> = R$ <valor>. Se não tiver saldo, responda SEM SALDO.';
 
 const mesmoBanco = (a, b) => norm(a.bank) === norm(b.bank);
+// 3.4.9 (JF, 08/12: tinha "Banestes · Poupança" e o C.A.O.S. disse que não tinha poupança): o tipo vem do subtipo ou,
+// se a conta foi cadastrada como corrente com o apelido "Poupança", do apelido
+const tipoDaConta = a => (a.subtipo && a.subtipo !== 'corrente' ? a.subtipo : subtipoDoRotulo(a.nickname) || a.subtipo || 'corrente');
 
 /**
  * Proposta de acertar os saldos lidos. `banco` é a conta citada na legenda (se houver): os saldos vão pras contas
@@ -82,11 +85,11 @@ export function propostaDeSaldos(saldos, { accounts = [], expenses = [], incomes
     const sub = subtipoDoRotulo(x.rotulo);
     const livres = doBanco.filter(a => !usadas.has(a.id));
     let a = null;
-    if (sub) a = livres.find(c => (c.subtipo || 'corrente') === sub) || null;
+    if (sub) a = livres.find(c => tipoDaConta(c) === sub) || null;
     else if (livres.length === 1) a = livres[0];
-    else a = livres.find(c => (c.subtipo || 'corrente') === 'corrente' && !c.nickname) || null;
+    else a = livres.find(c => tipoDaConta(c) === 'corrente') || null;
     // sem banco na legenda e com mais de uma conta daquele tipo, não dá pra adivinhar
-    if (a && !banco && doBanco.filter(c => (c.subtipo || 'corrente') === (a.subtipo || 'corrente')).length > 1) a = null;
+    if (a && !banco && doBanco.filter(c => tipoDaConta(c) === tipoDaConta(a)).length > 1) a = null;
     const nomeDoPrint = x.rotulo ? x.rotulo.replace(/\s+/g, ' ').trim() : 'Saldo';
     if (!a) { sobras.push({ x, sub, nomeDoPrint }); continue; }
     usadas.add(a.id);

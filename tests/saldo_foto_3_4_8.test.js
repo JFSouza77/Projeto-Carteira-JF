@@ -49,3 +49,26 @@ test('sem banco na legenda e com 2 correntes: não adivinha', () => {
   const um = propostaDeSaldos([{ rotulo: 'Saldo', valorCents: 5000 }], { accounts: [nu] });
   assert.deepEqual(um.acao, { tipo: 'atualizar_saldo', accountId: nu.id, valorCents: 5000 });
 });
+
+// 3.4.9 (JF, 08/12, prints): "Banestes · Conta Corrente" e "Banestes · Poupança" cadastradas
+import { conversar, memoriaInicial } from '../js/caos/index.js';
+import { DEFAULT_CATEGORIES } from '../js/engine.js';
+const ccA = createAccount({ bank: 'Banestes', nickname: 'Conta Corrente', balanceCents: 290812 });
+const poA = createAccount({ bank: 'Banestes', nickname: 'Poupança', balanceCents: 0 }); // poupança cadastrada como corrente com apelido
+const poB = createAccount({ bank: 'Banestes', subtipo: 'poupanca', balanceCents: 0 });
+
+test('print: a poupança com apelido "Poupança" é achada', () => {
+  const p = propostaDeSaldos([{ rotulo: 'Conta corrente', valorCents: 290812 }, { rotulo: 'Poupança', valorCents: 302183 }], { accounts: [ccA, poA], banco: ccA });
+  assert.deepEqual(p.acao.itens, [{ accountId: ccA.id, valorCents: 290812 }, { accountId: poA.id, valorCents: 302183 }]);
+});
+
+test('"meu saldo na Poupança do Banestes" vai pra poupança, não pra corrente', () => {
+  for (const po of [poA, poB]) {
+    const dados = { expenses: [], incomes: [], categories: DEFAULT_CATEGORIES, accounts: [ccA, po], budgets: {} };
+    const f = conversar('Meu saldo na Poupança do Banestes: R$ 3.021,83', dados, '2026-12-08', memoriaInicial(), { mood: 'normal', rng: () => 0.5 }).fala;
+    assert.equal(f.acao?.accountId, po.id);
+    assert.equal(f.acao?.valorCents, 302183);
+    const g = conversar('meu saldo na conta corrente do banestes é 100', dados, '2026-12-08', memoriaInicial(), { mood: 'normal', rng: () => 0.5 }).fala;
+    assert.equal(g.acao?.accountId, ccA.id);
+  }
+});

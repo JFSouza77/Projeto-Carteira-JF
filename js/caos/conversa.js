@@ -2632,9 +2632,19 @@ function citadaEm(t, lista) {
 function acharConta(t, contas) {
   t = comSiglaDoVale(t);
   let melhor = null;
+  // 3.4.9 (JF, 08/12: "meu saldo na Poupança do Banestes" foi pra Conta Corrente do Banestes): empate no nome do banco
+  // desempata por quantas partes da conta a frase cita (banco, apelido, tipo: poupança, cofrinho, corrente)
+  const tem = n => new RegExp(`(^|\\s)${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s|$)`).test(t);
+  const TIPO = { poupanca: 'poupanca', cofrinho: 'cofrinho', corrente: 'corrente' };
   for (const a of contas) {
     const nomes = [a.bank, a.nickname, String(a.bank || '').split(/\s+/)[0]].filter(x => x && norm(x).length >= 2).map(norm);
-    for (const n of nomes) if (new RegExp(`(^|\\s)${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\s|$)`).test(t) && (!melhor || n.length > melhor.n.length)) melhor = { a, n };
+    const achados = nomes.filter(tem);
+    if (!achados.length) continue;
+    const n = achados.reduce((x, y) => (y.length > x.length ? y : x));
+    const primeira = norm(String(a.bank || '').split(/\s+/)[0]);
+    const pontos = (tem(norm(a.bank)) || (primeira.length >= 2 && tem(primeira)) ? 1 : 0) + (a.nickname && norm(a.nickname).length >= 2 && tem(norm(a.nickname)) ? 1 : 0)
+      + (a.tipo !== 'cartao' && tem(TIPO[a.subtipo || 'corrente'] || 'corrente') ? 1 : 0);
+    if (!melhor || pontos > melhor.pontos || (pontos === melhor.pontos && n.length > melhor.n.length)) melhor = { a, n, pontos };
   }
   return melhor?.a || null;
 }
