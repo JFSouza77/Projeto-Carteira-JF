@@ -8,7 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.8.1 Alfa',
-    ate: '2.8.1.1',
+    ate: '2.8.1.2',
     data: '08/12/2026',
     nome: 'Cada Coisa no Seu Banco',
     t: 'Esqueceu de dizer o banco? O C.A.O.S. acha o lançamento, avisa e acerta com você.',
@@ -20,7 +20,7 @@ export const NOVIDADES = Object.freeze([
     qol: [
       '📝 Descrição junto: no acerto, "Nubank, presente da Ana" já guarda o que foi.',
       '💵 Gasto em dinheiro: no acerto, responda "Dinheiro" e ele sai da lista.',
-      '⚡ Início e Chat mais leves: o avatar anima sem travar, até em celular mais simples.',
+      '⚡ Avatar mais leve: na abertura, no Início e no Chat ele anima sem travar, também no iPhone.',
     ],
   },
   {
