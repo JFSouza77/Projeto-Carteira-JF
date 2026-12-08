@@ -64,6 +64,11 @@ Regra: antes de pôr uma cor nova, diga o que ela significa. Se não significa n
   inteira e trava aparelho fraco (lição do Natal, 29/11/2026: a neve deixava os botões sem responder).
 - Respeitar "Menos movimento" (`html.acess-calmo` no Perfil, `.menos-mov` na Carteira), `prefers-reduced-motion` e o
   Modo Batata (Perfil): parado ou sem enfeite.
+- **Celular batata primeiro (JF, 08/12/2026: "nem todo celular tem um Snapdragon"):** avatar e animação nova têm que
+  rodar liso em Android fraco, iPhone e computador. Nada de `filter: url(#...)` por peça (o Safari desenha na CPU: a
+  abertura da Carteira caiu pra ~5 quadros por segundo); um `drop-shadow` no `svg` inteiro. Acessório escondido não
+  anima; nada de ler layout (`offsetParent`, `getBoundingClientRect`) a cada quadro; avatar fora da tela para. Medir com a
+  CPU 4x mais lenta antes de publicar: perto de 60 quadros por segundo, nunca abaixo de 30.
 
 ## Acessibilidade (sempre)
 

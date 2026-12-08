@@ -112,6 +112,12 @@ Mapa do cérebro: `docs/CAOS_Carteira.md`.
   ../projeto_perfil_jf`, que sobrescreve esses dois arquivos: **o que for só da Carteira (variações, avatares novos) o
   Wally faz em arquivo próprio**, pra a importação não apagar. Fazer avatar é trabalho do Wally, não do Code. A temporada
   sai de `js/temporada.js`.
+- **Avatar leve em celular batata (JF, 08/12):** "nem todo celular tem um Snapdragon". Todo avatar novo ou animação nova
+  é pensado pra Android fraco, iPhone e computador: sem travar, sem atraso, botão respondendo na hora. Na prática:
+  animar só `transform`/`opacity`; nada de filtro SVG por peça (brilho é um `drop-shadow` no `svg` inteiro, lição da
+  2.8.1.2); acessório escondido não anima (`.acc:not(.on)` pausado); nada de ler layout a cada quadro; avatar fora da
+  tela para; "Menos movimento" deixa parado. **Antes de publicar, medir** no Chromium com a CPU 4x mais lenta (meta: perto
+  de 60 quadros por segundo, nunca abaixo de 30) na abertura, no Início e no Chat.
 - **Limites da IA (JF, 17/11):** sem IA / leve / média (7 por dia) / pesada (1 por dia) / não faz. O humor muda o jeito (suave, normal, ácido; 50+ mais leve), nunca nega a ajuda. Tabela e regras em
   `docs/Limites_da_IA.md`; pergunta nova que use a IA tem que cair num desses níveis.
 
