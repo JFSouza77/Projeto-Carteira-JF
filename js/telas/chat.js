@@ -61,6 +61,9 @@ function retratoDaForma(forma, v = 0) {
   try {
     const a = criarAvatar(tmp, { tamanho: 'pequeno', forma });
     aplicarVariante(tmp, forma, v);
+    // 2.8.1.1 (JF, 08/12: "dá umas travadinhas"): o retrato do balão antigo levava os acessórios de todas as formas
+    // (~880 peças cada); fica só o que aparece. A forma do retrato não muda, então nada some na tela
+    tmp.querySelectorAll('.acc:not(.on)').forEach(e => e.remove());
     r = { html: tmp.innerHTML, cor: tmp.style.getPropertyValue('--cor'), forma: tmp.dataset.forma, veste: tmp.dataset.veste || '' };
     a.destruir();
   } catch { r = null; }
