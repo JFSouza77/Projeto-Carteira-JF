@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.7.9.7 Alfa | 08/12/2026 | (JF, prints da App Store) Bob's Fã, Giraffas com cupons, Habib's (Habibers), KFC, Cacau Show (Cacau Lovers) e Keeta (delivery) com dica do app e categoria. C.A.O.S. 3.4.2. |
 | 2.7.9.6 Alfa | 08/12/2026 | (JF) Dica de farmácia (Pague Menos, Drogasil/Raia, Pacheco) com o avatar Farmacêutico; mercado e fast food seguem com o Economista. C.A.O.S. 3.4.1. |
 | 2.7.9.5 Alfa | 08/12/2026 | (JF, dirigindo) Fast food (McDonald's/Méqui, Burger King/BK, Subway, Bob's, Giraffas) com dica do app; dica de posto com o avatar Frentista (no chat, no Lançar e na abertura). C.A.O.S. 3.4.0. |
 | 2.7.9.4 Alfa | 08/12/2026 | (JF, cliente do Atlântica) Dica do Atlântica: pontos no CPF, vencem todo mês, troca por desconto no litro (uns 10 centavos) ou sorteio. C.A.O.S. 3.3.9. |

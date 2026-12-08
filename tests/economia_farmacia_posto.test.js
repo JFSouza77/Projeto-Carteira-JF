@@ -127,3 +127,14 @@ test('3.4.0 (JF): fast food com a dica do app; dica de posto vem com o Frentista
   assert.equal(conversar('abasteci 150 no ipiranga no pix', d, { now: Date.UTC(2026, 11, 8, 15) }).fala.avatar, 'combustivel');
   assert.equal(conversar('gastei 40 na pague menos no pix', d, { now: Date.UTC(2026, 11, 8, 15) }).fala.avatar, 'cuidado_saude');
 });
+
+test("3.4.2 (JF, prints da App Store): Bob's Fã, Habib's, KFC, Cacau Show, Giraffas e Keeta", () => {
+  assert.match(dica("gastei 30 no bob's"), /Bob's Fã/);
+  assert.match(dica('gastei 45 no giraffas'), /aba de cupons/);
+  assert.match(dica("gastei 40 no habib's"), /Habibers.*vencem/);
+  assert.match(dica('gastei 35 no kfc'), /app do KFC/);
+  assert.match(dica('gastei 60 na cacau show'), /Cacau Lovers/);
+  assert.match(dica('pedi 50 no keeta'), /boas-vindas/);
+  for (const t of ["gastei 40 no habib's", 'gastei 35 no kfc', 'gastei 60 na cacau show']) assert.equal(cat(t), 'restaurante', t);
+  assert.equal(cat('pedi 50 no keeta'), 'delivery');
+});
