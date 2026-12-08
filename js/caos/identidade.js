@@ -49,7 +49,7 @@ const lista = itens => (itens.length > 1 ? `${itens.slice(0, -1).join(', ')} e $
 // Falas curtas (JF, 13/11 à noite: "a mensagem é importante, mas é enorme; resumindo fica melhor explicado").
 // A versão completa continua indo pra IA online (resumoIdentidade), que precisa de tudo.
 export function textoPodeNaoPode() {
-  return `Sou ${IDENTIDADE.oQueSou.curto}. Analiso seus gastos, prevejo como o mês fecha, aviso quando um orçamento aperta e preparo lançamentos pra você confirmar. Não mexo em nada sozinho, não acesso seu banco e não sou consultor financeiro. Seus lançamentos ficam no seu aparelho; a IA online (é opcional) só recebe os totais do mês.`;
+  return `Sou ${IDENTIDADE.oQueSou.curto}. Analiso gastos, prevejo o fim do mês, aviso quando um orçamento aperta e preparo lançamentos pra você confirmar. Não mexo em nada sozinho, não acesso seu banco e não sou consultor financeiro. Seus lançamentos ficam no seu aparelho; a IA online (é opcional) só vê os totais.`; // 2.7.6: mais curta (com a abertura sorteada passava de 400 letras)
 }
 
 export function textoPodeNaoPodeCompleto() {

@@ -1417,6 +1417,10 @@ function entenderSimples(t, { categories = [], anterior = null } = {}) {
   // 2.9.9 (JF, 04/12): "como importo o extrato?"
   if (!r.valor && (/\b(importar|importo|importa|puxar|puxo|subir|subo|carregar|trazer|baixar|baixo|colocar|jogar)\b.*\bextratos?\b/.test(t) || /\bextratos?\b.*\b(importar|ofx|csv|arquivo)\b/.test(t) || /\b(ofx|arquivo ofx)\b/.test(t)))
     return { ...r, categoria: null, intent: 'importar_extrato' };
+  // 3.3.1 (JF, 08/12: "falar: meu saldo no banco X é Y, anota pra mim. Não é lançamento nem entrada, é literal saldo;
+  // ele ajusta o saldo pra você não fazer isso manualmente"): saldo dito no chat vira proposta de atualizar o saldo
+  if (r.valor && /\bsaldo\b/.test(t) && !/\b(gastei|paguei|comprei|recebi|caiu|ganhei|transferi|pix|ja tinha|ja estava|saldo de partida|saldo inicial|quanto|qual|sera|se|minimo|piso)\b|\?/.test(t))
+    return { ...r, categoria: null, intent: 'atualizar_saldo' };
   if (r.valor && /\b(ja tinha|ja estava|ja tava|tinha antes|ja havia|sobrou de antes|sobra de antes|saldo de partida|saldo inicial|trocadinho)\b/.test(t)
     && !/\b(gastei|paguei|comprei|recebi|caiu|ganhei|tinha que|tinha pra)\b/.test(t))
     return { ...r, categoria: null, intent: 'saldo_partida' };
@@ -2723,6 +2727,20 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       cru: true, sugestoes: ['Pra onde vai o gasto de cada cartão?', 'Como estão meus cartões?'] };
     case 'uso_contas': return { fato: textoUsoContas(accounts, expenses, categories, today), cru: true,
       sugestoes: ['Onde estou gastando mais?', 'Como estão meus cartões?'] };
+    case 'atualizar_saldo': {
+      // 3.3.1 (JF, 08/12): "meu saldo no Inter é 850" ajusta o saldo da conta (não vira gasto nem entrada); quem grava é a UI
+      const contas = accounts.filter(a => a.tipo !== 'cartao');
+      const a = acharConta(intencao.t, contas) || (contas.length === 1 ? contas[0] : null);
+      if (!contas.length) return { fato: 'Pra eu guardar o saldo, primeiro cadastre a conta em 🏦 Contas (o banco e quanto tem nela).', cru: true, sugestoes: [] };
+      if (!a) return { fato: `Entendi: o saldo é ${formatBRL(intencao.valor)}. De qual conta? Fala de novo com o banco, tipo "meu saldo no ${accountLabel(contas[0])} é ${formatBRL(intencao.valor)}".`, cru: true,
+        sugestoes: contas.slice(0, 3).map(c => `Meu saldo no ${accountLabel(c)} é ${formatBRL(intencao.valor)}`) };
+      const atual = accountBalance(a, expenses, incomes, dados.transferencias || []);
+      const dif = intencao.valor - atual;
+      const comp = dif === 0 ? ' É o mesmo que eu já tinha: tudo batendo!'
+        : ` Eu tinha anotado ${formatBRL(atual)}, então ${dif > 0 ? `tem ${formatBRL(dif)} a mais` : `tem ${formatBRL(-dif)} a menos`} do que eu sabia.`;
+      return { fato: `Saldo de ${accountLabel(a)}: ${formatBRL(intencao.valor)}.${comp} Isso não vira gasto nem entrada: só acerto o saldo da conta. Confirma aí embaixo.`,
+        cru: true, sugestoes: [], acao: { tipo: 'atualizar_saldo', accountId: a.id, valorCents: intencao.valor } };
+    }
     case 'saldo_partida': {
       const contas = accounts.filter(a => a.tipo !== 'cartao' && !a.paraQuem);
       const a = acharConta(intencao.t, contas) || (contas.length === 1 ? contas[0] : null);

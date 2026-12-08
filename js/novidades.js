@@ -7,6 +7,19 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.7.6 Alfa',
+    data: '08/12/2026',
+    nome: 'Saldo no Papo',
+    t: 'Conta o saldo do banco no chat que o C.A.O.S. acerta pra você.',
+    itens: [
+      '🏦 Saldo no papo: diga no chat "meu saldo no Nubank é 850" e eu acerto o saldo da conta. Não vira gasto nem entrada: é só o saldo, sem ir em Contas.',
+      '🔎 Diferença na hora: eu mostro quanto tinha anotado e quanto ficou a mais ou a menos, pra você lembrar do que escapou.',
+    ],
+    qol: [
+      '🔍 Avatar maior no chat: o C.A.O.S. ficou maior nos balões e no topo do chat, mais fácil de ver.',
+    ],
+  },
+  {
     v: '2.7.5 Alfa',
     ate: '2.7.5.1',
     data: '08/12/2026',
