@@ -8,7 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.8.4 Alfa',
-    ate: '2.8.4.4',
+    ate: '2.8.4.5',
     data: '08/12/2026',
     nome: 'Rendimento é Entrada',
     t: 'O rendimento do print vira entrada, sem contar duas vezes.',
@@ -18,6 +18,7 @@ export const NOVIDADES = Object.freeze([
       '🧮 Saldo explicado: quando o saldo sobe, eu digo quanto foi rendimento e quanto veio de outra coisa.',
       '📄 Extrato em PDF no Chat: toque no clipe e escolha o PDF do banco. Eu abro a lista pra você conferir.',
       '🐷 Cofrinho do extrato: o que vai pro cofrinho vira transferência. Se o banco não tem cofrinho, eu crio.',
+      '💹 Rendimento do cofrinho: sem o "% do CDI", fica um lembrete no Início. Diga "meu cofrinho rende 100% do CDI".',
     ],
     qol: [
       '🛒 Gastos intactos: rendimento é entrada, não mexe nos gastos nem no orçamento.',
@@ -25,6 +26,7 @@ export const NOVIDADES = Object.freeze([
       '📅 Data acertada: se a data anotada difere do banco, eu pergunto se acerto pelo extrato.',
       '✍️ Pra quem foi: no extrato, a descrição vira "Pix pra Fulano" ou "Pix de Fulano".',
       '✅ Botão Importar à vista: na lista do extrato, só a lista rola e o Importar fica sempre embaixo.',
+      '🪙 Saldo do cofrinho: diga "meu cofrinho tem 150" no Chat. Acerto o saldo, sem virar gasto nem entrada.',
     ],
   },
   {

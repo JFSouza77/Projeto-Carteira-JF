@@ -674,6 +674,16 @@ export async function confirmarAcao(i, ok) {
         : `Transferência anotada: ${formatMoeda(a.amountCents, moedaDaConta(deC))}. Os saldos das duas contas já mudaram.` });
       return;
     }
+    if (a.tipo === 'definir_cdi') { // 3.5.3 (JF, 08/12): "meu cofrinho rende 100% do CDI" guarda o rendimento na conta
+      const c = state.accounts.find(x => x.id === a.accountId);
+      if (!c) return addMsg({ de: 'caos', texto: 'Não achei essa conta. Confere em Contas?' });
+      const novo = editarConta(c, { rendeCdiPct: a.pct }, { accounts: state.accounts });
+      await db.put(db.STORES.accounts, novo);
+      state.accounts = state.accounts.map(x => (x.id === novo.id ? novo : x));
+      renderContas(); renderizar();
+      addMsg({ de: 'caos', texto: `Pronto: ${accountLabel(novo)} agora rende ${String(a.pct).replace('.', ',')}% do CDI. Pergunta "quanto rende minha conta?" que eu faço a conta.` });
+      return;
+    }
     if (a.tipo === 'acertar_anotados') { // 2.8.4.2 (JF, 08/12): o que já estava anotado ganha a data (e a conta) do extrato
       let n = 0;
       for (const it of a.itens || []) {

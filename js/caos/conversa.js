@@ -1444,6 +1444,11 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
   // ele ajusta o saldo pra você não fazer isso manualmente"): saldo dito no chat vira proposta de atualizar o saldo
   if (r.valor && /\bsaldo\b/.test(t) && !/\b(gastei|paguei|comprei|recebi|caiu|ganhei|transferi|pix|ja tinha|ja estava|saldo de partida|saldo inicial|quanto|qual|sera|se|minimo|piso)\b|\?/.test(t))
     return { ...r, categoria: null, intent: 'atualizar_saldo' };
+  // 3.5.3 (JF, 08/12: "sabe o saldo do meu cofrinho? O saldo atual dele é esse. Não é gasto nem entrada, é um saldo"):
+  // "meu cofrinho tem 150", "a caixinha do Nubank tá com 300" também acertam o saldo
+  if (r.valor && /\b(cofrinho|caixinha|porquinho|poupanca|reserva)\b.*\b(tem|ta com|esta com|fica com|ficou com|ficou em|agora e|esta em|ta em)\b/.test(t)
+    && !/\b(gastei|paguei|comprei|recebi|caiu|ganhei|transferi|guardei|coloquei|botei|tirei|ja tinha|tinha|quanto|qual|se)\b|\?/.test(t))
+    return { ...r, categoria: null, intent: 'atualizar_saldo' };
   if (r.valor && /\b(ja tinha|ja estava|ja tava|tinha antes|ja havia|sobrou de antes|sobra de antes|saldo de partida|saldo inicial|trocadinho)\b/.test(t)
     && !/\b(gastei|paguei|comprei|recebi|caiu|ganhei|tinha que|tinha pra)\b/.test(t))
     return { ...r, categoria: null, intent: 'saldo_partida' };
@@ -1482,7 +1487,10 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
     const pctCdi = t.match(/\b(\d{1,3}(?:[.,]\d{1,2})?) ?porcento do cdi\b/);
     const pergRende = /\b(quanto (rende|renderia|ta rendendo|esta rendendo|vai render|rendeu)|rendimento d[aoe]s? (minha|meu|minhas|meus|conta|contas|banco|caixinha|cofrinho)|(minha|meu) (conta|banco|caixinha|cofrinho|dinheiro|saldo) (rende|ta rendendo|esta rendendo)|rende (todo dia|por dia|sozinho)|atualiza (o saldo )?sozinho)\b/.test(t);
     if ((pergRende || pctCdi) && !/\b(gastei|paguei|recebi|comprei)\b/.test(t)) {
-      return { ...r, categoria: null, intent: 'rende_conta', pctCdi: pctCdi ? Number(pctCdi[1].replace(',', '.')) : null };
+      // 3.5.3 (JF, 08/12: "o cofrinho foi criado sem o rendimento; assim que possível você informa"): "meu cofrinho do
+      // Mercado Pago rende 100% do CDI" é a pessoa INFORMANDO (não perguntando): vira proposta de guardar na conta
+      const informa = !!pctCdi && !/\b(quanto|qual|se|quando|renderia)\b/.test(t) && /\b(rende|rendendo|rendimento|paga)\b/.test(t) && !/\d/.test(t.replace(pctCdi[0], ''));
+      return { ...r, categoria: null, intent: 'rende_conta', pctCdi: pctCdi ? Number(pctCdi[1].replace(',', '.')) : null, informaCdi: informa, t };
     }
   }
   if (CURIOSIDADE_CARA.test(t) && !registra) {
@@ -4105,6 +4113,13 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
         return { mes: Math.round(saldo * (Math.pow(1 + anual, 1 / 12) - 1)), dia: Math.round(saldo * (Math.pow(1 + anual, 1 / 252) - 1)) };
       };
       const AVISO_RENDE = 'É estimativa: só rende em dia útil, e o banco desconta o imposto de renda (de 22,5% a 15%, caindo com o tempo). Eu não mexo no seu saldo sozinho, porque não leio o banco: quando quiser, atualize o saldo em 🏦 Contas ou anote o rendimento em Entrada → Rendimentos.';
+      if (intencao.informaCdi && intencao.pctCdi > 0 && intencao.pctCdi <= 300) { // 3.5.3: guardar o rendimento da conta citada
+        const daConta = accounts.filter(a => a.tipo !== 'cartao' && !a.paraQuem);
+        const c = contaCitada(intencao.t || '', daConta) || (daConta.filter(a => a.subtipo === 'cofrinho' && !(a.rendeCdiPct > 0)).length === 1 ? daConta.find(a => a.subtipo === 'cofrinho' && !(a.rendeCdiPct > 0)) : null);
+        if (!c) return { fato: `Anoto sim! De qual conta? Me fala com o banco, tipo "meu cofrinho do Mercado Pago rende ${fmtPct(intencao.pctCdi)} do CDI".`, cru: true, sugestoes: daConta.slice(0, 4).map(a => `${accountLabel(a)} rende ${fmtPct(intencao.pctCdi)} do CDI`) };
+        return { fato: `Fechado: ${accountLabel(c)} rende ${fmtPct(intencao.pctCdi)} do CDI. Guardo isso na conta e passo a calcular quanto ela rende por mês${cdi ? '' : ' (quando o CDI de hoje aparecer em 🏦 Contas)'}. Não mexo no saldo: rendimento de verdade você confere no banco. Confirma aí embaixo.`, cru: true, sugestoes: [],
+          acao: { tipo: 'definir_cdi', accountId: c.id, pct: intencao.pctCdi } };
+      }
       if (!cdi) return { fato: `Calculo sim! Só me falta o CDI de hoje: ele aparece em 🏦 Contas quando o app busca os números do mercado (com a IA online ligada), ou você informa lá. ${AVISO_RENDE}`, cru: true, sugestoes: ['O que é CDI?'] };
       if (intencao.valor && intencao.pctCdi) {
         const e = est(intencao.valor, intencao.pctCdi);
