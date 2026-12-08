@@ -57,9 +57,10 @@ export const REDES = Object.freeze([
   { nome: 'Shell', re: /\bshell\b/, dica: 'pagando pelo app Shell Box você junta pontos e às vezes pega desconto no combustível. É de graça; só fica de olho que os pontos vencem.' },
   { nome: 'Petrobras', re: /\b(petrobras|posto br|postos br|br mania)\b/, dica: 'nos postos Petrobras tem o Premmia: pelo app você junta pontos e recebe cupom de desconto no abastecimento. É de graça.' },
   { nome: 'Ale', re: /\b(posto ale|postos ale|ale combustiveis)\b/, dica: 'nos postos ALE o desconto é pela Livelo: no app da Livelo você cadastra o cartão e escolhe entre juntar pontos ou ganhar desconto no abastecimento.' },
-  // 3.3.8 (JF, 08/12, print da App Store): o Atlântica tem o app Mais Vantagens Atlântica (feito pela ClubPetro), com
-  // campanhas e prêmios pra quem abastece. Ele não promete desconto: fala de pontos e campanhas, como o app mostra.
-  { nome: 'Atlântica', re: /\b(posto|postos|rede) atlantica\b/, dica: 'o Atlântica tem o app Mais Vantagens Atlântica: abastecendo com ele você entra nas campanhas e junta prêmios pra retirar no posto. É de graça.' },
+  // 3.3.8 (JF, 08/12, print da App Store): app Mais Vantagens Atlântica (ClubPetro). 3.3.9 (JF, 08/12, cliente de
+  // muitos abastecimentos): pede no caixa pra mandar os pontos pro CPF; os pontos vencem todo mês; troca por número de
+  // sorteio (tanque cheio, carro zero) ou por desconto no litro, uns 10 centavos (ele diz "uns", porque pode mudar).
+  { nome: 'Atlântica', re: /\b(posto|postos|rede) atlantica\b/, dica: 'no Atlântica, pede pra mandar os pontos pro teu CPF e acompanha no app Mais Vantagens Atlântica. Os pontos vencem todo mês, então usa logo: dá pra trocar por desconto no litro (uns 10 centavos) ou por número de sorteio (tanque cheio, até carro zero). Se a ideia é economizar, o desconto no litro é o certo; sorteio é sorte.' },
   { nome: '99', re: /(\b99 ?(food|pop|pay|taxi|moto)\b|\b(na|da|pela) 99\b(?! ?(reais|real|conto|pila))|^99$)/, cupons: true },
 ]);
 
