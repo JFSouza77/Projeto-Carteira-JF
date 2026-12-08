@@ -4,6 +4,7 @@
 import { dicaDaCompra, notaDoPrint, pagamentoDoPrint } from '../caos/economia.js'; // 3.2.4: dica de loja no Lançar; 3.2.5: print de app
 import { lerPagamento } from '../caos/conversa.js'; // 3.2.5: forma e banco lidos no print
 import { comentarioDaRotina } from '../caos/rotinas.js'; // 3.2.8: rotinas (a feira)
+import { printRecusado } from '../caos/recusa.js'; // 3.3.0: compra recusada
 import { $, catById, centsToInput, esc, state, renderizar } from '../estado.js';
 import { contaDoPapel, descricaoAutomatica, ritmoCredito, definirPapel, pedeSaldoDePartida, sugestaoDePapel, textoPapel, fontesDoEspaco, transferenciasNaDataDoGasto, FORMAS_PAGAMENTO, INCOME_SOURCES, accountBalance, accountLabel, comReforco, comValorOriginal, cotacaoDe, moedaDaConta, MOEDAS_CONTA, createExpense, createIncome, createTransferencia, guardarACadaCompra, depoisDoSaldo, detectExpenseEvents, dividirIgual, editarLancamento, faturaDoCartao, formatBRL, juntarNomes, parseAmount, toISODate, valorForaDoComum, valorProprio } from '../engine.js';
 import * as conta from '../conta.js';
@@ -389,6 +390,8 @@ export async function lerFotoComIA() {
     btn.textContent = 'Lendo…';
     const img = await imagens.pegar(state.photo.id);
     const r = await ia.lerImagem(state.settings.aiUrl, { base64: await imagens.paraBase64(img.blob), categorias: state.categories });
+    // 3.3.0 (JF, 08/12): print de compra recusada não preenche o gasto (não saiu do bolso)
+    if (printRecusado(r)) { toast(`Esse print é de compra recusada${r.valor_centavos > 0 ? ` (${formatBRL(r.valor_centavos)})` : ''}: não saiu do bolso, então não preenchi nada. Tá vendo, ó? Sinal pra economizar!`); return; }
     if (r.valor_centavos > 0) $('#amount').value = centsToInput(r.valor_centavos);
     if (/^\d{4}-\d{2}-\d{2}$/.test(r.data || '')) $('#date').value = r.data;
     const nota = notaDoPrint(r); // 3.2.5: "iFood · Burger do Zé"

@@ -2442,6 +2442,29 @@ Object.assign(GERADORES, {
       ],
     },
   },
+  // 3.3.0 (JF, 08/12: "cartão recusado… tá vendo, ó? Tá gastando demais. É um sinal pra você parar de comprar. Hora de
+  // economizar."): a brincadeira vem no humor da pessoa; o fato (não anotou, o valor, onde olhar) vem de recusa.js
+  cartao_recusado: {
+    moldes: ['{abre} {dica}'],
+    abre: {
+      geral: ['Opa, recusou! Tá vendo, ó? É um sinal.', 'Ih, o cartão disse não. Até ele quer economizar.', 'Essa não passou. O cartão pediu um descanso.', 'Recusado, hein? Hora de segurar a onda.', 'Eita, o banco travou essa. Sinal do universo?'],
+      temNome: ['Opa, {nome}, recusou! Tá vendo, ó? É um sinal.', 'Ih, {nome}, o cartão disse não. Até ele quer economizar.', '{nome}, essa não passou. O cartão pediu um descanso.', 'Recusado, hein, {nome}? Hora de segurar a onda.', 'Eita, {nome}, o banco travou essa. Sinal do universo?'],
+      zoeira_leve: [
+        'Tá vendo, ó? Tá vendo? É um sinal: hora de economizar.',
+        'Até o cartão pediu pra você parar de comprar.',
+        'O universo falou, e falou pelo cartão: segura a onda.',
+        'O cartão tirou folga hoje. Ele também cansa de você gastar.',
+        'Recusado! Considera isso um conselho grátis do banco.',
+      ],
+      humor_acido: [
+        'Até o cartão desistiu de você. Tá vendo, ó? Tá gastando demais.',
+        'O banco olhou essa compra e disse: hoje não, campeão.',
+        'Cartão recusado é o jeito educado do banco dizer "chega".',
+        'Nem a maquininha acredita mais em você.',
+        'O cartão fez o que eu tento fazer faz tempo: te parou.',
+      ],
+    },
+  },
   // 3.2.8 (JF, 08/12: "o C.A.O.S. pode aprender rotinas… entendi, então você tá fazendo feira, né?"): o texto da
   // rotina vem pronto de rotinas.js; aqui só a abertura de amigo
   rotina: {

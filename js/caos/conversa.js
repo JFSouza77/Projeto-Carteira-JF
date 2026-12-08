@@ -17,6 +17,7 @@ import { lerPorcentagem, textoPorcentagem, lerOfertas, analisarOfertas, textoOfe
 import { lerComparacaoPreco, textoComparacaoPreco } from './precos.js';
 import { nomeImproprio, AVISO_NOME_IMPROPRIO } from './nome.js';
 import { comentarioDaRotina, textoRotinas } from './rotinas.js'; // 3.2.8
+import { ehRecusa, fatoDaRecusa } from './recusa.js'; // 3.3.0: compra recusada
 import { dicaDaCompra, textoCartaoDaLoja, textoClubeDoApp, redeDoTexto, usoDaRede, resumoClubes } from './economia.js';
 
 const GLOSSARIO_POR_TERMO = new Map(GLOSSARIO.map(g => [g.termo, g]));
@@ -1285,6 +1286,10 @@ function entenderBase(texto, { categories = [], anterior = null } = {}) {
   const base = corrigirDigitacao(expandirGirias(norm(texto)), categories.map(c => norm(c.name)));
   // C.A.O.S. 3.0.0 (JF, 05/12, no mercado): "saco de toddy 400g por 18 ou pote 450g por 16". Vem antes do palavrão
   // porque "saco" (de produto) seria lido como desabafo.
+  // 3.3.0 (JF, 08/12: "meu cartão foi recusado"): compra recusada não vira gasto; o C.A.O.S. brinca e diz onde olhar
+  if (ehRecusa(base) && /\b(cartao|compra|pagamento|pix|transacao|passou|maquininha|banco|gastei|paguei|comprei)\b/.test(base)) {
+    return { t: base, intent: 'cartao_recusado', valor: acharValor(base), categoria: null, periodo: 'mes' };
+  }
   const comp = lerComparacaoPreco(base);
   if (comp) return { t: base, intent: 'comparar_preco', comparacao: comp, categoria: null, periodo: 'mes' };
   // 3.2.0 (JF, 07/12): "me chama de <nick ofensivo>" é lido antes do palavrão e do valor ("p1k4" não vira gasto de
@@ -3286,6 +3291,7 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
     }
     // 3.2.5 (JF, 07/12: "podemos criar um avatar chamado economista"): dica de economia sai com o Economista
     case 'dica_cartao_loja': return { fato: textoCartaoDaLoja(), avatar: 'plano_economizar' };
+    case 'cartao_recusado': return { gatilho: 'cartao_recusado', vars: { dica: fatoDaRecusa({ valorCents: intencao.valor || 0 }) } };
     case 'rotinas': return { fato: textoRotinas(expenses, categories, today) };
     case 'clubes_valem': return { fato: resumoClubes(expenses, dados.compromissos || [], today), avatar: 'plano_economizar' };
     case 'dica_clube': {

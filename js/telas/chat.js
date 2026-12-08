@@ -14,6 +14,7 @@ import { nomeDoPrint, separarRepetidos, lugarDoLancamento } from '../extrato.js'
 import { falar, falaTerminou } from '../voz.js';
 import { fraseDoPrint, resumoDoPrint } from '../caos/ofertas.js';
 import { dicaDaCompra, notaDoPrint, pagamentoDoPrint } from '../caos/economia.js'; // 3.2.5: print de app
+import { ehRecusa, fatoDaRecusa, printRecusado } from '../caos/recusa.js'; // 3.3.0: compra recusada
 import * as ia from '../ia.js';
 import * as imagens from '../imagens.js';
 import { MENOS_MOVIMENTO, avatarFala, avatares, formaDaMsg, guardarMemoria, ic, narrate, onboardingResposta, pintarRosto, renderPerfil, setRosto } from '../app.js';
@@ -847,6 +848,15 @@ export async function fotosNoChat(arquivos, legenda = '') {
   }
 }
 
+// 3.3.0 (JF, 08/12: "meu cartão foi recusado; se eu mando o print, ele anota mesmo recusado"): compra recusada não
+// vira proposta de gasto; o C.A.O.S. brinca no humor da pessoa e diz onde conferir o limite
+function avisarRecusa(valorCents = 0, onde = '') {
+  const fala = narrate([{ type: 'cartao_recusado', dica: fatoDaRecusa({ valorCents, onde }) }], { ignoreCooldown: true });
+  const texto = fala?.texto || fatoDaRecusa({ valorCents, onde });
+  addMsg({ de: 'caos', texto, rosto: fala?.rosto, assunto: 'plano_economizar' });
+  if (state.settings.voice) falar(texto, fala?.emocao);
+}
+
 export async function fotoNoChat(arquivo, legenda = '') {
   try {
     const img = await imagens.guardar(arquivo, 'chat');
@@ -861,6 +871,7 @@ export async function fotoNoChat(arquivo, legenda = '') {
     if (explicar) return explicarPrint(img, explicar.duvida);
     if (ofertas) return lerPrintDeOferta(img);
     if (!(state.settings.aiOn && state.settings.aiUrl)) {
+      if (ehRecusa(legenda)) return avisarRecusa(); // 3.3.0
       if (await legendaComoGasto(img, legenda)) return;
       addMsg({ de: 'caos', texto: 'Guardei a foto. Pra eu ler o valor sozinho, ative a IA online em Ajustes. Ou escreve na legenda o que foi, tipo "comprei esse tênis por 250".' });
       return;
@@ -868,6 +879,8 @@ export async function fotoNoChat(arquivo, legenda = '') {
     addMsg({ de: 'caos', texto: 'Lendo a foto com a IA…', temp: true });
     const r = await ia.lerImagem(state.settings.aiUrl, { base64: await imagens.paraBase64(img.blob), categorias: state.categories, legenda });
     state.chat = state.chat.filter(m => !m.temp);
+    // 3.3.0: print de compra recusada não vira gasto
+    if (printRecusado(r, legenda)) return avisarRecusa(r.valor_centavos, notaDoPrint(r));
     // 2.3.5.10 (JF: "gastou R$ 500 na C&A, é loja de roupa"): a IA não soube a categoria? o nome da loja decide
     const peloNome = id => (id && id !== 'outros' ? id : null);
     let cat = catById(peloNome(r.categoria)) || catById(peloNome(categoriaPeloNome(r.estabelecimento || '', state.categories))) || catById(r.categoria) || catById('outros');

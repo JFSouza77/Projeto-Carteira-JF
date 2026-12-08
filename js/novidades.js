@@ -7,6 +7,19 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.7.5 Alfa',
+    data: '08/12/2026',
+    nome: 'Cartão Recusado',
+    t: 'Compra recusada não vira gasto, e o C.A.O.S. ainda tira uma onda.',
+    itens: [
+      '🚫 Cartão recusado: mandou print de compra recusada, negada ou sem limite? Eu leio, não anoto nada (não saiu do bolso) e digo onde conferir o limite.',
+      '😜 Tá vendo, ó?: contou no chat que o cartão recusou? Eu brinco no seu humor (Suave, Normal ou Ácido) e lembro que é hora de economizar.',
+    ],
+    qol: [
+      '🧾 Extrato sem recusa: num print de extrato, compra recusada fica de fora da lista de gastos.',
+    ],
+  },
+  {
     v: '2.7.4 Alfa',
     ate: '2.7.4.1',
     data: '08/12/2026',
