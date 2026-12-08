@@ -38,7 +38,8 @@ const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLow
 
 // Palavras que levam a cada categoria (além do próprio nome dela)
 const SINONIMOS = {
-  mercado: ['oleo de soja', 'oleo de cozinha', 'azeite', 'peixe', 'peixaria', 'carne', 'frango', // 2.3.6.16: óleo de cozinha não é do carro // 2.3.5.2
+  mercado: ['vale alimentacao', // 3.4.4: "no va" continua dizendo a categoria
+    'oleo de soja', 'oleo de cozinha', 'azeite', 'peixe', 'peixaria', 'carne', 'frango', // 2.3.6.16: óleo de cozinha não é do carro // 2.3.5.2
     'mercado', 'supermercado', 'feira', 'acougue', 'padaria', 'hortifruti', 'atacadao', 'compras do mes', 'cerveja', 'cervejas', 'refrigerante', 'refrigerantes', 'refri', 'coca', 'coca cola', 'bebida', 'bebidas',
     // 2.3.5.10 (JF, 19/11, no posto): refrigerante pelo nome e as redes de mercado
     'cocacola', 'coca-cola', 'coca zero', 'guarana', 'guarana antarctica', 'antarctica', 'fanta', 'sprite', 'pepsi', 'kuat', 'dolly', 'schweppes', 'h2oh', 'suco', 'agua mineral',
@@ -105,7 +106,8 @@ const SINONIMOS = {
   // 3.2.6 (JF, 08/12: "Steam, Roblox, Epic Games… cai direto na categoria, pra não ter erro"): lojas de jogo pelo nome
   jogos: ['jogos', 'jogo', 'game', 'games', 'steam', 'psn', 'xbox', 'nintendo', 'skin', 'passe de batalha', 'robux', 'vbucks', 'roblox', 'epic', 'epic games', 'riot', 'riot points', 'valorant', 'league of legends', 'garena', 'free fire', 'nuuvem', 'blizzard', 'battle net', 'ubisoft', 'ea play', 'gog', 'game pass', 'playstation', 'fortnite', 'minecraft', 'genshin'],
   // Streaming (06/11, pedido do JF): fica explícito, separado de Lazer e de Contas
-  streaming: ['streaming', 'netflix', 'mercado play', 'disney', 'disney plus', 'hbo', 'hbo max', 'max', 'paramount',
+  streaming: ['uber one', 'clube ifood', 'clube do ifood', 'rappi prime', 'meli+', 'meli mais', 'shopee vip', // 3.4.4 (debug, 08/12): mensalidade de clube de app é assinatura, não corrida nem delivery
+    'streaming', 'netflix', 'mercado play', 'disney', 'disney plus', 'hbo', 'hbo max', 'max', 'paramount',
     'paramount plus', 'prime video', 'amazon prime', 'globoplay', 'apple tv', 'crunchyroll', 'spotify', 'deezer',
     'youtube premium', 'star plus', 'telecine', 'assinatura de filme'],
   compras: ['brinquedo', 'brinquedos', 'skate', 'patins', 'patinete', 'lego', 'boneca', // 2.3.5.2
@@ -871,7 +873,8 @@ const GIRIAS = {
   abastesi: 'abasteci', resebi: 'recebi', receby: 'recebi', farmasia: 'farmacia', ifod: 'ifood', ifud: 'ifood', aifood: 'ifood',
   gasolinha: 'gasolina', gazolina: 'gasolina', mercadu: 'mercado', supermecado: 'supermercado', salaro: 'salario', salarui: 'salario',
   cc: 'cartao', vr: 'vale refeicao', // 3.3.2 (JF, 08/12: VR/LeCard): "no vr" é o cartão de vale, não o lugar; a categoria vem do vale
-  va: 'mercado', xopi: 'shopee', chopi: 'shopee', xopee: 'shopee', mercadolivre: 'mercado livre', ml: 'mercado livre',
+  va: 'vale alimentacao', // 3.4.4 (debug, 08/12): "no va" virava "no mercado" e o vale-alimentação não era reconhecido
+  xopi: 'shopee', chopi: 'shopee', xopee: 'shopee', mercadolivre: 'mercado livre', ml: 'mercado livre',
 };
 export function expandirGirias(t) {
   return numerosPorExtenso(String(t).split(' ').map(w => GIRIAS[w] ?? w).join(' '));
@@ -2003,7 +2006,8 @@ function textoSobra(a, dados = null, today = null) {
 // Ordem: pagou como? → cartão: crédito ou débito? → crédito: à vista ou parcelado (quantas vezes)? →
 // parcelado: prende o limite todo ou só a parcela? → qual cartão / de qual banco. Pula o que a pessoa já disse.
 
-const CONTA_DE = { credito: a => a.tipo === 'cartao', pix: a => a.tipo !== 'cartao', debito: a => a.tipo !== 'cartao' };
+// 3.4.4 (debug, 08/12): Pix não sai de cartão de vale (VR/VA); o vale só aparece como opção no débito
+const CONTA_DE = { credito: a => a.tipo === 'cartao', pix: a => a.tipo !== 'cartao' && !ehContaBeneficio(a), debito: a => a.tipo !== 'cartao' };
 
 /** Tira da descrição as palavras do pagamento (pix, crédito, 3x, nome do banco). */
 function limparPagamento(desc, accounts = []) {
@@ -2512,7 +2516,12 @@ function semBase() {
 
 /** "gastei 30 no uber" → "uber"; "paguei 120 de luz" → "luz". */
 /** Acha o banco citado na frase ("no C6", "do banestes", "mercado pago"), pelo nome ou apelido. */
+// 3.4.4 (debug, 08/12): as gírias viram "vr" em "vale refeicao" (e "va" em "vale alimentacao") antes daqui; o apelido
+// da conta continua "VR"/"VA", então a sigla volta pra frase na hora de achar a conta
+const comSiglaDoVale = t => `${t} ${String(t).replace(/\bvale refeicao\b/g, 'vr').replace(/\bvale alimentacao\b/g, 'va')}`;
+
 function acharConta(t, contas) {
+  t = comSiglaDoVale(t);
   let melhor = null;
   for (const a of contas) {
     const nomes = [a.bank, a.nickname, String(a.bank || '').split(/\s+/)[0]].filter(x => x && norm(x).length >= 2).map(norm);
@@ -2540,8 +2549,13 @@ export function descricaoDe(t) {
   if (!m) return '';
   // 3.3.7 (JF, 08/12: "fui no correio e paguei tal coisa"): "mercado e paguei 35" virava a nota "Mercado paguei 35"
   const lugar = m[1].replace(/\s*\b(na|no) loterica\b/, '').replace(/\s*(,|\be\b)\s*(paguei|gastei|comprei|abasteci|torrei|deixei|saiu|deu|custou|foram|foi)\b.*$/, '');
+  // 3.4.4 (debug, 08/12): "20 no bobs e 30 no mequi" virava a nota "Bobs 30 mequi"; o segundo gasto sai da nota
+  let limpo = lugar.replace(/\s+e\s+\d.*$/, '');
+  // 3.4.4 (debug, 08/12): "paguei a conta de luz 180 na lotérica" virava "Luz 180": número no fim, se é o único da
+  // frase, é o valor do gasto, não parte do nome (o "no 99" continua, porque aí o valor é outro número)
+  if ((String(t).match(/\d+/g) || []).length === 1) limpo = limpo.replace(/\s+\d{1,4}$/, '');
   // número fica na descrição ("no 99", "padaria 2 irmãos"); palavra vazia sai (achado do Gemini, 12/11)
-  return lugar.split(/\s+/).filter(w => /^\d{1,4}$/.test(w) || palavrasDe(w).length).slice(0, 3).join(' ');
+  return limpo.split(/\s+/).filter(w => /^\d{1,4}$/.test(w) || palavrasDe(w).length).slice(0, 3).join(' ');
 }
 
 /** Primeiro acesso: tira o nome de "meu nome é João", "sou a Ana", "João". */
@@ -2754,7 +2768,11 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       const dicaLojaChat = dicaDaCompra({ texto: intencao.t, accountId: lerPagamento(intencao.t, dados.accounts).accountId, expenses, accounts: dados.accounts || [], data: today, seed: intencao.valor });
       return {
         gatilho: 'proposta_registro',
-        dica: [avisoDaData(dataDoTexto(intencao.t, today), today), recorrente && !movel ? 'Isso parece conta de todo mês. Se for, cadastra em 📅 Mês → Compromissos que eu passo a lembrar do vencimento e já entra no planejamento.' : null,
+        dica: [avisoDaData(dataDoTexto(intencao.t, today), today),
+          // 3.4.4 (debug, 08/12): "20 no bobs e 30 no mequi" anotava só o 20 e o outro sumia calado
+          (() => { const m2 = intencao.t.match(/\d\s+(?:no|na|em|de|do|da|pro|pra)\s.*?\be\s+(?:mais\s+)?(?:r\$\s*)?(\d+(?:[.,]\d{1,2})?)\s+(?:no|na|em|de|do|da|pro|pra|com)\b/);
+            return m2 ? `Aqui vai só o primeiro gasto; o de ${formatBRL(Math.round(Number(m2[1].replace(',', '.')) * 100))} me manda depois, separado, que eu anoto também.` : null; })(),
+          recorrente && !movel ? 'Isso parece conta de todo mês. Se for, cadastra em 📅 Mês → Compromissos que eu passo a lembrar do vencimento e já entra no planejamento.' : null,
           // 3.2.3 (JF, 07/12, no Atacadão): compra numa rede com cartão/clube próprio ganha a dica, uma vez por mês por rede
           dicaLojaChat,
           // 2.7.7: o vale é saldo, não fatura
@@ -3318,7 +3336,8 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       }
       const t = intencao.t;
       const contas = accounts.filter(a => a.tipo !== 'cartao');
-      const uma = contas.find(a => t.includes(norm(a.bank)) || (a.nickname && t.includes(norm(a.nickname))));
+      // 3.4.4 (debug, 08/12): "quanto tenho no vr?" respondia o VA ("va" achado dentro de "vale"); agora é palavra inteira
+      const uma = acharConta(t, contas) || contas.find(a => t.includes(norm(a.bank)) || (a.nickname && norm(a.nickname).length > 2 && t.includes(norm(a.nickname))));
       if (uma) {
         // 2.5.9: conta em dólar/euro mostra na moeda dela (antes saía "R$" com o número em dólar)
         return { fato: `${accountLabel(uma)}: saldo estimado de ${formatMoeda(accountBalance(uma, expenses, incomes, dados.transferencias || []), moedaDaConta(uma))}.`, sugestoes: ['Algum alerta?'] };
