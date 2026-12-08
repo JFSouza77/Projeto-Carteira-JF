@@ -19,7 +19,7 @@ import { lerComparacaoPreco, textoComparacaoPreco } from './precos.js';
 import { nomeImproprio, AVISO_NOME_IMPROPRIO } from './nome.js';
 import { comentarioDaRotina, textoRotinas } from './rotinas.js'; // 3.2.8
 import { ehRecusa, fatoDaRecusa } from './recusa.js'; // 3.3.0: compra recusada
-import { dicaDaCompra, textoCartaoDaLoja, textoClubeDoApp, redeDoTexto, usoDaRede, resumoClubes } from './economia.js';
+import { dicaDaCompra, textoCartaoDaLoja, textoClubeDoApp, redeDoTexto, usoDaRede, resumoClubes, assuntoDaDica } from './economia.js';
 
 const GLOSSARIO_POR_TERMO = new Map(GLOSSARIO.map(g => [g.termo, g]));
 import { textoTendencia, quandoFoi, mercadoVelho, MOEDAS } from '../mercado.js';
@@ -51,7 +51,8 @@ const SINONIMOS = {
   delivery: ['ze delivery', 'ze entrega', 'uber eats', 'ubereats', // 3.3.6 (JF, 08/12): Zé Delivery (bebida, mas é delivery)
     'delivery', 'ifood', 'i food', 'rappi', 'pedido de comida', 'pedi comida', 'lanche em casa'],
   // 3.3.2: "no vr" (que vira "vale refeicao") continua dizendo a categoria
-  restaurante: ['vale refeicao', 'restaurante', 'almoco', 'jantar', 'lanche', 'lanchonete', 'bar', 'cafe', 'pizza', 'pizzaria', 'hamburguer', 'sorvete', 'casquinha', 'acai', 'picole', 'sorveteria', 'milkshake', 'milk shake', 'gelato', 'acaiteria', 'cacau show', 'kopenhagen', 'chocolate', 'doceria', 'confeitaria', 'cafeteria', 'starbucks', 'habibs', 'giraffas', 'spoleto', 'outback', 'pastel', 'salgado', 'coxinha', 'mcdonalds', 'mcdonald s', 'mc donalds', 'burger king', 'subway', 'bobs'],
+  restaurante: ['vale refeicao', 'mequi', 'girafas', 'bob s', 'burguer king', 'bk', // 3.4.0 (JF, 08/12): fast food como a gente fala
+    'restaurante', 'almoco', 'jantar', 'lanche', 'lanchonete', 'bar', 'cafe', 'pizza', 'pizzaria', 'hamburguer', 'sorvete', 'casquinha', 'acai', 'picole', 'sorveteria', 'milkshake', 'milk shake', 'gelato', 'acaiteria', 'cacau show', 'kopenhagen', 'chocolate', 'doceria', 'confeitaria', 'cafeteria', 'starbucks', 'habibs', 'giraffas', 'spoleto', 'outback', 'pastel', 'salgado', 'coxinha', 'mcdonalds', 'mcdonald s', 'mc donalds', 'burger king', 'subway', 'bobs'],
   // 2.5.8: "abasteci 100" ficava sem categoria
   transporte: ['posto atlantica', 'petrobras', 'posto br', 'shell box', 'abastece ai', // 3.3.3 (JF, 08/12): postos com app de desconto
     'transporte', 'uber', '99', 'onibus', 'metro', 'gasolina', 'combustivel', 'abasteci', 'abastecer', 'abastecimento', 'estacionamento', 'pedagio', 'taxi', 'carro', 'posto', 'etanol', 'alcool', 'diesel',
@@ -2782,7 +2783,8 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
           dados.espaco === 'empresa' && (cat?.id === 'prolabore') ? 'Pró-labore é o seu "salário" saindo da empresa. Depois do Confirmar eu ofereço levar pro seu espaço Pessoal, como entrada.' : null,
           dados.espaco === 'empresa' && COISA_PESSOAL.test(intencao.t) ? 'Isso parece gasto seu, não da empresa. Se foi pessoal, anote no espaço Pessoal; se a empresa pagou pra você, o certo é pró-labore.' : null,
           ...cuidados.textos].filter(Boolean).join(' ') || null,
-        avatar: cuidados.assunto || (FAZ_TUDO.test(intencao.t) ? 'faz_tudo' : null) || (dicaLojaChat ? 'plano_economizar' : null),
+        // 3.4.0 (JF, 08/12): dica de posto é do Frentista (assunto combustivel), passa na frente do resto
+        avatar: (dicaLojaChat && assuntoDaDica(intencao.t) !== 'plano_economizar' ? assuntoDaDica(intencao.t) : null) || cuidados.assunto || (FAZ_TUDO.test(intencao.t) ? 'faz_tudo' : null) || (dicaLojaChat ? 'plano_economizar' : null),
         vars: { valor: formatBRL(intencao.valor), categoria: cat?.name ?? 'Outros' },
         acao: { tipo: 'registrar_gasto', ...(TROCA_OLEO.test(intencao.t) ? (lerKm(intencao.t) ? { carroOleo: { km: lerKm(intencao.t) } } : { pedirKmOleo: true }) : {}), amountCents: intencao.valor, categoryId: (planoFeito?.categoryId && !intencao.categoria ? planoFeito.categoryId : cat?.id) ?? 'outros', date: dataDoTexto(intencao.t, today), ...(planoFeito?.fonte === 'plano' ? { planoId: planoFeito.id } : {}),
           note: intencao.vaquinha ? 'Vaquinha (minha parte)' : LOTERIA.test(intencao.t) && cat?.id === 'lazer' ? nomeDaFezinha(intencao.t) : desc ? desc[0].toUpperCase() + desc.slice(1) : TROCA_OLEO.test(intencao.t) ? 'Troca de óleo' : COMPLETA_OLEO.test(intencao.t) ? 'Completar o óleo' : '', ...lerPagamento(intencao.t, dados.accounts) },

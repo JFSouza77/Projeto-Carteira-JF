@@ -14,7 +14,7 @@ import {
   valorProprio, dividirIgual, juntarNomes, serieMensal, gastoPorDia, createTransferencia, TIPOS_CONTA, FORMAS_PAGAMENTO, agruparPorBanco, comReforco, aReceber, marcarRecebido, mensagemCobranca, calendarioOfensiva, editarLancamento, depoisDoSaldo, folgaDoPiso, diferencaDoSaldo, fatoDaSemana, podeGastar, resumoEntradas, progressoOrcamentoDiario, mascaraCentavos, valorForaDoComum, editarConta, rendimentoEstimado, raioXCartao, simularCompra, ofensiva, MARCOS_OFENSIVA,
 } from './engine.js';
 import { reagir, conversar, falaAvulsa, MOODS, DEFAULT_MOOD, CAOS_VERSAO, SUGESTOES, IDENTIDADE, memoriaInicial, emocaoDoMomento, rostoAvulso, rostoEspantado, nomeAlerta, diaEspecial , comoChamar } from './caos/index.js';
-import { dicaDasCompras, clubePagoSemUso } from './caos/economia.js'; // 3.2.4: dica de loja ao abrir
+import { dicaDasCompras, clubePagoSemUso, assuntoDoTextoDaDica } from './caos/economia.js'; // 3.2.4: dica de loja ao abrir
 import { avisoDeRotina } from './caos/rotinas.js'; // 3.2.8: rotinas (a feira)
 import { extrairNome, textoMeta, calcularJuros, categoriaPeloNome } from './caos/conversa.js';
 import { nomeImproprio, AVISO_NOME_IMPROPRIO } from './caos/nome.js';
@@ -2098,7 +2098,7 @@ async function init() {
   // 3.2.6 (JF, 08/12): clube pago parado vem antes (é dinheiro saindo todo mês), mas só 1 dia por semana (dias 1, 8,
   // 15, 22 e 29), pra não virar cobrança de quem decidiu manter o clube
   const dicaLojaTxt = (Number(today.slice(8, 10)) % 7 === 1 ? clubePagoSemUso(state.expenses, state.compromissos, today) : null) || dicaDasCompras(state.expenses, state.accounts, today, Number(today.slice(8, 10)));
-  const dicaLoja = dicaLojaTxt ? [{ type: 'dica_loja', dica: dicaLojaTxt, radar: true }] : [];
+  const dicaLoja = dicaLojaTxt ? [{ type: 'dica_loja', dica: dicaLojaTxt, radar: true, assunto: assuntoDoTextoDaDica(dicaLojaTxt) }] : []; // 3.4.0: posto → Frentista
   // 3.2.8 (JF, 08/12: rotinas): dia da feira ou o "como foi a feira de ontem?"
   const rotinaTxt = avisoDeRotina(state.expenses, state.categories, today);
   const rotina = rotinaTxt ? [{ type: 'rotina', dica: rotinaTxt, radar: true }] : [];

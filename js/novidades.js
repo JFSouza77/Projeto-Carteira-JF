@@ -8,7 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.7.9 Alfa',
-    ate: '2.7.9.4',
+    ate: '2.7.9.5',
     data: '08/12/2026',
     nome: 'Conta da Garotada',
     t: 'Contas de criança e adolescente na lista de bancos, e o C.A.O.S. explica como funcionam.',
@@ -17,12 +17,12 @@ export const NOVIDADES = Object.freeze([
       '💬 Pergunta no chat: "qual conta pra criança?" ou "cartão pro meu filho de 12 anos" e eu explico: cartão de débito, crédito só como adicional do responsável.',
     ],
     qol: [
-      '🛒 Mais lojas do ES: Atacado Vem e Atacado São Paulo em Mercado, Atacapet em Pet, Loja do Thor em Utilidades.',
-      '🍺 Zé Delivery em Delivery: pedido de bebida pelo Zé cai em Delivery sozinho.',
+      '🛒 Mais lojas do ES: Atacado Vem e Atacado São Paulo em Mercado, Atacapet em Pet, Loja do Thor em Utilidades, Zé Delivery em Delivery.',
       "🪪 Sam's Club: só compra quem é sócio (com anuidade); eu aviso pra fazer a conta antes.",
       '🎰 Lotérica: "paguei 120 na lotérica" e eu pergunto se foi fezinha, conta ou boleto.',
       '📮 Correio e Americanas: Correio e Sedex vão pra Utilidades; Americanas e Americanas Express pra Compras, com a dica do cartão.',
-      '⛽ Posto Atlântica: pontos no CPF pelo app Mais Vantagens; eu lembro que vencem todo mês e que dá desconto no litro.',
+      '⛽ Posto com o Frentista: no Atlântica, pontos no CPF pelo app Mais Vantagens, que vencem todo mês; dica de posto agora é dele.',
+      "🍔 Fast food: Méqui, BK, Subway, Bob's e Giraffas em Restaurante, com a dica do app de cada um.",
       '📝 Nota limpa: "fui no mercado e paguei 35" anota só "Mercado", sem o "paguei 35".',
     ],
   },
