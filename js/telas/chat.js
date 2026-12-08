@@ -649,12 +649,12 @@ export async function confirmarAcao(i, ok) {
     }
     if (a.tipo === 'transferir') {
       // "transferi 200 do Inter pro C6" (revisão do Gemini, 16/11): mesma gravação da tela de Contas
-      const t = createTransferencia({ deId: a.deId, paraId: a.paraId, amountCents: a.amountCents, date: a.date, recebidoCents: a.recebidoCents ?? null }, { accounts: state.accounts }); // 2.5.9: entre moedas
+      const t = createTransferencia({ deId: a.deId, paraId: a.paraId, amountCents: a.amountCents, date: a.date, note: a.note || '', recebidoCents: a.recebidoCents ?? null, repete: a.repete || null }, { accounts: state.accounts }); // 3.5.0: agendada e recorrente // 2.5.9: entre moedas
       state.transferencias = [...state.transferencias, t];
       await db.setMeta('transferencias', state.transferencias);
       renderizar();
       const deC = state.accounts.find(x => x.id === a.deId);
-      addMsg({ de: 'caos', texto: t.agendada ? `Transferência agendada: ${formatMoeda(a.amountCents, moedaDaConta(deC))} no dia ${t.date.slice(8, 10)}/${t.date.slice(5, 7)}. Os saldos só mudam nesse dia.` // 3.5.0
+      addMsg({ de: 'caos', texto: t.agendada ? `Transferência agendada: ${formatMoeda(a.amountCents, moedaDaConta(deC))} ${t.repete ? `todo dia ${t.dia}, a partir de ${t.date.slice(8, 10)}/${t.date.slice(5, 7)}` : `no dia ${t.date.slice(8, 10)}/${t.date.slice(5, 7)}`}. Os saldos só mudam no dia.` // 3.5.0
         : `Transferência anotada: ${formatMoeda(a.amountCents, moedaDaConta(deC))}. Os saldos das duas contas já mudaram.` });
       return;
     }

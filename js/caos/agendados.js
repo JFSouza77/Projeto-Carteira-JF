@@ -8,6 +8,8 @@ import { accountLabel, formatBRL } from '../engine.js';
 
 const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const dm = iso => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+// JF, 08/12: "se está agendado, é porque possivelmente é recorrente": a pergunta já sugere isso
+const PERGUNTA_REPETE = 'Agendamento costuma se repetir: isso é recorrente, todo mês? Quer que eu deixe anotado como recorrente?';
 const contasDe = accounts => accounts.filter(a => a.tipo !== 'cartao' && !a.paraQuem);
 const nomeDe = (a, accounts) => {
   const t = ` ${norm(a).replace(/[,.;:!?()]/g, ' ')} `;
@@ -71,14 +73,14 @@ export function respostaDoAgendado(espera, texto, { accounts = [] } = {}) {
       return { fato: `E vai pra qual conta? (sai de ${accountLabel(contas.find(c => c.id === espera.deId))})`, cru: true, sugestoes: outras.slice(0, 4).map(accountLabel), aguardar: { ...espera, passo: 'para' } };
     }
     if (/\b(conta|boleto|aluguel|mensalidade|parcela|pagar|pagamento|debito|fatura|luz|agua|internet|escola|faculdade|condominio)\b/.test(tx)) {
-      return { fato: 'Repete todo mês ou é só essa vez?', cru: true, sugestoes: ['Todo mês', 'Só essa vez'], aguardar: { ...espera, passo: 'repete' } };
+      return { fato: PERGUNTA_REPETE, cru: true, sugestoes: ['Sim, todo mês', 'Só essa vez'], aguardar: { ...espera, passo: 'repete' } };
     }
     return { fato: 'Não entendi. É uma conta (boleto, aluguel…) ou transferência entre as suas contas? Toca numa opção aí embaixo.', cru: true, sugestoes: ['É uma conta', 'Transferência entre contas', 'Não anota'], aguardar: espera };
   }
   if (espera.passo === 'repete') {
     const todo = /\b(todo|toda|todos|mensal|sempre|recorrente|repete|sim)\b/.test(tx);
     const uma = /\b(so essa|so esse|uma vez|essa vez|unica|nao repete|nao)\b/.test(tx);
-    if (!todo && !uma) return { fato: 'Repete todo mês ou é só essa vez?', cru: true, sugestoes: ['Todo mês', 'Só essa vez'], aguardar: espera };
+    if (!todo && !uma) return { fato: PERGUNTA_REPETE, cru: true, sugestoes: ['Sim, todo mês', 'Só essa vez'], aguardar: espera };
     const dia = Number(ag.data.slice(8, 10));
     const acao = { tipo: 'criar_compromisso', nome: nomeDoAg, valorCents: ag.valorCents, dia, inicioMes: ag.data.slice(0, 7), vezes: todo ? null : 1, accountId: espera.deId || null };
     const fato = `Fechado: conta "${nomeDoAg}", ${formatBRL(ag.valorCents)}, ${todo ? `todo dia ${dia}, a partir de ${dm(ag.data).slice(3)}` : `só no dia ${dm(ag.data)}`}. Ela entra em 📅 Mês → Compromissos e eu te lembro perto do dia. Confirma aí embaixo.`;
@@ -93,8 +95,17 @@ export function respostaDoAgendado(espera, texto, { accounts = [] } = {}) {
     const para = nomeDe(texto, accounts.filter(a => a.id !== espera.deId));
     const de = contas.find(c => c.id === espera.deId);
     if (!para || !de) return { fato: 'Não achei essa conta. Toca num nome aí embaixo.', cru: true, sugestoes: contas.filter(c => c.id !== espera.deId).slice(0, 4).map(accountLabel), aguardar: espera };
-    const acao = { tipo: 'transferir', deId: de.id, paraId: para.id, amountCents: ag.valorCents, date: ag.data, note: nomeDoAg };
-    return comProxima(espera, { fato: `Fechado: transferência de ${formatBRL(ag.valorCents)} de ${accountLabel(de)} pra ${accountLabel(para)}, agendada pra ${dm(ag.data)}. Não é gasto: os saldos só mudam no dia. Confirma aí embaixo.`, cru: true, sugestoes: [], acao });
+    return { fato: PERGUNTA_REPETE, cru: true, sugestoes: ['Sim, todo mês', 'Só essa vez'], aguardar: { ...espera, paraId: para.id, passo: 'repete_t' } };
+  }
+  if (espera.passo === 'repete_t') {
+    const todo = /\b(todo|toda|todos|mensal|sempre|recorrente|repete|sim)\b/.test(tx);
+    const uma = /\b(so essa|so esse|uma vez|essa vez|unica|nao repete|nao)\b/.test(tx);
+    if (!todo && !uma) return { fato: PERGUNTA_REPETE, cru: true, sugestoes: ['Sim, todo mês', 'Só essa vez'], aguardar: espera };
+    const de = contas.find(c => c.id === espera.deId), para = contas.find(c => c.id === espera.paraId);
+    if (!de || !para) return { fato: 'Não achei mais essas contas. Confere em 🏦 Contas?', cru: true, sugestoes: [] };
+    const acao = { tipo: 'transferir', deId: de.id, paraId: para.id, amountCents: ag.valorCents, date: ag.data, note: nomeDoAg, ...(todo ? { repete: 'mensal' } : {}) };
+    const quando = todo ? `todo dia ${Number(ag.data.slice(8, 10))}, a partir de ${dm(ag.data)}` : `agendada pra ${dm(ag.data)}`;
+    return comProxima(espera, { fato: `Fechado: transferência de ${formatBRL(ag.valorCents)} de ${accountLabel(de)} pra ${accountLabel(para)}, ${quando}. Não é gasto: os saldos só mudam no dia.${todo ? ' Pra parar, é só cancelar a próxima no Início, em Transferências.' : ''} Confirma aí embaixo.`, cru: true, sugestoes: [], acao });
   }
   return null;
 }

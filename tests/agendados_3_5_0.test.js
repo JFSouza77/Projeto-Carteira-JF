@@ -33,13 +33,16 @@ test('transferência entre contas: pergunta pra qual e propõe a transferência 
   const a = falar('Transferência entre contas', mem);
   assert.match(a.fala.texto, /vai pra qual conta/);
   const b = falar('Banestes', a.memoria);
-  assert.deepEqual(b.fala.acao, { tipo: 'transferir', deId: mp.id, paraId: ban.id, amountCents: 100000, date: '2027-01-05', note: 'Fulano de Tal' });
+  assert.match(b.fala.texto, /recorrente/);
+  const c = falar('Sim, todo mês', b.memoria);
+  assert.deepEqual(c.fala.acao, { tipo: 'transferir', deId: mp.id, paraId: ban.id, amountCents: 100000, date: '2027-01-05', note: 'Fulano de Tal', repete: 'mensal' });
+  assert.equal(falar('Só essa vez', b.memoria).fala.acao.repete, undefined);
 });
 
 test('conta: todo mês ou só essa vez vira compromisso', () => {
   const { mem } = comPergunta(mp.id);
   const a = falar('É uma conta', mem);
-  assert.match(a.fala.texto, /todo mês ou é só essa vez/);
+  assert.match(a.fala.texto, /recorrente, todo mês\?/);
   const b = falar('Só essa vez', a.memoria);
   assert.equal(b.fala.acao.tipo, 'criar_compromisso');
   assert.equal(b.fala.acao.vezes, 1);
@@ -63,4 +66,16 @@ test('transferência com data futura só mexe no saldo no dia', () => {
 test('servidor limpa os agendamentos', () => {
   assert.deepEqual(limparAgendados([{ descricao: 'X', valor_centavos: 100, data: '2027-01-05', sentido: 'saida' }, { valor_centavos: -1, data: '2027-01-05' }, { valor_centavos: 5, data: 'jan' }]),
     [{ descricao: 'X', valor_centavos: 100, data: '2027-01-05', sentido: 'saida' }]);
+});
+
+test('transferência recorrente: quando vale, nasce a do mês seguinte (dia 31 vira o último dia)', () => {
+  const t = createTransferencia({ deId: mp.id, paraId: ban.id, amountCents: 100000, date: '2027-01-31', repete: 'mensal' }, { accounts: [mp, ban], now: new Date(2026, 11, 8) });
+  assert.equal(t.repete, 'mensal');
+  const l = efetivarAgendadas([t], '2027-01-31');
+  assert.equal(l.length, 2);
+  assert.equal(l[0].agendada, undefined);
+  assert.deepEqual([l[1].date, l[1].agendada, l[1].repete], ['2027-02-28', true, 'mensal']);
+  // app fechado por 3 meses: cada mês que passou vale, e fica 1 só pra frente
+  const m = efetivarAgendadas([t], '2027-04-15');
+  assert.deepEqual(m.map(x => [x.date, !!x.agendada]), [['2027-01-31', false], ['2027-02-28', false], ['2027-03-31', false], ['2027-04-30', true]]);
 });
