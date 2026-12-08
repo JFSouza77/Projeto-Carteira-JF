@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.8.4.1 Alfa | 08/12/2026 | (JF: "não tô conseguindo anexar PDFs no chat do C.A.O.S.") o clipe do Chat aceita PDF, OFX e CSV de extrato: abre a mesma conferência do Importar extrato (lida no aparelho), na conta da legenda ou do banco escrito no arquivo; vários arquivos, um de cada vez. |
 | 2.8.4 Alfa | 08/12/2026 | Rendimento é Entrada (JF: "rendimento é um tipo de entrada… contar se já entrou, se mudou o saldo, se afetou os gastos"): o rendimento do print é comparado com o print anterior do mesmo período e com o que já foi anotado; o novo vira entrada 📈 (com Confirmar) anotada antes do saldo, pra não somar duas vezes. C.A.O.S. 3.5.2. |
 | 2.8.3.1 Alfa | 08/12/2026 | (JF, prints do Mercado Pago) raio-X do banco: com mais de 4 categorias abaixo da maior, até 3 à mostra e o resto em "Outras categorias" (`<details>`, abre com um toque). |
 | 2.8.3 Alfa | 08/12/2026 | Raio-X do Banco (JF, prints do Mercado Pago: "Gastos de dezembro" e "Rendeu R$ 12,60 nos últimos 5 meses"; "transferência entre contas não é gasto nem entrada, se for da mesma pessoa") C.A.O.S. 3.5.1: `gastosDoBanco` no motor e o quadro de gastos do mês no raio-X do banco (sem animação); rendimento lido no print (`rendimento_centavos`/`rendimento_texto` no /ia/imagem, precisa do deploy) vai pro raio-X da conta (`rendeuPrint`); o agendamento pergunta "pra você mesmo ou pra outra pessoa?". |

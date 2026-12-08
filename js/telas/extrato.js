@@ -3,7 +3,7 @@
 
 import { $, esc, state, renderizar } from '../estado.js';
 import { fontesDoEspaco, accountLabel, createExpense, createIncome, formatBRL, sugerirCategoria, toISODate, depoisDoSaldo, palpitePelaHora } from '../engine.js';
-import { lerExtrato, lerExtratoPdf, prepararImportacao, resumoImportacao, textoDoArquivo, contaCertaDoExtrato, lugarDoLancamento } from '../extrato.js';
+import { lerExtrato, lerExtratoPdf, mesmoBanco, prepararImportacao, resumoImportacao, textoDoArquivo, contaCertaDoExtrato, lugarDoLancamento } from '../extrato.js';
 import { linhasDoPdf } from '../pdf.js';
 import { categoriaPeloNome } from '../caos/conversa.js';
 import * as db from '../db.js';
@@ -26,36 +26,65 @@ export async function arquivoEscolhido(ev) {
   const f = ev.target.files?.[0];
   if (!f || !alvo?.conta) return;
   try {
-    if (f.size > 5 * 1024 * 1024) throw new Error('Arquivo grande demais (mais de 5 MB). Exporte um período menor, tipo um mês.');
-    const bytes = await f.arrayBuffer();
-    // 2.5.6 (JF, 07/12): PDF é lido aqui mesmo (js/pdf.js); se tiver senha (às vezes o CPF), a pessoa digita
-    const ehPdf = /\.pdf$/i.test(f.name) || new TextDecoder().decode(new Uint8Array(bytes, 0, 5)) === '%PDF-';
-    let lido;
-    if (ehPdf) {
-      toast('Lendo o PDF…');
-      let senha;
-      for (let tentativa = 0; ; tentativa++) {
-        try { lido = lerExtratoPdf(await linhasDoPdf(bytes.slice(0), senha)); break; } catch (e) {
-          if (!e.senha || tentativa >= 2) throw e;
-          senha = prompt(`${e.message} Digite a senha do PDF (em muitos bancos é o CPF, só os números). Ela não sai do seu aparelho.`);
-          if (!senha) throw new Error('Sem a senha não dá pra abrir esse PDF.');
-        }
-      }
-    } else lido = lerExtrato(textoDoArquivo(bytes), f.name);
-    const categoria = escolherCategoria();
-    const fonte = escolherFonte();
-    // 2.5.6.1 (JF, 07/12: "cada um no seu quadrado"): extrato do PicPay aberto na conta do Banestes vai pro PicPay
-    const certa = contaCertaDoExtrato(lido, alvo.conta, state.accounts);
-    alvo.conta = certa.conta;
-    alvo.avisoBanco = certa.aviso;
-    alvo.lido = lido;
-    alvo.linhas = prepararImportacao(lido, alvo.conta, { expenses: state.expenses, incomes: state.incomes, categories: state.categories, categoria, fonte, today: toISODate(), accounts: state.accounts });
-    alvo.formato = lido.formato;
-    mostrarLista();
-    $('#extrato-dialog').showModal();
+    const lido = await lerArquivo(f);
+    mostrarImportacao(lido, certaDoExtrato(lido, alvo.conta));
   } catch (e) {
     toast(e.message || 'Não consegui ler esse arquivo.');
   }
+}
+
+/** Lê o arquivo do extrato (PDF, OFX, CSV) aqui no aparelho. Não vai pra internet. */
+async function lerArquivo(f) {
+  if (f.size > 5 * 1024 * 1024) throw new Error('Arquivo grande demais (mais de 5 MB). Exporte um período menor, tipo um mês.');
+  const bytes = await f.arrayBuffer();
+  // 2.5.6 (JF, 07/12): PDF é lido aqui mesmo (js/pdf.js); se tiver senha (às vezes o CPF), a pessoa digita
+  const ehPdf = /\.pdf$/i.test(f.name) || new TextDecoder().decode(new Uint8Array(bytes, 0, 5)) === '%PDF-';
+  if (!ehPdf) return lerExtrato(textoDoArquivo(bytes), f.name);
+  toast('Lendo o PDF…');
+  let senha;
+  for (let tentativa = 0; ; tentativa++) {
+    try { return lerExtratoPdf(await linhasDoPdf(bytes.slice(0), senha)); } catch (e) {
+      if (!e.senha || tentativa >= 2) throw e;
+      senha = prompt(`${e.message} Digite a senha do PDF (em muitos bancos é o CPF, só os números). Ela não sai do seu aparelho.`);
+      if (!senha) throw new Error('Sem a senha não dá pra abrir esse PDF.');
+    }
+  }
+}
+
+// 2.5.6.1 (JF, 07/12: "cada um no seu quadrado"): extrato do PicPay aberto na conta do Banestes vai pro PicPay
+const certaDoExtrato = (lido, conta) => contaCertaDoExtrato(lido, conta, state.accounts);
+
+function mostrarImportacao(lido, certa) {
+  const categoria = escolherCategoria();
+  const fonte = escolherFonte();
+  alvo.conta = certa.conta;
+  alvo.avisoBanco = certa.aviso;
+  alvo.lido = lido;
+  alvo.linhas = prepararImportacao(lido, alvo.conta, { expenses: state.expenses, incomes: state.incomes, categories: state.categories, categoria, fonte, today: toISODate(), accounts: state.accounts });
+  alvo.formato = lido.formato;
+  mostrarLista();
+  $('#extrato-dialog').showModal();
+}
+
+/**
+ * 2.8.5 (JF, 08/12: "não tô conseguindo anexar PDFs no chat do C.A.O.S… ficar tirando print por print vai ser um
+ * inferno"): o PDF (ou OFX/CSV) anexado no Chat abre a mesma conferência do "Importar extrato" de Contas. A conta vem
+ * da legenda ("extrato do Inter"), senão do banco escrito no PDF, senão da primeira conta (e eu aviso).
+ * Devolve a fala do C.A.O.S. (ou lança erro com a explicação).
+ */
+export async function extratoDoChat(f, { citada = null } = {}) {
+  const contas = state.accounts.filter(a => a.tipo !== 'cartao');
+  if (!state.accounts.length) throw new Error('Antes do extrato, cadastra a conta desse banco em 🏦 Contas (o banco e o saldo, nada de senha).');
+  const lido = await lerArquivo(f);
+  const doBanco = lido.banco ? state.accounts.filter(a => mesmoBanco(a.bank, lido.banco)) : [];
+  const ordem = a => (a.tipo === 'cartao' ? 9 : ({ corrente: 0, poupanca: 1, cofrinho: 2 }[a.subtipo || 'corrente'] ?? 3));
+  const inicial = citada || doBanco.sort((a, b) => ordem(a) - ordem(b))[0] || contas[0] || state.accounts[0];
+  alvo = { conta: inicial, linhas: [] };
+  const certa = citada ? certaDoExtrato(lido, inicial) : { conta: inicial, aviso: doBanco.length ? ''
+    : lido.banco ? `Esse extrato parece do ${lido.banco}, que não está em Contas: vou lançar em ${accountLabel(inicial)}. Se não for, cancele, cadastre o ${lido.banco} e mande de novo.`
+      : `Não achei o nome do banco no arquivo: vou lançar em ${accountLabel(inicial)}. Se for outra conta, cancele e mande de novo com a legenda, ex.: "extrato do Inter".` };
+  mostrarImportacao(lido, certa);
+  return `Abri o extrato (${lido.formato}) de ${accountLabel(alvo.conta)}: ${alvo.linhas.length} ${alvo.linhas.length === 1 ? 'lançamento' : 'lançamentos'}. Confere a lista que abriu e toca em importar. O que parece repetido vem desmarcado, pra não contar duas vezes.`;
 }
 
 /**
