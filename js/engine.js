@@ -1260,6 +1260,21 @@ const SEVERITY = { alta: 3, media: 2, baixa: 1 };
  * Alertas do momento (o "radar" do C.A.O.S.). Só leitura: devolve uma lista ordenada por gravidade.
  * Cada alerta tem type, severity e os números que o narrador precisa para falar.
  */
+/**
+ * 3.4.7 (JF, 08/12: "olhando suas entradas e gastos, percebi que tem umas que você não disse em qual banco"):
+ * lançamentos dos últimos `dias` dias sem conta nem cartão. Gasto em dinheiro não entra (dinheiro não tem banco).
+ * Só conta quem já tem conta cadastrada (sem conta nenhuma, não tem o que escolher). Mais novos primeiro.
+ */
+export function lancamentosSemConta({ expenses = [], incomes = [], accounts = [] }, today = toISODate(), dias = 60) {
+  if (!accounts.some(a => a.tipo !== 'cartao')) return [];
+  const desde = toISODate(new Date(new Date(`${today}T12:00:00`).getTime() - dias * 86_400_000));
+  const ok = x => !x.accountId && x.date >= desde && x.date <= today;
+  return [
+    ...expenses.filter(x => ok(x) && x.forma !== 'dinheiro' && !x.semConta).map(x => ({ kind: 'gasto', x })),
+    ...incomes.filter(x => ok(x) && !x.semConta).map(x => ({ kind: 'entrada', x })),
+  ].sort((a, b) => String(b.x.date).localeCompare(String(a.x.date)) || (b.x.createdAt || 0) - (a.x.createdAt || 0));
+}
+
 export function analyze({ expenses, incomes = [], categories, accounts = [], compromissos = [], transferencias = [], diasSemGasto = [] }, today = toISODate()) {
   const month = monthKey(today);
   const s = summarizeMonth(expenses, categories, month);
@@ -1296,6 +1311,10 @@ export function analyze({ expenses, incomes = [], categories, accounts = [], com
     out.push({ type: 'a_receber', severity: 'baixa', count: pendentes.length, totalCents: pendentes.reduce((t, x) => t + x.valorCents, 0),
       quem: juntarNomes(nomes) });
   }
+
+  // 3.4.7 (JF, 08/12): lançamento sem banco vira lembrete (o saldo das contas fica certo quando cada um tem a sua)
+  const semConta = lancamentosSemConta({ expenses, incomes, accounts }, today);
+  if (semConta.length) out.push({ type: 'sem_conta', severity: 'baixa', count: semConta.length });
 
   const inc = incomeIn(incomes, month);
   if (inc > 0 && s.totalCents > inc) {

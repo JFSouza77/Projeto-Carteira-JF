@@ -9,7 +9,7 @@ import {
   formiguinhas, FORMIGA_LIMITE_CENTS, resumoCartoes, distribuicaoDosSaldos, usoDasContas, textoPapel, sugestaoDePapel,
   palpitePelaHora, cdiEmUso, rendeuDesde, moedaDaConta, cotacaoDe, lancamentoNaConta, formatMoeda, contaEmReais, contaInternacional, resumoInternacional, MOEDAS_CONTA,
   cartaoDeLoja, estimativaAtraso,
-  ehContaBeneficio, BANKS,
+  ehContaBeneficio, BANKS, lancamentosSemConta,
 } from '../engine.js';
 import { IDENTIDADE, textoPodeNaoPode, textoVida, textoComoFunciona, textoPrivacidade } from './identidade.js';
 import { acharTermo, ATUALIZADO_EM, GLOSSARIO } from './glossario.js';
@@ -1682,15 +1682,28 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
     return { ...r, categoria: null, intent: 'registrar_transferencia' };
   }
   // 3.4.6 (JF, 08/12): "esse auxílio caiu no C6 Bank", "o salário entrou no Nubank", "esse gasto foi no Inter": muda a
-  // conta do último lançamento (antes ia pra IA, que se confundia)
-  if (!r.valor && !pergunta && !/\b(quanto|quando|qual)\b/.test(t)
-    && /^(esse|essa|este|esta|o|a|ele|ela|isso|so que|mas|na verdade|ah,?|opa,?)?\s*(auxilio|salario|entrada|dinheiro|pagamento|beneficio|vale|bolsa|pix|gasto|compra|isso|ele|ela|ja)?\s*(caiu|entrou|foi|veio|recebi|cai|caiu foi|foi pago|paguei)\s+(no|na|pelo|pela|pro|pra|em)\s+\S/.test(t)
-    && contaCitada(t, accounts || [])) {
+  // conta do lançamento (antes ia pra IA, que se confundia).
+  // 3.4.7 (JF, 08/12: "não é só a última entrada… sabe aquele gasto que eu tive no mercado? Então, eu paguei ele com o
+  // cartão Nubank"): vale pra qualquer lançamento anotado, achado pelo nome, valor ou dia
+  const curtaConta = !r.valor && !pergunta && !/\b(quanto|quando|qual)\b/.test(t)
+    && /^(esse|essa|este|esta|o|a|ele|ela|isso|so que|mas|na verdade|ah,?|opa,?)?\s*(auxilio|salario|entrada|dinheiro|pagamento|beneficio|vale|bolsa|pix|gasto|compra|isso|ele|ela|ja)?\s*(caiu|entrou|foi|veio|recebi|cai|caiu foi|foi pago|paguei)\s+(no|na|pelo|pela|pro|pra|em)\s+\S/.test(t);
+  const refAntigo = /\b(aquele|aquela|aqueles|aquelas|daquele|daquela)\s+[a-z]{3,}/.test(t) || /\b(esse|essa|este|esta|desse|dessa)\s+(gasto|compra|entrada|lancamento|auxilio|salario|pagamento|pix|beneficio|valor|dinheiro|conta|freela|extra)\b/.test(t)
+    || /\b(o|a)\s+(gasto|compra|entrada|lancamento|auxilio|salario|pagamento|beneficio|freela)\s+(do|da|de|que)\b/.test(t)
+    || /\besqueci de (colocar|por|botar|dizer|declarar|falar|marcar|informar)\b/.test(t) || /\b(lancei|anotei|lancado|anotado)\b/.test(t);
+  const atribui = /\b(paguei|pago|foi|caiu|entrou|recebi|veio|passei|usei|era|cai|banco|conta)\b/.test(t);
+  if ((curtaConta || (refAntigo && atribui && !/\b(quanto|quando|qual|quais|apag\w*|exclu\w*|remov\w*)\b/.test(t) && !/^(gastei|comprei|recebi \d|paguei \d)/.test(t)))
+    && contaDoLancamento(t, accounts || [], null)) {
     // o nome do lançamento manda ("esse auxílio"); senão, o verbo. "Mercado Pago" não é "pago" (teste no app, 08/12)
     const tk = t.replace(/\bmercado pago\b/g, ' ');
-    const kind = /\b(auxilio|salario|entrada|beneficio|bolsa)\b/.test(tk) ? 'entrada' : /\b(gasto|compra|paguei)\b/.test(tk) ? 'gasto'
+    const kind = /\b(auxilio|salario|entrada|beneficio|bolsa|freela)\b/.test(tk) ? 'entrada' : /\b(gasto|compra|paguei|cartao|credito)\b/.test(tk) ? 'gasto'
       : /\b(caiu|entrou|recebi|cai|veio)\b/.test(tk) ? 'entrada' : null;
-    return { ...r, categoria: null, intent: 'corrigir_conta', kind };
+    return { ...r, intent: 'corrigir_conta', kind };
+  }
+  // 3.4.7 (JF, 08/12: "tem alguma conta minha que eu não declarei?"): lista o que ficou sem banco e acerta um por um
+  if (/\b(sem (banco|conta)|nao (declarei|disse|falei|coloquei|informei|marquei)( (o|a|qual))? (banco|conta)|esqueci (de colocar |de por |de dizer |o |a )?(o |a )?(banco|conta))\b/.test(t)
+    || /\b(alguma|algum|tem) (conta|lancamento|gasto|entrada)s? (minha|meu|que)?\s*(que )?(eu )?nao (declarei|disse|falei|coloquei|informei)\b/.test(t)
+    || /^(acertar|arrumar|conferir|corrigir) (os |as )?(bancos|contas dos lancamentos|lancamentos sem banco)\b/.test(t)) {
+    return { ...r, valor: null, categoria: null, intent: 'sem_conta' };
   }
   // Corrigir a data do último gasto (JF, 14/11: "esse gasto foi na quarta-feira 09:15 da manhã")
   if (/\b(esse|este|essa|esta|aquele|aquela|o ultimo|a ultima|ultimo|ultima)\s+(gasto|lancamento|pagamento|valor|compra)\b/.test(t)
@@ -2548,14 +2561,72 @@ export function perguntaContaDaEntrada(acao, accounts, oQue) {
   return { fato: `Anotando ${oQue}. Caiu em qual conta?`, cru: true, sugestoes: [...contas.slice(0, 4).map(a => accountLabel(a)), 'Sem conta'],
     aguardar: { tipo: 'conta_entrada', acao, oQue } };
 }
+const nomeDoLancamento = ({ kind, x }, categories = []) => x.note || (kind === 'entrada' ? INCOME_SOURCES.find(f => f.id === x.sourceId)?.name : categories.find(c => c.id === x.categoryId)?.name) || (kind === 'entrada' ? 'entrada' : 'gasto');
+export { nomeDoLancamento };
+
+/** 3.4.7: a forma de pagar acompanha a troca (cartão de crédito = crédito; conta: Pix/débito se a frase disser). */
+export function formaDaTroca(texto, conta, kind) {
+  if (kind !== 'gasto') return {};
+  if (conta.tipo === 'cartao') return { forma: 'credito' };
+  const t = norm(texto);
+  return /\bpix\b/.test(t) ? { forma: 'pix' } : /\bdebito\b/.test(t) ? { forma: 'debito' } : {};
+}
+
+/**
+ * 3.4.7 (JF, 08/12): o lançamento que a frase cita ("aquele gasto do mercado", "a entrada do dia 2", "o de 50"). Filtra
+ * pelo tipo, valor e dia (quando a frase diz) e pelo nome/categoria; no empate, o que está sem banco, depois o mais novo.
+ */
+export function acharLancamentoCitado(intencao, dados, today) {
+  const t = intencao.t;
+  const categories = dados.categories || [];
+  const tirarContas = (dados.accounts || []).reduce((acc, a) => [a.bank, a.nickname].filter(Boolean).reduce((s2, n) => s2.replace(new RegExp(`\\b${norm(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'g'), ' '), acc), ` ${t} `);
+  const temDia = /\b(dia \d{1,2}|\d{1,2}\/\d{1,2}|ontem|anteontem|hoje|domingo|segunda|terca|quarta|quinta|sexta|sabado)\b/.test(tirarContas);
+  const data = temDia ? dataDoTexto(tirarContas, today) : null;
+  const valor = acharValor(tirarContas.replace(/\bdia \d{1,2}\b/g, ' '));
+  const quer = intencao.kind;
+  let lista = [
+    ...(quer !== 'entrada' ? (dados.expenses || []).map(x => ({ kind: 'gasto', x })) : []),
+    ...(quer !== 'gasto' ? (dados.incomes || []).map(x => ({ kind: 'entrada', x })) : []),
+  ].map(c => ({ ...c, nome: nomeDoLancamento(c, categories) }));
+  if (valor) lista = lista.filter(c => c.x.amountCents === valor);
+  if (data) lista = lista.filter(c => c.x.date === data);
+  const ruido = /^(aquel|esse|essa|este|esta|gasto|entrada|lanc|anotei|paguei|cartao|credito|debito|conta|banco|esqueci|coloc|dinheiro|caiu|entrou|recebi|veio|sabe|entao|tinha|tive|reais|valor|compra|declar|dizer|falar)/;
+  const palavras = norm(tirarContas).split(/\s+/).filter(w => w.length >= 4 && !ruido.test(w));
+  const cat = intencao.categoria?.id;
+  const bate = c => (cat && c.x.categoryId === cat) || palavras.some(w => norm(c.nome).includes(w) || norm(categories.find(k => k.id === c.x.categoryId)?.name || '').includes(w)
+    || (c.kind === 'entrada' && norm(INCOME_SOURCES.find(f => f.id === c.x.sourceId)?.name || '').includes(w)));
+  const porNome = lista.filter(bate);
+  if (porNome.length) lista = porNome;
+  else if ((palavras.length || cat) && !valor && !data) lista = [];
+  // "esse auxílio caiu no X" sem valor nem dia fala do mais novo; nos outros casos, o que está sem banco vem antes
+  const recente = /\b(esse|essa|este|esta|isso)\b/.test(t) && !valor && !data;
+  lista.sort((a, b) => (recente ? 0 : (a.x.accountId ? 1 : 0) - (b.x.accountId ? 1 : 0)) || (b.x.createdAt || 0) - (a.x.createdAt || 0) || String(b.x.date).localeCompare(String(a.x.date)));
+  return lista[0] ? { ...lista[0], empate: lista.length } : null;
+}
+
+/**
+ * 3.4.7: conta ou cartão citado pra um lançamento. Entrada só cai em conta; gasto pode ser cartão ("paguei com o cartão
+ * Nubank" é o cartão, mesmo com a conta Nubank cadastrada). kind null: qualquer um.
+ */
+export function contaDoLancamento(texto, accounts = [], kind = null) {
+  const t = ` ${norm(texto).replace(/[,.;:!?()]/g, ' ')} `;
+  const conta = contaCitada(texto, accounts);
+  if (kind === 'entrada') return conta;
+  const cartoes = accounts.filter(a => a.tipo === 'cartao');
+  const cartao = citadaEm(t, cartoes);
+  if (cartao && (/\b(cartao|credito|fatura|parcel\w*)\b/.test(t) || !conta)) return cartao;
+  return conta;
+}
 /** A conta que a resposta cita ("C6", "caiu no Nubank"); null se não citar nenhuma. */
 export function contaCitada(texto, accounts = []) {
-  const t = ` ${norm(texto)} `;
-  const a = acharConta(t, accounts.filter(c => c.tipo !== 'cartao'));
-  if (!a) return null;
+  return citadaEm(` ${norm(texto).replace(/[,.;:!?()]/g, ' ')} `, accounts.filter(c => c.tipo !== 'cartao')); // 3.4.7: "Nubank, presente" (vírgula)
+}
+function citadaEm(t, lista) {
   // "foi no mercado" não é a conta Mercado Pago: a 1ª palavra sozinha só vale se não for palavra do dia a dia
-  const inteiro = [a.bank, a.nickname].filter(Boolean).some(n => t.includes(` ${norm(n)} `) || comSiglaDoVale(t).includes(` ${norm(n)} `));
-  return inteiro || !/^(mercado|banco|pague|super|caixa economica)$/.test(norm(String(a.bank || '').split(/\s+/)[0])) ? a : null;
+  // (3.4.7: e não pode tapar outra conta citada na mesma frase, tipo "gasto no mercado, paguei no Nubank")
+  const inteiro = a => [a.bank, a.nickname].filter(Boolean).some(n => t.includes(` ${norm(n)} `) || comSiglaDoVale(t).includes(` ${norm(n)} `));
+  const comum = a => /^(mercado|banco|pague|super|caixa economica)$/.test(norm(String(a.bank || '').split(/\s+/)[0]));
+  return acharConta(t, lista.filter(a => inteiro(a) || !comum(a)));
 }
 
 function acharConta(t, contas) {
@@ -3250,20 +3321,34 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       return qual ? { ...qual, ...(propostaEntrada.dica ? { dica: propostaEntrada.dica } : {}) } : propostaEntrada;
     }
     case 'corrigir_conta': {
-      // 3.4.6 (JF, 08/12: "Esse auxílio caiu no C6 Bank" depois de confirmar): muda a conta do último lançamento
-      const conta = contaCitada(intencao.t, dados.accounts || []);
-      const quer = intencao.kind;
-      const lista = [
-        ...(quer !== 'gasto' ? (dados.incomes || []).map(x => ({ kind: 'entrada', x })) : []),
-        ...(quer !== 'entrada' ? expenses.map(x => ({ kind: 'gasto', x })) : []),
-      ].sort((a, b) => (b.x.createdAt || 0) - (a.x.createdAt || 0));
-      const alvo = lista[0];
-      if (!conta) return { fato: `Não achei essa conta nas suas contas. Fala o nome como está em 🏦 Contas (tipo "caiu no ${accountLabel((dados.accounts || []).find(a => a.tipo !== 'cartao') || { bank: 'Nubank' })}").`, cru: true, sugestoes: [] };
-      if (!alvo) return { fato: 'Não achei lançamento pra mudar a conta. Me fala de novo, tipo "recebi 300 de auxílio no C6", que eu anoto.', cru: true, sugestoes: [] };
-      const nome = alvo.x.note || (alvo.kind === 'entrada' ? INCOME_SOURCES.find(f => f.id === alvo.x.sourceId)?.name : categories.find(c => c.id === alvo.x.categoryId)?.name) || (alvo.kind === 'entrada' ? 'entrada' : 'gasto');
-      if (alvo.x.accountId === conta.id) return { fato: `"${nome}" (${formatBRL(alvo.x.amountCents)}) já está no ${accountLabel(conta)}.`, cru: true, sugestoes: [] };
-      return { fato: `Colocar ${alvo.kind === 'entrada' ? 'a entrada' : 'o gasto'} "${nome}" (${formatBRL(alvo.x.amountCents)}, dia ${diaMes(alvo.x.date)}) no ${accountLabel(conta)}? O saldo da conta acompanha.`, cru: true, sugestoes: [],
-        acao: { tipo: 'editar_conta', kind: alvo.kind, id: alvo.x.id, accountId: conta.id } };
+      // 3.4.6 (JF, 08/12: "Esse auxílio caiu no C6 Bank" depois de confirmar): muda a conta do lançamento.
+      // 3.4.7 (JF, 08/12: "não é só o último… no dia tal eu lancei tal coisa e esqueci de colocar o banco"): acha
+      // qualquer lançamento pela frase (tipo, nome/categoria, valor, dia); empate fica com o que está sem banco
+      const achado = acharLancamentoCitado(intencao, dados, today);
+      const conta = contaDoLancamento(intencao.t, dados.accounts || [], achado?.kind || intencao.kind);
+      if (!conta) {
+        const exemplo = accountLabel((dados.accounts || []).find(a => a.tipo !== 'cartao') || { bank: 'Nubank' });
+        return { fato: achado?.kind === 'entrada' && contaDoLancamento(intencao.t, dados.accounts || [], 'gasto')
+          ? 'Entrada não cai em cartão de crédito. Fala a conta onde o dinheiro entrou.'
+          : `Não achei essa conta nas suas contas. Fala o nome como está em 🏦 Contas (tipo "caiu no ${exemplo}").`, cru: true, sugestoes: [] };
+      }
+      if (!achado) return { fato: 'Não achei esse lançamento. Me fala o valor, o dia ou o nome dele (tipo "o mercado de 50 do dia 3 foi no Nubank"). Se quiser ver os que estão sem banco, pergunta "tem lançamento sem banco?".', cru: true, sugestoes: ['Tem lançamento sem banco?'] };
+      const { kind, x, nome } = achado;
+      if (x.accountId === conta.id) return { fato: `"${nome}" (${formatBRL(x.amountCents)}, dia ${diaMes(x.date)}) já está no ${accountLabel(conta)}.`, cru: true, sugestoes: [] };
+      const outros = achado.empate > 1 ? ' Se não for esse, me fala o valor ou o dia.' : '';
+      return { fato: `Achei: ${kind === 'entrada' ? 'a entrada' : 'o gasto'} "${nome}" (${formatBRL(x.amountCents)}, dia ${diaMes(x.date)})${x.accountId ? `, que estava no ${accountLabel((dados.accounts || []).find(a => a.id === x.accountId) || { bank: 'outra conta' })}` : ', sem banco'}. Coloco no ${accountLabel(conta)}? ${conta.tipo === 'cartao' ? 'Ele entra na fatura do cartão.' : 'O saldo da conta acompanha.'}${outros}`, cru: true, sugestoes: [],
+        acao: { tipo: 'editar_conta', kind, id: x.id, accountId: conta.id, ...formaDaTroca(intencao.t, conta, kind) } };
+    }
+    case 'sem_conta': {
+      // 3.4.7 (JF, 08/12: "tem alguma conta minha que eu não declarei? Aí ele olha e fala: sim, ó, tem essa compra aqui"):
+      // lista o que está sem banco e oferece acertar um por um (cada resposta é guardada; no fim, um Confirmar pra tudo)
+      if (!(dados.accounts || []).some(a => a.tipo !== 'cartao')) return { fato: 'Você ainda não tem conta cadastrada, então não tem banco pra escolher. Cadastra em 🏦 Contas que eu te ajudo a acertar os lançamentos.', cru: true, sugestoes: [] };
+      const lista = lancamentosSemConta(dados, today);
+      if (!lista.length) return { fato: 'Tudo certo: nos últimos 60 dias, todo gasto e toda entrada têm banco (ou foram em dinheiro). 👌', cru: true, sugestoes: [] };
+      const linhas = lista.slice(0, 6).map(c => `• ${diaMes(c.x.date)}: ${c.kind === 'entrada' ? 'entrada' : 'gasto'} "${nomeDoLancamento(c, categories)}", ${formatBRL(c.x.amountCents)}${c.x.note ? '' : ' (sem descrição)'}`).join('\n');
+      const mais = lista.length > 6 ? `\n…e mais ${lista.length - 6}.` : '';
+      return { fato: `Sim, ${lista.length === 1 ? 'tem 1 lançamento' : `tem ${lista.length} lançamentos`} sem banco nos últimos 60 dias:\n${linhas}${mais}\nBora acertar? Eu pergunto um por um, e no fim você confirma tudo de uma vez.`, cru: true,
+        sugestoes: ['Acertar agora', 'Depois'], aguardar: { tipo: 'acertar_contas', fila: lista.slice(0, 20).map(c => ({ kind: c.kind, id: c.x.id })), i: -1, feitas: [] } };
     }
     case 'gasto_total': {
       const filtro = intencao.categoria ? e => e.categoryId === intencao.categoria.id : () => true;

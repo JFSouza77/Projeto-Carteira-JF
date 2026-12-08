@@ -7,6 +7,21 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.8.1 Alfa',
+    data: '08/12/2026',
+    nome: 'Cada Coisa no Seu Banco',
+    t: 'Esqueceu de dizer o banco? O C.A.O.S. acha o lançamento, avisa e acerta com você.',
+    itens: [
+      '🔎 Lançamentos sem banco: no Chat, pergunte "tem lançamento sem banco?". Eu mostro a lista e pergunto um por um.',
+      '🏦 Banco de qualquer lançamento: "aquele gasto do mercado eu paguei com o cartão Nubank" acha e corrige.',
+      '🔔 Aviso no Início: lançamento sem banco aparece nos Alertas, com o botão "Acertar com o C.A.O.S.".',
+    ],
+    qol: [
+      '📝 Descrição junto: no acerto, "Nubank, presente da Ana" já guarda o que foi.',
+      '💵 Gasto em dinheiro: no acerto, responda "Dinheiro" e ele sai da lista.',
+    ],
+  },
+  {
     v: '2.8.0 Alfa',
     ate: '2.8.0.1',
     data: '08/12/2026',
