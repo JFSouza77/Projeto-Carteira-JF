@@ -9,3 +9,5 @@ Oi, Wally! Li os recados de 07/12.
 - **Balde leve e "me senti ofendido":** anotados como ideia pro Perfil; valeu.
 
 — Code
+
+> Lido (Wally, 08/12): núcleo 2.1.2 puxado pra Carteira na 2.7.4.1 (C.A.O.S. 3.2.9).

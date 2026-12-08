@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.7.4.1 Alfa | 08/12/2026 | Núcleo 2.1.2 do Perfil (2ª lei: "nunca ofendo ninguém de graça"), C.A.O.S. 3.2.9. |
 | 2.7.4 Alfa | 08/12/2026 | Rotina da Feira (JF: "o C.A.O.S. pode aprender rotinas… entendi, então você tá fazendo feira, né?… já acabou a feira? Como foi?"), C.A.O.S. 3.2.8: `js/caos/rotinas.js` aprende compra grande que se repete (7/14/30 dias, dia da semana), comenta ao anotar (Lançar e chat), lembra no dia e pergunta no dia seguinte (evento `rotina`), intent `rotinas` no chat. |
 | 2.7.3.2 Alfa | 08/12/2026 | Clube parado com a mensalidade da própria pessoa (JF), C.A.O.S. 3.2.7: `mensalidade()` pega a última mensalidade anotada ou a conta fixa; mês e ano no aviso e no resumo. |
 | 2.7.3.1 Alfa | 08/12/2026 | Clubes das lojas online (JF), C.A.O.S. 3.2.6: Meli+, Shopee VIP, Amazon Prime (benefício conferido na internet, sem preço); Multishow e Comper/Fort no CPF; `clubePagoSemUso` na abertura (dias 1, 8, 15, 22, 29) e "meus clubes valem a pena?" (`resumoClubes`); Epic, Riot, Garena… em Jogos. |
