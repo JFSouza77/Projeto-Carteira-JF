@@ -8,13 +8,14 @@ import { aplicarVariante, expressaoNaFala, pararExpressao, varianteDaMsg } from 
 import { IDENTIDADE, SUGESTOES, ajeitarRapaz, comoChamar, conversar, curiosidadeDoGasto, humorParaIA, emocaoDoMomento, rostoAvulso } from '../caos/index.js';
 import { accountBalance, lancamentoNaConta, formatMoeda, moedaDaConta, saldoDePartida, contaDoPapel, textoPapel, createCompromisso, transferenciasNaDataDoGasto, accountLabel, createTransferencia, depoisDoSaldo, marcarRecebido, editarConta, editarLancamento, formatBRL, sugerirCategoria, toISODate, palpitePelaHora } from '../engine.js';
 import * as conta from '../conta.js';
-import { assuntoDeDinheiro, cartaoDaFatura, categoriaPeloNome, lerPagamento, perguntaDePesquisaGeral, MEDIA_ESGOTADA, MEDIA_POR_DIA, PESADA_ESGOTADA, PESADA_USADA, respostaAcordando, respostaTextoLongo, textoLongoDemais, respostaForaDoFoco, respostaPapoLivre, seguirPagamento } from '../caos/conversa.js';
+import { assuntoDeDinheiro, contaCitada, cartaoDaFatura, categoriaPeloNome, lerPagamento, perguntaDePesquisaGeral, MEDIA_ESGOTADA, MEDIA_POR_DIA, PESADA_ESGOTADA, PESADA_USADA, respostaAcordando, respostaTextoLongo, textoLongoDemais, respostaForaDoFoco, respostaPapoLivre, seguirPagamento } from '../caos/conversa.js';
 import * as db from '../db.js';
 import { nomeDoPrint, separarRepetidos, lugarDoLancamento } from '../extrato.js';
 import { falar, falaTerminou } from '../voz.js';
 import { fraseDoPrint, resumoDoPrint } from '../caos/ofertas.js';
 import { dicaDaCompra, notaDoPrint, pagamentoDoPrint } from '../caos/economia.js'; // 3.2.5: print de app
 import { ehRecusa, fatoDaRecusa, printRecusado } from '../caos/recusa.js'; // 3.3.0: compra recusada
+import { PERGUNTA_SALDO, pedeSaldo, propostaDeSaldos, saldosDaLeitura, saldosDoTexto } from '../caos/saldo_foto.js'; // 3.4.8: print de saldo
 import * as ia from '../ia.js';
 import * as imagens from '../imagens.js';
 import { MENOS_MOVIMENTO, avatarFala, avatares, formaDaMsg, guardarMemoria, ic, narrate, onboardingResposta, pintarRosto, renderPerfil, setRosto } from '../app.js';
@@ -446,6 +447,20 @@ export async function confirmarAcao(i, ok) {
       addMsg({ de: 'caos', texto: fala ? fala.texto : 'Anotado: dia sem gasto. Economia de quem tem bons amigos!', rosto: fala?.rosto });
       return;
     }
+    if (a.tipo === 'atualizar_saldo' && Array.isArray(a.itens)) { // 3.4.8: vários saldos de uma vez (print da corrente e da poupança)
+      const feitas = [];
+      for (const it of a.itens) {
+        const c = state.accounts.find(x => x.id === it.accountId);
+        if (!c || !Number.isInteger(it.valorCents)) continue;
+        const upd = { ...c, balanceCents: it.valorCents, balanceAt: Date.now() };
+        await db.put(db.STORES.accounts, upd);
+        state.accounts = state.accounts.map(x => (x.id === upd.id ? upd : x));
+        feitas.push(`${accountLabel(upd)}: ${formatBRL(it.valorCents)}`);
+      }
+      renderContas(); renderizar();
+      addMsg({ de: 'caos', texto: feitas.length ? `Pronto! Saldos atualizados: ${feitas.join('; ')}.` : 'Não achei essas contas. Confere em Contas?' });
+      return;
+    }
     if (a.tipo === 'atualizar_saldo') { // 3.3.1 (JF, 08/12): "meu saldo no banco X é Y": acerta o saldo, sem lançamento
       const c = state.accounts.find(x => x.id === a.accountId);
       if (!c) return addMsg({ de: 'caos', texto: 'Não achei essa conta. Confere em Contas?' });
@@ -852,6 +867,27 @@ function proporVarios(itens, { legenda = '', fatura = false, baixa = false, imag
   return;
 }
 
+// 3.4.8 (JF, 08/12: 2 prints do Banestes, "esse é o meu saldo atual… Conta Corrente e Poupança", e veio "Não achei
+// valor"): print da tela do banco com SALDO vira "acertar o saldo" da conta certa, não gasto. O servidor novo devolve
+// `saldos`; o antigo (antes do deploy) não, então a gente pergunta o saldo pela rota de explicar e lê a resposta.
+async function proporSaldoDasFotos(imgs, leituras, legenda) {
+  const saldos = [];
+  for (const [k, img] of imgs.entries()) {
+    const r = leituras[k];
+    let s = r ? saldosDaLeitura(r) : [];
+    if (!s.length && !(r && Array.isArray(r.saldos))) {
+      try { s = saldosDoTexto(await ia.explicarImagem(state.settings.aiUrl, { base64: await imagens.paraBase64(img.blob), duvida: PERGUNTA_SALDO, humor: 'normal' })); } catch { /* sem resposta: segue sem esse */ }
+    }
+    saldos.push(...s);
+  }
+  if (!saldos.length) return false;
+  const banco = contaCitada(legenda, state.accounts);
+  const { texto, acao } = propostaDeSaldos(saldos, { accounts: state.accounts, expenses: state.expenses, incomes: state.incomes, transferencias: state.transferencias, banco });
+  state.chat = state.chat.filter(m => !m.temp);
+  addMsg({ de: 'caos', ia: true, texto, acao });
+  return true;
+}
+
 // 2.5.9.4 (JF, 07/12: "a gente pode permitir que ele leia até 5 imagens por vez, ficar enviando uma por uma é um saco"):
 // até 5 fotos de uma vez. Pra lançar, a IA lê uma por uma e tudo vira UMA proposta (sem repetir o que aparece em 2 prints).
 // Pedido de explicar ou comparar oferta segue foto por foto.
@@ -873,22 +909,25 @@ export async function fotosNoChat(arquivos, legenda = '') {
       addMsg({ de: 'eu', texto: k === lista.length - 1 ? legenda : '', url: URL.createObjectURL(img.blob), imagemId: img.id });
     }
     addMsg({ de: 'caos', texto: `Lendo as ${imgs.length} fotos com a IA…`, temp: true });
-    const itens = []; let fatura = false, baixa = false, falhou = 0, vazias = 0;
+    const itens = [], leituras = []; let fatura = false, baixa = false, falhou = 0, vazias = 0;
     for (const img of imgs) {
       try {
         const r = await ia.lerImagem(state.settings.aiUrl, { base64: await imagens.paraBase64(img.blob), categorias: state.categories, legenda });
+        leituras.push(r);
         fatura ||= r.tipo === 'fatura';
         baixa ||= r.confianca === 'baixa';
         const daFoto = Array.isArray(r.itens) && r.itens.some(x => x.valor_centavos > 0) ? r.itens.filter(x => x.valor_centavos > 0)
           : r.valor_centavos > 0 ? [{ valor_centavos: r.valor_centavos, data: r.data, estabelecimento: r.estabelecimento, categoria: r.categoria }] : [];
         if (!daFoto.length) vazias++;
         for (const x of daFoto) itens.push({ ...x, imageId: img.id });
-      } catch { falhou++; }
+      } catch { falhou++; leituras.push(null); }
     }
+    // 3.4.8: print de saldo (a legenda fala de saldo ou a IA disse que é tela de saldo) acerta o saldo, não vira gasto
+    if ((pedeSaldo(legenda) || leituras.some(r => r?.tipo === 'saldo')) && await proporSaldoDasFotos(imgs, leituras, legenda)) return;
     state.chat = state.chat.filter(m => !m.temp);
     const aviso = [falhou ? ` ${falhou === 1 ? '1 foto eu não consegui ler' : `${falhou} fotos eu não consegui ler`}, manda de novo se quiser.` : '',
       vazias ? ` ${vazias === 1 ? 'Em 1 foto' : `Em ${vazias} fotos`} não achei valor.` : ''].join('');
-    if (!itens.length) { addMsg({ de: 'caos', ia: true, texto: `Não achei valor nessas fotos.${aviso} Se for foto do que você comprou, manda com a legenda contando o gasto, tipo "comprei esse tênis por 250".` }); return; }
+    if (!itens.length) { addMsg({ de: 'caos', ia: true, texto: `Não achei valor nessas fotos.${aviso} Se for foto do que você comprou, manda com a legenda contando o gasto, tipo "comprei esse tênis por 250". Se for o saldo do banco, escreve na legenda "meu saldo no" e o banco.` }); return; }
     return proporVarios(itens, { legenda, fatura, baixa, imageId: imgs[0].id, aviso });
   } catch (e) {
     state.chat = state.chat.filter(m => !m.temp);
@@ -929,6 +968,8 @@ export async function fotoNoChat(arquivo, legenda = '') {
     state.chat = state.chat.filter(m => !m.temp);
     // 3.3.0: print de compra recusada não vira gasto
     if (printRecusado(r, legenda)) return avisarRecusa(r.valor_centavos, notaDoPrint(r));
+    // 3.4.8: print do saldo do banco acerta o saldo da conta (não é comprovante de gasto)
+    if ((pedeSaldo(legenda) || r.tipo === 'saldo') && await proporSaldoDasFotos([img], [r], legenda)) return;
     // 2.3.5.10 (JF: "gastou R$ 500 na C&A, é loja de roupa"): a IA não soube a categoria? o nome da loja decide
     const peloNome = id => (id && id !== 'outros' ? id : null);
     let cat = catById(peloNome(r.categoria)) || catById(peloNome(categoriaPeloNome(r.estabelecimento || '', state.categories))) || catById(r.categoria) || catById('outros');
