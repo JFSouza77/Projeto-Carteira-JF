@@ -2,8 +2,8 @@
 // O arquivo é lido aqui no aparelho e não vai pra internet. A pessoa confere a lista e só o que ficar marcado é gravado.
 
 import { $, esc, state, renderizar } from '../estado.js';
-import { fontesDoEspaco, accountLabel, createExpense, createIncome, formatBRL, sugerirCategoria, toISODate, depoisDoSaldo, palpitePelaHora } from '../engine.js';
-import { lerExtrato, lerExtratoPdf, mesmoBanco, prepararImportacao, propostaDosJaAnotados, resumoImportacao, textoDoArquivo, contaCertaDoExtrato, lugarDoLancamento } from '../extrato.js';
+import { fontesDoEspaco, accountLabel, createAccount, createExpense, createIncome, createTransferencia, formatBRL, sugerirCategoria, toISODate, depoisDoSaldo, palpitePelaHora } from '../engine.js';
+import { cofrinhoDoBanco, lerExtrato, lerExtratoPdf, mesmoBanco, prepararImportacao, propostaDosJaAnotados, resumoImportacao, textoDoArquivo, contaCertaDoExtrato, lugarDoLancamento } from '../extrato.js';
 import { linhasDoPdf } from '../pdf.js';
 import { categoriaPeloNome } from '../caos/conversa.js';
 import * as db from '../db.js';
@@ -60,7 +60,7 @@ function mostrarImportacao(lido, certa) {
   alvo.conta = certa.conta;
   alvo.avisoBanco = certa.aviso;
   alvo.lido = lido;
-  alvo.linhas = prepararImportacao(lido, alvo.conta, { expenses: state.expenses, incomes: state.incomes, categories: state.categories, categoria, fonte, today: toISODate(), accounts: state.accounts });
+  alvo.linhas = prepararImportacao(lido, alvo.conta, { expenses: state.expenses, incomes: state.incomes, transferencias: state.transferencias, categories: state.categories, categoria, fonte, today: toISODate(), accounts: state.accounts });
   alvo.formato = lido.formato;
   mostrarLista();
   $('#extrato-dialog').showModal();
@@ -166,13 +166,13 @@ function mostrarLista() {
     <li class="extrato-item${l.marcado ? '' : ' desmarcado'}">
       <label class="extrato-check"><input type="checkbox" data-ext-marca="${l.n}" ${l.marcado ? 'checked' : ''} aria-label="Importar ${esc(l.descricao)}"></label>
       <div class="extrato-info">
-        <span class="extrato-desc">${esc(l.descricao)}</span>
+        <span class="extrato-desc">${esc(l.nota || l.descricao)}</span>
         <small class="muted">${dia(l.data)}${l.motivo ? ` · <span class="tag outro">${esc(l.motivo)}</span>` : ''}${l.destino ? ` · <span class="tag">${esc(l.destino)}</span>` : ''}${l.palpite ? ` · <span class="tag">${esc(l.palpite)}</span>` : l.semCategoria && !l.motivo ? ' · <span class="tag outro">sem categoria</span>' : ''}</small>
-        <select data-ext-cat="${l.n}" aria-label="Categoria">${l.tipo === 'gasto' ? cats : fontes}</select>
+        ${l.cofrinho === 'ida' || l.cofrinho === 'volta' ? '' : `<select data-ext-cat="${l.n}" aria-label="Categoria">${l.tipo === 'gasto' ? cats : fontes}</select>`}
       </div>
       <span class="num extrato-valor ${l.tipo === 'gasto' ? 'bad' : 'ok'}">${l.tipo === 'gasto' ? '−' : '+'}${formatBRL(l.valorCents)}</span>
     </li>`).join('');
-  for (const l of linhas) $(`[data-ext-cat="${l.n}"]`).value = l.tipo === 'gasto' ? l.categoryId : l.sourceId;
+  for (const l of linhas) { const sel = $(`[data-ext-cat="${l.n}"]`); if (sel) sel.value = l.tipo === 'gasto' ? l.categoryId : l.sourceId; }
   atualizarBotao();
 }
 
@@ -180,7 +180,7 @@ function atualizarBotao() {
   const r = resumoImportacao(alvo.linhas);
   $('#extrato-ok').textContent = r.n ? `Importar ${r.n}` : 'Nada marcado';
   $('#extrato-ok').disabled = !r.n;
-  $('#extrato-total').textContent = r.n ? `${r.gastos ? `${formatBRL(r.gastos)} de gastos` : ''}${r.gastos && r.entradas ? ' e ' : ''}${r.entradas ? `${formatBRL(r.entradas)} de entradas` : ''}.` : '';
+  $('#extrato-total').textContent = r.n ? `${r.gastos ? `${formatBRL(r.gastos)} de gastos` : ''}${r.gastos && r.entradas ? ' e ' : ''}${r.entradas ? `${formatBRL(r.entradas)} de entradas` : ''}${r.cofrinho ? `${r.gastos || r.entradas ? ' e ' : ''}${r.cofrinho} ${r.cofrinho === 1 ? 'movimento' : 'movimentos'} do cofrinho` : ''}.` : '';
 }
 
 export function mexeuNaLista(ev) {
@@ -210,16 +210,38 @@ export async function confirmarImportacao(ev) {
   // extrato que termina hoje: o saldo vale de "agora" (o que a pessoa anotar depois ainda mexe nele)
   const saldoAt = diaSaldo ? Math.min(Date.now() - 1000, new Date(`${diaSaldo}T23:59:59`).getTime()) : 0;
   const anotado = iso => iso === diaSaldo ? saldoAt - 1 : Date.now();
-  for (const l of linhas.filter(x => x.marcado)) {
-    const contaId = l.contaId || conta.id;
+  // 2.8.4.3 (JF, 08/12: "você não tinha cofrinho desse banco? Ele já cria, pra te facilitar a vida"): o dinheiro que foi
+  // ou voltou do cofrinho vira transferência entre a conta e o cofrinho do banco; sem cofrinho, eu crio (saldo começa no
+  // dia do primeiro movimento, com o que o extrato mostrou)
+  const doCofrinho = linhas.filter(x => x.marcado && x.cofrinho);
+  let cofrinho = null, criado = false;
+  const transfs = [];
+  if (doCofrinho.length) {
+    cofrinho = state.accounts.find(a => a.id === doCofrinho[0].cofrinhoId) || cofrinhoDoBanco(conta, state.accounts);
+    if (!cofrinho) {
+      const primeiro = doCofrinho.map(x => x.data).sort()[0];
+      cofrinho = createAccount({ bank: conta.bank, nickname: 'Cofrinho', subtipo: 'cofrinho', balanceCents: 0 }, { now: new Date(new Date(`${primeiro}T00:00:00`).getTime() - 1) });
+      await db.put(db.STORES.accounts, cofrinho);
+      state.accounts.push(cofrinho);
+      criado = true;
+    }
+    for (const l of doCofrinho) {
+      if (l.cofrinho === 'rende') continue; // o rendimento vira entrada lá embaixo, no cofrinho
+      const [deId, paraId] = l.cofrinho === 'ida' ? [conta.id, cofrinho.id] : [cofrinho.id, conta.id];
+      transfs.push({ ...createTransferencia({ deId, paraId, amountCents: l.valorCents, date: l.data, note: l.nota || l.descricao }, { accounts: state.accounts }), createdAt: anotado(l.data), importId: l.idBanco });
+    }
+    if (transfs.length) { state.transferencias = [...state.transferencias, ...transfs]; await db.setMeta('transferencias', state.transferencias); }
+  }
+  for (const l of linhas.filter(x => x.marcado && x.cofrinho !== 'ida' && x.cofrinho !== 'volta')) {
+    const contaId = l.cofrinho === 'rende' && cofrinho ? cofrinho.id : (l.contaId || conta.id);
     if (l.tipo === 'gasto') {
       const noCartao = state.accounts.find(a => a.id === contaId)?.tipo === 'cartao';
       const forma = noCartao ? 'credito' : /\bpix\b/i.test(l.descricao) ? 'pix' : 'debito';
-      const g = { ...createExpense({ amountCents: l.valorCents, categoryId: l.categoryId, note: l.descricao, date: l.data, accountId: contaId, forma }, { categories: state.categories }), createdAt: anotado(l.data), importId: l.idBanco };
+      const g = { ...createExpense({ amountCents: l.valorCents, categoryId: l.categoryId, note: l.nota || l.descricao, date: l.data, accountId: contaId, forma }, { categories: state.categories }), createdAt: anotado(l.data), importId: l.idBanco };
       gastos.push(g);
       if ((l.semCategoria || l.palpite) && !l.escolhida) perguntar.push({ id: g.id, descricao: l.descricao, data: l.data, valorCents: l.valorCents, categoryId: g.categoryId, palpite: l.palpite });
     } else {
-      entradas.push({ ...createIncome({ amountCents: l.valorCents, sourceId: l.sourceId, note: l.descricao, date: l.data, accountId: contaId }), createdAt: anotado(l.data), importId: l.idBanco });
+      entradas.push({ ...createIncome({ amountCents: l.valorCents, sourceId: l.cofrinho === 'rende' ? 'rendimento' : l.sourceId, note: l.nota || l.descricao, date: l.data, accountId: contaId }), createdAt: anotado(l.data), importId: l.idBanco });
     }
   }
   if (gastos.length) await db.putMany(db.STORES.expenses, gastos);
@@ -241,6 +263,16 @@ export async function confirmarImportacao(ev) {
   toast(`Pronto! Importei ${r.n} de ${accountLabel(conta)}: ${[r.gastos ? `${formatBRL(r.gastos)} em gastos` : '', r.entradas ? `${formatBRL(r.entradas)} em entradas` : ''].filter(Boolean).join(' e ')}.${saldoNovo} Se uma categoria ficou errada, é só editar no Mês.`);
   alvo = null;
   // 2.8.4.2 (JF, 08/12): o que já estava anotado com outra data (ou sem conta) o C.A.O.S. pergunta no Chat se acerta
+  // 2.8.4.3: o C.A.O.S. conta o que fez com o cofrinho (e que criou, se não tinha)
+  if (cofrinho && doCofrinho.length) {
+    const ida = transfs.filter(t => t.paraId === cofrinho.id).reduce((t, x) => t + x.amountCents, 0);
+    const volta = transfs.filter(t => t.deId === cofrinho.id).reduce((t, x) => t + x.amountCents, 0);
+    const mov = [ida ? `${formatBRL(ida)} foram pro cofrinho` : '', volta ? `${formatBRL(volta)} voltaram pra conta` : ''].filter(Boolean).join(' e ');
+    const txt = criado
+      ? `Vi que no extrato tinha dinheiro indo pro cofrinho do ${conta.bank}, mas você não tinha cofrinho desse banco. Pra você não precisar criar, mandar o PDF de novo nem declarar tudo outra vez, já fiz a boa: criei o "${accountLabel(cofrinho)}" em 🏦 Contas${mov ? ` e anotei: ${mov}` : ''}. Isso não é gasto nem entrada, é só o dinheiro mudando de lugar. Ele começou do zero com o que vi no extrato: se já tinha dinheiro guardado antes, me manda o print do cofrinho que eu acerto o saldo. Depois você me paga uma coxinha, fechou?`
+      : `Anotei o cofrinho certinho em ${accountLabel(cofrinho)}${mov ? `: ${mov}` : ''}. Não é gasto nem entrada, só o dinheiro mudando de lugar.`;
+    import('./chat.js').then(c => c.addMsg({ de: 'caos', texto: txt })).catch(() => {});
+  }
   const prop = propostaDosJaAnotados(linhas, conta);
   if (prop) import('./chat.js').then(c => c.addMsg({ de: 'caos', texto: prop.texto, ...(prop.acao ? { acao: prop.acao } : {}) })).catch(() => {});
   // 2.5.6.2 (JF, 07/12): o que ficou sem categoria (ou foi palpite) eu pergunto um por um, pra ninguém ir pro lugar errado

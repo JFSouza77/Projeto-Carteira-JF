@@ -439,7 +439,7 @@ function mesmoDono(desc, titular) {
  * (mesmo valor na mesma conta, até 2 dias de diferença, ou o mesmo id do banco). Repetido, fatura paga e movimento entre
  * contas suas vêm desmarcados: a pessoa decide.
  */
-export function prepararImportacao(lido, conta, { expenses = [], incomes = [], categories = [], categoria = () => null, fonte = () => null, today = toISODate(), accounts = [] } = {}) {
+export function prepararImportacao(lido, conta, { expenses = [], incomes = [], transferencias = [], categories = [], categoria = () => null, fonte = () => null, today = toISODate(), accounts = [] } = {}) {
   const ehCartao = conta?.tipo === 'cartao';
   const cartao = cartaoDoBanco(conta, accounts); // 2.5.6.1: compra no crédito vai pro cartão do banco
   // 2.8.4.2 (JF, 08/12: "eu já declarei essa entrada de 2.500, meu medo é ele anotar 2 vezes… anotei o vale transporte
@@ -487,6 +487,12 @@ export function prepararImportacao(lido, conta, { expenses = [], incomes = [], c
     const praSiMesmo = mesmoDono(desc, lido.titular);
     const entreContas = !fatura && !rende && (MEU_ENTRE_CONTAS.test(desc) || praSiMesmo);
     const futuro = it.data > today;
+    // 2.8.4.3 (JF, 08/12, PDF do Mercado Pago: "Reserva por gasto Cofrinho": "ele pode jogar isso pro cofrinho… você não
+    // tinha cofrinho desse banco? Ele já cria, pra te facilitar a vida"): dinheiro indo pro cofrinho (ou voltando dele)
+    // vira transferência entre a conta e o cofrinho do mesmo banco; o rendimento do cofrinho entra no cofrinho.
+    const cofrinho = !ehCartao && !fatura && !futuro && COFRINHO.test(desc)
+      ? (rende ? 'rende' : gasto ? 'ida' : /resgat|retir|volt|saque|devol/i.test(desc) || !gasto ? 'volta' : null) : null;
+    const jaTransf = cofrinho && cofrinho !== 'rende' && transferencias.some(t => t.importId && t.importId === (it.idBanco || `${it.data}|${it.valorCents}|${desc.toLowerCase()}`));
     let categoryId = null, sourceId = null;
     // 2.5.6.2 (JF, 07/12): a categoria sai do lugar (sem o "Pix enviado" em volta) e, se precisar, da hora. Não achou?
     // Vai pra Outros marcado como "sem categoria", e depois de importar eu pergunto um por um.
@@ -505,17 +511,45 @@ export function prepararImportacao(lido, conta, { expenses = [], incomes = [], c
     if (gasto && !categoryId) categoryId = 'outros';
     // 2.8.4.2: o que parece já anotado vem desmarcado com o porquê (dia e valor de cada lado); marcar = anotar de novo
     const difData = igual && !igual.mesmaOperacao && igual.date !== it.data, difValor = igual && !igual.mesmaOperacao && igual.amountCents !== valor;
-    const motivo = igual ? (difData || difValor ? `parece o que você já anotou: ${formatBRL(igual.amountCents)} em ${diaMes(igual.date)}${igual.accountId ? '' : ', sem conta'}. Marque só se for outro` : 'já anotado') : fatura ? 'pagamento da fatura' : voltaFatura ? 'volta do pagamento da fatura' : entreContas ? 'entre contas suas' : futuro ? 'data futura' : ehCartao && !gasto ? 'estorno ou crédito' : '';
+    const motivo = jaTransf ? 'já anotado' : cofrinho && cofrinho !== 'rende' ? '' : igual ? (difData || difValor ? `parece o que você já anotou: ${formatBRL(igual.amountCents)} em ${diaMes(igual.date)}${igual.accountId ? '' : ', sem conta'}. Marque só se for outro` : 'já anotado') : fatura ? 'pagamento da fatura' : voltaFatura ? 'volta do pagamento da fatura' : entreContas ? 'entre contas suas' : futuro ? 'data futura' : ehCartao && !gasto ? 'estorno ou crédito' : '';
     const proCartao = gasto && it.cartao === 'credito' && cartao;
     return { n, tipo: gasto ? 'gasto' : 'entrada', data: it.data, valorCents: valor, descricao: desc, categoryId, sourceId,
       contaId: proCartao ? cartao.id : conta?.id, ...(proCartao ? { destino: 'vai pro cartão' } : it.cartao === 'misto' && gasto ? { destino: 'saldo + cartão: confira' } : {}),
       ...(semCategoria ? { semCategoria: true } : {}), ...(palpite ? { palpite } : {}),
       idBanco: it.idBanco || `${it.data}|${it.valorCents}|${desc.toLowerCase()}`, marcado: !motivo, motivo,
+      ...(cofrinho && !jaTransf ? { cofrinho, cofrinhoId: cofrinhoDoBanco(conta, accounts)?.id || null, destino: cofrinho === 'ida' ? 'vai pro cofrinho' : cofrinho === 'volta' ? 'volta do cofrinho' : 'rendeu no cofrinho' } : {}),
+      nota: notaDoExtrato(desc),
       ...(igual && !igual.mesmaOperacao ? { jaAnotado: { id: igual.id, tipo: igual.sinal < 0 ? 'gasto' : 'entrada', date: igual.date, amountCents: igual.amountCents, semConta: !igual.accountId } } : {}) };
   });
 }
 
 const diaMes = iso => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+
+// 2.8.4.3: cofrinho, caixinha, porquinho e a "Reserva por gasto" do Mercado Pago (não o "Resgate" de CDB, que é outra coisa)
+const COFRINHO = /cofrinho|caixinha|porquinho|reserva por gasto|\bcofre\b/i;
+
+/** O cofrinho do mesmo banco da conta (tipo cofrinho, ou apelido de cofrinho). Null se não tiver. */
+export function cofrinhoDoBanco(conta, accounts = []) {
+  if (!conta || conta.tipo === 'cartao') return null;
+  return accounts.find(a => a.id !== conta.id && a.tipo !== 'cartao' && !a.paraQuem && mesmoBanco(a.bank, conta.bank)
+    && (a.subtipo === 'cofrinho' || /cofrinho|caixinha|porquinho|reserva/i.test(a.nickname || ''))) || null;
+}
+
+/**
+ * 2.8.4.3 (JF, 08/12: "você pagou pra Fulano… ele coloca isso como descrição de pra onde foi o dinheiro, pra quem você
+ * pagou"): a descrição do lançamento diz pra quem foi ou de quem veio, sem o jeitão do banco. Pura.
+ */
+export function notaDoExtrato(desc = '') {
+  const d = String(desc).replace(/\s+/g, ' ').trim();
+  const nome = t => t.replace(/\b(ltda|me|eireli|s\.?a\.?)\b\.?$/i, '').trim();
+  let m;
+  if ((m = d.match(/^pix (enviado|realizado|feito)( para| pra)?\s+(.+)$/i))) return `Pix pra ${nome(m[3])}`;
+  if ((m = d.match(/^pix recebido( de)?\s+(.+)$/i))) return `Pix de ${nome(m[2])}`;
+  if ((m = d.match(/^transfer[eê]ncia (enviada|realizada)( para| pra)?\s+(.+)$/i))) return `Transferência pra ${nome(m[3])}`;
+  if ((m = d.match(/^transfer[eê]ncia recebida( de)?\s+(.+)$/i))) return `Transferência de ${nome(m[2])}`;
+  if ((m = d.match(/^(pagamento|pagto|pgto|compra)( de| com| no| na| em)?( qr ?code)?\s+(.+)$/i)) && !/fatura/i.test(d)) return nome(m[4]);
+  return d;
+}
 
 /**
  * 2.8.4.2 (JF, 08/12: "ele presume que eu só errei a data… e pergunta"): depois de importar, o que ficou de fora por já
@@ -535,13 +569,17 @@ export function propostaDosJaAnotados(linhas, conta) {
   };
 }
 
+const movCofrinho = l => l.cofrinho === 'ida' || l.cofrinho === 'volta';
+
 /** Totais do que está marcado: pra mostrar no botão ("Importar 38: R$ 2.100 de gastos e R$ 3.000 de entradas"). */
 export function resumoImportacao(linhas) {
   const m = linhas.filter(l => l.marcado);
   return {
     n: m.length,
-    gastos: m.filter(l => l.tipo === 'gasto').reduce((s, l) => s + l.valorCents, 0),
-    entradas: m.filter(l => l.tipo === 'entrada').reduce((s, l) => s + l.valorCents, 0),
+    // 2.8.4.3: o que vai ou volta do cofrinho não é gasto nem entrada (só muda de lugar)
+    gastos: m.filter(l => l.tipo === 'gasto' && !movCofrinho(l)).reduce((s, l) => s + l.valorCents, 0),
+    entradas: m.filter(l => l.tipo === 'entrada' && !movCofrinho(l)).reduce((s, l) => s + l.valorCents, 0),
+    cofrinho: m.filter(movCofrinho).length,
     desmarcados: linhas.length - m.length,
   };
 }

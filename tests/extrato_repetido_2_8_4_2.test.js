@@ -48,3 +48,29 @@ test('a quase igual não rouba a igual, mesmo vindo antes no extrato', () => {
   assert.equal(l[1].motivo, 'já anotado');
   assert.equal(l[0].marcado, true);
 });
+
+// 2.8.4.3 (JF, 08/12): cofrinho do extrato e descrição de pra quem foi
+import { cofrinhoDoBanco, notaDoExtrato, resumoImportacao } from '../js/extrato.js';
+
+test('Reserva por gasto vai pro cofrinho (não é gasto); acha o cofrinho do mesmo banco', () => {
+  const l = prepararImportacao({ itens: [
+    { data: '2026-12-05', valorCents: -500, descricao: 'Reserva por gasto Cofrinho Mercado Livre', idBanco: 'r1' },
+    { data: '2026-12-06', valorCents: 1000, descricao: 'Resgate do Cofrinho', idBanco: 'r2' },
+    { data: '2026-12-06', valorCents: -4500, descricao: 'Pix enviado FULANO DE TAL', idBanco: 'r3' },
+  ] }, conta, { categories: DEFAULT_CATEGORIES, today: '2026-12-08' });
+  assert.deepEqual(l.map(x => [x.cofrinho || null, x.marcado]), [['ida', true], ['volta', true], [null, true]]);
+  assert.equal(l[0].cofrinhoId, null); // sem cofrinho: a tela cria
+  assert.deepEqual(resumoImportacao(l), { n: 3, gastos: 4500, entradas: 0, cofrinho: 2, desmarcados: 0 });
+  const cof = { id: 'cf', bank: 'Mercado Pago', subtipo: 'cofrinho' };
+  assert.equal(cofrinhoDoBanco(conta, [conta, { id: 'x', bank: 'Inter', subtipo: 'cofrinho' }, cof]).id, 'cf');
+  const l2 = prepararImportacao({ itens: [{ data: '2026-12-05', valorCents: -500, descricao: 'Reserva por gasto Cofrinho', idBanco: 'r1' }] }, conta,
+    { categories: DEFAULT_CATEGORIES, today: '2026-12-08', accounts: [conta, cof], transferencias: [{ importId: 'r1' }] });
+  assert.equal(l2[0].marcado, false); assert.equal(l2[0].motivo, 'já anotado'); // importar de novo não repete
+});
+
+test('descrição diz pra quem foi ou de quem veio', () => {
+  assert.equal(notaDoExtrato('Pix enviado FULANO DE TAL'), 'Pix pra FULANO DE TAL');
+  assert.equal(notaDoExtrato('Pix recebido EMPRESA FICTICIA LTDA'), 'Pix de EMPRESA FICTICIA');
+  assert.equal(notaDoExtrato('Pagamento Supermercado Exemplo'), 'Supermercado Exemplo');
+  assert.equal(notaDoExtrato('Débito automático Fatura do cartão'), 'Débito automático Fatura do cartão');
+});
