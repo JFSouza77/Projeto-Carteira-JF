@@ -567,19 +567,32 @@ export async function confirmarAcao(i, ok) {
       addMsg({ de: 'caos', texto: `Pronto: as ${p.vezes} parcelas de ${formatBRL(p.valorCents)} estão em 📅 Mês → Compromissos. Quando pagar cada uma, me fala "paguei a parcela" ou toca em Lançar lá.` });
       return;
     }
-    if (a.tipo === 'editar_conta') {
-      // 3.4.6 (JF, 08/12: "esse auxílio caiu no C6 Bank"): muda só a conta do lançamento; o saldo das contas acompanha
-      const store = a.kind === 'entrada' ? db.STORES.incomes : db.STORES.expenses;
-      const lista = a.kind === 'entrada' ? state.incomes : state.expenses;
-      const x = lista.find(e => e.id === a.id);
-      const conta = state.accounts.find(c => c.id === a.accountId);
-      if (!x || !conta) { addMsg({ de: 'caos', texto: 'Não achei mais esse lançamento ou essa conta. Foi apagado?' }); return; }
-      const novo = { ...x, accountId: conta.id, editadoEm: Date.now() };
-      await db.put(store, novo);
-      if (a.kind === 'entrada') state.incomes = state.incomes.map(e => (e.id === x.id ? novo : e));
-      else state.expenses = state.expenses.map(e => (e.id === x.id ? novo : e));
+    if (a.tipo === 'editar_conta' || a.tipo === 'editar_contas') {
+      // 3.4.6 (JF, 08/12: "esse auxílio caiu no C6 Bank"): muda só a conta do lançamento; o saldo das contas acompanha.
+      // 3.4.7 (JF, 08/12: "tem alguma conta que eu não declarei?"): vários de uma vez, com forma (cartão = crédito,
+      // dinheiro) e a descrição que faltava
+      const itens = a.tipo === 'editar_contas' ? a.itens : [a];
+      let feitos = 0, ultima = null;
+      for (const it of itens) {
+        const entrada = it.kind === 'entrada';
+        const x = (entrada ? state.incomes : state.expenses).find(e => e.id === it.id);
+        const conta = it.accountId ? state.accounts.find(c => c.id === it.accountId) : null;
+        if (!x || (it.accountId && !conta)) continue;
+        const novo = { ...x, editadoEm: Date.now() };
+        if (conta) { novo.accountId = conta.id; delete novo.semConta; ultima = conta; }
+        if (!entrada && it.forma) novo.forma = it.forma;
+        else if (!entrada && conta && conta.tipo !== 'cartao' && (x.forma === 'credito' || x.forma === 'dinheiro')) novo.forma = 'debito';
+        if (!entrada && it.forma === 'dinheiro') novo.accountId = null;
+        if (it.semConta) novo.semConta = true;
+        if (it.note && !x.note) novo.note = String(it.note).slice(0, 120);
+        await db.put(entrada ? db.STORES.incomes : db.STORES.expenses, novo);
+        if (entrada) state.incomes = state.incomes.map(e => (e.id === x.id ? novo : e));
+        else state.expenses = state.expenses.map(e => (e.id === x.id ? novo : e));
+        feitos++;
+      }
       renderizar();
-      addMsg({ de: 'caos', texto: `Pronto: agora está no ${accountLabel(conta)}.` });
+      addMsg({ de: 'caos', texto: !feitos ? 'Não achei mais esses lançamentos. Foram apagados?'
+        : itens.length === 1 && ultima ? `Pronto: agora está no ${accountLabel(ultima)}.` : `Pronto: acertei ${feitos === 1 ? '1 lançamento' : `${feitos} lançamentos`}. Os saldos já acompanharam.` });
       return;
     }
     if (a.tipo === 'editar_valor') {

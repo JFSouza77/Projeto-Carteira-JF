@@ -317,7 +317,7 @@ export const ICONE_FORMA = { dinheiro: 'f-dinheiro', pix: 'f-pix', debito: 'a-ca
 const ICONE_ALERTA = {
   categoria_estourada: 'i-alerta', orcamento_80: 'i-alerta', ritmo_alto: 'e-rendimento', mes_negativo: 'i-alerta', conta_negativa: 'i-contas',
   delivery_repetido: 'c-delivery', sem_registro: 'i-relogio', compromisso_vence: 'i-mes', compromisso_atrasado: 'i-relogio', plano_do_mes: 'i-mes',
-  saldo_baixo: 'i-contas', confira_banco: 'i-lupa', auditor_assinatura: 'c-streaming', cartao_limite: 'a-cartao', cartao_vence: 'a-cartao', a_receber: 'i-recibo',
+  saldo_baixo: 'i-contas', confira_banco: 'i-lupa', auditor_assinatura: 'c-streaming', cartao_limite: 'a-cartao', cartao_vence: 'a-cartao', a_receber: 'i-recibo', sem_conta: 'i-lupa',
 };
 
 // ---------- Painel "C.A.O.S. ao vivo" e menu lateral (13/11, repaginada do AI Studio; só aparecem no computador) ----------
@@ -380,7 +380,7 @@ export function render() {
     <li class="baixa novo-aviso">${ic('i-conversa')}<span><strong>Novidade:</strong> bora falar do seu trabalho? Me conta com o que você trabalha, que eu te conheço melhor e dou dicas do seu jeito.
       <span class="novo-aviso-botoes"><button type="button" class="ghost small" data-trabalho="sim">Contar pro C.A.O.S.</button><button type="button" class="link-btn" data-trabalho="nao">Agora não</button></span></span></li>` : '')
     + alertas.map(a => `
-    <li class="${a.severity}">${ic(ICONE_ALERTA[a.type] || 'i-alerta')}<span>${esc(cap(nomeAlerta(a)))}</span></li>`).join('');
+    <li class="${a.severity}">${ic(ICONE_ALERTA[a.type] || 'i-alerta')}<span>${esc(cap(nomeAlerta(a)))}${a.type === 'sem_conta' ? ' <button type="button" class="link-btn" data-pergunta="Tem lançamento sem banco?">Acertar com o C.A.O.S.</button>' : ''}</span></li>`).join(''); // 3.4.7: atalho pro chat
   // 2.3.2 (JF): os alertas recolhem com um toque; fechado, fica só o título com a quantidade
   $('#alertas-conta').textContent = totalAvisos ? `(${totalAvisos})` : '';
   aplicarRecolhidos();
@@ -1569,6 +1569,9 @@ function bind() {
   });
   // 2.3.4.1 (JF): o aviso do trabalho nos Alertas
   $('#alert-list').addEventListener('click', async e => {
+    // 3.4.7 (JF, 08/12): "Acertar com o C.A.O.S." do alerta de lançamento sem banco abre a conversa já perguntando
+    const q = e.target.closest('[data-pergunta]');
+    if (q) { location.hash = '#conversa'; enviarPergunta(q.dataset.pergunta); return; }
     const b = e.target.closest('[data-trabalho]');
     if (!b) return;
     if (b.dataset.trabalho === 'nao') {

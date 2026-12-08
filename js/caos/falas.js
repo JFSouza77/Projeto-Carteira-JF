@@ -1487,6 +1487,40 @@ export const GERADORES = {
     },
   },
 
+  // 3.4.7 (JF, 08/12: "percebi que tem umas entradas que você não disse onde recebeu… confirma pra mim"): lançamento sem banco
+  sem_conta: {
+    moldes: ['{abre} {fato} {fecho}', '{fato} {fecho}'],
+    abre: {
+      geral: ['Só conferindo:', 'Psiu.', 'Olhando aqui suas contas:', 'Ó o radar:', 'Um detalhe:'],
+      zoeira_leve: [
+        'Dinheiro sem endereço?',
+        'Tem lançamento sem RG aqui.',
+        'Seu dinheiro tá sem CEP.',
+        'Achei uns órfãos de banco.',
+        'Faltou o banco, chefe.',
+      ],
+      humor_acido: [
+        'Dinheiro flutuando no limbo, que beleza.',
+        'Tem lançamento aqui sem pai nem mãe.',
+        'Seu extrato tá parecendo mistério de novela.',
+        'Esqueceu o banco ou tá lavando dinheiro?',
+        'Lançamento sem banco é saldo errado, viu?',
+      ],
+    },
+    fato: {
+      geral: [
+        'Contei {qtd} sem banco, entre gastos e entradas.',
+        'Lançamentos sem conta nem cartão: {qtd}.',
+        'Sem banco por aqui: {qtd}.',
+        'Faltou dizer o banco: {qtd} no total.',
+        'Esperando o nome do banco: {qtd}.',
+      ],
+    },
+    fecho: {
+      geral: ['Me pergunta "tem lançamento sem banco?" que eu mostro.', 'Assim o saldo de cada conta fica certo.', 'Bora acertar? É rapidinho.', 'Eu mostro um por um, é só pedir.', 'Confirma comigo quando der.'],
+    },
+  },
+
   salario_caos: {
     moldes: ['{inteira}'],
     inteira: {

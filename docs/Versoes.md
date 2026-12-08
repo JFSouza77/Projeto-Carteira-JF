@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.8.1 Alfa | 08/12/2026 | Cada Coisa no Seu Banco (JF: "não é só a última entrada… tem alguma conta minha que eu não declarei?"): muda o banco de qualquer lançamento pelo nome, valor ou dia ("aquele gasto do mercado paguei com o cartão Nubank"); "tem lançamento sem banco?" lista e acerta um por um (com descrição e "dinheiro"), um Confirmar no fim; alerta "lançamentos sem banco" no Início com atalho pro Chat. C.A.O.S. 3.4.7. |
 | 2.8.0.1 Alfa | 08/12/2026 | (JF, prints) Entrada sem conta pergunta "caiu em qual conta?" (também depois do tipo do auxílio); "esse auxílio caiu no C6 Bank" muda a conta da última entrada (antes ia pra IA); auxílio gasolina/combustível/ônibus é auxílio transporte; "salário no c6" já acha a conta. C.A.O.S. 3.4.6. |
 | 2.8.0 Alfa | 08/12/2026 | Conta Certa (JF: "se achou erro, corrige"): "3 de pão e 2 de leite" soma (ou usa o total "por 15"); "transferi 100 pro Nubank" pergunta de onde saiu; cartão citado e não cadastrado (Riachuelo) explica como cadastrar; pão/leite/ovos em Mercado. C.A.O.S. 3.4.5. |
 | 2.7.9.9 Alfa | 08/12/2026 | (JF: debug pesado) "no va" é o vale-alimentação; "quanto tenho no vr?" mostra o VR; Pix não oferece cartão de vale; nota sem o valor ("Luz", não "Luz 180"); aviso quando a frase tem dois gastos; Uber One/Clube iFood/Shopee VIP em Streaming. C.A.O.S. 3.4.4. |
