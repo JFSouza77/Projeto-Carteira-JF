@@ -138,3 +138,11 @@ test("3.4.2 (JF, prints da App Store): Bob's Fã, Habib's, KFC, Cacau Show, Gira
   for (const t of ["gastei 40 no habib's", 'gastei 35 no kfc', 'gastei 60 na cacau show']) assert.equal(cat(t), 'restaurante', t);
   assert.equal(cat('pedi 50 no keeta'), 'delivery');
 });
+
+test("3.4.3 (JF): Domino's (ou \"Dominus\") com a dica do app e em Restaurante", () => {
+  for (const t of ["gastei 70 no domino's", 'gastei 70 no dominos', 'pedi 70 no dominus']) {
+    assert.match(dica(t), /app do Domino's/, t);
+    assert.equal(cat(t), 'restaurante', t);
+  }
+  assert.equal(dica('comprei um jogo de domino'), null);
+});

@@ -52,7 +52,7 @@ const SINONIMOS = {
     'ze delivery', 'ze entrega', 'uber eats', 'ubereats', // 3.3.6 (JF, 08/12): Zé Delivery (bebida, mas é delivery)
     'delivery', 'ifood', 'i food', 'rappi', 'pedido de comida', 'pedi comida', 'lanche em casa'],
   // 3.3.2: "no vr" (que vira "vale refeicao") continua dizendo a categoria
-  restaurante: ['vale refeicao', 'mequi', 'girafas', 'bob s', 'burguer king', 'bk', 'habib s', 'kfc', // 3.4.2 (JF): Habib's e KFC
+  restaurante: ['vale refeicao', 'mequi', 'girafas', 'bob s', 'burguer king', 'bk', 'habib s', 'kfc', 'domino s', 'dominos', 'dominus', // 3.4.2/3.4.3 (JF): Habib's, KFC e Domino's
     // 3.4.0 (JF, 08/12): fast food como a gente fala
     'restaurante', 'almoco', 'jantar', 'lanche', 'lanchonete', 'bar', 'cafe', 'pizza', 'pizzaria', 'hamburguer', 'sorvete', 'casquinha', 'acai', 'picole', 'sorveteria', 'milkshake', 'milk shake', 'gelato', 'acaiteria', 'cacau show', 'kopenhagen', 'chocolate', 'doceria', 'confeitaria', 'cafeteria', 'starbucks', 'habibs', 'giraffas', 'spoleto', 'outback', 'pastel', 'salgado', 'coxinha', 'mcdonalds', 'mcdonald s', 'mc donalds', 'burger king', 'subway', 'bobs'],
   // 2.5.8: "abasteci 100" ficava sem categoria

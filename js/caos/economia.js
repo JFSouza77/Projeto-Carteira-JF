@@ -74,6 +74,9 @@ export const REDES = Object.freeze([
   { nome: "Bob's", re: /\bbob.?s\b/, dica: "no app do Bob's você entra no Bob's Fã, de graça: tem cupom de desconto e oferta só do app. Abre antes de pedir." },
   { nome: 'Giraffas', re: /\bgiraf+as\b/, dica: 'o app do Giraffas tem aba de cupons e descontos só do app. Abre antes de pedir, é de graça.' },
   { nome: "Habib's", re: /\bhabib.?s\b/, dica: "o Habib's tem o Habibers, de graça: cada real vira ponto (dá o CPF no caixa ou pede pelo app) e os pontos viram esfiha e outros produtos. Os pontos vencem, então troca logo. O app também tem cupom." },
+  // 3.4.3 (JF, 08/12: "o Dominus tem em Itaparica, Vila Velha e na Serra"): app do Domino's Brasil com cupom e promoção só do app
+  // (programa de pontos próprio não achei). Glovo saiu do Brasil em 2019 e o TheFork não tem notícia firme de que ainda funciona aqui: ficam de fora.
+  { nome: "Domino's", re: /\bdomino.?s\b|\bdominus\b/, dica: "o app do Domino's tem cupom e promoção que só valem no app ou no site. Abre antes de pedir." },
   { nome: 'KFC', re: /\bkfc\b/, dica: 'o app do KFC tem cupom e oferta só do app. Abre antes de pedir.' },
   { nome: 'Cacau Show', re: /\bcacau show\b/, dica: 'a Cacau Show tem o Cacau Lovers, de graça: toda compra junta "cacaus" que viram desconto e brinde. Cadastra pelo app e dá o CPF no caixa.' },
   { nome: 'Keeta', re: /\bkeeta\b/, dica: 'a Keeta costuma dar cupom de boas-vindas pra quem é novo e entrega grátis em muito restaurante. Ainda não chega em toda cidade; compara o preço com o iFood antes de pedir.' },
