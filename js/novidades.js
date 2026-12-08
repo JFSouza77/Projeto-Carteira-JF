@@ -8,7 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.7.3 Alfa',
-    ate: '2.7.3.1',
+    ate: '2.7.3.2',
     data: '08/12/2026',
     nome: 'Economista de Bolso',
     t: 'Dicas de economia nos apps de entrega e prints lidos de verdade.',
@@ -21,7 +21,7 @@ export const NOVIDADES = Object.freeze([
       '🧾 Print lido de verdade: mandou print do iFood, da 99 ou do mercado? Eu leio a forma de pagamento escrita (Pix, cartão, saldo do app) e o desconto, e já marco o banco certo.',
     ],
     qol: [
-      '🔍 Clube parado: pergunte "meus clubes valem a pena?" e eu mostro quanto você usou cada um. De vez em quando eu aviso de clube que você paga e quase não usa.',
+      '🔍 Clube parado: pergunte "meus clubes valem a pena?" e eu mostro quanto você usou cada um. De vez em quando eu aviso de clube que você paga e quase não usa, com quanto ele custa no mês e no ano.',
       '🎮 Jogos pelo nome: Steam, Epic, Roblox, Riot, Garena, Game Pass e afins já caem em Jogos.',
       '🛒 Clube no CPF: Multishow e Comper/Fort (Clube Mais) entram nas dicas de clube de mercado.',
     ],

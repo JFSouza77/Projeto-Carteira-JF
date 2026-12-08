@@ -183,6 +183,16 @@ export function notaDoPrint(r) {
  * na Shopee"): clube pago que a pessoa assina (gasto ou conta fixa com o nome do clube nos últimos 45 dias) e quase não
  * usa (menos de 3 vezes em 30 dias). Devolve o texto do aviso ou null. Pura.
  */
+// 3.2.7 (JF, 08/12): o preço da internet muda toda hora, mas o que a própria pessoa paga está nos dados dela: a última
+// mensalidade anotada (gasto com o nome do clube) ou o valor da conta fixa. Com ele, a conta fica de verdade
+// ("R$ 12,50 por mês, R$ 150,00 no ano").
+function mensalidade(rede, expenses, compromissos) {
+  const gasto = expenses.filter(e => rede.clubeRe.test(norm(e.note))).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
+  if (gasto?.amountCents > 0) return gasto.amountCents;
+  const fixa = compromissos.find(c => rede.clubeRe.test(norm(c.nome)) && c.valorCents > 0);
+  return fixa ? fixa.valorCents : 0;
+}
+
 export function clubePagoSemUso(expenses = [], compromissos = [], today) {
   const ini = new Date(`${today}T12:00:00`);
   ini.setDate(ini.getDate() - 45);
@@ -194,7 +204,9 @@ export function clubePagoSemUso(expenses = [], compromissos = [], today) {
     const u = usoDaRede(rede, expenses, today);
     if (u.vezes >= 3) continue;
     const usou = u.vezes ? `usou ${oNome(rede)} só ${u.vezes} ${u.vezes === 1 ? 'vez' : 'vezes'} nos últimos 30 dias` : `não vi nenhum gasto ${rede.nome === 'Shopee' ? 'na' : 'no'} ${rede.nome} nos últimos 30 dias`;
-    return `Você paga ${rede.clube}, mas ${usou}. Vale ver se ainda compensa: assinatura parada é dinheiro saindo todo mês sem voltar nada.`;
+    const m = mensalidade(rede, expenses, compromissos);
+    const quanto = m ? ` (${reais(m)} por mês, ${reais(m * 12)} no ano)` : '';
+    return `Você paga ${rede.clube}${quanto}, mas ${usou}. Vale ver se ainda compensa: assinatura parada é dinheiro saindo todo mês sem voltar nada.`;
   }
   return null;
 }
@@ -209,8 +221,9 @@ export function resumoClubes(expenses = [], compromissos = [], today) {
     .map(rede => {
       const u = usoDaRede(rede, expenses, today);
       const veredito = u.vezes >= 4 ? 'parece valer, confere se a economia passa da mensalidade' : u.vezes >= 1 ? 'uso baixo, talvez não compense' : 'sem uso, forte candidato a cancelar';
-      return `${maiuscula(rede.clube)}: ${u.vezes} ${u.vezes === 1 ? 'uso' : 'usos'} em 30 dias (${reais(u.totalCents)}), ${veredito}.`;
+      const m = mensalidade(rede, expenses, compromissos);
+      return `${rede.clube.replace(/^(o|a) /, '')}${m ? ` (${reais(m)} por mês)` : ''}: ${u.vezes} ${u.vezes === 1 ? 'uso' : 'usos'} em 30 dias (${reais(u.totalCents)}), ${veredito}.`;
     });
   if (!linhas.length) return 'Não achei clube pago anotado aqui (Clube iFood, Meli+, Shopee VIP, Amazon Prime, Uber One, Rappi Prime). Se você assina algum, cadastra a mensalidade em 📅 Mês → Compromissos com o nome do clube, que eu fico de olho se você está usando.';
-  return `Fiz a conta dos seus clubes: ${linhas.join(' ')} Regra de bolso: clube pago só compensa se o que ele devolve (frete, desconto, streaming que você usaria de qualquer jeito) passa da mensalidade.`;
+  return `Seus clubes: ${linhas.join(' ')} Regra de bolso: clube pago só compensa se o que ele devolve (frete, desconto, streaming que você usaria de qualquer jeito) passa da mensalidade.`;
 }
