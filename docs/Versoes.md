@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.7.9.4 Alfa | 08/12/2026 | (JF, cliente do Atlântica) Dica do Atlântica: pontos no CPF, vencem todo mês, troca por desconto no litro (uns 10 centavos) ou sorteio. C.A.O.S. 3.3.9. |
 | 2.7.9.3 Alfa | 08/12/2026 | (JF, print da App Store) Posto Atlântica: dica do app Mais Vantagens Atlântica (ClubPetro). C.A.O.S. 3.3.8. |
 | 2.7.9.2 Alfa | 08/12/2026 | (JF: correio, lotérica, Americanas) Correio/Sedex em Utilidades; lotérica sem dizer o quê pergunta (fezinha, conta ou boleto) e conta paga lá não vira "Fezinha"; Americanas/Express com dica do Cartão Americanas; nota de "fui no X e paguei N" sem o "paguei N"; Caixa Tem, Stone, InfinitePay, Ton e Cartão Americanas na lista. C.A.O.S. 3.3.7. |
 | 2.7.9.1 Alfa | 08/12/2026 | (JF, na Serra) Atacado Vem, Atacado São Paulo, Atacapet, Loja do Thor, Zé Delivery nas categorias; Sam's Club ("Sans Club") avisa que só compra sócio, com anuidade. C.A.O.S. 3.3.6. |

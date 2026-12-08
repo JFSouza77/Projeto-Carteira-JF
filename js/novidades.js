@@ -8,7 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.7.9 Alfa',
-    ate: '2.7.9.3',
+    ate: '2.7.9.4',
     data: '08/12/2026',
     nome: 'Conta da Garotada',
     t: 'Contas de criança e adolescente na lista de bancos, e o C.A.O.S. explica como funcionam.',
@@ -22,7 +22,7 @@ export const NOVIDADES = Object.freeze([
       "🪪 Sam's Club: só compra quem é sócio (com anuidade); eu aviso pra fazer a conta antes.",
       '🎰 Lotérica: "paguei 120 na lotérica" e eu pergunto se foi fezinha, conta ou boleto.',
       '📮 Correio e Americanas: Correio e Sedex vão pra Utilidades; Americanas e Americanas Express pra Compras, com a dica do cartão.',
-      '⛽ Posto Atlântica: eu lembro do app Mais Vantagens Atlântica, com campanhas e prêmios.',
+      '⛽ Posto Atlântica: pontos no CPF pelo app Mais Vantagens; eu lembro que vencem todo mês e que dá desconto no litro.',
       '📝 Nota limpa: "fui no mercado e paguei 35" anota só "Mercado", sem o "paguei 35".',
     ],
   },
