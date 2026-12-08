@@ -14,7 +14,7 @@ import {
   valorProprio, dividirIgual, juntarNomes, serieMensal, gastoPorDia, createTransferencia, TIPOS_CONTA, FORMAS_PAGAMENTO, agruparPorBanco, comReforco, aReceber, marcarRecebido, mensagemCobranca, calendarioOfensiva, editarLancamento, depoisDoSaldo, folgaDoPiso, diferencaDoSaldo, fatoDaSemana, podeGastar, resumoEntradas, progressoOrcamentoDiario, mascaraCentavos, valorForaDoComum, editarConta, rendimentoEstimado, raioXCartao, simularCompra, ofensiva, MARCOS_OFENSIVA,
 } from './engine.js';
 import { reagir, conversar, falaAvulsa, MOODS, DEFAULT_MOOD, CAOS_VERSAO, SUGESTOES, IDENTIDADE, memoriaInicial, emocaoDoMomento, rostoAvulso, rostoEspantado, nomeAlerta, diaEspecial , comoChamar } from './caos/index.js';
-import { dicaDasCompras } from './caos/economia.js'; // 3.2.4: dica de loja ao abrir
+import { dicaDasCompras, clubePagoSemUso } from './caos/economia.js'; // 3.2.4: dica de loja ao abrir
 import { extrairNome, textoMeta, calcularJuros, categoriaPeloNome } from './caos/conversa.js';
 import { nomeImproprio, AVISO_NOME_IMPROPRIO } from './caos/nome.js';
 import { GLOSSARIO, ATUALIZADO_EM, GLOS_TEMAS, temaDoTermo } from './caos/glossario.js';
@@ -2094,7 +2094,9 @@ async function init() {
   const fraseDia = hora >= 5 && hora < 12 ? [{ type: 'frase_do_dia' }] : [];
   // 3.2.4 (JF, 07/12: "na hora que abre o app e vê os gastos: ei, deixa eu passar uma ideia"): dica do cartão/clube
   // da rede onde a pessoa mais comprou nos últimos 30 dias (cooldown de 2 dias no C.A.O.S.)
-  const dicaLojaTxt = dicaDasCompras(state.expenses, state.accounts, today, Number(today.slice(8, 10)));
+  // 3.2.6 (JF, 08/12): clube pago parado vem antes (é dinheiro saindo todo mês), mas só 1 dia por semana (dias 1, 8,
+  // 15, 22 e 29), pra não virar cobrança de quem decidiu manter o clube
+  const dicaLojaTxt = (Number(today.slice(8, 10)) % 7 === 1 ? clubePagoSemUso(state.expenses, state.compromissos, today) : null) || dicaDasCompras(state.expenses, state.accounts, today, Number(today.slice(8, 10)));
   const dicaLoja = dicaLojaTxt ? [{ type: 'dica_loja', dica: dicaLojaTxt, radar: true }] : [];
   narrate([...closing, ...radar, ...especial, ...dicaMeta, ...dicaLoja, ...(fato ? [fato] : []), ...fraseDia, { type: 'boas_vindas' }]);
   if ($('#caos-line').textContent === 'Iniciando…') $('#caos-line').textContent = 'De olho nos seus gastos. Toque aqui pra conversar.';

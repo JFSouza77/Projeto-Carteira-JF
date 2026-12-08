@@ -24,10 +24,18 @@ export const REDES = Object.freeze([
   // 3.2.5 (JF, 07/12: "delivery também: 99, iFood… toda essa galera tem seus clubes"): apps de entrega e corrida.
   // `pago: true` = assinatura mensal: a dica usa a conta da própria pessoa (quantas vezes usou), porque clube pago só
   // compensa pra quem usa muito. A 99 entra só com cupons: não confirmei um clube dela, então ele não promete.
-  { nome: 'iFood', re: /\b(i ?food)\b/, clube: 'o Clube iFood', pago: true },
-  { nome: 'Rappi', re: /\brappi\b/, clube: 'o Rappi Prime', pago: true },
-  { nome: 'Uber', re: /\buber( eats| one)?\b/, clube: 'o Uber One', pago: true },
-  { nome: 'Mercado Livre', re: /\b(mercado livre|meli)\b/, clube: 'o Meli+', pago: true },
+  { nome: 'iFood', re: /\b(i ?food)\b/, clube: 'o Clube iFood', pago: true, clubeRe: /\bclube (do )?i ?food\b/, beneficio: 'entrega grátis e cupons' },
+  { nome: 'Rappi', re: /\brappi\b/, clube: 'o Rappi Prime', pago: true, clubeRe: /\brappi prime\b/, beneficio: 'entrega grátis' },
+  { nome: 'Uber', re: /\buber( eats| one)?\b/, clube: 'o Uber One', pago: true, clubeRe: /\buber one\b/, beneficio: 'desconto nas corridas e entrega grátis no Uber Eats' },
+  // 3.2.6 (JF, 08/12, conferido na internet: Meli+ tem plano com frete grátis e cashback, com Disney+ no Total e Netflix,
+  // HBO Max, Disney+ e Apple TV+ no Mega; o Mercado Play é grátis com anúncio e o Meli+ libera parte do catálogo; a
+  // Shopee VIP saiu em 29/04/2026 com frete grátis e cupons por mês). Preço muda toda hora: ele não diz valor.
+  { nome: 'Mercado Livre', re: /\b(mercado livre|meli)\b/, clube: 'o Meli+', pago: true, clubeRe: /\bmeli ?(\+|mais|plus)/,
+    beneficio: 'frete grátis e cashback; os planos maiores ainda trazem streaming (Disney+ no Total; Netflix, HBO Max, Disney+ e Apple TV+ no Mega) e parte do catálogo do Mercado Play' },
+  { nome: 'Shopee', re: /\bshopee\b/, clube: 'a Shopee VIP', pago: true, clubeRe: /\bshopee vip\b/, beneficio: 'frete grátis e cupons todo mês' },
+  { nome: 'Amazon', re: /\bamazon\b/, clube: 'o Amazon Prime', pago: true, clubeRe: /\b(amazon )?prime\b(?! ?video)/, beneficio: 'frete grátis mais rápido e o Prime Video' },
+  { nome: 'Multishow', re: /\bmultishow\b/, clube: 'o clube de ofertas do Multishow' }, // JF, 08/12 (rede que ele conhece)
+  { nome: 'Comper', re: /\b(comper|fort atacadista)\b/, clube: 'o Clube Mais' }, // 3.2.6: Comper e Fort, clube no CPF
   { nome: '99', re: /(\b99 ?(food|pop|pay|taxi|moto)\b|\b(na|da|pela) 99\b(?! ?(reais|real|conto|pila))|^99$)/, cupons: true },
 ]);
 
@@ -67,7 +75,7 @@ export function dicaDaRede(rede, { jaTem = false, pagouComEle = false, seed = 0,
     partes.push(`${IRONIA_CARTAO[Math.abs(seed) % IRONIA_CARTAO.length]} No ${rede.nome}, pergunta no caixa quanto sai com o ${rede.cartao.replace(/ \(.*\)$/, '')}. ${CUIDADO_CARTAO}`);
   }
   if (rede.clube && rede.app) partes.push(`${partes.length ? 'E mais:' : 'Dica de economia:'} baixa ${rede.clube}, ativa as ofertas e pronto. Costuma dar desconto em vários produtos, e é de graça.`);
-  else if (rede.clube) partes.push(`${partes.length ? 'E' : 'Dica de economia:'} entrar ${no(rede.clube)} costuma dar desconto em vários produtos. Geralmente é de graça e pede só o CPF no caixa.`);
+  else if (rede.clube) partes.push(`${partes.length ? 'E' : 'Dica de economia:'} entrar ${no(rede.clube)} costuma dar desconto em vários produtos. Geralmente é de graça: é só dar o teu CPF no caixa, não precisa de muita coisa.`);
   return partes.join(' ') || null;
 }
 const no = c => c.replace(/^o /, 'no ');
@@ -79,19 +87,22 @@ const reais = c => `R$ ${(c / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\
  */
 function dicaDoApp(rede, uso) {
   const vezes = uso?.vezes || 0;
-  const cupom = `No ${rede.nome}, antes de fechar o pedido, dá uma olhada na parte de cupons e promoções: quase sempre tem algum.`;
-  if (!rede.pago) return `Dica de economia: ${cupom.replace(/^No /, 'no ')}`;
-  if (vezes >= 4) return `Você usou o ${rede.nome} ${vezes} vezes nos últimos 30 dias (${reais(uso.totalCents)}). Com essa frequência, vale fazer a conta ${da(rede.clube)}: é pago por mês, então só compensa se o que ele te devolve (entrega grátis, desconto) passar da mensalidade.`;
-  return `Dica de economia: ${cupom.replace(/^No /, 'no ')} ${rede.clube.replace(/^o /, 'O ')} é pago por mês: só compensa pra quem usa toda semana.`;
+  const cupom = `${rede.nome === 'Shopee' ? 'Na' : 'No'} ${rede.nome}, antes de fechar o pedido, dá uma olhada na parte de cupons e promoções: quase sempre tem algum.`;
+  if (!rede.pago) return `Dica de economia: ${cupom.replace(/^N/, 'n')}`;
+  const temQue = rede.beneficio ? ` (${rede.beneficio})` : '';
+  if (vezes >= 4) return `Você usou ${oNome(rede)} ${vezes} vezes nos últimos 30 dias (${reais(uso.totalCents)}). Sabia que tem ${rede.clube}${temQue}? É pago por mês, então faz a conta: só compensa se o que ele te devolve passar da mensalidade.`;
+  return `Dica de economia: ${cupom.replace(/^N/, 'n')} ${maiuscula(rede.clube)}${temQue} é pago por mês: só compensa pra quem usa toda semana.`;
 }
-const da = c => c.replace(/^o /, 'do ');
+const maiuscula = c => c.charAt(0).toUpperCase() + c.slice(1);
+const oNome = r => (r.nome === 'Shopee' ? 'a Shopee' : `o ${r.nome}`);
 
 /** 3.2.5: quantas vezes e quanto a pessoa usou essa rede nos 30 dias até `today`. */
 export function usoDaRede(rede, expenses = [], today) {
   const inicio = new Date(`${today}T12:00:00`);
   inicio.setDate(inicio.getDate() - 30);
   const desde = inicio.toISOString().slice(0, 10);
-  const lista = expenses.filter(e => e.date >= desde && e.date <= today && rede.re.test(norm(e.note)));
+  // a mensalidade do clube ("Clube iFood") não é uso do app
+  const lista = expenses.filter(e => e.date >= desde && e.date <= today && rede.re.test(norm(e.note)) && !(rede.clubeRe && rede.clubeRe.test(norm(e.note))));
   return { vezes: lista.length, totalCents: lista.reduce((t, e) => t + e.amountCents, 0) };
 }
 
@@ -103,6 +114,8 @@ export function usoDaRede(rede, expenses = [], today) {
 export function dicaDaCompra({ texto, accountId = null, expenses = [], accounts = [], data, seed = 0, excluirId = null }) {
   const rede = redeDoTexto(texto);
   if (!rede) return null;
+  // 3.2.6: anotou a mensalidade do clube, ou já paga o clube: não oferece o clube que a pessoa já tem
+  if (rede.clubeRe && (rede.clubeRe.test(norm(texto)) || expenses.some(e => e.id !== excluirId && rede.clubeRe.test(norm(e.note))))) return null;
   const mes = String(data || '').slice(0, 7);
   if (expenses.some(e => e.id !== excluirId && String(e.date).slice(0, 7) === mes && rede.re.test(norm(e.note)))) return null;
   const doCartao = c => c.tipo === 'cartao' && c.bank === rede.cartao;
@@ -135,9 +148,9 @@ export function dicaDasCompras(expenses = [], accounts = [], today, seed = 0) {
 /** 3.2.5: "o Clube iFood vale a pena?" / "Uber One compensa?" com os números da própria pessoa. */
 export function textoClubeDoApp(rede, uso) {
   const u = uso || { vezes: 0, totalCents: 0 };
-  const base = `${rede.clube.replace(/^o /, 'O ')} é assinatura: você paga todo mês, usando ou não. A conta é simples: se o que ele te devolve (entrega grátis, desconto, cashback) passa da mensalidade, compensa.`;
-  if (!u.vezes) return `${base} Não vi gasto no ${rede.nome} nos últimos 30 dias aqui, então hoje não compensaria.`;
-  return `${base} Nos últimos 30 dias você usou o ${rede.nome} ${u.vezes} ${u.vezes === 1 ? 'vez' : 'vezes'} (${reais(u.totalCents)}). ${u.vezes >= 4 ? 'Com essa frequência, pode valer: compara a mensalidade com o quanto você paga de entrega.' : 'Com esse uso, provavelmente não compensa: cupom do app costuma dar conta.'}`;
+  const base = `${maiuscula(rede.clube)} é assinatura${rede.beneficio ? ` (${rede.beneficio})` : ''}: você paga todo mês, usando ou não. A conta é simples: se o que ele te devolve passa da mensalidade, compensa.`;
+  if (!u.vezes) return `${base} Não vi gasto ${rede.nome === 'Shopee' ? 'na' : 'no'} ${rede.nome} nos últimos 30 dias aqui, então hoje não compensaria.`;
+  return `${base} Nos últimos 30 dias você usou ${oNome(rede)} ${u.vezes} ${u.vezes === 1 ? 'vez' : 'vezes'} (${reais(u.totalCents)}). ${u.vezes >= 4 ? 'Com essa frequência, pode valer: compara a mensalidade com o quanto você paga de entrega.' : 'Com esse uso, provavelmente não compensa: cupom do app costuma dar conta.'}`;
 }
 
 /** Resposta pra "vale a pena fazer cartão da loja?" / "clube de desconto compensa?". */
@@ -163,4 +176,41 @@ export function notaDoPrint(r) {
   const app = String(r?.app || '').trim();
   if (!app || norm(est).includes(norm(app))) return est.slice(0, 120);
   return (est ? `${app} · ${est}` : app).slice(0, 120);
+}
+
+/**
+ * 3.2.6 (JF, 08/12: "tenho Clube iFood, Mercado Livre, Shopee… tenho que ver se ainda vale a pena; quase não tô comprando
+ * na Shopee"): clube pago que a pessoa assina (gasto ou conta fixa com o nome do clube nos últimos 45 dias) e quase não
+ * usa (menos de 3 vezes em 30 dias). Devolve o texto do aviso ou null. Pura.
+ */
+export function clubePagoSemUso(expenses = [], compromissos = [], today) {
+  const ini = new Date(`${today}T12:00:00`);
+  ini.setDate(ini.getDate() - 45);
+  const desde = ini.toISOString().slice(0, 10);
+  for (const rede of REDES.filter(r => r.pago && r.clubeRe)) {
+    const assina = expenses.some(e => e.date >= desde && e.date <= today && rede.clubeRe.test(norm(e.note)))
+      || compromissos.some(c => rede.clubeRe.test(norm(c.nome)));
+    if (!assina) continue;
+    const u = usoDaRede(rede, expenses, today);
+    if (u.vezes >= 3) continue;
+    const usou = u.vezes ? `usou ${oNome(rede)} só ${u.vezes} ${u.vezes === 1 ? 'vez' : 'vezes'} nos últimos 30 dias` : `não vi nenhum gasto ${rede.nome === 'Shopee' ? 'na' : 'no'} ${rede.nome} nos últimos 30 dias`;
+    return `Você paga ${rede.clube}, mas ${usou}. Vale ver se ainda compensa: assinatura parada é dinheiro saindo todo mês sem voltar nada.`;
+  }
+  return null;
+}
+
+/** 3.2.6: "meus clubes valem a pena?": cada clube pago que a pessoa assina, com o uso dos últimos 30 dias. Pura. */
+export function resumoClubes(expenses = [], compromissos = [], today) {
+  const ini = new Date(`${today}T12:00:00`);
+  ini.setDate(ini.getDate() - 45);
+  const desde = ini.toISOString().slice(0, 10);
+  const linhas = REDES.filter(r => r.pago && r.clubeRe).filter(rede =>
+    expenses.some(e => e.date >= desde && e.date <= today && rede.clubeRe.test(norm(e.note))) || compromissos.some(c => rede.clubeRe.test(norm(c.nome))))
+    .map(rede => {
+      const u = usoDaRede(rede, expenses, today);
+      const veredito = u.vezes >= 4 ? 'parece valer, confere se a economia passa da mensalidade' : u.vezes >= 1 ? 'uso baixo, talvez não compense' : 'sem uso, forte candidato a cancelar';
+      return `${maiuscula(rede.clube)}: ${u.vezes} ${u.vezes === 1 ? 'uso' : 'usos'} em 30 dias (${reais(u.totalCents)}), ${veredito}.`;
+    });
+  if (!linhas.length) return 'Não achei clube pago anotado aqui (Clube iFood, Meli+, Shopee VIP, Amazon Prime, Uber One, Rappi Prime). Se você assina algum, cadastra a mensalidade em 📅 Mês → Compromissos com o nome do clube, que eu fico de olho se você está usando.';
+  return `Fiz a conta dos seus clubes: ${linhas.join(' ')} Regra de bolso: clube pago só compensa se o que ele devolve (frete, desconto, streaming que você usaria de qualquer jeito) passa da mensalidade.`;
 }
