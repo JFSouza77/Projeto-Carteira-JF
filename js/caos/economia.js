@@ -48,9 +48,10 @@ export const REDES = Object.freeze([
   { nome: 'Comper', re: /\b(comper|fort atacadista)\b/, clube: 'o Clube Mais' }, // 3.2.6: Comper e Fort, clube no CPF
   // 3.3.3 (JF, 08/12: "farmácias também dão desconto pelo app ou no clube; dando o CPF"; conferido na internet). Em 2026
   // a Justiça condenou a Raia Drogasil por condicionar desconto ao CPF: o texto diz que o CPF é escolha da pessoa.
-  { nome: 'Pague Menos', re: /\bpague ?menos\b/, dica: 'a Pague Menos tem o Cliente Ouro, programa de fidelidade de graça, e o app deles tem cashback e desconto só seu. Vale se cadastrar se você compra lá sempre.' },
-  { nome: 'Drogasil', re: /\b(drogasil|droga ?raia|raia)\b/, dica: 'a Drogasil e a Droga Raia têm o programa Mais Saúde, com pontos Stix que viram desconto no caixa. É de graça, pelo app ou na loja. Dar o CPF é escolha sua.' },
-  { nome: 'Pacheco', re: /\b(drogarias? pacheco|pacheco|drogaria sao paulo)\b/, dica: 'na Pacheco (e na Drogaria São Paulo, do mesmo grupo) tem desconto de laboratório em remédio, ativado pelo CPF, e cupom no app. Antes de pagar, pergunta no caixa se o seu remédio entra.' },
+  // 3.4.1 (JF, 08/12: "farmácia, se tem o farmacêutico, deixa ele avisar"): dica de farmácia vem com o Farmacêutico.
+  { nome: 'Pague Menos', assunto: 'cuidado_saude', re: /\bpague ?menos\b/, dica: 'a Pague Menos tem o Cliente Ouro, programa de fidelidade de graça, e o app deles tem cashback e desconto só seu. Vale se cadastrar se você compra lá sempre.' },
+  { nome: 'Drogasil', assunto: 'cuidado_saude', re: /\b(drogasil|droga ?raia|raia)\b/, dica: 'a Drogasil e a Droga Raia têm o programa Mais Saúde, com pontos Stix que viram desconto no caixa. É de graça, pelo app ou na loja. Dar o CPF é escolha sua.' },
+  { nome: 'Pacheco', assunto: 'cuidado_saude', re: /\b(drogarias? pacheco|pacheco|drogaria sao paulo)\b/, dica: 'na Pacheco (e na Drogaria São Paulo, do mesmo grupo) tem desconto de laboratório em remédio, ativado pelo CPF, e cupom no app. Antes de pagar, pergunta no caixa se o seu remédio entra.' },
   // 3.3.3 (JF, 08/12: "postos também dão desconto se abastecer pelo app: Ipiranga, Shell, Petrobras"; conferido na
   // internet: Km de Vantagens/Abastece Aí, Shell Box, Premmia com cupons; a ALE é pela Livelo). O Atlântica eu não confirmei.
   { nome: 'Ipiranga', assunto: 'combustivel', re: /\b(ipiranga|ampm|am pm)\b/, dica: 'o Ipiranga tem o Km de Vantagens: pagando pelo app Abastece Aí você junta pontos que viram desconto no combustível. É de graça.' },
