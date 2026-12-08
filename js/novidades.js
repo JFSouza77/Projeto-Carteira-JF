@@ -7,6 +7,20 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.7.7 Alfa',
+    data: '08/12/2026',
+    nome: 'Vale no Automático',
+    t: 'Pagou com o VR, VA ou cartão de benefício? O C.A.O.S. já sabe o resto.',
+    itens: [
+      '🍽️ Vale no automático: diga "gastei 35 no Alelo" ou "almocei 38 no VR" e eu já anoto em Restaurante, saindo do saldo do vale. Sem perguntar como pagou.',
+      '🛒 Vale-alimentação no mercado: "gastei 120 no mercado com o vale" vai pra Mercado, pelo cartão do vale.',
+      '💳 Crédito do vale não é fatura: mesmo dizendo "no crédito do Alelo", sai do saldo do vale, sem fatura nem parcela.',
+      '🤔 Dois vales: se você tem VR e VA e não disse qual, eu pergunto só "Qual vale?".',
+      '🏷️ Mais vales na lista: LeCard, Flash, iFood Benefícios, Ben e Up entraram em 🏦 Contas, junto com Alelo, VR e Ticket.',
+    ],
+    qol: [],
+  },
+  {
     v: '2.7.6 Alfa',
     data: '08/12/2026',
     nome: 'Saldo no Papo',

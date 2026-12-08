@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.7.7 Alfa | 08/12/2026 | Vale no Automático (JF: "se o cartão é de alimentação, tipo o LeCard, ele já configura o gasto… evita perguntas desnecessárias"), C.A.O.S. 3.3.2: `valeDoTexto` + `ehContaBeneficio`; vale vira débito na conta do vale, categoria Restaurante/Mercado, "Qual vale?" com dois; LeCard, Flash e iFood Benefícios na lista. |
 | 2.7.6 Alfa | 08/12/2026 | Saldo no Papo (JF: "meu saldo no banco X é Y, anota pra mim… não é lançamento nem entrada, é literal saldo"), C.A.O.S. 3.3.1: intent `atualizar_saldo` + ação no chat; avatar do chat maior (balão 64 px, topo 80 px). |
 | 2.7.5.1 Alfa | 08/12/2026 | Avatar do topo segue o do balão (JF: "ar de festeiro, mas respondeu com o economista; tá dissociado"): `addMsg` com `assunto` chama `pintarRosto`. |
 | 2.7.5 Alfa | 08/12/2026 | Cartão Recusado (JF: "se eu mando o print do cartão recusado, ele anota mesmo assim… e brincar: tá vendo, ó? hora de economizar"), C.A.O.S. 3.3.0: `js/caos/recusa.js`, gerador `cartao_recusado` (piada por humor), intent no chat, print no Chat e no Lançar; servidor ganha o campo `recusado` na leitura de imagem (precisa de deploy). |

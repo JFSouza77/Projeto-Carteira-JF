@@ -584,7 +584,17 @@ const GRUPO_MERCADO = [
   'Crediffato (Muffato)', 'Zaffari Card', 'Cartão Cencosud (GBarbosa, Bretas)', 'Mateuscard (Mateus)', 'Cartão Supermercados BH',
 ];
 // cartões de benefício (vale-refeição e vale-alimentação)
-const GRUPO_BENEFICIO = ['Alelo', 'VR Benefícios', 'Sodexo (Pluxee)', 'Ticket (Edenred)', 'Swile', 'Caju'];
+// 2.7.7 (JF, 08/12: "a gente usou o LeCard como vale-refeição: passava no crédito, mas debitava de um saldo, não era
+// fatura"): LeCard, Flash e iFood Benefícios entram junto dos outros cartões de benefício
+const GRUPO_BENEFICIO = ['Alelo', 'VR Benefícios', 'Sodexo (Pluxee)', 'Ticket (Edenred)', 'Swile', 'Caju', 'LeCard', 'Flash', 'iFood Benefícios', 'Ben Visa Vale', 'Up Brasil'];
+const BENEFICIO_SET = new Set(GRUPO_BENEFICIO);
+/** 2.7.7: a conta é um cartão de benefício (vale-refeição/alimentação)? Pelo banco da lista ou pelo apelido ("VR", "VA"). */
+export function ehContaBeneficio(conta) {
+  if (!conta || conta.tipo === 'cartao') return false;
+  if (BENEFICIO_SET.has(conta.bank)) return true;
+  const n = String(conta.nickname || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return /\b(vr|va|vale|beneficios?|refeicao|alimentacao)\b/.test(n);
+}
 const az = l => [...l].sort((a, b) => a.localeCompare(b, 'pt-BR'));
 export const GRUPOS_BANCO = Object.freeze([
   { nome: 'Bancos e contas', itens: az(GRUPO_BANCOS) },
