@@ -11,7 +11,10 @@ export const REDES = Object.freeze([
   { nome: 'Atacadão', re: /\batacadao\b/, cartao: 'Cartão Atacadão', clube: 'o app do Atacadão', app: true },
   { nome: 'Carrefour', re: /\bcarrefour\b/, cartao: 'Cartão Carrefour', clube: 'o app Meu Carrefour', app: true },
   { nome: 'Assaí', re: /\bassai\b/, cartao: 'Passaí (Assaí)', clube: 'o app Meu Assaí', app: true },
-  { nome: "Sam's Club", re: /\bsam.?s( club)?\b/, cartao: "Cartão Sam's Club" },
+  // 3.3.6 (JF, 08/12: "no Sam's Club só compra quem é sócio"; conferido: associação com anuidade, e o cartão de crédito
+  // deles é à parte). Também escrito "Sans Club". Ele não diz o valor da anuidade (muda e tem promoção).
+  { nome: "Sam's Club", re: /\bsam.?s( club)?\b|\bsans club\b/, cartao: "Cartão Sam's Club",
+    dica: "o Sam's Club é clube de compras: só passa no caixa quem é sócio, e a associação tem anuidade (o cartão de crédito deles é outra coisa, à parte). Faz a conta: só compensa se a economia no ano passar da anuidade." },
   { nome: 'Pão de Açúcar', re: /\bpao de acucar\b/, cartao: 'Cartão Pão de Açúcar', clube: 'o programa de fidelidade deles' },
   { nome: 'Extra', re: /\b(mercado extra|supermercado extra|hiper extra|no extra)\b(?! ?bom)/, cartao: 'Cartão Extra', clube: 'o Clube Extra' },
   { nome: 'Extrabom', re: /\bextra ?bom\b/, clube: 'o Clube Extrabom' }, // 3.3.3 (JF, 08/12): também escrito "Extra Bom"

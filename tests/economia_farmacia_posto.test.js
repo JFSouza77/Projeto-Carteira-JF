@@ -52,3 +52,17 @@ test('3.3.4: Uber Eats é Delivery; Uber sozinho continua Transporte', () => {
   assert.equal(cat('gastei 20 no uber'), 'transporte');
   assert.match(dica('pedi 35 no ubereats'), /Uber One/);
 });
+
+test('3.3.6 (JF, na Serra): Atacado Vem e Atacado São Paulo em Mercado, Atacapet em Pet, Loja do Thor em Utilidades, Zé Delivery em Delivery', () => {
+  assert.equal(cat('gastei 300 no atacado vem'), 'mercado');
+  assert.equal(cat('gastei 120 no atacado sao paulo'), 'mercado');
+  assert.equal(cat('gastei 80 na ataca pet'), 'pet');
+  assert.equal(cat('gastei 150 na loja do thor'), 'utilidades');
+  assert.equal(cat('pedi 60 no ze delivery'), 'delivery');
+});
+
+test("3.3.6: Sam's Club (ou \"Sans Club\") avisa que só compra sócio, com anuidade", () => {
+  assert.match(dica("gastei 400 no sam's club"), /só passa no caixa quem é sócio.*anuidade/);
+  assert.match(dica('gastei 400 no sans club'), /sócio/);
+  assert.equal(cat('gastei 400 no sans club'), 'mercado');
+});
