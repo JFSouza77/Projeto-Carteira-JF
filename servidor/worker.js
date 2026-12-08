@@ -383,6 +383,23 @@ export function esquemaImagem(ids) {
           additionalProperties: false,
         },
       },
+      // 3.5.0 (JF, 08/12, Pix "Agendado para 5/jan/2027" no Mercado Pago): o que está AGENDADO pra frente
+      agendados: {
+        type: 'array',
+        description: 'Cada pagamento ou transferência AGENDADO para uma data futura que aparece no print ("Agendado para…", "Programado"). Não entra em "pagamentos". Vazio se não tiver.',
+        items: {
+          type: 'object',
+          properties: {
+            descricao: { type: 'string', description: 'Pra quem ou o quê, curto, como está escrito.' },
+            valor_centavos: { type: 'integer' },
+            data: { type: 'string', description: 'Data agendada AAAA-MM-DD.' },
+            sentido: { type: 'string', enum: ['saida', 'entrada'] },
+          },
+          required: ['descricao', 'valor_centavos', 'data', 'sentido'],
+          additionalProperties: false,
+        },
+      },
+      banco: { type: 'string', description: 'Nome do banco ou app do print (ex.: Mercado Pago, Nubank, Banestes). Vazio se não der pra saber.' },
       // 14/11 (JF: "mandei print com 5 pagamentos e ele só lançou um"): cada pagamento visível, um por item
       pagamentos: {
         type: 'array',
@@ -400,7 +417,7 @@ export function esquemaImagem(ids) {
         },
       },
     },
-    required: ['tipo', 'valor_centavos', 'data', 'hora', 'estabelecimento', 'categoria', 'pagamento', 'forma', 'app', 'desconto_centavos', 'recusado', 'resumo', 'confianca', 'pagamentos', 'saldos'],
+    required: ['tipo', 'valor_centavos', 'data', 'hora', 'estabelecimento', 'categoria', 'pagamento', 'forma', 'app', 'desconto_centavos', 'recusado', 'resumo', 'confianca', 'pagamentos', 'saldos', 'agendados', 'banco'],
     additionalProperties: false,
   };
 }
@@ -485,7 +502,7 @@ async function iaImagem(req, env) {
     model: modelo(env),
     max_tokens: 16000,
     output_config: { effort: 'medium', format: { type: 'json_schema', schema: esquemaImagem(cats.map(c => c.id)) } },
-    system: 'Você lê fotos de comprovantes, notas fiscais, faturas e extratos para um app pessoal de controle de gastos no Brasil. Extraia só o que estiver visível. Não invente: se não tiver certeza, use 0, vazio e confiança baixa. Se a imagem tiver VÁRIOS pagamentos (extrato, lista de Pix, fatura), coloque CADA um em "pagamentos" (só saídas de dinheiro, não entradas nem saldo); valor_centavos fica com a soma. A legenda da pessoa, se vier, é uma pista (ex.: qual categoria ou forma de pagamento). Em fatura ou extrato: se o banco mostrar a categoria do gasto (Supermercado, Restaurantes, Drogaria…), use ela pra escolher a categoria; a data de cada gasto é a do título do dia logo acima dele; estabelecimento é só o nome da loja, sem a cidade e sem "BRA"; deixe de fora pagamento de fatura, estorno, débito automático parcial e crédito (valor positivo/verde); compra parcelada ("Parcela 1 de 2") vale o valor da parcela mostrada; transação recusada, negada ou não autorizada fica de fora de "pagamentos" (não saiu dinheiro). Se o print inteiro for de compra recusada, marque recusado = true e diga isso no resumo. Print de app (iFood, 99, Uber, Rappi, app do mercado): o valor é o total pago (depois do desconto), estabelecimento é a loja ou o restaurante (numa corrida, "Corrida 99"/"Corrida Uber"), e leia LITERALMENTE a forma de pagamento e o desconto que estiverem escritos; não deduza o que não está na imagem. Tela inicial do app do banco mostrando o SALDO (conta corrente, poupança): tipo = "saldo", cada saldo em "saldos", valor_centavos 0 e "pagamentos" vazio (atalhos, transações favoritas e favorecidos não são pagamentos).', // 2.5.7.4 / 3.4.8 / 3.2.5 (JF, 07/12: prints da fatura do Inter)
+    system: 'Você lê fotos de comprovantes, notas fiscais, faturas e extratos para um app pessoal de controle de gastos no Brasil. Extraia só o que estiver visível. Não invente: se não tiver certeza, use 0, vazio e confiança baixa. Se a imagem tiver VÁRIOS pagamentos (extrato, lista de Pix, fatura), coloque CADA um em "pagamentos" (só saídas de dinheiro, não entradas nem saldo); valor_centavos fica com a soma. A legenda da pessoa, se vier, é uma pista (ex.: qual categoria ou forma de pagamento). Em fatura ou extrato: se o banco mostrar a categoria do gasto (Supermercado, Restaurantes, Drogaria…), use ela pra escolher a categoria; a data de cada gasto é a do título do dia logo acima dele; estabelecimento é só o nome da loja, sem a cidade e sem "BRA"; deixe de fora pagamento de fatura, estorno, débito automático parcial e crédito (valor positivo/verde); compra parcelada ("Parcela 1 de 2") vale o valor da parcela mostrada; transação recusada, negada ou não autorizada fica de fora de "pagamentos" (não saiu dinheiro). Se o print inteiro for de compra recusada, marque recusado = true e diga isso no resumo. Print de app (iFood, 99, Uber, Rappi, app do mercado): o valor é o total pago (depois do desconto), estabelecimento é a loja ou o restaurante (numa corrida, "Corrida 99"/"Corrida Uber"), e leia LITERALMENTE a forma de pagamento e o desconto que estiverem escritos; não deduza o que não está na imagem. Tela inicial do app do banco mostrando o SALDO (conta corrente, poupança): tipo = "saldo", cada saldo em "saldos", valor_centavos 0 e "pagamentos" vazio (atalhos, transações favoritas e favorecidos não são pagamentos). Pagamento ou transferência AGENDADO pra uma data futura vai em "agendados" (nunca em "pagamentos": ainda não saiu dinheiro).', // 2.5.7.4 / 3.4.8 / 3.5.0 / 3.2.5 (JF, 07/12: prints da fatura do Inter)
     messages: [{
       role: 'user',
       content: [
@@ -519,7 +536,15 @@ async function iaImagem(req, env) {
     confianca: ['alta', 'media', 'baixa'].includes(dados.confianca) ? dados.confianca : 'baixa',
     itens: limparPagamentos(dados.pagamentos, cats),
     saldos: limparSaldos(dados.saldos), // 3.4.8
+    agendados: limparAgendados(dados.agendados), // 3.5.0
+    banco: String(dados.banco || '').slice(0, 40),
   };
+}
+
+/** 3.5.0: limpa os agendamentos que a IA leu (no máximo 5, valor positivo, data válida). Pura. */
+export function limparAgendados(lista) {
+  return (Array.isArray(lista) ? lista : []).filter(x => x && Number.isInteger(x.valor_centavos) && x.valor_centavos > 0 && x.valor_centavos < 1e12 && /^\d{4}-\d{2}-\d{2}$/.test(x.data || '')).slice(0, 5)
+    .map(x => ({ descricao: String(x.descricao || '').slice(0, 60), valor_centavos: x.valor_centavos, data: x.data, sentido: x.sentido === 'entrada' ? 'entrada' : 'saida' }));
 }
 
 /** 3.4.8: limpa os saldos que a IA leu na tela do banco (no máximo 5). Pura. */

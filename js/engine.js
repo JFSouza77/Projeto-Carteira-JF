@@ -984,7 +984,7 @@ export function saldoDePartida(conta, valorCents, { expenses = [], incomes = [],
   if (!Number.isInteger(valorCents)) throw new Error('Quanto já tinha na conta? Ex.: 230,00.');
   const datas = [
     ...[...incomes, ...expenses].filter(x => x.accountId === conta.id && depoisDoSaldo(x, conta)),
-    ...transferencias.filter(t => (t.deId === conta.id || t.paraId === conta.id) && depoisDoSaldo(t, conta)),
+    ...transferencias.filter(t => !t.agendada && (t.deId === conta.id || t.paraId === conta.id) && depoisDoSaldo(t, conta)),
   ].map(x => x.date).filter(Boolean).concat(desde ? [desde] : []).sort();
   // `desde`: o lançamento que puxou a pergunta (ex.: salário de dia 2 anotado depois do "Começar do zero")
   const inicio = datas[0] || today;
@@ -996,7 +996,7 @@ export function saldoDePartida(conta, valorCents, { expenses = [], incomes = [],
 export function pedeSaldoDePartida(conta, item, { expenses = [], incomes = [], transferencias = [] } = {}) {
   if (!conta || conta.tipo === 'cartao' || conta.balanceCents !== 0 || conta.partidaPerguntada || conta.paraQuem) return false;
   const outros = [...incomes, ...expenses].filter(x => x.accountId === conta.id && x.id !== item.id && depoisDoSaldo(x, conta)).length
-    + transferencias.filter(t => (t.deId === conta.id || t.paraId === conta.id) && depoisDoSaldo(t, conta)).length;
+    + transferencias.filter(t => !t.agendada && (t.deId === conta.id || t.paraId === conta.id) && depoisDoSaldo(t, conta)).length;
   return outros === 0;
 }
 
@@ -1089,7 +1089,7 @@ export function accountBalance(account, expenses, incomes, transferencias = []) 
   const doLanc = x => (moeda !== 'BRL' && x.moeda === moeda && Number.isInteger(x.valorMoedaCents) ? x.valorMoedaCents : x.amountCents);
   // transferência entre contas (13/11, repaginada): sai de uma e entra na outra; não é gasto nem entrada
   for (const t of transferencias) {
-    if (!depoisDoSaldo(t, account)) continue;
+    if (t.agendada || !depoisDoSaldo(t, account)) continue; // 3.5.0: agendada ainda não saiu
     if (t.deId === account.id) v -= t.amountCents;
     // 2.5.9: entre moedas diferentes, chega o valor convertido (recebidoCents, na moeda de quem recebe)
     if (t.paraId === account.id) v += Number.isInteger(t.recebidoCents) ? t.recebidoCents : t.amountCents;
@@ -1156,6 +1156,12 @@ export function resumoInternacional(accounts, expenses = [], incomes = [], trans
  * 2.3.6.2 (ideia de 17/11): mudou a data do gasto, o que foi "guardado a cada compra" por causa dele (autoDe) vai junto.
  * Devolve a lista nova (ou a mesma, se nada mudou). Não grava nada.
  */
+/** 3.5.0: chegou o dia da transferência agendada? Ela passa a valer (sai o `agendada`). Devolve a mesma lista se nada mudou. */
+export function efetivarAgendadas(transferencias = [], today = toISODate()) {
+  if (!transferencias.some(t => t.agendada && t.date <= today)) return transferencias;
+  return transferencias.map(t => (t.agendada && t.date <= today ? (({ agendada, ...r }) => r)(t) : t));
+}
+
 export function transferenciasNaDataDoGasto(transferencias, gastoId, date) {
   if (!transferencias.some(t => t.autoDe === gastoId && t.date !== date)) return transferencias;
   return transferencias.map(t => (t.autoDe === gastoId ? { ...t, date, month: monthKey(date) } : t));
@@ -1181,7 +1187,9 @@ export function createTransferencia({ deId, paraId, amountCents, date, note = ''
   if (trocaMoeda && !(Number.isInteger(recebidoCents) && recebidoCents > 0 && recebidoCents <= 100_000_000_00)) {
     throw new Error(`Quanto chegou em ${MOEDAS_CONTA[moedaDaConta(para)].nome.toLowerCase()}? Confira no app do banco e me diga.`);
   }
-  return { id: id || newId(), deId, paraId, amountCents, ...(trocaMoeda ? { recebidoCents } : {}), date: day, month: monthKey(day), note: String(note).trim().slice(0, 120), createdAt: now.getTime() };
+  // 3.5.0 (JF, 08/12, Pix agendado no Mercado Pago): data no futuro = transferência agendada; só mexe nos saldos no dia
+  const agendada = day > toISODate(now);
+  return { id: id || newId(), deId, paraId, amountCents, ...(trocaMoeda ? { recebidoCents } : {}), date: day, month: monthKey(day), note: String(note).trim().slice(0, 120), createdAt: now.getTime(), ...(agendada ? { agendada: true } : {}) };
 }
 
 // ---------- Gráficos (13/11, ideia do AI Studio): dados prontos, o desenho é do app ----------
@@ -1936,7 +1944,7 @@ export function validarBackup(bruto) {
   transferencias.forEach((t, i) => {
     if (!obj(t) || !ID_RE.test(t.id ?? '') || !contaOk(t.deId) || !contaOk(t.paraId) || !t.deId || !t.paraId || t.deId === t.paraId
       || !centavos(t.amountCents, 1) || !isValidISODate(t.date ?? '') || t.month !== monthKey(t.date) || !textoOuNada(t.note, 120)
-      || !(t.recebidoCents == null || centavos(t.recebidoCents, 1))) erro(`Transferência ${i + 1} do backup está com dado inválido.`);
+      || !(t.recebidoCents == null || centavos(t.recebidoCents, 1)) || !(t.agendada == null || t.agendada === true)) erro(`Transferência ${i + 1} do backup está com dado inválido.`);
   });
   unicos(transferencias.filter(obj), 'transferência');
 
