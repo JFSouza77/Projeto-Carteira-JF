@@ -23,6 +23,7 @@ Depois de cada correção, escreva no Registro: o que o JF viu, a causa, o que m
 
 | Data | O que o JF viu | Causa | O que mudou | Teste que segura |
 | --- | --- | --- | --- | --- |
+| 08/12 | (JF, prints) auxílio de R$ 300 ficou sem conta, e "Esse auxílio caiu no C6 Bank" foi pra IA, que se confundiu | a entrada só pegava a conta se ela viesse na frase; não existia pedido de "mudar a conta" do lançamento | entrada sem conta (2+ contas) pergunta "caiu em qual conta?" (`conta_entrada`); "caiu/entrou/foi no X" → `editar_conta` (chat.js grava); gasolina → auxílio transporte | `tests/auxilio_conta_3_4_6.test.js` |
 | 08/12 | (JF) "tenho cartão da Riachuelo" respondia sobre o cartão do Inter | a resposta de cartão mostrava todos os cartões, sem olhar o nome citado | `cartaoCitado`: cartão citado e não cadastrado → explica como cadastrar; cadastrado → só ele (também no "paguei a fatura do X") | `tests/debug_3_4_4.test.js` |
 | 08/12 | (JF) "transferi 100 pro Nubank" virava gasto fantasma | sem "do X" a frase não era transferência | conta própria no destino e sem origem → "saiu de qual conta?" (`transf_origem`) | `tests/debug_3_4_4.test.js` |
 | 08/12 | (JF) "3 de pão e 2 de leite": 3 o quê? | só o primeiro número virava valor | `itensDoGasto`: total ("por 15") é o valor; lista do mesmo tipo soma e explica; tipos diferentes, fica o primeiro | `tests/debug_3_4_4.test.js` |

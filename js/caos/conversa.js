@@ -168,7 +168,7 @@ const FONTES = {
 // 2.3.5.8 (JF, 19/11: "no auxílio ele vai ter que perguntar qual: transporte, moradia, vale-refeição…"): o tipo vira a
 // descrição da entrada (10 tipos, regra do 0 ou 5)
 const TIPOS_AUXILIO = [
-  ['Auxílio transporte', /\b(transporte|vale transporte|vt)\b/], ['Vale-alimentação', /\b(alimentacao|vale alimentacao|va|cesta basica)\b/],
+  ['Auxílio transporte', /\b(transporte|vale transporte|vt|gasolina|combustivel|onibus|passagem|passagens|metro|brt)\b/], ['Vale-alimentação', /\b(alimentacao|vale alimentacao|va|cesta basica)\b/],
   ['Vale-refeição', /\b(refeicao|vale refeicao|vr)\b/], ['Auxílio moradia', /\b(moradia|aluguel social)\b/],
   ['Auxílio saúde', /\b(saude|medico|plano)\b/], ['Auxílio creche', /\b(creche|escola|educacao)\b/],
   ['Bolsa Família', /\bbolsa familia\b/], ['BPC', /\b(bpc|loas)\b/], ['Seguro-desemprego', /\bseguro desemprego\b/],
@@ -1302,7 +1302,7 @@ export function ehChegada(t) {
   return CHEGADA_OI.test(t) && CHEGADA_PAPO.test(t) && !CHEGADA_NAO.test(t) && t.split(/\s+/).length <= 25;
 }
 
-function entenderBase(texto, { categories = [], anterior = null } = {}) {
+function entenderBase(texto, { categories = [], anterior = null, accounts = [] } = {}) {
   const base = corrigirDigitacao(expandirGirias(norm(texto)), categories.map(c => norm(c.name)));
   // C.A.O.S. 3.0.0 (JF, 05/12, no mercado): "saco de toddy 400g por 18 ou pote 450g por 16". Vem antes do palavrão
   // porque "saco" (de produto) seria lido como desabafo.
@@ -1339,7 +1339,7 @@ function entenderBase(texto, { categories = [], anterior = null } = {}) {
   // certo?", "preparado?", "bora organizar?"), sem número nem pergunta de dinheiro, é chegada: ele responde como amigo
   // e dá o resumo do mês. Sem IA (simples, funciona offline e não gasta crédito)
   if (ehChegada(base)) return { t: base, intent: 'chegada', categoria: null, periodo: 'mes' };
-  const r0 = entenderSimples(base, { categories, anterior });
+  const r0 = entenderSimples(base, { categories, anterior, accounts });
   const t = r0.t;
   const curta = t.split(' ').length <= 6;
   const continua = anterior && REUSAVEIS.has(anterior.intent) && curta
@@ -1415,7 +1415,7 @@ const FORA_DO_PAPEL = /\b(quem (venceu|ganhou|foi campeao|e o artilheiro)|campeo
 const FORA_DO_TEMA = /\b(series?|filmes?|novelas?|livros?|jogos? de|games?|animes?|desenhos?|temporadas?|episodios?|ator|atriz|atores|cantor|cantora|bandas?|albuns?|album|time de|campeonato|copa do mundo|marvel|dc comics|estreias?|estreou|bilheteria|personagens?|elenco|trailer|diretor|roteiro|oscar|hbo|disney|pixar)\b/;
 const PAPO_PESSOAL = /\b(como (voce )?(se sente|esta se sentindo|ta se sentindo|se sentiu|tem se sentido)|voce se sente|o que (voce )?(acha|achou|tem achado|pensa|pensou) (da|do|de|sobre) (sua|seu|voce|mim|ser|ter)|o que (voce )?(tem achado|acha) da (sua )?evolucao|voce (gosta|curte|prefere|sonha|tem medo|tem saudade|fica feliz|fica triste|se diverte)|(seu|sua) (filme|musica|serie|comida|cor|time|jogo|livro|desenho) (favorit|preferid)|qual (e )?(o |a )?(seu|sua) (filme|musica|serie|comida|cor|time|jogo|livro|desenho)|se voce fosse|voce (ja )?(sonhou|imaginou))/;
 
-function entenderSimples(t, { categories = [], anterior = null } = {}) {
+function entenderSimples(t, { categories = [], anterior = null, accounts = [] } = {}) {
   // "dia 10" é data, não valor (P9, "esqueci de lançar": "gastei 50 no mercado dia 10")
   // 2.3.5.2: "comprei 3 cervejas de 15": o 3 é quantidade; o valor é o que vem depois de "de/por"
   const qtdItens = t.match(/\b\d{1,2} [a-z]{3,}s\b.*?\b(?:por|de|custou|custaram|deu|paguei) (?:r\$ ?)?(\d+(?:[.,]\d{1,2})?)\b/);
@@ -1680,6 +1680,17 @@ function entenderSimples(t, { categories = [], anterior = null } = {}) {
   // Transferência pela conversa (revisão do Gemini, 16/11): "transferi 200 do Inter pro C6" vira proposta (com Confirmar)
   if (r.valor && /\b(transferi|transfiro|mandei|passei|movi|joguei|botei)\b/.test(t) && /\b(do|da|de)\b.+\b(pro|pra|para|pro meu|pra minha)\b/.test(t)) {
     return { ...r, categoria: null, intent: 'registrar_transferencia' };
+  }
+  // 3.4.6 (JF, 08/12): "esse auxílio caiu no C6 Bank", "o salário entrou no Nubank", "esse gasto foi no Inter": muda a
+  // conta do último lançamento (antes ia pra IA, que se confundia)
+  if (!r.valor && !pergunta && !/\b(quanto|quando|qual)\b/.test(t)
+    && /^(esse|essa|este|esta|o|a|ele|ela|isso|so que|mas|na verdade|ah,?|opa,?)?\s*(auxilio|salario|entrada|dinheiro|pagamento|beneficio|vale|bolsa|pix|gasto|compra|isso|ele|ela|ja)?\s*(caiu|entrou|foi|veio|recebi|cai|caiu foi|foi pago|paguei)\s+(no|na|pelo|pela|pro|pra|em)\s+\S/.test(t)
+    && contaCitada(t, accounts || [])) {
+    // o nome do lançamento manda ("esse auxílio"); senão, o verbo. "Mercado Pago" não é "pago" (teste no app, 08/12)
+    const tk = t.replace(/\bmercado pago\b/g, ' ');
+    const kind = /\b(auxilio|salario|entrada|beneficio|bolsa)\b/.test(tk) ? 'entrada' : /\b(gasto|compra|paguei)\b/.test(tk) ? 'gasto'
+      : /\b(caiu|entrou|recebi|cai|veio)\b/.test(tk) ? 'entrada' : null;
+    return { ...r, categoria: null, intent: 'corrigir_conta', kind };
   }
   // Corrigir a data do último gasto (JF, 14/11: "esse gasto foi na quarta-feira 09:15 da manhã")
   if (/\b(esse|este|essa|esta|aquele|aquela|o ultimo|a ultima|ultimo|ultima)\s+(gasto|lancamento|pagamento|valor|compra)\b/.test(t)
@@ -2521,6 +2532,32 @@ function semBase() {
 // da conta continua "VR"/"VA", então a sigla volta pra frase na hora de achar a conta
 const comSiglaDoVale = t => `${t} ${String(t).replace(/\bvale refeicao\b/g, 'vr').replace(/\bvale alimentacao\b/g, 'va')}`;
 
+// 3.4.6 (JF, 08/12: "recebi 300 pro auxílio gasolina" ficou sem conta, e "caiu no C6 Bank" foi parar na IA): entrada
+// sem conta, com 2 ou mais contas onde ela pode cair, pergunta "caiu em qual conta?" antes de propor. Salário não cai
+// em conta de vale; vale-refeição e vale-alimentação vêm com a conta do vale primeiro.
+export function contasDaEntrada(acao, accounts = []) {
+  const contas = accounts.filter(a => a.tipo !== 'cartao' && !a.paraQuem);
+  const vale = acao.sourceId === 'beneficio' && /^vale-(refeicao|alimentacao)/.test(norm(acao.note || '').replace(/ /g, '-'));
+  return vale ? [...contas.filter(ehContaBeneficio), ...contas.filter(a => !ehContaBeneficio(a))]
+    : contas.filter(a => !ehContaBeneficio(a) || acao.sourceId === 'beneficio');
+}
+export function perguntaContaDaEntrada(acao, accounts, oQue) {
+  if (!acao || acao.accountId || acao.prevista) return null;
+  const contas = contasDaEntrada(acao, accounts);
+  if (contas.length < 2) return null;
+  return { fato: `Anotando ${oQue}. Caiu em qual conta?`, cru: true, sugestoes: [...contas.slice(0, 4).map(a => accountLabel(a)), 'Sem conta'],
+    aguardar: { tipo: 'conta_entrada', acao, oQue } };
+}
+/** A conta que a resposta cita ("C6", "caiu no Nubank"); null se não citar nenhuma. */
+export function contaCitada(texto, accounts = []) {
+  const t = ` ${norm(texto)} `;
+  const a = acharConta(t, accounts.filter(c => c.tipo !== 'cartao'));
+  if (!a) return null;
+  // "foi no mercado" não é a conta Mercado Pago: a 1ª palavra sozinha só vale se não for palavra do dia a dia
+  const inteiro = [a.bank, a.nickname].filter(Boolean).some(n => t.includes(` ${norm(n)} `) || comSiglaDoVale(t).includes(` ${norm(n)} `));
+  return inteiro || !/^(mercado|banco|pague|super|caixa economica)$/.test(norm(String(a.bank || '').split(/\s+/)[0])) ? a : null;
+}
+
 function acharConta(t, contas) {
   t = comSiglaDoVale(t);
   let melhor = null;
@@ -3194,18 +3231,39 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       const auxilio = fonte.id === 'beneficio' ? tipoDeAuxilio(intencao.t) : null;
       if (fonte.id === 'beneficio' && !auxilio) {
         const acaoAux = { tipo: 'registrar_entrada', amountCents: intencao.valor, sourceId: fonte.id, date: data, note: '', ...(intencao.prevista ? { prevista: true } : {}),
-          accountId: lerPagamento(intencao.t, (dados.accounts || []).filter(a => a.tipo !== 'cartao')).accountId || null };
+          accountId: lerPagamento(intencao.t, (dados.accounts || []).filter(a => a.tipo !== 'cartao')).accountId || contaCitada(intencao.t, dados.accounts || [])?.id || null };
         return { fato: `Anotando ${formatBRL(intencao.valor)} de auxílio. Qual é? Transporte, alimentação, refeição, moradia, saúde…`, cru: true,
           sugestoes: [...CHIPS_AUXILIO, 'Deixa pra depois'], aguardar: { tipo: 'auxilio', acao: acaoAux } };
       }
-      return {
+      const propostaEntrada = {
         ...(dicaPlantao || dicaFonte ? { dica: dicaPlantao || dicaFonte } : {}),
         gatilho: 'proposta_registro',
         vars: { valor: formatBRL(intencao.valor), categoria: intencao.prevista ? `entrada prevista pra ${data.slice(8, 10)}/${data.slice(5, 7)} (${fonte.name})` : `entrada (${fonte.name})` },
         // "recebi 1500 de salário no nubank": a entrada cai na conta (achado do Gemini); cartão nunca recebe entrada
         acao: { tipo: 'registrar_entrada', amountCents: intencao.valor, sourceId: fonte.id, date: data, note: ehPlantao ? 'Plantão' : auxilio || notaDaEntrada(intencao.t, fonte, dados.accounts), ...(intencao.prevista ? { prevista: true } : {}),
-          accountId: lerPagamento(intencao.t, (dados.accounts || []).filter(a => a.tipo !== 'cartao')).accountId || null },
+          // 3.4.6: "salário no c6" (o lerPagamento não pegava): a conta citada na frase também vale
+          accountId: lerPagamento(intencao.t, (dados.accounts || []).filter(a => a.tipo !== 'cartao')).accountId || contaCitada(intencao.t.replace(/\b(vale|vales?) (refeicao|alimentacao)\b/g, ''), dados.accounts || [])?.id || null },
       };
+      // 3.4.6: sem conta na frase, pergunta onde caiu (a resposta monta a proposta, com Confirmar)
+      const nomeEntrada = propostaEntrada.acao.note || fonte.name;
+      const qual = perguntaContaDaEntrada(propostaEntrada.acao, dados.accounts || [], `${formatBRL(intencao.valor)} de ${nomeEntrada[0].toLowerCase() + nomeEntrada.slice(1)}`);
+      return qual ? { ...qual, ...(propostaEntrada.dica ? { dica: propostaEntrada.dica } : {}) } : propostaEntrada;
+    }
+    case 'corrigir_conta': {
+      // 3.4.6 (JF, 08/12: "Esse auxílio caiu no C6 Bank" depois de confirmar): muda a conta do último lançamento
+      const conta = contaCitada(intencao.t, dados.accounts || []);
+      const quer = intencao.kind;
+      const lista = [
+        ...(quer !== 'gasto' ? (dados.incomes || []).map(x => ({ kind: 'entrada', x })) : []),
+        ...(quer !== 'entrada' ? expenses.map(x => ({ kind: 'gasto', x })) : []),
+      ].sort((a, b) => (b.x.createdAt || 0) - (a.x.createdAt || 0));
+      const alvo = lista[0];
+      if (!conta) return { fato: `Não achei essa conta nas suas contas. Fala o nome como está em 🏦 Contas (tipo "caiu no ${accountLabel((dados.accounts || []).find(a => a.tipo !== 'cartao') || { bank: 'Nubank' })}").`, cru: true, sugestoes: [] };
+      if (!alvo) return { fato: 'Não achei lançamento pra mudar a conta. Me fala de novo, tipo "recebi 300 de auxílio no C6", que eu anoto.', cru: true, sugestoes: [] };
+      const nome = alvo.x.note || (alvo.kind === 'entrada' ? INCOME_SOURCES.find(f => f.id === alvo.x.sourceId)?.name : categories.find(c => c.id === alvo.x.categoryId)?.name) || (alvo.kind === 'entrada' ? 'entrada' : 'gasto');
+      if (alvo.x.accountId === conta.id) return { fato: `"${nome}" (${formatBRL(alvo.x.amountCents)}) já está no ${accountLabel(conta)}.`, cru: true, sugestoes: [] };
+      return { fato: `Colocar ${alvo.kind === 'entrada' ? 'a entrada' : 'o gasto'} "${nome}" (${formatBRL(alvo.x.amountCents)}, dia ${diaMes(alvo.x.date)}) no ${accountLabel(conta)}? O saldo da conta acompanha.`, cru: true, sugestoes: [],
+        acao: { tipo: 'editar_conta', kind: alvo.kind, id: alvo.x.id, accountId: conta.id } };
     }
     case 'gasto_total': {
       const filtro = intencao.categoria ? e => e.categoryId === intencao.categoria.id : () => true;

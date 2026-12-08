@@ -8,6 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.8.0 Alfa',
+    ate: '2.8.0.1',
     data: '08/12/2026',
     nome: 'Conta Certa',
     t: 'Vários valores numa frase, transferência sem origem e cartão não cadastrado: agora ele entende.',
@@ -15,10 +16,12 @@ export const NOVIDADES = Object.freeze([
       '🧮 Vários valores numa frase: "3 de pão e 2 de leite" vira um gasto de R$ 5,00, e eu mostro a conta. Se era quantidade, manda com o total ("deu 15").',
       '🔁 Transferência sem origem: "transferi 100 pro Nubank" pergunta de qual conta saiu, em vez de virar gasto.',
       '💳 Cartão que falta: "tenho o cartão da Riachuelo" explica como cadastrar em 🏦 Contas → Adicionar cartão ou crediário.',
+      '🏦 Entrada com conta: "recebi 300 de auxílio" pergunta em qual conta caiu. Errou? "Esse auxílio caiu no C6" muda.',
     ],
     qol: [
       '🛒 Gastos de tipos diferentes: "50 no mercado e 20 de gasolina" anota o mercado e pede a gasolina separada.',
       '🥖 Comida de casa em Mercado: pão, leite, ovos, arroz e feijão já caem lá.',
+      '⛽ Auxílio gasolina é transporte: combustível, ônibus e passagem também já entram como auxílio transporte.',
     ],
   },
   {
