@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.7.8 Alfa | 08/12/2026 | Desconto na Farmácia e no Posto (JF: farmácias e postos com app/clube, São José, Extra Bom, SParcelado, Amazon Prime e cartão Amazon; "dá uma pesquisada pra não falar besteira"), C.A.O.S. 3.3.3: redes novas em `js/caos/economia.js` com dica conferida na internet. |
 | 2.7.7 Alfa | 08/12/2026 | Vale no Automático (JF: "se o cartão é de alimentação, tipo o LeCard, ele já configura o gasto… evita perguntas desnecessárias"), C.A.O.S. 3.3.2: `valeDoTexto` + `ehContaBeneficio`; vale vira débito na conta do vale, categoria Restaurante/Mercado, "Qual vale?" com dois; LeCard, Flash e iFood Benefícios na lista. |
 | 2.7.6 Alfa | 08/12/2026 | Saldo no Papo (JF: "meu saldo no banco X é Y, anota pra mim… não é lançamento nem entrada, é literal saldo"), C.A.O.S. 3.3.1: intent `atualizar_saldo` + ação no chat; avatar do chat maior (balão 64 px, topo 80 px). |
 | 2.7.5.1 Alfa | 08/12/2026 | Avatar do topo segue o do balão (JF: "ar de festeiro, mas respondeu com o economista; tá dissociado"): `addMsg` com `assunto` chama `pintarRosto`. |

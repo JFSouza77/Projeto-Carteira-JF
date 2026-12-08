@@ -42,14 +42,16 @@ const SINONIMOS = {
     'mercado', 'supermercado', 'feira', 'acougue', 'padaria', 'hortifruti', 'atacadao', 'compras do mes', 'cerveja', 'cervejas', 'refrigerante', 'refrigerantes', 'refri', 'coca', 'coca cola', 'bebida', 'bebidas',
     // 2.3.5.10 (JF, 19/11, no posto): refrigerante pelo nome e as redes de mercado
     'cocacola', 'coca-cola', 'coca zero', 'guarana', 'guarana antarctica', 'antarctica', 'fanta', 'sprite', 'pepsi', 'kuat', 'dolly', 'schweppes', 'h2oh', 'suco', 'agua mineral',
-    'carrefour', 'assai', 'mercado extra', 'pao de acucar', 'sams club', 'makro', 'supermercado dia', 'oba hortifruti', 'carone', 'perim', 'extrabom', 'bh supermercados', 'supermercados bh', 'epa supermercados', 'multishow', 'multi show', 'multimarketing', 'multi marketing', 'rede show', 'redeshow', 'atacadao', 'assai atacadista', 'bh atacadista',
+    'carrefour', 'assai', 'mercado extra', 'pao de acucar', 'sams club', 'makro', 'supermercado dia', 'oba hortifruti', 'carone', 'perim', 'extrabom', 'extra bom', // 3.3.3 (JF, 08/12)
+    'bh supermercados', 'supermercados bh', 'epa supermercados', 'multishow', 'multi show', 'multimarketing', 'multi marketing', 'rede show', 'redeshow', 'atacadao', 'assai atacadista', 'bh atacadista',
     // 2.3.5.12 (JF): distribuidora e adega são bebida (de mercado)
     'distribuidora', 'distribuidora de bebidas', 'adega', 'deposito de bebidas', 'conveniencia', 'loja de conveniencia', 'emporio', 'quitanda', 'mercearia', 'sacolao', 'panificadora', 'panificacao'],
   delivery: ['delivery', 'ifood', 'i food', 'rappi', 'pedido de comida', 'pedi comida', 'lanche em casa'],
   // 3.3.2: "no vr" (que vira "vale refeicao") continua dizendo a categoria
   restaurante: ['vale refeicao', 'restaurante', 'almoco', 'jantar', 'lanche', 'lanchonete', 'bar', 'cafe', 'pizza', 'pizzaria', 'hamburguer', 'sorvete', 'casquinha', 'acai', 'picole', 'sorveteria', 'milkshake', 'milk shake', 'gelato', 'acaiteria', 'cacau show', 'kopenhagen', 'chocolate', 'doceria', 'confeitaria', 'cafeteria', 'starbucks', 'habibs', 'giraffas', 'spoleto', 'outback', 'pastel', 'salgado', 'coxinha', 'mcdonalds', 'mcdonald s', 'mc donalds', 'burger king', 'subway', 'bobs'],
   // 2.5.8: "abasteci 100" ficava sem categoria
-  transporte: ['transporte', 'uber', '99', 'onibus', 'metro', 'gasolina', 'combustivel', 'abasteci', 'abastecer', 'abastecimento', 'estacionamento', 'pedagio', 'taxi', 'carro', 'posto', 'etanol', 'alcool', 'diesel',
+  transporte: ['petrobras', 'posto br', 'shell box', 'abastece ai', // 3.3.3 (JF, 08/12): postos com app de desconto
+    'transporte', 'uber', '99', 'onibus', 'metro', 'gasolina', 'combustivel', 'abasteci', 'abastecer', 'abastecimento', 'estacionamento', 'pedagio', 'taxi', 'carro', 'posto', 'etanol', 'alcool', 'diesel',
     'gnv', 'gas natural',
     'ipiranga', 'shell', 'posto br', 'posto ale', 'sem parar', 'conectcar', 'veloe', 'moto', 'motoboy'],
   // 2.3.7 (JF, 30/11, as 5 aprovadas): Banco e taxas (antes em Contas, 2.3.6.18), Veículo (manutenção do carro, moto e
@@ -169,6 +171,8 @@ export function tipoDeAuxilio(texto) {
 
 // 2.3.5.12b: o tipo do lugar pelo pedaço do nome (mercado de bairro, farmácia pequena, manipulação)
 const TIPO_DE_LUGAR = [
+  // 3.3.3 (JF, 08/12: "o São José, que eu passei agora"): o supermercado São José (ES); "São José dos Campos" e afins, não
+  ['mercado', /\b(no|do|na) sao jose\b(?! (dos|do|de|da)\b)/],
   ['mercado', /\b\w*(super|hiper|mini)?mercad(o|inho|ao|os)\b(?! (livre|pago|play))|\batacad(ao|ista|o)\w*|\bmercearia\b|\bsacolao\b|\bhortifruti\w*|\bemporio\b|\bquitanda\b/],
   ['saude', /\bdroga[a-z]{2,}\b|\b\w*farma\w*\b|\bfarmic\w*|\bfarmacia\w*|\bdrogaria\w*|\bmanipulacao\b|\bremedio\w*|\bmedicamento\w*/],
   ['restaurante', /\b\w*(lanchonete|restaurante|pizzaria|padaria|confeitaria|sorveteria|churrascaria|pastelaria|hamburgueria)\b/],

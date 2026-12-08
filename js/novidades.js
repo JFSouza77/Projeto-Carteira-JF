@@ -7,6 +7,20 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.7.8 Alfa',
+    data: '08/12/2026',
+    nome: 'Desconto na Farmácia e no Posto',
+    t: 'Farmácia e posto também têm clube: o C.A.O.S. avisa quando você compra lá.',
+    itens: [
+      '💊 Farmácia com desconto: comprou na Pague Menos, Drogasil, Raia ou Pacheco? Eu conto do programa de desconto de cada uma, de graça. Dar o CPF é escolha sua.',
+      '⛽ Posto com app: abasteceu no Ipiranga, Shell, Petrobras ou ALE? Eu digo qual app junta pontos e dá desconto no combustível.',
+      '📦 Amazon de toda semana: além do Prime, eu lembro do Cartão Amazon (sem anuidade), que tira essas compras da fatura principal.',
+      '⚠️ SParcelado da Shopee: anotou compra nele? Eu aviso que costuma ter juros e peço pra olhar o custo total antes.',
+      '🛒 Mais mercados: o São José e o "Extra Bom" (Clube Extrabom) agora caem em Mercado sozinhos.',
+    ],
+    qol: [],
+  },
+  {
     v: '2.7.7 Alfa',
     data: '08/12/2026',
     nome: 'Vale no Automático',

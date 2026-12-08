@@ -1,0 +1,47 @@
+// 3.3.3 (JF, 08/12): farmácias e postos com programa/app de desconto, Extra Bom, São José, SParcelado da Shopee e o
+// cartão Amazon pra quem compra muito lá. Dados inventados.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { dicaDaCompra, redeDoTexto } from '../js/caos/economia.js';
+import { entender } from '../js/caos/conversa.js';
+import { DEFAULT_CATEGORIES } from '../js/engine.js';
+
+const dica = texto => dicaDaCompra({ texto, data: '2026-12-08' });
+const cat = t => entender(t, { categories: DEFAULT_CATEGORIES }).categoria?.id;
+
+test('farmácias: Pague Menos, Drogasil/Raia e Pacheco dão a dica do programa (CPF é escolha da pessoa)', () => {
+  assert.match(dica('gastei 40 na pague menos'), /Cliente Ouro/);
+  assert.match(dica('gastei 30 na droga raia'), /Mais Saúde.*CPF é escolha sua/);
+  assert.match(dica('gastei 50 na drogaria pacheco'), /desconto de laboratório/);
+  assert.equal(cat('gastei 40 na pague menos'), 'saude');
+});
+
+test('postos: Ipiranga, Shell, Petrobras e ALE falam do app de cada um', () => {
+  assert.match(dica('abasteci 150 no ipiranga'), /Km de Vantagens/);
+  assert.match(dica('gastei 100 no posto shell'), /Shell Box/);
+  assert.match(dica('gastei 120 na petrobras'), /Premmia/);
+  assert.match(dica('gastei 100 no posto ale'), /Livelo/);
+  assert.equal(cat('gastei 120 na petrobras'), 'transporte');
+});
+
+test('"Extra Bom" é o Extrabom (não o Extra); São José é mercado, São José dos Campos não', () => {
+  assert.equal(redeDoTexto('gastei 90 no extra bom').nome, 'Extrabom');
+  assert.equal(redeDoTexto('gastei 90 no extra').nome, 'Extra');
+  assert.equal(cat('gastei 90 no extra bom'), 'mercado');
+  assert.equal(cat('gastei 200 no sao jose'), 'mercado');
+  assert.notEqual(cat('gastei 200 em sao jose dos campos'), 'mercado');
+});
+
+test('SParcelado da Shopee sempre vem com o aviso dos juros', () => {
+  assert.match(dica('paguei 300 no sparcelado da shopee'), /juros/);
+  assert.match(dica('comprei 120 na shopee parcelado em 3x'), /custo total/);
+});
+
+test('comprando muito na Amazon: Prime e, se não tem, o cartão Amazon', () => {
+  const ex = [1, 2, 3, 4, 5].map(i => ({ id: `x${i}`, date: `2026-11-1${i}`, note: 'Amazon', amountCents: 5000 }));
+  const t = dicaDaCompra({ texto: 'amazon 80', expenses: ex, data: '2026-12-02' });
+  assert.match(t, /Amazon Prime/);
+  assert.match(t, /Cartão Amazon/);
+  const jaTem = dicaDaCompra({ texto: 'amazon 80', expenses: ex, data: '2026-12-02', accounts: [{ id: 'c', tipo: 'cartao', bank: 'Cartão Amazon' }] });
+  assert.doesNotMatch(jaTem, /considera o Cartão Amazon/);
+});
