@@ -66,3 +66,37 @@ test("3.3.6: Sam's Club (ou \"Sans Club\") avisa que só compra sócio, com anui
   assert.match(dica('gastei 400 no sans club'), /sócio/);
   assert.equal(cat('gastei 400 no sans club'), 'mercado');
 });
+
+test('3.3.7: Americanas e Americanas Express em Compras, com a dica do Cartão Americanas', () => {
+  assert.equal(cat('gastei 50 na americanas'), 'compras');
+  assert.equal(cat('comprei 40 na americanas express'), 'compras');
+  assert.match(dica('comprei 40 na americanas express'), /Na Americanas.*Cartão Americanas/);
+});
+
+test('3.3.7: correio e Sedex em Utilidades; "fui no mercado e paguei 35" não leva o "paguei" pra nota', async () => {
+  const { conversar } = await import('../js/caos/index.js');
+  const { createAccount } = await import('../js/engine.js');
+  const d = { expenses: [], incomes: [], categories: DEFAULT_CATEGORIES, accounts: [createAccount({ bank: 'Nubank', balanceCents: 0 })], budgets: {} };
+  const now = Date.UTC(2026, 11, 8, 15);
+  const a = conversar('fui no correio e paguei 35 no pix', d, { now }).fala.acao;
+  assert.deepEqual([a.categoryId, a.note], ['utilidades', 'Correio']);
+  assert.equal(conversar('fui no mercado e paguei 35 no pix', d, { now }).fala.acao.note, 'Mercado');
+  assert.equal(cat('mandei um sedex de 48'), 'utilidades');
+});
+
+test('3.3.7: lotérica sem dizer o quê pergunta (fezinha, conta ou boleto); a resposta fecha a categoria', async () => {
+  const { conversar } = await import('../js/caos/index.js');
+  const { createAccount } = await import('../js/engine.js');
+  const d = { expenses: [], incomes: [], categories: DEFAULT_CATEGORIES, accounts: [createAccount({ bank: 'Nubank', balanceCents: 0 })], budgets: {} };
+  const now = Date.UTC(2026, 11, 8, 15);
+  const r = conversar('paguei 120 na lotérica no pix', d, { now });
+  assert.match(r.fala.texto, /fezinha.*conta ou boleto/);
+  const mem = { ...r.memoria, aguardando: r.memoria.aguardando || { ...r.fala.aguardar, em: now } };
+  assert.equal(conversar('Boleto', d, { now: now + 1000, memory: mem }).fala.acao.categoryId, 'contas');
+  assert.equal(conversar('Fezinha', d, { now: now + 1000, memory: mem }).fala.acao.categoryId, 'lazer');
+  // conta paga na lotérica não é fezinha
+  const luz = conversar('paguei a conta de luz 180 na loterica no pix', d, { now }).fala;
+  assert.equal(luz.acao.categoryId, 'contas');
+  assert.doesNotMatch(luz.texto, /fezinha/);
+  assert.equal(conversar('joguei 20 na mega no pix', d, { now }).fala.acao.categoryId, 'lazer');
+});
