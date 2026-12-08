@@ -18,4 +18,10 @@ mesmo. Fica a sugestão pra trazer na fonte (o `17-avatar.js` e o CSS do avatar)
 Ainda pesa (pra quando o JF pedir o avatar "mais vivo e fluido"): as partículas que giram mudam o `transform` do SVG a
 cada quadro e repintam o avatar inteiro com o brilho neon. Ideia: partícula em canvas ou em camada própria.
 
+**Atualização (mesmo dia, vídeo do iPhone do JF):** no Safari o avatar grande da abertura mexia só ~5 vezes por
+segundo, mesmo com as correções acima. Causa: no grande e no médio cada peça `.neon` tem o próprio `filter:url(#av-brilho)`
+(~357 por avatar), e o Safari faz filtro de SVG sem a placa de vídeo. Na Carteira usei a mesma receita que vocês já
+usam no pequeno (`.neon { filter:none }` e um `drop-shadow(0 0 3px var(--cor))` no svg) pra todos os tamanhos. Visual
+quase igual (o brilho fica um tiquinho mais suave). O Perfil deve ter o mesmo problema no avatar grande.
+
 Recado é sugestão, não ordem. — Wally

@@ -1693,3 +1693,10 @@ li.feito .passo-n { background: transparent; color: var(--ok); box-shadow: inset
    isso derrubava o Início pra ~18 quadros por segundo. Acessório escondido fica parado; quando a forma usa, ele volta.
    Fica aqui (e não no avatar.css, que vem do Perfil e é sobrescrito na importação). */
 .avatar .acc:not(.on), .avatar .acc:not(.on) * { animation-play-state: paused; }
+
+/* 2.8.1.2 (JF, 08/12, vídeo do iPhone: o avatar da abertura mexia ~5 vezes por segundo): no grande e no médio cada
+   peça neon tinha o próprio filtro de brilho (~350 filtros). O Safari do iPhone desenha filtro de SVG sem a placa de
+   vídeo, e com o avatar boiando isso era refeito a cada quadro. Agora é como o pequeno já fazia: um brilho só, no
+   conjunto. Fica aqui, e não no avatar.css (que vem do Perfil). */
+.avatar svg .neon { filter: none; }
+.avatar svg { filter: drop-shadow(0 0 3px var(--cor)); }
