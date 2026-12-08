@@ -587,6 +587,10 @@ const GRUPO_MERCADO = [
 // 2.7.7 (JF, 08/12: "a gente usou o LeCard como vale-refeição: passava no crédito, mas debitava de um saldo, não era
 // fatura"): LeCard, Flash e iFood Benefícios entram junto dos outros cartões de benefício
 const GRUPO_BENEFICIO = ['Alelo', 'VR Benefícios', 'Sodexo (Pluxee)', 'Ticket (Edenred)', 'Swile', 'Caju', 'LeCard', 'Flash', 'iFood Benefícios', 'Ben Visa Vale', 'Up Brasil'];
+// 2.7.9 (JF, 08/12: "bancos que oferecem conta e cartão infantil pros adolescentes, tipo o C6 Yellow"; conferido na
+// internet): contas de criança e adolescente, abertas pelo responsável. Cartão de débito, usa o saldo da conta.
+export const GRUPO_MENOR = ['C6 Yellow', 'NextJoy (Bradesco)', 'Inter Kids', 'Inter You', 'BB Cash', 'Santander (conta para menores)',
+  'Itaú Conta Filhos', "Player's Bank (Itaú)", 'Nubank (conta de menor)', 'Mercado Pago (conta de menor)'];
 const BENEFICIO_SET = new Set(GRUPO_BENEFICIO);
 /** 2.7.7: a conta é um cartão de benefício (vale-refeição/alimentação)? Pelo banco da lista ou pelo apelido ("VR", "VA"). */
 export function ehContaBeneficio(conta) {
@@ -601,8 +605,9 @@ export const GRUPOS_BANCO = Object.freeze([
   { nome: 'Cartões de loja', itens: az(GRUPO_LOJA) },
   { nome: 'Cartões de mercado', itens: az(GRUPO_MERCADO) },
   { nome: 'Vale-refeição e alimentação', itens: az(GRUPO_BENEFICIO) },
+  { nome: 'Contas de criança e adolescente', itens: az(GRUPO_MENOR) },
 ]);
-const BANCOS_AZ = az([...GRUPO_BANCOS, ...GRUPO_LOJA, ...GRUPO_MERCADO, ...GRUPO_BENEFICIO]);
+const BANCOS_AZ = az([...GRUPO_BANCOS, ...GRUPO_LOJA, ...GRUPO_MERCADO, ...GRUPO_BENEFICIO, ...GRUPO_MENOR]);
 // Em ordem alfabética (pedido do JF, 06/11) pra achar fácil; "dinheiro vivo" e "Outro" sempre no fim.
 export const BANKS = Object.freeze([...BANCOS_AZ, 'Carteira (dinheiro vivo)', 'Outro']);
 
