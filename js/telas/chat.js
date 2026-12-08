@@ -443,6 +443,20 @@ export async function confirmarAcao(i, ok) {
       addMsg({ de: 'caos', texto: fala ? fala.texto : 'Anotado: dia sem gasto. Economia de quem tem bons amigos!', rosto: fala?.rosto });
       return;
     }
+    if (a.tipo === 'atualizar_saldo') { // 3.3.1 (JF, 08/12): "meu saldo no banco X é Y": acerta o saldo, sem lançamento
+      const c = state.accounts.find(x => x.id === a.accountId);
+      if (!c) return addMsg({ de: 'caos', texto: 'Não achei essa conta. Confere em Contas?' });
+      const antes = accountBalance(c, state.expenses, state.incomes, state.transferencias);
+      const upd = { ...c, balanceCents: a.valorCents, balanceAt: Date.now() };
+      await db.put(db.STORES.accounts, upd);
+      state.accounts = state.accounts.map(x => (x.id === upd.id ? upd : x));
+      renderContas(); renderizar();
+      const dif = a.valorCents - antes;
+      const extra = dif < 0 ? ` Ficou ${formatBRL(-dif)} a menos do que eu tinha anotado: se foi um gasto que escapou, me conta o que foi que eu anoto.`
+        : dif > 0 ? ` Ficou ${formatBRL(dif)} a mais do que eu tinha anotado: se foi uma entrada que escapou, me conta.` : '';
+      addMsg({ de: 'caos', texto: `Pronto! Saldo de ${accountLabel(upd)} atualizado: ${formatBRL(a.valorCents)}.${extra}` });
+      return;
+    }
     if (a.tipo === 'saldo_partida') { // 2.9.8 (JF, 04/12): o que já estava na conta antes; quem grava é a UI
       const c = state.accounts.find(x => x.id === a.accountId);
       if (!c) return addMsg({ de: 'caos', texto: 'Não achei essa conta. Confere em Contas?' });
