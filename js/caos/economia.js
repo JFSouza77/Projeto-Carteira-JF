@@ -53,14 +53,22 @@ export const REDES = Object.freeze([
   { nome: 'Pacheco', re: /\b(drogarias? pacheco|pacheco|drogaria sao paulo)\b/, dica: 'na Pacheco (e na Drogaria São Paulo, do mesmo grupo) tem desconto de laboratório em remédio, ativado pelo CPF, e cupom no app. Antes de pagar, pergunta no caixa se o seu remédio entra.' },
   // 3.3.3 (JF, 08/12: "postos também dão desconto se abastecer pelo app: Ipiranga, Shell, Petrobras"; conferido na
   // internet: Km de Vantagens/Abastece Aí, Shell Box, Premmia com cupons; a ALE é pela Livelo). O Atlântica eu não confirmei.
-  { nome: 'Ipiranga', re: /\b(ipiranga|ampm|am pm)\b/, dica: 'o Ipiranga tem o Km de Vantagens: pagando pelo app Abastece Aí você junta pontos que viram desconto no combustível. É de graça.' },
-  { nome: 'Shell', re: /\bshell\b/, dica: 'pagando pelo app Shell Box você junta pontos e às vezes pega desconto no combustível. É de graça; só fica de olho que os pontos vencem.' },
-  { nome: 'Petrobras', re: /\b(petrobras|posto br|postos br|br mania)\b/, dica: 'nos postos Petrobras tem o Premmia: pelo app você junta pontos e recebe cupom de desconto no abastecimento. É de graça.' },
-  { nome: 'Ale', re: /\b(posto ale|postos ale|ale combustiveis)\b/, dica: 'nos postos ALE o desconto é pela Livelo: no app da Livelo você cadastra o cartão e escolhe entre juntar pontos ou ganhar desconto no abastecimento.' },
+  { nome: 'Ipiranga', assunto: 'combustivel', re: /\b(ipiranga|ampm|am pm)\b/, dica: 'o Ipiranga tem o Km de Vantagens: pagando pelo app Abastece Aí você junta pontos que viram desconto no combustível. É de graça.' },
+  { nome: 'Shell', assunto: 'combustivel', re: /\bshell\b/, dica: 'pagando pelo app Shell Box você junta pontos e às vezes pega desconto no combustível. É de graça; só fica de olho que os pontos vencem.' },
+  { nome: 'Petrobras', assunto: 'combustivel', re: /\b(petrobras|posto br|postos br|br mania)\b/, dica: 'nos postos Petrobras tem o Premmia: pelo app você junta pontos e recebe cupom de desconto no abastecimento. É de graça.' },
+  { nome: 'Ale', assunto: 'combustivel', re: /\b(posto ale|postos ale|ale combustiveis)\b/, dica: 'nos postos ALE o desconto é pela Livelo: no app da Livelo você cadastra o cartão e escolhe entre juntar pontos ou ganhar desconto no abastecimento.' },
   // 3.3.8 (JF, 08/12, print da App Store): app Mais Vantagens Atlântica (ClubPetro). 3.3.9 (JF, 08/12, cliente de
   // muitos abastecimentos): pede no caixa pra mandar os pontos pro CPF; os pontos vencem todo mês; troca por número de
   // sorteio (tanque cheio, carro zero) ou por desconto no litro, uns 10 centavos (ele diz "uns", porque pode mudar).
-  { nome: 'Atlântica', re: /\b(posto|postos|rede) atlantica\b/, dica: 'no Atlântica, pede pra mandar os pontos pro teu CPF e acompanha no app Mais Vantagens Atlântica. Os pontos vencem todo mês, então usa logo: dá pra trocar por desconto no litro (uns 10 centavos) ou por número de sorteio (tanque cheio, até carro zero). Se a ideia é economizar, o desconto no litro é o certo; sorteio é sorte.' },
+  { nome: 'Atlântica', assunto: 'combustivel', re: /\b(posto|postos|rede) atlantica\b/, dica: 'no Atlântica, pede pra mandar os pontos pro teu CPF e acompanha no app Mais Vantagens Atlântica. Os pontos vencem todo mês, então usa logo: dá pra trocar por desconto no litro (uns 10 centavos) ou por número de sorteio (tanque cheio, até carro zero). Se a ideia é economizar, o desconto no litro é o certo; sorteio é sorte.' },
+  // 3.4.0 (JF, 08/12: "franquias de fast food: Subway, McDonald's, Bob's, Burger King, Giraffas"; conferido: app do
+  // Méqui com cupons e o Meu Méqui de pontos; Clube BK de pontos + cupons no app). Subway, Bob's e Giraffas eu não
+  // confirmei programa: a dica só manda olhar o app.
+  { nome: "McDonald's", re: /\b(mc ?donald.?s?|mequi)\b/, dica: 'antes de pedir no Méqui, abre o app: tem aba de cupons, e o Meu Méqui junta pontos em toda compra (até no balcão) que viram lanche. É de graça.' },
+  { nome: 'Burger King', re: /\b(burg?u?er king|bk)\b/, dica: 'o Burger King tem o Clube BK, de graça: junta pontos em toda compra e troca por produto. E o app tem cupom quase todo dia (só não soma com os pontos na mesma compra).' },
+  { nome: 'Subway', re: /\bsubway\b/, dica: 'vale abrir o app do Subway antes de pedir e olhar se tem cupom ou oferta do dia.' },
+  { nome: "Bob's", re: /\bbob.?s\b/, dica: "vale abrir o app do Bob's antes de pedir e olhar se tem cupom ou oferta do dia." },
+  { nome: 'Giraffas', re: /\bgiraf+as\b/, dica: 'vale abrir o app do Giraffas antes de pedir e olhar se tem cupom ou oferta do dia.' },
   { nome: '99', re: /(\b99 ?(food|pop|pay|taxi|moto)\b|\b(na|da|pela) 99\b(?! ?(reais|real|conto|pila))|^99$)/, cupons: true },
 ]);
 
@@ -68,6 +76,16 @@ export const SPARCELADO = /\b(s ?parcelado|shopee (pay )?parcelad[oa]|parcelado 
 export const AVISO_SPARCELADO = 'De olho no SParcelado: é um crédito da própria Shopee e, parcelando, quase sempre tem juros (e a taxa muda de pessoa pra pessoa). Antes de confirmar, olha o custo total no app; se der, compra à vista ou no cartão sem juros. E atrasar a parcela trava a conta da Shopee.';
 
 const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+
+/** 3.4.0 (JF, 08/12: "posto é com o frentista, não com o economista"): de quem é a dica dessa compra (o avatar). */
+export function assuntoDaDica(texto) {
+  return redeDoTexto(texto)?.assunto || 'plano_economizar';
+}
+
+/** 3.4.0: o mesmo, a partir do texto pronto da dica (a da abertura do app só devolve texto). */
+export function assuntoDoTextoDaDica(txt) {
+  return REDES.find(r => r.assunto && r.dica && String(txt || '').includes(r.dica))?.assunto || 'plano_economizar';
+}
 
 /** Rede citada no texto (ou null). */
 export function redeDoTexto(texto) {

@@ -1,7 +1,7 @@
 // Tela de Lançar (16/11, corte do app.js): formulário de gasto e entrada, parcelas, racha, foto, editar e apagar.
 // Mudou só de arquivo. Quem grava continua sendo a UI (via db.js).
 
-import { dicaDaCompra, notaDoPrint, pagamentoDoPrint } from '../caos/economia.js'; // 3.2.4: dica de loja no Lançar; 3.2.5: print de app
+import { dicaDaCompra, notaDoPrint, pagamentoDoPrint, assuntoDaDica } from '../caos/economia.js'; // 3.2.4: dica de loja no Lançar; 3.2.5: print de app
 import { lerPagamento } from '../caos/conversa.js'; // 3.2.5: forma e banco lidos no print
 import { comentarioDaRotina } from '../caos/rotinas.js'; // 3.2.8: rotinas (a feira)
 import { printRecusado } from '../caos/recusa.js'; // 3.3.0: compra recusada
@@ -202,7 +202,7 @@ export async function registrarGasto({ amountCents, categoryId, note, date, acco
   // 3.2.4 (JF, 07/12: "o gatilho pode ser na hora que ele estiver anotando os gastos"): compra pelo Lançar numa rede com
   // cartão ou clube próprio (primeira do mês nessa rede) ganha a dica, como no Chat
   const dicaLoja = dicaDaCompra({ texto: note, accountId, expenses: state.expenses, accounts: state.accounts, data: expense.date, seed: amountCents, excluirId: expense.id });
-  if (dicaLoja) events.push({ type: 'dica_loja', dica: dicaLoja });
+  if (dicaLoja) events.push({ type: 'dica_loja', dica: dicaLoja, assunto: assuntoDaDica(note) }); // 3.4.0: posto → Frentista
   // 3.2.8 (JF, 08/12): compra que bate com uma rotina aprendida ("entendi, é a feira, né?")
   const rot = comentarioDaRotina({ categoryId, amountCents, date: expense.date }, state.expenses, state.categories, { excluirId: expense.id });
   if (rot) events.push({ type: 'rotina', dica: rot });

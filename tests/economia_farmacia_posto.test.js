@@ -107,3 +107,18 @@ test('3.3.8 (JF, print da App Store): Posto Atlântica fala do app Mais Vantagen
   assert.equal(cat('abasteci 120 no posto atlantica'), 'transporte');
   assert.equal(dica('gastei 30 no oceano atlantico'), null);
 });
+
+test('3.4.0 (JF): fast food com a dica do app; dica de posto vem com o Frentista', async () => {
+  const { assuntoDaDica, assuntoDoTextoDaDica } = await import('../js/caos/economia.js');
+  const { conversar } = await import('../js/caos/index.js');
+  const { createAccount } = await import('../js/engine.js');
+  assert.match(dica('gastei 40 no mequi'), /Meu Méqui/);
+  assert.match(dica('gastei 35 no burger king'), /Clube BK/);
+  assert.match(dica('gastei 45 no girafas'), /app do Giraffas/);
+  for (const t of ['gastei 40 no mequi', 'gastei 35 no bk', 'gastei 45 no girafas', "gastei 30 no bob's"]) assert.equal(cat(t), 'restaurante', t);
+  assert.equal(assuntoDaDica('abasteci 100 no ipiranga'), 'combustivel');
+  assert.equal(assuntoDaDica('gastei 40 na pague menos'), 'plano_economizar');
+  assert.equal(assuntoDoTextoDaDica(dica('abasteci 120 no posto atlantica')), 'combustivel');
+  const d = { expenses: [], incomes: [], categories: DEFAULT_CATEGORIES, accounts: [createAccount({ bank: 'Nubank', balanceCents: 0 })], budgets: {} };
+  assert.equal(conversar('abasteci 150 no ipiranga no pix', d, { now: Date.UTC(2026, 11, 8, 15) }).fala.avatar, 'combustivel');
+});
