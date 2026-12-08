@@ -1687,3 +1687,9 @@ li.feito .passo-n { background: transparent; color: var(--ok); box-shadow: inset
 /* 2.6.4 (JF, 07/12: "a expressão muda levemente enquanto ele fala, bem sutil"): troca de cara durante a fala, mais
    fraca que a troca de forma do avatar.css */
 .avatar .av-rosto.cara-troca { opacity: .62; transform: scale(.985); }
+
+/* 2.8.1.1 (JF, 08/12: "a tela inicial dá umas travadinhas"): cada avatar traz os acessórios de todas as formas (asa,
+   auréola, lâmpada, mosca…), escondidos com opacity 0, e ~190 animações deles rodavam invisíveis o tempo todo. No celular
+   isso derrubava o Início pra ~18 quadros por segundo. Acessório escondido fica parado; quando a forma usa, ele volta.
+   Fica aqui (e não no avatar.css, que vem do Perfil e é sobrescrito na importação). */
+.avatar .acc:not(.on), .avatar .acc:not(.on) * { animation-play-state: paused; }

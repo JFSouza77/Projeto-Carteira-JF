@@ -1925,7 +1925,10 @@ function quadro(agora) {
   const quieto = parar();
   for (const a of vivos) {
     if (!a.el.isConnected) { vivos.delete(a); continue; }
-    if (a.el.offsetParent === null && getComputedStyle(a.el).position !== 'fixed') continue; // não aparece: não gasta
+    // 2.8.1.1 (JF, 08/12: "a tela inicial dá umas travadinhas"): perguntar "estou na tela?" força o navegador a recalcular
+    // tudo; a cada quadro isso pesava. Agora a resposta vale por meio segundo
+    if (!(agora < a._vistoAte)) { a._visto = !(a.el.offsetParent === null && getComputedStyle(a.el).position !== 'fixed'); a._vistoAte = agora + 500; }
+    if (!a._visto) continue; // não aparece: não gasta
     const f = FORMAS[a.atual] || FORMAS.calmo, modo = f.modo;
     a.el.classList.toggle('parado', quieto);
     const v = VEL[modo] ?? 1;

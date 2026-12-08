@@ -4,6 +4,14 @@ Um lugar só pra ver o que está aberto (sugestão do Code do Perfil, 12/11/2026
 Os detalhes continuam em `Pedidos_do_JF.md`, `Rascunhos_da_Semana.md` e `Ideias.md`; aqui fica só o resumo.
 Atualizada pelo Wally a cada rodada.
 
+## Avatar mais vivo e fluido (JF, 08/12: "mais pra frente")
+
+- O JF quer o avatar se mexendo com mais fluidez e trocando os rostinhos, mais vivo. A travada foi resolvida na 2.8.1.1
+  (acessórios escondidos parados, laço mais leve, retratos do Chat menores). O que ainda pesa, pra essa rodada: as 9
+  partículas que giram em volta mudam o `transform` do SVG a cada quadro (repinta o avatar inteiro, com o brilho neon); o
+  Início sem avatar fica ~48 quadros/s e com ele ~35-45 (CPU 4x mais lenta). Ideia: partículas num canvas ou em camada
+  própria. O avatar.js vem do Perfil: conversar com o Code (recado de 08/12).
+
 ## Pausa de novembro (JF, 20/11): até 03/12, só o necessário
 
 - O JF pegou um projeto do serviço. Na Carteira, só erro que atrapalha quem usa ou pedido urgente; o resto é anotado aqui.

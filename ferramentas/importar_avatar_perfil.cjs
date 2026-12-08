@@ -19,6 +19,15 @@ let corpo = js.slice(ini + 1, ret).join('\n').replace(/caos-avatar/g, 'avatar');
 // saiu da tela e o q('rosto') vem vazio ("Cannot read properties of null"). Proteção até o Perfil corrigir na fonte
 // (recado em correio/para_o_code/2026-12-04_rosto_sumido.md); se o Perfil já trouxer o "?.", isto não muda nada.
 corpo = corpo.replace(/q\('rosto'\)\.classList\.remove\('troca'\)/g, "q('rosto')?.classList.remove('troca')");
+// 2.8.1.1 (JF, 08/12: "a tela inicial dá umas travadinhas"): o laço perguntava "estou na tela?" (offsetParent) a cada
+// quadro, o que força o navegador a recalcular a página inteira. Agora a resposta vale meio segundo. Até o Perfil
+// trazer na fonte (recado em correio/para_o_code/2026-12-08_avatar_travando.md); se já vier, isto não muda nada.
+corpo = corpo.replace(
+  "    if (a.el.offsetParent === null && getComputedStyle(a.el).position !== 'fixed') continue; // não aparece: não gasta",
+  `    // 2.8.1.1 (JF, 08/12: "a tela inicial dá umas travadinhas"): perguntar "estou na tela?" força o navegador a recalcular
+    // tudo; a cada quadro isso pesava. Agora a resposta vale por meio segundo
+    if (!(agora < a._vistoAte)) { a._visto = !(a.el.offsetParent === null && getComputedStyle(a.el).position !== 'fixed'); a._vistoAte = agora + 500; }
+    if (!a._visto) continue; // não aparece: não gasta`);
 
 const ROSTO = `
 // ---------- Carteira: rostinho de texto (kaomoji) da forma ----------

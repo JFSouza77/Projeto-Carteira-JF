@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.8.1.1 Alfa | 08/12/2026 | (JF: "a tela inicial dá umas travadinhas") Avatar mais leve: acessórios escondidos param de animar (~190 animações a menos por avatar), o laço do avatar confere "estou na tela?" a cada 0,5 s em vez de todo quadro, e os retratos dos balões do Chat levam só o que aparece (880 → 42 peças). Celular simulado: Início de ~18 pra ~35-45 quadros/s; Chat de ~7 pra ~24. |
 | 2.8.1 Alfa | 08/12/2026 | Cada Coisa no Seu Banco (JF: "não é só a última entrada… tem alguma conta minha que eu não declarei?"): muda o banco de qualquer lançamento pelo nome, valor ou dia ("aquele gasto do mercado paguei com o cartão Nubank"); "tem lançamento sem banco?" lista e acerta um por um (com descrição e "dinheiro"), um Confirmar no fim; alerta "lançamentos sem banco" no Início com atalho pro Chat. C.A.O.S. 3.4.7. |
 | 2.8.0.1 Alfa | 08/12/2026 | (JF, prints) Entrada sem conta pergunta "caiu em qual conta?" (também depois do tipo do auxílio); "esse auxílio caiu no C6 Bank" muda a conta da última entrada (antes ia pra IA); auxílio gasolina/combustível/ônibus é auxílio transporte; "salário no c6" já acha a conta. C.A.O.S. 3.4.6. |
 | 2.8.0 Alfa | 08/12/2026 | Conta Certa (JF: "se achou erro, corrige"): "3 de pão e 2 de leite" soma (ou usa o total "por 15"); "transferi 100 pro Nubank" pergunta de onde saiu; cartão citado e não cadastrado (Riachuelo) explica como cadastrar; pão/leite/ovos em Mercado. C.A.O.S. 3.4.5. |
