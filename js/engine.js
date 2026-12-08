@@ -1754,7 +1754,7 @@ export const PALAVRAS_CATEGORIA = Object.freeze({
   contas: ['luz', 'energia', 'internet', 'celular', 'telefone', 'gas', 'boleto'],
   moradia: ['aluguel', 'condominio', 'iptu'],
   lazer: ['cinema', 'show', 'festa', 'viagem', 'passeio', 'ingresso'],
-  jogos: ['jogo', 'jogos', 'game', 'games', 'robux', 'vbucks', 'diamantes', 'skin', 'skins', 'gemas', 'minecoins', 'steam', 'roblox', 'fortnite', 'valorant', 'psn', 'playstation', 'xbox', 'nintendo', 'passe'],
+  jogos: ['jogo', 'jogos', 'game', 'games', 'robux', 'vbucks', 'diamantes', 'skin', 'skins', 'gemas', 'minecoins', 'steam', 'roblox', 'fortnite', 'valorant', 'psn', 'playstation', 'xbox', 'nintendo', 'passe', 'epic', 'riot', 'garena', 'nuuvem', 'blizzard', 'ubisoft', 'gog', 'minecraft', 'genshin'], // 3.2.6 (JF, 08/12): Epic, Riot, Garena…
   // 2.1.5 (JF, 16/11: Anthropic caiu em Outros): assinatura de IA e de app também é Streaming/assinatura
   streaming: ['netflix', 'spotify', 'disney', 'hbo', 'globoplay', 'deezer', 'youtube', 'anthropic', 'claude', 'chatgpt', 'openai', 'gemini', 'copilot', 'midjourney', 'icloud', 'assinatura', 'prime', 'crunchyroll', 'canva'],
   compras: ['roupa', 'roupas', 'tenis', 'sapato', 'shopping', 'presente', 'shopee', 'shein', 'amazon'],

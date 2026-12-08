@@ -107,3 +107,40 @@ test('3.2.5: print de app: lê a forma e o banco escritos e monta a descrição 
   assert.equal(p.accountId, 'nu');
   assert.equal(lerPag(pagamentoDoPrint({ forma: 'pix', pagamento: 'Pix' }).print, contas).forma, 'pix');
 });
+
+// 3.2.6 (JF, 08/12: Meli+, Shopee VIP, Amazon Prime, Multishow, CPF; "tenho que ver se ainda vale a pena")
+import { clubePagoSemUso, resumoClubes } from '../js/caos/economia.js';
+
+test('3.2.6: lojas online com clube pago, com o que o clube dá e sem preço', () => {
+  const uso = { vezes: 5, totalCents: 50000 };
+  assert.match(dicaDaRede(redeDoTexto('compra na shopee'), { uso }), /Shopee VIP \(frete grátis e cupons/);
+  assert.match(dicaDaRede(redeDoTexto('mercado livre'), { uso }), /Meli\+.*Disney\+/);
+  assert.match(dicaDaRede(redeDoTexto('amazon'), { uso }), /Amazon Prime/);
+  assert.doesNotMatch(dicaDaRede(redeDoTexto('mercado livre'), { uso }), /R\$ \d+,\d0 por mês/);
+  assert.match(dicaDaRede(redeDoTexto('multishow')), /clube de ofertas do Multishow.*CPF/);
+});
+
+test('3.2.6: clube pago quase sem uso vira aviso; a mensalidade não conta como uso', () => {
+  const gastos = [
+    { id: 'c', date: '2026-12-01', note: 'Clube iFood', amountCents: 1290 },
+    { id: 'p', date: '2026-12-03', note: 'iFood', amountCents: 4000 },
+  ];
+  assert.match(clubePagoSemUso(gastos, [], '2026-12-08'), /Clube iFood, mas usou o iFood só 1 vez/);
+  const muito = [...gastos, ...[4, 5, 6].map(d => ({ id: `x${d}`, date: `2026-12-0${d}`, note: 'ifood', amountCents: 3000 }))];
+  assert.equal(clubePagoSemUso(muito, [], '2026-12-08'), null);
+  assert.match(clubePagoSemUso([], [{ nome: 'Shopee VIP' }], '2026-12-08'), /Shopee VIP, mas não vi nenhum gasto na Shopee/);
+  assert.equal(clubePagoSemUso([{ id: 'a', date: '2026-12-02', note: 'iFood', amountCents: 3000 }], [], '2026-12-08'), null);
+});
+
+test('3.2.6: "meus clubes valem a pena?" faz a conta de cada um', () => {
+  const dados = { expenses: [{ id: 'c', date: '2026-12-01', note: 'Meli+', amountCents: 990 }], incomes: [], categories: [], accounts: [], budgets: {}, compromissos: [{ nome: 'Clube iFood' }] };
+  const r = conversar('meus clubes valem a pena?', dados, { memory: memoriaInicial(), today: '2026-12-08', rng: () => 0.5 });
+  assert.match(r.fala.texto, /Meli\+: 0 usos/);
+  assert.match(r.fala.texto, /Clube iFood: 0 usos/);
+  assert.match(resumoClubes([], [], '2026-12-08'), /Não achei clube pago/);
+});
+
+test('3.2.6: quem já paga o clube não recebe a propaganda do clube', () => {
+  assert.equal(dicaDaCompra({ texto: 'Clube iFood', expenses: [], accounts: [], data: '2026-12-08' }), null);
+  assert.equal(dicaDaCompra({ texto: 'iFood', expenses: [{ id: 'c', date: '2026-11-20', note: 'Clube iFood', amountCents: 1290 }], accounts: [], data: '2026-12-08' }), null);
+});

@@ -16,7 +16,7 @@ import { acharMoedaJogo, lerPacote, DICA_SEGURANCA, MOEDAS_JOGOS } from './moeda
 import { lerPorcentagem, textoPorcentagem, lerOfertas, analisarOfertas, textoOfertas, lerOfertaUnica, textoOfertaUnica } from './ofertas.js';
 import { lerComparacaoPreco, textoComparacaoPreco } from './precos.js';
 import { nomeImproprio, AVISO_NOME_IMPROPRIO } from './nome.js';
-import { dicaDaCompra, textoCartaoDaLoja, textoClubeDoApp, redeDoTexto, usoDaRede } from './economia.js';
+import { dicaDaCompra, textoCartaoDaLoja, textoClubeDoApp, redeDoTexto, usoDaRede, resumoClubes } from './economia.js';
 
 const GLOSSARIO_POR_TERMO = new Map(GLOSSARIO.map(g => [g.termo, g]));
 import { textoTendencia, quandoFoi, mercadoVelho, MOEDAS } from '../mercado.js';
@@ -90,7 +90,8 @@ const SINONIMOS = {
     'airsoft', 'tiro esportivo', 'stand de tiro', 'clube de tiro', 'circo', 'parque de diversao', 'parque de diversoes', 'show', 'ingresso', 'estadio', // 2.3.4.8
     'mega sena', 'megasena', 'mega da virada', 'mega', 'quina', 'lotofacil', 'lotomania', 'dupla sena', 'timemania', 'dia de sorte', 'super sete', 'loteria', 'loterica', 'raspadinha', 'raspadinhas', 'fezinha', 'bolao'],
   // revisão do Gemini (16/11): jogo tinha ficado em Lazer depois que a categoria Jogos nasceu (2.2.8)
-  jogos: ['jogos', 'jogo', 'game', 'games', 'steam', 'psn', 'xbox', 'nintendo', 'skin', 'passe de batalha', 'robux', 'vbucks'],
+  // 3.2.6 (JF, 08/12: "Steam, Roblox, Epic Games… cai direto na categoria, pra não ter erro"): lojas de jogo pelo nome
+  jogos: ['jogos', 'jogo', 'game', 'games', 'steam', 'psn', 'xbox', 'nintendo', 'skin', 'passe de batalha', 'robux', 'vbucks', 'roblox', 'epic', 'epic games', 'riot', 'riot points', 'valorant', 'league of legends', 'garena', 'free fire', 'nuuvem', 'blizzard', 'battle net', 'ubisoft', 'ea play', 'gog', 'game pass', 'playstation', 'fortnite', 'minecraft', 'genshin'],
   // Streaming (06/11, pedido do JF): fica explícito, separado de Lazer e de Contas
   streaming: ['streaming', 'netflix', 'mercado play', 'disney', 'disney plus', 'hbo', 'hbo max', 'max', 'paramount',
     'paramount plus', 'prime video', 'amazon prime', 'globoplay', 'apple tv', 'crunchyroll', 'spotify', 'deezer',
@@ -1764,6 +1765,8 @@ function entenderSimples(t, { categories = [], anterior = null } = {}) {
   if (!perguntaDeSignificado && /\b(o que (eu )?tenho parcelado|minhas parcelas|quais (sao )?(as |minhas )?parcelas|compras parceladas|quanto falta (pagar )?(das|de) parcelas|parcelas (que faltam|pra pagar|futuras))\b/.test(t)) return { ...r, intent: 'parcelados' };
   if (!perguntaDeSignificado && /\b(quanto (eu )?(tenho|resta|sobra|ainda tenho) de limite|meu limite|limite disponivel|limite livre)\b/.test(t)) return { ...r, intent: 'cartao' };
   if (!perguntaDeSignificado && /(cartao|fatura|limite (do|no) cartao)/.test(t) && !/\b(como|onde|quero|preciso|queria)\b.*\b(cadastr|adicion|registr|coloc|ponho|crio|criar)/.test(t)) return { ...r, intent: 'cartao' };
+  // 3.2.6 (JF, 08/12: "tenho Clube iFood, Meli+, Shopee… tenho que ver se ainda vale a pena")
+  if (!r.valor && /\b(meus|minhas) (clubes|assinaturas)\b/.test(t) && /(vale|compensa|valem|compensam|usando|uso|cancelar)/.test(t)) return { ...r, categoria: null, intent: 'clubes_valem' };
   if (/((o que|quanto) (eu )?(ainda )?tenho (pra|para|de) pagar|falta pagar|contas? (do|deste|desse) mes|vencimento|quando vence|o que vence|tenho conta|compromissos?|minhas contas fixas|assinaturas)/.test(t)) return { ...r, intent: 'pagar' };
   const querFazer = /\b(quero|preciso|queria|gostaria de) (anotar|lancar|registrar|adicionar|cadastrar|colocar|planejar|fazer|ligar|instalar|mandar)\b/.test(t);
   if (!/^como\b/.test(t) && !querFazer && /(o que (eu )?planejei|meus planos|planejamento|planos? (do|deste|desse|pro|para o) mes|o que (eu )?vou comprar|planejad|programad|o que (mais )?(eu )?tenho (pra|para) (esse|este|o) mes|o que mais (eu )?(tenho|vou))/.test(t)) return { ...r, intent: 'planos' };
@@ -3278,6 +3281,7 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
     }
     // 3.2.5 (JF, 07/12: "podemos criar um avatar chamado economista"): dica de economia sai com o Economista
     case 'dica_cartao_loja': return { fato: textoCartaoDaLoja(), avatar: 'plano_economizar' };
+    case 'clubes_valem': return { fato: resumoClubes(expenses, dados.compromissos || [], today), avatar: 'plano_economizar' };
     case 'dica_clube': {
       const rede = redeDoTexto(intencao.t);
       if (rede?.pago) return { fato: textoClubeDoApp(rede, usoDaRede(rede, expenses, today)), avatar: 'plano_economizar' };
