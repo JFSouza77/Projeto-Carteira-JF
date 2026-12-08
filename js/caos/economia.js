@@ -13,8 +13,8 @@ export const REDES = Object.freeze([
   { nome: 'Assaí', re: /\bassai\b/, cartao: 'Passaí (Assaí)', clube: 'o app Meu Assaí', app: true },
   { nome: "Sam's Club", re: /\bsam.?s( club)?\b/, cartao: "Cartão Sam's Club" },
   { nome: 'Pão de Açúcar', re: /\bpao de acucar\b/, cartao: 'Cartão Pão de Açúcar', clube: 'o programa de fidelidade deles' },
-  { nome: 'Extra', re: /\b(mercado extra|supermercado extra|hiper extra|no extra)\b/, cartao: 'Cartão Extra', clube: 'o Clube Extra' },
-  { nome: 'Extrabom', re: /\bextrabom\b/, clube: 'o Clube Extrabom' },
+  { nome: 'Extra', re: /\b(mercado extra|supermercado extra|hiper extra|no extra)\b(?! ?bom)/, cartao: 'Cartão Extra', clube: 'o Clube Extra' },
+  { nome: 'Extrabom', re: /\bextra ?bom\b/, clube: 'o Clube Extrabom' }, // 3.3.3 (JF, 08/12): também escrito "Extra Bom"
   { nome: 'Carone', re: /\bcarone\b/, clube: 'o Clube Carone' },
   { nome: 'Muffato', re: /\b(muffato|max atacadista)\b/, cartao: 'Crediffato (Muffato)' },
   { nome: 'Zaffari', re: /\bzaffari\b/, cartao: 'Zaffari Card' },
@@ -33,11 +33,29 @@ export const REDES = Object.freeze([
   { nome: 'Mercado Livre', re: /\b(mercado livre|meli)\b/, clube: 'o Meli+', pago: true, clubeRe: /\bmeli ?(\+|mais|plus)/,
     beneficio: 'frete grátis e cashback; os planos maiores ainda trazem streaming (Disney+ no Total; Netflix, HBO Max, Disney+ e Apple TV+ no Mega) e parte do catálogo do Mercado Play' },
   { nome: 'Shopee', re: /\bshopee\b/, clube: 'a Shopee VIP', pago: true, clubeRe: /\bshopee vip\b/, beneficio: 'frete grátis e cupons todo mês' },
-  { nome: 'Amazon', re: /\bamazon\b/, clube: 'o Amazon Prime', pago: true, clubeRe: /\b(amazon )?prime\b(?! ?video)/, beneficio: 'frete grátis mais rápido e o Prime Video' },
+  // 3.3.3 (JF, 08/12: "tá comprando muito na Amazon? tem o Prime… e considere o cartão Amazon, alivia a fatura do cartão
+  // principal"; conferido na internet: cartão Bradescard Mastercard, sem anuidade, devolve pontos nas compras da Amazon,
+  // mais pra quem é Prime). Limite e parcelas dependem da análise e da oferta: ele não promete valor.
+  { nome: 'Amazon', re: /\bamazon\b/, clube: 'o Amazon Prime', pago: true, clubeRe: /\b(amazon )?prime\b(?! ?video)/, beneficio: 'frete grátis mais rápido e o Prime Video',
+    cartao: 'Cartão Amazon', sobreCartao: 'é sem anuidade e devolve pontos nas compras da Amazon (mais ainda pra quem é Prime). Usado só pra Amazon, ele tira essas compras da fatura do seu cartão principal. Antes de parcelar, confere no fechamento do pedido se tem juros' },
   { nome: 'Multishow', re: /\bmultishow\b/, clube: 'o clube de ofertas do Multishow' }, // JF, 08/12 (rede que ele conhece)
   { nome: 'Comper', re: /\b(comper|fort atacadista)\b/, clube: 'o Clube Mais' }, // 3.2.6: Comper e Fort, clube no CPF
+  // 3.3.3 (JF, 08/12: "farmácias também dão desconto pelo app ou no clube; dando o CPF"; conferido na internet). Em 2026
+  // a Justiça condenou a Raia Drogasil por condicionar desconto ao CPF: o texto diz que o CPF é escolha da pessoa.
+  { nome: 'Pague Menos', re: /\bpague ?menos\b/, dica: 'a Pague Menos tem o Cliente Ouro, programa de fidelidade de graça, e o app deles tem cashback e desconto só seu. Vale se cadastrar se você compra lá sempre.' },
+  { nome: 'Drogasil', re: /\b(drogasil|droga ?raia|raia)\b/, dica: 'a Drogasil e a Droga Raia têm o programa Mais Saúde, com pontos Stix que viram desconto no caixa. É de graça, pelo app ou na loja. Dar o CPF é escolha sua.' },
+  { nome: 'Pacheco', re: /\b(drogarias? pacheco|pacheco|drogaria sao paulo)\b/, dica: 'na Pacheco (e na Drogaria São Paulo, do mesmo grupo) tem desconto de laboratório em remédio, ativado pelo CPF, e cupom no app. Antes de pagar, pergunta no caixa se o seu remédio entra.' },
+  // 3.3.3 (JF, 08/12: "postos também dão desconto se abastecer pelo app: Ipiranga, Shell, Petrobras"; conferido na
+  // internet: Km de Vantagens/Abastece Aí, Shell Box, Premmia com cupons; a ALE é pela Livelo). O Atlântica eu não confirmei.
+  { nome: 'Ipiranga', re: /\b(ipiranga|ampm|am pm)\b/, dica: 'o Ipiranga tem o Km de Vantagens: pagando pelo app Abastece Aí você junta pontos que viram desconto no combustível. É de graça.' },
+  { nome: 'Shell', re: /\bshell\b/, dica: 'pagando pelo app Shell Box você junta pontos e às vezes pega desconto no combustível. É de graça; só fica de olho que os pontos vencem.' },
+  { nome: 'Petrobras', re: /\b(petrobras|posto br|postos br|br mania)\b/, dica: 'nos postos Petrobras tem o Premmia: pelo app você junta pontos e recebe cupom de desconto no abastecimento. É de graça.' },
+  { nome: 'Ale', re: /\b(posto ale|postos ale|ale combustiveis)\b/, dica: 'nos postos ALE o desconto é pela Livelo: no app da Livelo você cadastra o cartão e escolhe entre juntar pontos ou ganhar desconto no abastecimento.' },
   { nome: '99', re: /(\b99 ?(food|pop|pay|taxi|moto)\b|\b(na|da|pela) 99\b(?! ?(reais|real|conto|pila))|^99$)/, cupons: true },
 ]);
+
+export const SPARCELADO = /\b(s ?parcelado|shopee (pay )?parcelad[oa]|parcelado da shopee|spaylater)\b/;
+export const AVISO_SPARCELADO = 'De olho no SParcelado: é um crédito da própria Shopee e, parcelando, quase sempre tem juros (e a taxa muda de pessoa pra pessoa). Antes de confirmar, olha o custo total no app; se der, compra à vista ou no cartão sem juros. E atrasar a parcela trava a conta da Shopee.';
 
 const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -68,7 +86,8 @@ const CUIDADO_CARTAO = 'Só compensa se pagar a fatura inteira em dia: juros de 
  */
 export function dicaDaRede(rede, { jaTem = false, pagouComEle = false, seed = 0, uso = null } = {}) {
   if (!rede) return null;
-  if (rede.pago || rede.cupons) return dicaDoApp(rede, uso);
+  if (rede.pago || rede.cupons) return dicaDoApp(rede, uso, jaTem);
+  if (rede.dica) return `Dica de economia: ${rede.dica}`; // 3.3.3: farmácia e posto
   if (pagouComEle) return rede.clube ? `E se ainda não entrou ${no(rede.clube)}, vale: desconto de membro em cima do desconto do cartão.` : null;
   const partes = [];
   if (rede.cartao && !jaTem) {
@@ -85,12 +104,14 @@ const reais = c => `R$ ${(c / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\
  * 3.2.5: dica de app de entrega/corrida. `uso` = { vezes, totalCents } nos últimos 30 dias (opcional). Clube pago:
  * com 4 usos ou mais, ele manda fazer a conta da mensalidade; com pouco uso, lembra que não compensa e indica cupom.
  */
-function dicaDoApp(rede, uso) {
+function dicaDoApp(rede, uso, jaTemCartao = false) {
   const vezes = uso?.vezes || 0;
   const cupom = `${rede.nome === 'Shopee' ? 'Na' : 'No'} ${rede.nome}, antes de fechar o pedido, dá uma olhada na parte de cupons e promoções: quase sempre tem algum.`;
   if (!rede.pago) return `Dica de economia: ${cupom.replace(/^N/, 'n')}`;
   const temQue = rede.beneficio ? ` (${rede.beneficio})` : '';
-  if (vezes >= 4) return `Você usou ${oNome(rede)} ${vezes} vezes nos últimos 30 dias (${reais(uso.totalCents)}). Sabia que tem ${rede.clube}${temQue}? É pago por mês, então faz a conta: só compensa se o que ele te devolve passar da mensalidade.`;
+  // 3.3.3 (JF, 08/12): comprando muito na Amazon, além do Prime, o cartão Amazon (se a pessoa ainda não tem)
+  const doCartao = rede.sobreCartao && !jaTemCartao ? ` E se couber no seu orçamento, considera o ${rede.cartao}: ${rede.sobreCartao}.` : '';
+  if (vezes >= 4) return `Você usou ${oNome(rede)} ${vezes} vezes nos últimos 30 dias (${reais(uso.totalCents)}). Sabia que tem ${rede.clube}${temQue}? É pago por mês, então faz a conta: só compensa se o que ele te devolve passar da mensalidade.${doCartao}`;
   return `Dica de economia: ${cupom.replace(/^N/, 'n')} ${maiuscula(rede.clube)}${temQue} é pago por mês: só compensa pra quem usa toda semana.`;
 }
 const maiuscula = c => c.charAt(0).toUpperCase() + c.slice(1);
@@ -112,6 +133,9 @@ export function usoDaRede(rede, expenses = [], today) {
  * Compra numa rede conhecida, primeira do mês nessa rede (`excluirId` = a própria compra, se já foi gravada).
  */
 export function dicaDaCompra({ texto, accountId = null, expenses = [], accounts = [], data, seed = 0, excluirId = null }) {
+  // 3.3.3 (JF, 08/12: "a Shopee tem o Shopee parcelado… tem juros, e os juros são bem chatinhos"; conferido: o SParcelado
+  // é crédito da própria Shopee, com juros que mudam de pessoa pra pessoa): aviso toda vez que aparece
+  if (SPARCELADO.test(norm(texto))) return AVISO_SPARCELADO;
   const rede = redeDoTexto(texto);
   if (!rede) return null;
   // 3.2.6: anotou a mensalidade do clube, ou já paga o clube: não oferece o clube que a pessoa já tem
@@ -156,7 +180,7 @@ export function textoClubeDoApp(rede, uso) {
 /** Resposta pra "vale a pena fazer cartão da loja?" / "clube de desconto compensa?". */
 export function textoCartaoDaLoja({ clube = false } = {}) {
   return clube
-    ? 'Clube de desconto e app de mercado (tipo o Clube Extra, o Clube Extrabom, o Clube Carone, o app do Atacadão, o Meu Carrefour) costumam valer: são de graça (baixa o app ou dá o CPF no caixa) e dão preço menor em vários produtos. Já clube de app de entrega e corrida (Clube iFood, Uber One, Rappi Prime) é pago por mês: só compensa pra quem usa toda semana. Só cuidado pra não comprar o que não ia comprar só porque está "com desconto de clube".'
+    ? 'Clube de desconto e app de mercado (tipo o Clube Extra, o Clube Extrabom, o Clube Carone, o app do Atacadão, o Meu Carrefour) costumam valer: são de graça (baixa o app ou dá o CPF no caixa) e dão preço menor em vários produtos. Farmácia e posto também têm (Pague Menos, Drogasil, Pacheco; Ipiranga, Shell, Petrobras): programa de graça pelo app ou no CPF. Já clube de app de entrega e corrida (Clube iFood, Uber One, Rappi Prime) é pago por mês: só compensa pra quem usa toda semana. Só cuidado pra não comprar o que não ia comprar só porque está "com desconto de clube".'
     : `${IRONIA_CARTAO[0]} Em vários mercados (Atacadão, Carrefour, Assaí…) quem paga com o cartão da loja ganha preço melhor ou parcelamento. ${CUIDADO_CARTAO}`;
 }
 
