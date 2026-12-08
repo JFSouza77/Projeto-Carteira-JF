@@ -567,6 +567,21 @@ export async function confirmarAcao(i, ok) {
       addMsg({ de: 'caos', texto: `Pronto: as ${p.vezes} parcelas de ${formatBRL(p.valorCents)} estão em 📅 Mês → Compromissos. Quando pagar cada uma, me fala "paguei a parcela" ou toca em Lançar lá.` });
       return;
     }
+    if (a.tipo === 'editar_conta') {
+      // 3.4.6 (JF, 08/12: "esse auxílio caiu no C6 Bank"): muda só a conta do lançamento; o saldo das contas acompanha
+      const store = a.kind === 'entrada' ? db.STORES.incomes : db.STORES.expenses;
+      const lista = a.kind === 'entrada' ? state.incomes : state.expenses;
+      const x = lista.find(e => e.id === a.id);
+      const conta = state.accounts.find(c => c.id === a.accountId);
+      if (!x || !conta) { addMsg({ de: 'caos', texto: 'Não achei mais esse lançamento ou essa conta. Foi apagado?' }); return; }
+      const novo = { ...x, accountId: conta.id, editadoEm: Date.now() };
+      await db.put(store, novo);
+      if (a.kind === 'entrada') state.incomes = state.incomes.map(e => (e.id === x.id ? novo : e));
+      else state.expenses = state.expenses.map(e => (e.id === x.id ? novo : e));
+      renderizar();
+      addMsg({ de: 'caos', texto: `Pronto: agora está no ${accountLabel(conta)}.` });
+      return;
+    }
     if (a.tipo === 'editar_valor') {
       // "errei, foi 45, não 50" (revisão do Gemini, 16/11): o C.A.O.S. propõe, a pessoa confirma, o app grava
       const x = state.expenses.find(e => e.id === a.expenseId);
