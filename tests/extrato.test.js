@@ -45,7 +45,7 @@ test('OFX: lê os lançamentos, separa gasto e entrada e deixa fatura paga desma
   assert.deepEqual(l.map(x => [x.tipo, x.valorCents, x.categoryId || x.sourceId, x.marcado]), [
     ['gasto', 8740, 'mercado', true], ['entrada', 350000, 'salario', true], ['gasto', 2590, 'transporte', true], ['gasto', 90000, 'outros', false]]);
   assert.equal(l[3].motivo, 'pagamento da fatura');
-  assert.deepEqual(resumoImportacao(l), { n: 3, gastos: 11330, entradas: 350000, desmarcados: 1 });
+  assert.deepEqual(resumoImportacao(l), { n: 3, gastos: 11330, entradas: 350000, cofrinho: 0, desmarcados: 1 });
 });
 
 test('o que já foi anotado (ou importado antes) vem desmarcado', () => {

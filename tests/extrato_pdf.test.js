@@ -43,16 +43,18 @@ test('Mercado Pago (descrição centralizada): data, valor, descrição em 2 lin
   assert.equal(r.itens[0].idBanco, 'Mercado Pago:111111111111');
 });
 
-test('Mercado Pago na conferência: Pix pra si mesmo e cofrinho vêm desmarcados; rendimento e salário entram', () => {
+test('Mercado Pago na conferência: Pix pra si mesmo vem desmarcado; cofrinho vai pro cofrinho; rendimento e salário entram', () => {
   const r = lerExtratoPdf(MP);
   const l = prepararImportacao(r, { id: 'c1', tipo: 'conta' }, { categoria: () => 'mercado', categories: [{ id: 'mercado' }, { id: 'outros' }], today: '2026-12-07' });
   assert.deepEqual(l.map(x => [x.tipo, x.marcado, x.motivo]), [
     ['entrada', true, ''],
     ['entrada', true, ''],
     ['gasto', false, 'entre contas suas'],
-    ['gasto', false, 'entre contas suas'],
+    ['gasto', true, ''], // 2.8.4.3 (JF, 08/12): "Reserva por gasto Cofrinho" vai pro cofrinho do banco
     ['gasto', true, ''],
   ]);
+  assert.equal(l[3].cofrinho, 'ida');
+  assert.equal(l[3].destino, 'vai pro cofrinho');
   assert.equal(l[1].sourceId, 'rendimento');
 });
 
@@ -114,7 +116,8 @@ test('PicPay (dia por extenso, hora na linha, resto da descrição embaixo, fatu
     ['2026-11-21', -4290, 'Pix enviado LOJA FICTICIA PAGAMENTOS LTDA'],
   ]);
   const l = prepararImportacao(r, { id: 'p', tipo: 'conta' }, { categories: [{ id: 'outros' }], today: '2026-12-07' });
-  assert.deepEqual(l.map(x => x.motivo), ['entre contas suas', 'pagamento da fatura', 'entre contas suas', '']);
+  assert.deepEqual(l.map(x => x.motivo), ['', 'pagamento da fatura', 'entre contas suas', '']);
+  assert.equal(l[0].cofrinho, 'ida'); // 2.8.4.3: "Troco guardado No cofrinho" vai pro cofrinho
 });
 
 test('PDF sem texto ou sem lançamento: explica o que fazer', () => {
