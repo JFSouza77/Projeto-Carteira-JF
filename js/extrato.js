@@ -2,7 +2,7 @@
 // extrato que o app do banco deixa baixar (arquivo OFX ou CSV). Nada vai pra internet: o arquivo é lido aqui no aparelho.
 // Funções puras: lê o texto, devolve a lista pra pessoa conferir. Quem grava é a UI, depois do Confirmar.
 
-import { toISODate } from './engine.js';
+import { formatBRL, toISODate } from './engine.js';
 
 /** Lê os bytes do arquivo: UTF-8; se vier com letra quebrada (banco antigo manda em Windows-1252), tenta de novo. */
 export function textoDoArquivo(bytes) {
@@ -442,21 +442,41 @@ function mesmoDono(desc, titular) {
 export function prepararImportacao(lido, conta, { expenses = [], incomes = [], categories = [], categoria = () => null, fonte = () => null, today = toISODate(), accounts = [] } = {}) {
   const ehCartao = conta?.tipo === 'cartao';
   const cartao = cartaoDoBanco(conta, accounts); // 2.5.6.1: compra no crédito vai pro cartão do banco
-  const daConta = [...expenses.map(e => ({ ...e, sinal: -1 })), ...incomes.map(i => ({ ...i, sinal: 1 }))].filter(x => x.accountId === conta?.id || (cartao && x.accountId === cartao.id));
+  // 2.8.4.2 (JF, 08/12: "eu já declarei essa entrada de 2.500, meu medo é ele anotar 2 vezes… anotei o vale transporte
+  // pro dia 2, mas no extrato veio dia 1, dia 3 ou uns dias antes do mês"): o que foi anotado SEM conta também conta, e a
+  // janela é de até 5 dias pra qualquer lado (atravessa o mês). Entrada com valor quase igual (até 2% ou R$ 2) também.
+  const daConta = [...expenses.map(e => ({ ...e, sinal: -1 })), ...incomes.filter(i => !i.prevista).map(i => ({ ...i, sinal: 1 }))]
+    .filter(x => x.accountId === conta?.id || (cartao && x.accountId === cartao.id) || !x.accountId);
   const usados = new Set();
-  const perto = (a, b) => Math.abs(new Date(`${a}T12:00:00`) - new Date(`${b}T12:00:00`)) <= 2 * 864e5;
+  const dias = (a, b) => Math.round(Math.abs(new Date(`${a}T12:00:00`) - new Date(`${b}T12:00:00`)) / 864e5);
+  const quaseIgual = (a, b) => Math.abs(a - b) <= Math.max(200, Math.round(b * 0.02));
+  // o mais parecido primeiro, em 3 rodadas pra uma entrada "quase igual" não roubar a igual: mesmo id do banco; valor
+  // igual e a data mais perto; e (só entrada) valor quase igual
+  const maisPerto = (l, data) => l.sort((a, b) => dias(a.date, data) - dias(b.date, data) || (a.accountId ? -1 : 1))[0];
+  const achados = new Map();
+  const rodada = (teste, extra = {}) => lido.itens.forEach((it0, n) => {
+    if (achados.has(n)) return;
+    const it = inverterSinal(it0);
+    const gasto = it.valorCents < 0, valor = Math.abs(it.valorCents);
+    const livres = daConta.filter(x => !usados.has(x.id) && teste(x, it, gasto, valor));
+    const x = maisPerto(livres, it.data);
+    if (x) { usados.add(x.id); achados.set(n, { ...x, ...extra }); }
+  });
   // 2.5.7.3 (JF, 07/12: "o Inter eu uso muito o cartão de crédito"): fatura de cartão costuma trazer a compra com valor
   // positivo. No cartão, se a maioria vem positiva, positivo é compra e negativo é pagamento/estorno.
   const pos = lido.itens.filter(i => i.valorCents > 0).length;
   const inverter = ehCartao && !lido.cartao && pos > lido.itens.length - pos;
+  function inverterSinal(it0) { return inverter ? { ...it0, valorCents: -it0.valorCents } : it0; }
+  const tipoPerto = (x, it, gasto) => x.sinal === (gasto ? -1 : 1) && x.date && dias(x.date, it.data) <= 5;
+  rodada((x, it) => !!it.idBanco && x.importId === it.idBanco, { mesmaOperacao: true });
+  rodada((x, it, gasto, valor) => tipoPerto(x, it, gasto) && x.amountCents === valor);
+  rodada((x, it, gasto, valor) => !gasto && tipoPerto(x, it, gasto) && quaseIgual(x.amountCents, valor));
   return lido.itens.map((it0, n) => {
-    const it = inverter ? { ...it0, valorCents: -it0.valorCents } : it0;
+    const it = inverterSinal(it0);
     const gasto = it.valorCents < 0;
     const valor = Math.abs(it.valorCents);
     const desc = lojaDaMaquininha(it.descricao).replace(/\s+/g, ' ').trim().slice(0, 120);
-    const igual = daConta.find(x => !usados.has(x.id) && ((it.idBanco && x.importId === it.idBanco)
-      || (x.sinal === (gasto ? -1 : 1) && x.amountCents === valor && perto(x.date, it.data))));
-    if (igual) usados.add(igual.id);
+    const igual = achados.get(n) || null;
     // 2.5.7.3: "Pagamento BANCO INTER" saindo do C6 = fatura do cartão Inter (já contado nas compras do cartão)
     const faturaOutro = gasto && !ehCartao && /\b(pagamento|pagto|pgto|boleto)\b/i.test(desc) && accounts.some(a => a.tipo === 'cartao' && a.modalidade !== 'parcelado' && a.id !== cartao?.id && palavraDoBanco(a.bank, desc));
     const fatura = (PAGOU_FATURA.test(desc) && (ehCartao ? !gasto : gasto)) || faturaOutro;
@@ -483,13 +503,36 @@ export function prepararImportacao(lido, conta, { expenses = [], incomes = [], c
     if (categoryId && !categories.some(c => c.id === categoryId)) categoryId = null;
     const semCategoria = gasto && (!categoryId || categoryId === 'outros');
     if (gasto && !categoryId) categoryId = 'outros';
-    const motivo = igual ? 'já anotado' : fatura ? 'pagamento da fatura' : voltaFatura ? 'volta do pagamento da fatura' : entreContas ? 'entre contas suas' : futuro ? 'data futura' : ehCartao && !gasto ? 'estorno ou crédito' : '';
+    // 2.8.4.2: o que parece já anotado vem desmarcado com o porquê (dia e valor de cada lado); marcar = anotar de novo
+    const difData = igual && !igual.mesmaOperacao && igual.date !== it.data, difValor = igual && !igual.mesmaOperacao && igual.amountCents !== valor;
+    const motivo = igual ? (difData || difValor ? `parece o que você já anotou: ${formatBRL(igual.amountCents)} em ${diaMes(igual.date)}${igual.accountId ? '' : ', sem conta'}. Marque só se for outro` : 'já anotado') : fatura ? 'pagamento da fatura' : voltaFatura ? 'volta do pagamento da fatura' : entreContas ? 'entre contas suas' : futuro ? 'data futura' : ehCartao && !gasto ? 'estorno ou crédito' : '';
     const proCartao = gasto && it.cartao === 'credito' && cartao;
     return { n, tipo: gasto ? 'gasto' : 'entrada', data: it.data, valorCents: valor, descricao: desc, categoryId, sourceId,
       contaId: proCartao ? cartao.id : conta?.id, ...(proCartao ? { destino: 'vai pro cartão' } : it.cartao === 'misto' && gasto ? { destino: 'saldo + cartão: confira' } : {}),
       ...(semCategoria ? { semCategoria: true } : {}), ...(palpite ? { palpite } : {}),
-      idBanco: it.idBanco || `${it.data}|${it.valorCents}|${desc.toLowerCase()}`, marcado: !motivo, motivo };
+      idBanco: it.idBanco || `${it.data}|${it.valorCents}|${desc.toLowerCase()}`, marcado: !motivo, motivo,
+      ...(igual && !igual.mesmaOperacao ? { jaAnotado: { id: igual.id, tipo: igual.sinal < 0 ? 'gasto' : 'entrada', date: igual.date, amountCents: igual.amountCents, semConta: !igual.accountId } } : {}) };
   });
+}
+
+const diaMes = iso => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+
+/**
+ * 2.8.4.2 (JF, 08/12: "ele presume que eu só errei a data… e pergunta"): depois de importar, o que ficou de fora por já
+ * estar anotado com OUTRA data ou sem conta vira uma proposta do C.A.O.S.: acertar a data pelo extrato e pôr na conta.
+ * Devolve { texto, acao } ou null. Pura.
+ */
+export function propostaDosJaAnotados(linhas, conta) {
+  const fora = linhas.filter(l => !l.marcado && l.jaAnotado);
+  if (!fora.length) return null;
+  const acertar = fora.filter(l => l.jaAnotado.date !== l.data || l.jaAnotado.semConta);
+  const base = `Deixei de fora ${fora.length === 1 ? '1 lançamento que você já tinha anotado' : `${fora.length} lançamentos que você já tinha anotado`}, pra não contar duas vezes.`;
+  if (!acertar.length) return { texto: `${base} Se algum era outro mesmo, importe de novo e marque ele na lista.`, acao: null };
+  const lista = acertar.slice(0, 8).map(l => `• ${l.descricao || (l.tipo === 'gasto' ? 'Gasto' : 'Entrada')} ${formatBRL(l.valorCents)}: ${l.jaAnotado.date !== l.data ? `você anotou ${diaMes(l.jaAnotado.date)}, o banco diz ${diaMes(l.data)}` : 'estava sem conta'}`).join('\n');
+  return {
+    texto: `${base} ${acertar.length === 1 ? 'Nesse' : 'Nesses'}, acho que só a data (ou a conta) ficou diferente:\n${lista}\nQuer que eu acerte pelo extrato${acertar.some(l => l.jaAnotado.semConta) ? ` e ponha em ${conta?.bank || 'essa conta'}` : ''}? Se era outro lançamento mesmo, importe de novo e marque ele na lista.`,
+    acao: { tipo: 'acertar_anotados', itens: acertar.slice(0, 8).map(l => ({ id: l.jaAnotado.id, tipo: l.jaAnotado.tipo, date: l.data, accountId: l.jaAnotado.semConta ? (l.contaId || conta?.id || null) : null })) },
+  };
 }
 
 /** Totais do que está marcado: pra mostrar no botão ("Importar 38: R$ 2.100 de gastos e R$ 3.000 de entradas"). */

@@ -674,6 +674,22 @@ export async function confirmarAcao(i, ok) {
         : `Transferência anotada: ${formatMoeda(a.amountCents, moedaDaConta(deC))}. Os saldos das duas contas já mudaram.` });
       return;
     }
+    if (a.tipo === 'acertar_anotados') { // 2.8.4.2 (JF, 08/12): o que já estava anotado ganha a data (e a conta) do extrato
+      let n = 0;
+      for (const it of a.itens || []) {
+        const entrada = it.tipo === 'entrada';
+        const lista = entrada ? state.incomes : state.expenses;
+        const x = lista.find(y => y.id === it.id);
+        if (!x) continue;
+        const novo = { ...editarLancamento(x, { date: it.date }, { kind: entrada ? 'entrada' : 'gasto' }), ...(it.accountId && !x.accountId ? { accountId: it.accountId } : {}) };
+        await db.put(entrada ? db.STORES.incomes : db.STORES.expenses, novo);
+        lista.splice(lista.indexOf(x), 1, novo);
+        n++;
+      }
+      renderContas(); renderizar();
+      addMsg({ de: 'caos', texto: n ? `Pronto: acertei ${n === 1 ? '1 lançamento' : `${n} lançamentos`} pela data do extrato. Nada foi anotado duas vezes.` : 'Não achei mais esses lançamentos. Confere no Mês?' });
+      return;
+    }
     if (a.tipo === 'criar_compromisso') { // 3.5.0 (JF, 08/12): agendamento do print que é conta → Mês → Compromissos
       const c = createCompromisso({ nome: a.nome, valorCents: a.valorCents, tipo: 'conta', categoryId: 'contas', dia: a.dia, cadaMeses: 1, inicioMes: a.inicioMes, accountId: a.accountId, vezes: a.vezes }, { categories: state.categories });
       await db.put(db.STORES.compromissos, c);

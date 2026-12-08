@@ -53,7 +53,7 @@ test('o que já foi anotado (ou importado antes) vem desmarcado', () => {
   const conta = { id: 'c6' };
   const expenses = [{ id: 'e1', accountId: 'c6', amountCents: 8740, date: '2026-12-02' }, { id: 'e2', accountId: 'c6', amountCents: 2590, date: '2026-11-01', importId: 'A3' }];
   const l = prepararImportacao(lido, conta, { expenses, categories: DEFAULT_CATEGORIES, today: '2026-12-04' });
-  assert.equal(l[0].motivo, 'já anotado');
+  assert.match(l[0].motivo, /já anotou: R\$\s?87,40 em 02\/12/); // 2.8.4.2: data diferente diz qual é
   assert.equal(l[2].motivo, 'já anotado');
   assert.equal(l[1].marcado, true);
 });

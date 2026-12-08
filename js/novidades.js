@@ -8,7 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.8.4 Alfa',
-    ate: '2.8.4.1',
+    ate: '2.8.4.2',
     data: '08/12/2026',
     nome: 'Rendimento é Entrada',
     t: 'O rendimento do print vira entrada, sem contar duas vezes.',
@@ -20,6 +20,8 @@ export const NOVIDADES = Object.freeze([
     ],
     qol: [
       '🛒 Gastos intactos: rendimento é entrada, não mexe nos gastos nem no orçamento.',
+      '🔂 Sem repetir: no extrato, o que você já anotou (até uns dias antes ou depois) vem desmarcado.',
+      '📅 Data acertada: se a data anotada difere do banco, eu pergunto se acerto pelo extrato.',
     ],
   },
   {

@@ -3,7 +3,7 @@
 
 import { $, esc, state, renderizar } from '../estado.js';
 import { fontesDoEspaco, accountLabel, createExpense, createIncome, formatBRL, sugerirCategoria, toISODate, depoisDoSaldo, palpitePelaHora } from '../engine.js';
-import { lerExtrato, lerExtratoPdf, mesmoBanco, prepararImportacao, resumoImportacao, textoDoArquivo, contaCertaDoExtrato, lugarDoLancamento } from '../extrato.js';
+import { lerExtrato, lerExtratoPdf, mesmoBanco, prepararImportacao, propostaDosJaAnotados, resumoImportacao, textoDoArquivo, contaCertaDoExtrato, lugarDoLancamento } from '../extrato.js';
 import { linhasDoPdf } from '../pdf.js';
 import { categoriaPeloNome } from '../caos/conversa.js';
 import * as db from '../db.js';
@@ -240,6 +240,9 @@ export async function confirmarImportacao(ev) {
   const r = resumoImportacao(linhas);
   toast(`Pronto! Importei ${r.n} de ${accountLabel(conta)}: ${[r.gastos ? `${formatBRL(r.gastos)} em gastos` : '', r.entradas ? `${formatBRL(r.entradas)} em entradas` : ''].filter(Boolean).join(' e ')}.${saldoNovo} Se uma categoria ficou errada, é só editar no Mês.`);
   alvo = null;
+  // 2.8.4.2 (JF, 08/12): o que já estava anotado com outra data (ou sem conta) o C.A.O.S. pergunta no Chat se acerta
+  const prop = propostaDosJaAnotados(linhas, conta);
+  if (prop) import('./chat.js').then(c => c.addMsg({ de: 'caos', texto: prop.texto, ...(prop.acao ? { acao: prop.acao } : {}) })).catch(() => {});
   // 2.5.6.2 (JF, 07/12): o que ficou sem categoria (ou foi palpite) eu pergunto um por um, pra ninguém ir pro lugar errado
   if (perguntar.length) setTimeout(() => comecarPerguntas(perguntar), 600);
 }
