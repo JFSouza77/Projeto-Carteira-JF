@@ -9,7 +9,7 @@ import {
   formiguinhas, FORMIGA_LIMITE_CENTS, resumoCartoes, distribuicaoDosSaldos, usoDasContas, textoPapel, sugestaoDePapel,
   palpitePelaHora, cdiEmUso, rendeuDesde, moedaDaConta, cotacaoDe, lancamentoNaConta, formatMoeda, contaEmReais, contaInternacional, resumoInternacional, MOEDAS_CONTA,
   cartaoDeLoja, estimativaAtraso,
-  ehContaBeneficio,
+  ehContaBeneficio, BANKS,
 } from '../engine.js';
 import { IDENTIDADE, textoPodeNaoPode, textoVida, textoComoFunciona, textoPrivacidade } from './identidade.js';
 import { acharTermo, ATUALIZADO_EM, GLOSSARIO } from './glossario.js';
@@ -39,6 +39,7 @@ const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLow
 // Palavras que levam a cada categoria (além do próprio nome dela)
 const SINONIMOS = {
   mercado: ['vale alimentacao', // 3.4.4: "no va" continua dizendo a categoria
+    'pao', 'paes', 'leite', 'ovos', 'arroz', 'feijao', 'acucar', // 3.4.5 (JF, 08/12: "3 de pão e 2 de leite"): comida de casa é Mercado
     'oleo de soja', 'oleo de cozinha', 'azeite', 'peixe', 'peixaria', 'carne', 'frango', // 2.3.6.16: óleo de cozinha não é do carro // 2.3.5.2
     'mercado', 'supermercado', 'feira', 'acougue', 'padaria', 'hortifruti', 'atacadao', 'compras do mes', 'cerveja', 'cervejas', 'refrigerante', 'refrigerantes', 'refri', 'coca', 'coca cola', 'bebida', 'bebidas',
     // 2.3.5.10 (JF, 19/11, no posto): refrigerante pelo nome e as redes de mercado
@@ -1945,7 +1946,7 @@ const TUTORIAL = {
   orcamento: 'Pra pôr orçamento: ⚙️ Ajustes (engrenagem no alto do Início) → Orçamentos, e coloca o limite do mês em cada categoria. Deixa vazio onde não quiser limite. Aí eu aviso em 80% e quando estourar.',
   conta: 'Pra adicionar uma conta: aba 🏦 Contas, escolhe o banco, coloca o saldo que aparece no app do banco e toca em Adicionar conta. Depois, ao lançar, escolhe a conta e eu acompanho o saldo. De vez em quando, toca em Atualizar saldo pra acertar com o banco.',
   mes: 'Pra planejar o mês: aba 📅 Mês. Em Compromissos você põe contas fixas, faturas, assinaturas e planos que se repetem (com o dia do vencimento). Em Planos do mês, o que quer comprar e quanto custa. Eu mostro a sobra prevista e respondo "cabe no mês?".',
-  cartao: 'Pra registrar um cartão de crédito: aba 🏦 Contas → Adicionar cartão de crédito. Coloca o banco, o limite, o dia que a fatura fecha, o dia que vence e quanto já está usado. Depois, ao lançar um gasto, escolhe o cartão em "Conta" e eu acompanho a fatura e o limite.',
+  cartao: 'Pra registrar um cartão de crédito: aba 🏦 Contas → Adicionar cartão ou crediário. Coloca o banco, o limite, o dia que a fatura fecha, o dia que vence e quanto já está usado. Depois, ao lançar um gasto, escolhe o cartão em "Conta" e eu acompanho a fatura e o limite.',
   foto: 'Pra mandar foto: em ➕ Lançar, toca em 📷 Foto do comprovante; ou aqui na conversa, no 📎. Com a IA online ligada (Ajustes), eu leio o valor sozinho e você só confirma.',
   lembrete: 'Pra ligar os lembretes: ⚙️ Ajustes → Lembretes, liga a chave e escolhe o horário. No iPhone só funciona com o app instalado na tela inicial e o servidor configurado.',
   instalar: 'Pra instalar: no Android, menu do Chrome → Instalar app. No iPhone, no Safari: Compartilhar → Adicionar à Tela de Início. No PC, o ícone de instalar na barra de endereço.',
@@ -2542,6 +2543,52 @@ function notaDaEntrada(t, fonte, accounts = []) {
   return (d[0].toUpperCase() + d.slice(1)).slice(0, 60);
 }
 
+/**
+ * 3.4.5 (JF, 08/12: "3 de pão e 2 de leite… 3 o quê? 3 centavos? 3 reais? Tem que ver"): frase com mais de um número.
+ * - tem total ("…por 15", "deu 15", "no total 15"): o total é o valor e os outros números são quantidade;
+ * - é lista ("3 de pão e 2 de leite", "20 no bobs e 30 no méqui"): devolve os itens com valor e nome.
+ * Devolve null quando a frase tem um número só (o caso de sempre).
+ */
+const TOTAL_DA_COMPRA = /\b(?:por|deu|da|dá|total(?: de)?|no total|ficou|saiu|custou|foram|foi tudo|tudo)\s+(?:r\$\s*)?(\d+(?:[.,]\d{1,2})?)\s*(?:reais|real|conto|pila)?\s*$/;
+export function itensDoGasto(t) {
+  t = String(t || '').replace(/\bdia \d{1,2}(\/\d{1,2}(\/\d{2,4})?)?\b/g, ' ').replace(/\s+/g, ' ').trim();
+  if ((t.match(/\d+(?:[.,]\d{1,2})?/g) || []).length < 2) return null;
+  const tot = t.match(TOTAL_DA_COMPRA);
+  const resto = tot ? t.slice(0, tot.index) : t;
+  const itens = [];
+  const re = /(\d+(?:[.,]\d{1,2})?)\s*(?:reais |real |conto |pila )?(?:de|no|na|nos|nas|em|do|da|pro|pra|com)\s+([a-z][a-z ]*?)(?=\s*(?:,|\be\b)\s*(?:mais\s+)?(?:r\$\s*)?\d|\s*,?\s*$)/g;
+  for (const m of resto.matchAll(re)) {
+    const nome = m[2].replace(/\s+\b(ontem|hoje|anteontem)\b.*$/, '').trim();
+    if (nome) itens.push({ valor: parseAmount(m[1]), nome });
+  }
+  if (tot) return { total: parseAmount(tot[1]), itens };
+  return itens.length >= 2 ? { itens } : null;
+}
+
+/**
+ * 3.4.5 (JF, 08/12: "eu tenho o cartão da Riachuelo; se eu quiser adicionar, não vou poder?"): a frase cita um banco ou
+ * loja da lista. Se tem cartão dele cadastrado, devolve só ele; se não tem, devolve o aviso de como cadastrar (em vez de
+ * responder sobre outro cartão).
+ */
+function cartaoCitado(t, cartoes) {
+  const chaves = b => {
+    const n = norm(b).replace(/^cartao /, '').replace(/\s*\(.*\)$/, '').trim();
+    const curto = n.replace(/\b(bank|banco|digital|pagamentos|s ?a)\b/g, ' ').replace(/\s+/g, ' ').trim();
+    return [...new Set([n, curto])].filter(k => k.length >= 2);
+  };
+  const esc = w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  let nomeado = null;
+  for (const b of BANKS) {
+    if (/^(outro|carteira)/i.test(b)) continue;
+    for (const k of chaves(b)) if (new RegExp(`\\b${esc(k)}\\b`).test(t) && (!nomeado || k.length > nomeado.k.length)) nomeado = { b, k };
+  }
+  if (!nomeado) return { nomeado: null, doNome: [], aviso: null };
+  const doNome = cartoes.filter(c => chaves(c.bank).some(k => k === nomeado.k || chaves(nomeado.b).includes(k)) || (c.nickname && norm(c.nickname).includes(nomeado.k)));
+  const aviso = doNome.length ? null
+    : `Não achei ${/^cartao /.test(norm(nomeado.b)) ? 'o' : 'cartão do'} ${nomeado.b} nas suas contas. Dá pra cadastrar, sim: aba 🏦 Contas → "Adicionar cartão ou crediário", escolhe ${nomeado.b} na lista "Banco ou loja" e coloca o limite, o dia que a fatura fecha e o dia que vence. Aí eu acompanho a fatura dele junto com os outros.`;
+  return { nomeado, doNome, aviso };
+}
+
 export function descricaoDe(t) {
   // 2.3.0 (JF, foto com legenda): "comprei esse tênis por 250", "gastei 80 nessa camisa" → "tenis", "camisa"
   const m = String(t).match(/\b(?:no|na|nos|nas|em|de|do|da|com|pro|pra|num|numa|nesse|nessa|neste|nesta)\s+([a-z0-9 ]{2,40})$/)
@@ -2695,9 +2742,45 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       // descrição sem o jeito de pagar ("no pix no mercado" → "mercado")
       // corta o jeito de pagar antes de achar a descrição ("5,50 numa casquinha no mcdonalds pelo débito do inter")
       const semPag = intencao.t.split(/\s+(?:(?:no|na|pelo|pela|via|com|em|de|do|da)\s+)?(?:pix|debito|credito|cartao|dinheiro)\b/)[0];
+      // 3.4.5 (JF, 08/12): mais de um número na frase. Com total ("por 15", "deu 15"), o total é o valor e o resto é
+      // quantidade. Lista do mesmo tipo ("3 de pão e 2 de leite") vira um gasto só com a soma, e eu explico a conta e
+      // como corrigir se os números eram quantidade. Lista de tipos diferentes: anoto o primeiro e peço o outro.
+      // 3.4.5 (JF, 08/12: "transferi pro Nubank sem dizer de onde saiu vira gasto… um gasto fantasma"): mandou pra uma
+      // conta SUA e não disse a origem → pergunta de qual conta saiu (transferência só muda o dinheiro de lugar)
+      if (/\b(transferi|transfiro|mandei|passei|movi|joguei|botei)\b/.test(intencao.t) && !/\b(do|da|de)\b.+\b(pro|pra|para)\b/.test(intencao.t)) {
+        const contasT = accounts.filter(a => a.tipo !== 'cartao');
+        const paraTxt = intencao.t.match(/\b(?:pro|pra|para)\b(.+)$/)?.[1];
+        const para = paraTxt && acharConta(` ${paraTxt} `, contasT);
+        const outras = para ? contasT.filter(a => a.id !== para.id && !ehContaBeneficio(a)) : []; // vale não transfere
+        if (para && outras.length) {
+          return { fato: `Transferência de ${formatBRL(intencao.valor)} pro ${accountLabel(para)}: saiu de qual conta? Entre contas suas não é gasto, o dinheiro só muda de lugar.`,
+            cru: true, sugestoes: outras.slice(0, 4).map(a => accountLabel(a)), aguardar: { tipo: 'transf_origem', valor: intencao.valor, para: para.nickname || para.bank } };
+        }
+      }
+      const lista = !intencao.vaquinha && !acharMoedaJogo(intencao.t) ? itensDoGasto(semPag) : null;
+      const catDoItem = nome => acharCategoria(nome, categories)?.id || null;
+      const catsLista = lista?.itens?.map(i => catDoItem(i.nome)) || [];
+      const catsUnicas = [...new Set(catsLista.filter(Boolean))];
+      const somaLista = lista && !lista.total && lista.itens.length >= 2 && catsUnicas.length <= 1;
+      const nomesLista = lista?.itens?.length >= 2 ? lista.itens.map(i => i.nome).join(' e ') : null;
+      if (lista?.total) intencao = { ...intencao, valor: lista.total };
+      // lista de tipos diferentes ("50 no mercado e 20 de gasolina"): fica o primeiro, com a categoria dele
+      if (lista && !lista.total && lista.itens.length >= 2 && catsUnicas.length > 1) {
+        intencao = { ...intencao, valor: lista.itens[0].valor, categoria: (catsLista[0] && categories.find(c => c.id === catsLista[0])) || intencao.categoria };
+      }
+      if (somaLista) {
+        intencao = { ...intencao, valor: lista.itens.reduce((x, i) => x + i.valor, 0),
+          categoria: intencao.categoria || (catsUnicas[0] && categories.find(c => c.id === catsUnicas[0])) || null };
+      }
+      const textoLista = somaLista
+        ? `Somei: ${lista.itens.map(i => `${i.nome} ${formatBRL(i.valor)}`).join(' + ')} = ${formatBRL(intencao.valor)}. Se ${lista.itens.map(i => String(i.valor / 100).replace('.', ',')).join(' e ')} ${lista.itens.length > 1 ? 'eram' : 'era'} quantidade, e não reais, me manda de novo com o total, tipo "${nomesLista}, deu 15".`
+        : lista && !lista.total && lista.itens.length >= 2
+          ? `Aqui vai só o primeiro (${lista.itens[0].nome}, ${formatBRL(lista.itens[0].valor)}); ${lista.itens.slice(1).map(i => `o de ${i.nome} (${formatBRL(i.valor)})`).join(' e ')} me manda depois, separado, que é de outro tipo.`
+          : null;
       // moeda de jogo ("comprei 800 robux por 40"): a descrição é a moeda e a categoria é Lazer (15/11)
       const jogoReg = acharMoedaJogo(intencao.t);
-      const desc = limparPagamento(descricaoDe(semPag) || descricaoDe(intencao.t), dados.accounts) || (jogoReg ? jogoReg.moeda.split(' (')[0] : '');
+      const desc = (somaLista || lista?.total) && nomesLista ? nomesLista
+        : limparPagamento(descricaoDe(lista?.total ? semPag.replace(TOTAL_DA_COMPRA, '') : semPag) || descricaoDe(intencao.t), dados.accounts) || (jogoReg ? jogoReg.moeda.split(' (')[0] : '');
       // categoria: pela palavra (sinônimos) ou pelo que ele aprendeu com o histórico da pessoa
       const aprendida = !intencao.categoria && jogoReg && !/\b(mercado|restaurante|uber)\b/.test(intencao.t) ? { categoryId: 'jogos' }
         : !intencao.categoria && desc ? sugerirCategoria(desc, expenses) : null;
@@ -2769,9 +2852,8 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       return {
         gatilho: 'proposta_registro',
         dica: [avisoDaData(dataDoTexto(intencao.t, today), today),
-          // 3.4.4 (debug, 08/12): "20 no bobs e 30 no mequi" anotava só o 20 e o outro sumia calado
-          (() => { const m2 = intencao.t.match(/\d\s+(?:no|na|em|de|do|da|pro|pra)\s.*?\be\s+(?:mais\s+)?(?:r\$\s*)?(\d+(?:[.,]\d{1,2})?)\s+(?:no|na|em|de|do|da|pro|pra|com)\b/);
-            return m2 ? `Aqui vai só o primeiro gasto; o de ${formatBRL(Math.round(Number(m2[1].replace(',', '.')) * 100))} me manda depois, separado, que eu anoto também.` : null; })(),
+          // 3.4.4/3.4.5 (debug e JF, 08/12): "20 no bobs e 30 no mequi" anotava só o 20 e o outro sumia calado
+          textoLista,
           recorrente && !movel ? 'Isso parece conta de todo mês. Se for, cadastra em 📅 Mês → Compromissos que eu passo a lembrar do vencimento e já entra no planejamento.' : null,
           // 3.2.3 (JF, 07/12, no Atacadão): compra numa rede com cartão/clube próprio ganha a dica, uma vez por mês por rede
           dicaLojaChat,
@@ -3020,7 +3102,10 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       };
     case 'fatura_paga': {
       const cartoes = (dados.accounts || []).filter(a => a.tipo === 'cartao');
-      const cartao = acharConta(intencao.t, cartoes) || (cartoes.length === 1 ? cartoes[0] : null);
+      // 3.4.5: "paguei a fatura do nubank" sem cartão do Nubank cadastrado não cai em outro cartão
+      const citado = cartaoCitado(intencao.t, cartoes);
+      if (citado.aviso) return { fato: citado.aviso, cru: true, sugestoes: ['Meus cartões'] };
+      const cartao = citado.doNome[0] || acharConta(intencao.t, cartoes) || (cartoes.length === 1 ? cartoes[0] : null);
       if (!cartao) return { fato: cartoes.length ? `De qual cartão? ${cartoes.map(c => accountLabel(c)).join(', ')}.` : 'Você ainda não tem cartão cadastrado aqui. Dá pra cadastrar em Contas.', cru: true, sugestoes: cartoes.slice(0, 4).map(c => `Paguei a fatura do ${c.bank}`) };
       const f = faturaDoCartao(comReforco(cartao, dados.accounts, expenses, dados.incomes || [], dados.transferencias || []), expenses, today);
       if (!f.fechadaCents) return { fato: `A fatura do ${accountLabel(cartao)} ainda não fechou: tem ${formatBRL(f.abertaCents)} na aberta. Quando fechar, aí você me fala que pagou.`, cru: true, sugestoes: [] };
@@ -3262,8 +3347,13 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       return { fato: `Quer que eu some ${formatBRL(intencao.valor)} na meta ${meta.nome}?`, acao: { tipo: 'meta_guardar', metaId: meta.id, valorCents: intencao.valor } };
     }
     case 'cartao': {
-      const cartoes = accounts.filter(a => a.tipo === 'cartao');
-      if (!cartoes.length) return { fato: 'Você ainda não cadastrou cartão de crédito. Na aba 🏦 Contas tem "Adicionar cartão de crédito": limite, dia que fecha e dia que vence. Aí eu acompanho a fatura com você.', sugestoes: ['Como registro meu cartão?'] };
+      // 3.4.5 (JF, 08/12: "eu tenho o cartão da Riachuelo; se eu quiser adicionar, não vou poder?"): falou de um cartão que
+      // não está cadastrado → explico como cadastrar (o da loja está na lista), em vez de responder sobre outro cartão
+      const todosCartoes = accounts.filter(a => a.tipo === 'cartao');
+      const { nomeado, doNome, aviso } = cartaoCitado(intencao.t, todosCartoes);
+      if (aviso) return { fato: aviso, cru: true, sugestoes: ['Meus cartões'] };
+      const cartoes = doNome.length ? doNome : todosCartoes;
+      if (!cartoes.length) return { fato: 'Você ainda não cadastrou cartão de crédito. Na aba 🏦 Contas tem "Adicionar cartão ou crediário": limite, dia que fecha e dia que vence. Aí eu acompanho a fatura com você.', sugestoes: ['Como registro meu cartão?'] };
       const partes = cartoes.map(c => {
         const f = faturaDoCartao(comReforco(c, accounts, expenses, incomes, dados.transferencias || []), expenses, today);
         const fech = f.diasParaFechar === 0 ? 'fecha hoje' : `fecha em ${f.diasParaFechar} ${f.diasParaFechar === 1 ? 'dia' : 'dias'}`;

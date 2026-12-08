@@ -23,6 +23,9 @@ Depois de cada correção, escreva no Registro: o que o JF viu, a causa, o que m
 
 | Data | O que o JF viu | Causa | O que mudou | Teste que segura |
 | --- | --- | --- | --- | --- |
+| 08/12 | (JF) "tenho cartão da Riachuelo" respondia sobre o cartão do Inter | a resposta de cartão mostrava todos os cartões, sem olhar o nome citado | `cartaoCitado`: cartão citado e não cadastrado → explica como cadastrar; cadastrado → só ele (também no "paguei a fatura do X") | `tests/debug_3_4_4.test.js` |
+| 08/12 | (JF) "transferi 100 pro Nubank" virava gasto fantasma | sem "do X" a frase não era transferência | conta própria no destino e sem origem → "saiu de qual conta?" (`transf_origem`) | `tests/debug_3_4_4.test.js` |
+| 08/12 | (JF) "3 de pão e 2 de leite": 3 o quê? | só o primeiro número virava valor | `itensDoGasto`: total ("por 15") é o valor; lista do mesmo tipo soma e explica; tipos diferentes, fica o primeiro | `tests/debug_3_4_4.test.js` |
 | 08/12 | (debug pesado) "gastei 50 no va no mercado" não usava o vale-alimentação | a gíria `va` virava "mercado" antes de ler o pagamento | `va` vira "vale alimentacao" (como o `vr`) | `tests/debug_3_4_4.test.js` |
 | 08/12 | (debug pesado) "quanto tenho no vr?" respondia o saldo do VA | "vr" vira "vale refeicao" e o apelido "va" era achado dentro de "vale" | `acharConta` com palavra inteira e a sigla do vale de volta | `tests/debug_3_4_4.test.js` |
 | 08/12 | (debug pesado) Pix oferecia o cartão de vale; "paguei a luz 180 na lotérica" anotava "Luz 180"; "20 no bobs e 30 no mequi" perdia o 30 calado; Uber One em Transporte | filtro do Pix aceitava vale; número único da frase (o valor) ficava na nota; sem aviso de 2º gasto; "uber" pegava antes | Pix sem vale; nota sem o valor; aviso do 2º gasto; clube de app em Streaming | `tests/debug_3_4_4.test.js` |
