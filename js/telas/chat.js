@@ -38,6 +38,9 @@ export function addMsg(msg) {
       : emocaoDoMomento(state.caosMemory, state.settings.mood).rosto
         || rostoAvulso(undefined, { mood: state.settings.mood, memory: state.caosMemory });
   }
+  // 2.7.5.1 (JF, 08/12: "ele tá com o ar de festeiro, mas respondeu com o economista; tá dissociado"): mensagem do
+  // C.A.O.S. com assunto próprio (o Economista do cartão recusado e da dica do print) troca também o avatar do topo
+  if (msg.de === 'caos' && !msg.temp && msg.assunto) pintarRosto(msg.rosto, msg.assunto);
   state.chat.push(msg);
   if (state.chat.length > 60) state.chat.splice(0, state.chat.length - 60);
   db.setMeta('chat', state.chat.filter(m => !m.temp).map(({ url, ...m }) => m)).catch(() => {});
