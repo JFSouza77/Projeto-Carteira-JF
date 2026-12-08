@@ -399,6 +399,9 @@ export function esquemaImagem(ids) {
           additionalProperties: false,
         },
       },
+      // 3.5.1 (JF, 08/12: "Rendeu R$ 12,60 nos últimos 5 meses" no Mercado Pago)
+      rendimento_centavos: { type: 'integer', description: 'Quanto o app diz que o dinheiro RENDEU (ex.: "Rendeu R$ 12,60 nos últimos 5 meses"), em centavos. 0 se não aparecer.' },
+      rendimento_texto: { type: 'string', description: 'A frase do rendimento como está no print, curta (ex.: "Rendeu R$ 12,60 nos últimos 5 meses"). Vazio se não aparecer.' },
       banco: { type: 'string', description: 'Nome do banco ou app do print (ex.: Mercado Pago, Nubank, Banestes). Vazio se não der pra saber.' },
       // 14/11 (JF: "mandei print com 5 pagamentos e ele só lançou um"): cada pagamento visível, um por item
       pagamentos: {
@@ -417,7 +420,7 @@ export function esquemaImagem(ids) {
         },
       },
     },
-    required: ['tipo', 'valor_centavos', 'data', 'hora', 'estabelecimento', 'categoria', 'pagamento', 'forma', 'app', 'desconto_centavos', 'recusado', 'resumo', 'confianca', 'pagamentos', 'saldos', 'agendados', 'banco'],
+    required: ['tipo', 'valor_centavos', 'data', 'hora', 'estabelecimento', 'categoria', 'pagamento', 'forma', 'app', 'desconto_centavos', 'recusado', 'resumo', 'confianca', 'pagamentos', 'saldos', 'agendados', 'banco', 'rendimento_centavos', 'rendimento_texto'],
     additionalProperties: false,
   };
 }
@@ -538,6 +541,8 @@ async function iaImagem(req, env) {
     saldos: limparSaldos(dados.saldos), // 3.4.8
     agendados: limparAgendados(dados.agendados), // 3.5.0
     banco: String(dados.banco || '').slice(0, 40),
+    rendimento_centavos: Number.isInteger(dados.rendimento_centavos) && dados.rendimento_centavos > 0 && dados.rendimento_centavos < 1e12 ? dados.rendimento_centavos : 0, // 3.5.1
+    rendimento_texto: String(dados.rendimento_texto || '').replace(/[<>]/g, '').slice(0, 80),
   };
 }
 

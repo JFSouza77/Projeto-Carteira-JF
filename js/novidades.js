@@ -7,6 +7,20 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.8.3 Alfa',
+    data: '08/12/2026',
+    nome: 'Raio-X do Banco',
+    t: 'Quanto saiu de cada banco no mês, por categoria, e quanto o dinheiro rendeu.',
+    itens: [
+      '📊 Gastos por banco: em Contas, abra o banco e toque em "Ver por dentro". Mostra o total do mês e cada categoria.',
+      '💰 Rendimento do print: mande o print do saldo no Chat. Se o app mostrar quanto rendeu, eu guardo no raio-X.',
+      '🤝 Você ou outra pessoa: no agendamento, eu pergunto se o dinheiro vai pra outra conta sua ou pra outra pessoa.',
+    ],
+    qol: [
+      '🔁 Entre suas contas: não é gasto nem entrada. Só o dinheiro mudando de banco.',
+    ],
+  },
+  {
     v: '2.8.2 Alfa',
     ate: '2.8.2.1',
     data: '08/12/2026',

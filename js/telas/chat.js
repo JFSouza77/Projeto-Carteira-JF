@@ -466,7 +466,7 @@ export async function confirmarAcao(i, ok) {
       const c = state.accounts.find(x => x.id === a.accountId);
       if (!c) return addMsg({ de: 'caos', texto: 'Não achei essa conta. Confere em Contas?' });
       const antes = accountBalance(c, state.expenses, state.incomes, state.transferencias);
-      const upd = { ...c, balanceCents: a.valorCents, balanceAt: Date.now() };
+      const upd = { ...c, balanceCents: a.valorCents, balanceAt: Date.now(), ...(a.rendeu ? { rendeuPrint: { ...a.rendeu, em: Date.now() } } : {}) }; // 3.5.1: rendimento lido no print
       await db.put(db.STORES.accounts, upd);
       state.accounts = state.accounts.map(x => (x.id === upd.id ? upd : x));
       renderContas(); renderizar();
@@ -907,7 +907,13 @@ async function proporSaldoDasFotos(imgs, leituras, legenda) {
   if (!saldos.length) return false;
   // 3.5.0: sem banco na legenda, vale o banco/app que a IA leu no print
   const banco = contaCitada(legenda, state.accounts) || contaCitada(leituras.find(r => r?.banco)?.banco || '', state.accounts);
-  const { texto, acao } = propostaDeSaldos(saldos, { accounts: state.accounts, expenses: state.expenses, incomes: state.incomes, transferencias: state.transferencias, banco });
+  let { texto, acao } = propostaDeSaldos(saldos, { accounts: state.accounts, expenses: state.expenses, incomes: state.incomes, transferencias: state.transferencias, banco });
+  // 3.5.1 (JF, 08/12: "Rendeu R$ 12,60 nos últimos 5 meses" no Mercado Pago): o C.A.O.S. comenta e guarda no raio-X da conta
+  const rd = leituras.find(r => r?.rendimento_centavos > 0);
+  if (rd) {
+    texto += `\nE olha só: ${rd.rendimento_texto || `rendeu ${formatBRL(rd.rendimento_centavos)}`}. Dinheiro parado trabalhando por você.${acao?.accountId ? ' Guardo isso no raio-X da conta quando você confirmar.' : ''}`;
+    if (acao?.accountId) acao = { ...acao, rendeu: { cents: rd.rendimento_centavos, texto: (rd.rendimento_texto || '').slice(0, 80) } };
+  }
   state.chat = state.chat.filter(m => !m.temp);
   addMsg({ de: 'caos', ia: true, texto, acao });
   perguntarAgendados(leituras, legenda); // 3.5.0

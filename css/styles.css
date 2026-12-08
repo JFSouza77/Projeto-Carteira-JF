@@ -1700,3 +1700,16 @@ li.feito .passo-n { background: transparent; color: var(--ok); box-shadow: inset
    conjunto. Fica aqui, e não no avatar.css (que vem do Perfil). */
 .avatar svg .neon { filter: none; }
 .avatar svg { filter: drop-shadow(0 0 3px var(--cor)); }
+
+/* 3.5.1 (JF, 08/12, "Gastos de dezembro" do Mercado Pago): gastos do mês no raio-X do banco. Tudo parado (celular batata) */
+.rx-gastos { margin: 0 0 14px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; }
+.rx-gastos-tit { margin: 0; color: var(--muted); font-size: .85rem; }
+.rx-gastos-total { margin: 2px 0 10px; font-family: 'Baloo 2', var(--font, sans-serif); font-size: 1.6rem; font-weight: 700; }
+.rx-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; padding: 12px; border-radius: 12px;
+  background: color-mix(in srgb, var(--cor-cat) 22%, transparent); border: 1px solid color-mix(in srgb, var(--cor-cat) 55%, transparent); }
+.rx-top span { display: grid; gap: 2px; font-weight: 700; }
+.rx-top small { font-weight: 400; color: var(--muted); }
+.rx-top b { font-size: 2.2rem; line-height: 1; }
+.rx-cats { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.rx-cats li { display: flex; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 10px; font-size: .9rem;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cor-cat) 22%, transparent) var(--pct), transparent var(--pct)); border: 1px solid var(--line); }
