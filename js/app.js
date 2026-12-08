@@ -16,7 +16,7 @@ import {
 import { reagir, conversar, falaAvulsa, MOODS, DEFAULT_MOOD, CAOS_VERSAO, SUGESTOES, IDENTIDADE, memoriaInicial, emocaoDoMomento, rostoAvulso, rostoEspantado, nomeAlerta, diaEspecial , comoChamar } from './caos/index.js';
 import { dicaDasCompras, clubePagoSemUso, assuntoDoTextoDaDica } from './caos/economia.js'; // 3.2.4: dica de loja ao abrir
 import { avisoDeRotina } from './caos/rotinas.js'; // 3.2.8: rotinas (a feira)
-import { extrairNome, textoMeta, calcularJuros, categoriaPeloNome } from './caos/conversa.js';
+import { extrairNome, textoMeta, calcularJuros, categoriaPeloNome, contaCitada } from './caos/conversa.js';
 import { nomeImproprio, AVISO_NOME_IMPROPRIO } from './caos/nome.js';
 import { GLOSSARIO, ATUALIZADO_EM, GLOS_TEMAS, temaDoTermo } from './caos/glossario.js';
 import { fraseDoPrint, resumoDoPrint } from './caos/ofertas.js';
@@ -38,7 +38,22 @@ import { abrirEditarConta, informarPartida, ajustarCartaoPeloBanco, acaoInvestim
 import { guardarEmMeta, iniciarMeta, jaTinhaPago, lancarCompromisso, marcarPlano, onAddCompromisso, onAddPlano, onSimular, prepararFormCompromisso, removerCompromisso, removerPlano, renderMes, renderMetas, salvarMetas } from './telas/mes.js';
 import { expressaoNaFala } from './avatar_variantes.js';
 import { baixarRelatorioDoAviso, exportarCSV, exportarPDF, filtroDeBusca, renderAvisoRelatorio, grafico, lancamentosDoMes, marcarSeg, renderGraficos, renderMeses, renderRitmo, renderRosca } from './telas/analise.js';
-import { abrirImportar, arquivoEscolhido, confirmarImportacao, mexeuNaLista, respondeuPergunta } from './telas/extrato.js';
+import { abrirImportar, arquivoEscolhido, confirmarImportacao, extratoDoChat, mexeuNaLista, respondeuPergunta } from './telas/extrato.js';
+
+// 2.8.5: um extrato por vez (a conferência é uma janela); o próximo abre quando a anterior fecha
+async function extratosNoChat(lista) {
+  const citada = contaCitada($('#chat-input').value || '', state.accounts) || null;
+  for (const [k, f] of lista.entries()) {
+    addMsg({ de: 'eu', texto: `📄 ${f.name}` });
+    try {
+      addMsg({ de: 'caos', texto: await extratoDoChat(f, { citada }) + (lista.length > 1 && k < lista.length - 1 ? ' Quando fechar essa, abro o próximo.' : '') });
+      const dlg = $('#extrato-dialog');
+      if (dlg.open) await new Promise(r => dlg.addEventListener('close', r, { once: true }));
+    } catch (er) {
+      addMsg({ de: 'caos', texto: er.message || 'Não consegui ler esse arquivo.' });
+    }
+  }
+}
 import { contaPeloPapel, editar, lerFotoComIA, limparFoto, mostrarFoto, onDelete, onFoto, onSubmit, perguntarContaDoPix, previaParcelas, previaRacha, atualizarMoedaLancar, renderLancar, salvarEdicao, verFoto } from './telas/lancar.js';
 import { lembrarDoDAS, renderCaixa, abrirLimiteDiario, atalho, fecharGuia, guiar, hojeNaoGastei, mostrarEntradas, recebi, renderAReceber, renderComece, renderHoje, renderOfensiva, renderPainel, renderPodeGastar, renderResumoEntradas, renderUltimos, salvarLimiteDiario } from './telas/inicio.js';
 import { ESTILO_DESC, FOCO_DESC, abrirNovidades, alternarAntigas, alternarEstudio, comecarDoZero, exportBackup, importBackup, montarInfoCaos, onBudgetChange, onRemindTime, onRemindToggle, renderAvisoNovidade, renderBudgets, renderCalculadora, renderGlossario, renderSettings, zerarSaldosELancamentos } from './telas/ajustes.js';
@@ -1650,8 +1665,14 @@ function bind() {
   // 14/11 (JF: "a print vai sozinha, não dá pra pôr texto"): a foto fica anexada e vai junto com a legenda
   $('#chat-photo').addEventListener('change', e => {
     // 2.5.9.4 (JF, 07/12): até 5 fotos de uma vez (a prévia mostra a 1ª e quantas são)
-    const todas = [...(e.target.files || [])];
+    const arquivos = [...(e.target.files || [])];
     e.target.value = '';
+    // 2.8.5 (JF, 08/12: "não tô conseguindo anexar PDFs no chat… print por print vai ser um inferno"): PDF/OFX/CSV de
+    // extrato abre a conferência do extrato (lida no aparelho); foto segue como antes
+    const ehFoto = f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif|gif)$/i.test(f.name);
+    const extratos = arquivos.filter(f => !ehFoto(f));
+    if (extratos.length) extratosNoChat(extratos);
+    const todas = arquivos.filter(ehFoto);
     if (!todas.length) return;
     const fotos = todas.slice(0, FOTOS_POR_VEZ);
     if (todas.length > FOTOS_POR_VEZ) toast(`Até ${FOTOS_POR_VEZ} fotos por vez: peguei as ${FOTOS_POR_VEZ} primeiras.`);
