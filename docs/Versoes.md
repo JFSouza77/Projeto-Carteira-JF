@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.7.9.9 Alfa | 08/12/2026 | (JF: debug pesado) "no va" é o vale-alimentação; "quanto tenho no vr?" mostra o VR; Pix não oferece cartão de vale; nota sem o valor ("Luz", não "Luz 180"); aviso quando a frase tem dois gastos; Uber One/Clube iFood/Shopee VIP em Streaming. C.A.O.S. 3.4.4. |
 | 2.7.9.8 Alfa | 08/12/2026 | (JF) Domino's (também escrito "Dominus") com a dica do app e em Restaurante. Glovo (saiu do Brasil em 2019) e TheFork (sem confirmação no Brasil) ficaram de fora. C.A.O.S. 3.4.3. |
 | 2.7.9.7 Alfa | 08/12/2026 | (JF, prints da App Store) Bob's Fã, Giraffas com cupons, Habib's (Habibers), KFC, Cacau Show (Cacau Lovers) e Keeta (delivery) com dica do app e categoria. C.A.O.S. 3.4.2. |
 | 2.7.9.6 Alfa | 08/12/2026 | (JF) Dica de farmácia (Pague Menos, Drogasil/Raia, Pacheco) com o avatar Farmacêutico; mercado e fast food seguem com o Economista. C.A.O.S. 3.4.1. |

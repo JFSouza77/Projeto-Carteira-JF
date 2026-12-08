@@ -8,13 +8,16 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.7.9 Alfa',
-    ate: '2.7.9.8',
+    ate: '2.7.9.9',
     data: '08/12/2026',
     nome: 'Conta da Garotada',
     t: 'Contas de criança e adolescente na lista de bancos, e o C.A.O.S. explica como funcionam.',
     itens: [
       '🧒 Conta da garotada: C6 Yellow, NextJoy, Inter Kids, Inter You, BB Cash e outras ganharam um grupo próprio em 🏦 Contas.',
       '💬 Pergunta no chat: "qual conta pra criança?" ou "cartão pro meu filho de 12 anos" e eu explico: cartão de débito, crédito só como adicional do responsável.',
+
+      '💳 Vale certinho: "gastei 50 no va" sai do vale-alimentação, "quanto tenho no vr?" mostra o VR, e no Pix o vale nem aparece.',
+      '🔁 Clube de app é assinatura: Uber One, Clube iFood, Rappi Prime e Shopee VIP vão pra Streaming/assinatura.',
     ],
     qol: [
       '🛒 Mais lojas do ES: Atacado Vem e Atacado São Paulo em Mercado, Atacapet em Pet, Loja do Thor em Utilidades, Zé Delivery em Delivery.',
@@ -23,7 +26,7 @@ export const NOVIDADES = Object.freeze([
       '📮 Correio e Americanas: Correio e Sedex vão pra Utilidades; Americanas e Americanas Express pra Compras, com a dica do cartão.',
       '⛽ Posto com o Frentista: no Atlântica, pontos no CPF pelo app Mais Vantagens, que vencem todo mês; dica de posto é dele, e a de farmácia é do Farmacêutico.',
       "🍔 Fast food: Méqui, BK, Bob's (Bob's Fã), Habib's, KFC, Domino's, Giraffas, Subway e Cacau Show com a dica do app; Keeta em Delivery.",
-      '📝 Nota limpa: "fui no mercado e paguei 35" anota só "Mercado", sem o "paguei 35".',
+      '📝 Nota limpa: "paguei a luz 180 na lotérica" anota "Luz"; com dois gastos na frase, eu aviso pra mandar o outro.',
     ],
   },
   {
