@@ -8,6 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.7.4 Alfa',
+    ate: '2.7.4.1',
     data: '08/12/2026',
     nome: 'Rotina da Feira',
     t: 'O C.A.O.S. aprende suas compras de rotina e te ajuda a manter o ritmo.',
