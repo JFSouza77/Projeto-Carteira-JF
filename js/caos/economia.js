@@ -68,8 +68,15 @@ export const REDES = Object.freeze([
   { nome: "McDonald's", re: /\b(mc ?donald.?s?|mequi)\b/, dica: 'antes de pedir no Méqui, abre o app: tem aba de cupons, e o Meu Méqui junta pontos em toda compra (até no balcão) que viram lanche. É de graça.' },
   { nome: 'Burger King', re: /\b(burg?u?er king|bk)\b/, dica: 'o Burger King tem o Clube BK, de graça: junta pontos em toda compra e troca por produto. E o app tem cupom quase todo dia (só não soma com os pontos na mesma compra).' },
   { nome: 'Subway', re: /\bsubway\b/, dica: 'vale abrir o app do Subway antes de pedir e olhar se tem cupom ou oferta do dia.' },
-  { nome: "Bob's", re: /\bbob.?s\b/, dica: "vale abrir o app do Bob's antes de pedir e olhar se tem cupom ou oferta do dia." },
-  { nome: 'Giraffas', re: /\bgiraf+as\b/, dica: 'vale abrir o app do Giraffas antes de pedir e olhar se tem cupom ou oferta do dia.' },
+  // 3.4.2 (JF, 08/12, prints da App Store: "no Bob's tem sim, é o Bob's Fã"): app Bob's Brasil com cupons e o Bob's Fã;
+  // Giraffas com aba de cupons; Habib's com o Habibers (1 ponto por real, CPF no caixa); KFC com cupom no app (programa de
+  // pontos ainda não saiu no Brasil); Cacau Show com o Cacau Lovers; Keeta, app de delivery novo, com cupom de boas-vindas.
+  { nome: "Bob's", re: /\bbob.?s\b/, dica: "no app do Bob's você entra no Bob's Fã, de graça: tem cupom de desconto e oferta só do app. Abre antes de pedir." },
+  { nome: 'Giraffas', re: /\bgiraf+as\b/, dica: 'o app do Giraffas tem aba de cupons e descontos só do app. Abre antes de pedir, é de graça.' },
+  { nome: "Habib's", re: /\bhabib.?s\b/, dica: "o Habib's tem o Habibers, de graça: cada real vira ponto (dá o CPF no caixa ou pede pelo app) e os pontos viram esfiha e outros produtos. Os pontos vencem, então troca logo. O app também tem cupom." },
+  { nome: 'KFC', re: /\bkfc\b/, dica: 'o app do KFC tem cupom e oferta só do app. Abre antes de pedir.' },
+  { nome: 'Cacau Show', re: /\bcacau show\b/, dica: 'a Cacau Show tem o Cacau Lovers, de graça: toda compra junta "cacaus" que viram desconto e brinde. Cadastra pelo app e dá o CPF no caixa.' },
+  { nome: 'Keeta', re: /\bkeeta\b/, dica: 'a Keeta costuma dar cupom de boas-vindas pra quem é novo e entrega grátis em muito restaurante. Ainda não chega em toda cidade; compara o preço com o iFood antes de pedir.' },
   { nome: '99', re: /(\b99 ?(food|pop|pay|taxi|moto)\b|\b(na|da|pela) 99\b(?! ?(reais|real|conto|pila))|^99$)/, cupons: true },
 ]);
 
