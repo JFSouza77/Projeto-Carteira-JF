@@ -108,7 +108,7 @@ export function renderResumoEntradas() {
   $('#transf-sub').textContent = tMes.length
     ? `${tMes.length} ${tMes.length === 1 ? 'transferência' : 'transferências'} neste mês. Dinheiro que só mudou de lugar: não é gasto nem entrada.`
     : 'Nenhuma transferência neste mês. Pra transferir, vá em Contas → Transferir entre contas.';
-  $('#transf-lista').innerHTML = tMes.slice(0, 8).map(t => `<li><span>${t.date.slice(8, 10)}/${t.date.slice(5, 7)} · ${esc(nome(t.deId))} → ${esc(nome(t.paraId))}${t.note ? ` <small>${esc(t.note)}</small>` : ''}</span><span class="num">${formatBRL(t.amountCents)}</span></li>`).join('');
+  $('#transf-lista').innerHTML = tMes.slice(0, 8).map(t => `<li><span>${t.date.slice(8, 10)}/${t.date.slice(5, 7)} · ${esc(nome(t.deId))} → ${esc(nome(t.paraId))}${t.note ? ` <small>${esc(t.note)}</small>` : ''}${t.agendada ? ' <small>(agendada)</small>' : ''}</span><span class="num">${formatBRL(t.amountCents)}</span></li>`).join(''); // 3.5.0
   $('#stat-semana').textContent = formatBRL(semana);
   $('#stat-mes').textContent = formatBRL(doMes);
   $('#stat-semana').className = `num ${cor}`;

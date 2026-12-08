@@ -11,7 +11,7 @@ import {
   detectMonthClose, incomeIn, accountBalance, accountLabel, totalBalance, analyze,
   TIPOS_COMPROMISSO, createCompromisso, situacaoCompromissos, createPlano, analisarPlanejamento, sugerirCategoria, validarBackup, lerAniversario, idadeDe, faixaEtaria, ehAniversario, createCartao, faturaDoCartao, createMeta, progressoMeta, guardarNaMeta, lerMesAlvo,
   TIPOS_INVESTIMENTO, createInvestimento, atualizarInvestimento, resumoInvestimentos,
-  valorProprio, dividirIgual, juntarNomes, serieMensal, gastoPorDia, createTransferencia, TIPOS_CONTA, FORMAS_PAGAMENTO, agruparPorBanco, comReforco, aReceber, marcarRecebido, mensagemCobranca, calendarioOfensiva, editarLancamento, depoisDoSaldo, folgaDoPiso, diferencaDoSaldo, fatoDaSemana, podeGastar, resumoEntradas, progressoOrcamentoDiario, mascaraCentavos, valorForaDoComum, editarConta, rendimentoEstimado, raioXCartao, simularCompra, ofensiva, MARCOS_OFENSIVA,
+  valorProprio, efetivarAgendadas, dividirIgual, juntarNomes, serieMensal, gastoPorDia, createTransferencia, TIPOS_CONTA, FORMAS_PAGAMENTO, agruparPorBanco, comReforco, aReceber, marcarRecebido, mensagemCobranca, calendarioOfensiva, editarLancamento, depoisDoSaldo, folgaDoPiso, diferencaDoSaldo, fatoDaSemana, podeGastar, resumoEntradas, progressoOrcamentoDiario, mascaraCentavos, valorForaDoComum, editarConta, rendimentoEstimado, raioXCartao, simularCompra, ofensiva, MARCOS_OFENSIVA,
 } from './engine.js';
 import { reagir, conversar, falaAvulsa, MOODS, DEFAULT_MOOD, CAOS_VERSAO, SUGESTOES, IDENTIDADE, memoriaInicial, emocaoDoMomento, rostoAvulso, rostoEspantado, nomeAlerta, diaEspecial , comoChamar } from './caos/index.js';
 import { dicaDasCompras, clubePagoSemUso, assuntoDoTextoDaDica } from './caos/economia.js'; // 3.2.4: dica de loja ao abrir
@@ -48,6 +48,13 @@ definirRender(render);
 // ======================================================================
 // Narrador
 // ======================================================================
+
+// 3.5.0 (JF, 08/12: Pix agendado no Mercado Pago): chegou o dia da transferência agendada, ela passa a contar no saldo
+async function efetivarTransferencias(lista) {
+  const nova = efetivarAgendadas(lista, toISODate());
+  if (nova !== lista) await db.setMeta('transferencias', nova);
+  return nova;
+}
 
 export function guardarMemoria(memoria) {
   state.caosMemory = memoria;
@@ -871,7 +878,7 @@ async function recarregarDoBanco() {
     db.getAll(db.STORES.compromissos), db.getAll(db.STORES.planos), db.getMeta('perfil'), db.getMeta('metas', []),
   ]);
   state.investimentos = await db.getMeta('investimentos', []);
-  state.transferencias = await db.getMeta('transferencias', []);
+  state.transferencias = await efetivarTransferencias(await db.getMeta('transferencias', []));
   const order = categoriasDoEspaco(espacoAtual()).map(c => c.id);
   Object.assign(state, {
     categories: cats.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id)), expenses, incomes: incomes.filter(i => !i.prevista), previstas: incomes.filter(i => i.prevista),
@@ -2027,7 +2034,7 @@ async function init() {
       db.getAll(db.STORES.planos),
       db.getMeta('perfil'),
     ]);
-    Object.assign(state, { compromissos, planos, perfil: perfil || null, mercado: await db.getMeta('mercado'), metas: await db.getMeta('metas', []), investimentos: await db.getMeta('investimentos', []), transferencias: await db.getMeta('transferencias', []) });
+    Object.assign(state, { compromissos, planos, perfil: perfil || null, mercado: await db.getMeta('mercado'), metas: await db.getMeta('metas', []), investimentos: await db.getMeta('investimentos', []), transferencias: await efetivarTransferencias(await db.getMeta('transferencias', [])) });
     if (cats.length === 0) {
       // 2.5.0: a Empresa nasce com as categorias de empresa
       state.categories = categoriasDoEspaco(espacoAtual()).map(c => ({ ...c }));

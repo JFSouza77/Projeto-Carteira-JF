@@ -7,6 +7,20 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.8.2 Alfa',
+    data: '08/12/2026',
+    nome: 'De Olho no Agendado',
+    t: 'Mandou print com um Pix ou pagamento agendado? O C.A.O.S. vê e pergunta o que é.',
+    itens: [
+      '📅 Agendamento no print: no Chat, mande o print do banco. Se tiver algo agendado, eu pergunto se é conta ou transferência.',
+      '🧾 Conta agendada: vira compromisso em Mês → Compromissos, todo mês ou só aquela vez. Eu lembro perto do dia.',
+      '🔁 Transferência agendada: fica anotada e só muda os saldos no dia marcado.',
+    ],
+    qol: [
+      '🏦 Banco do print: sem legenda, eu uso o banco que aparece no print pra acertar o saldo.',
+    ],
+  },
+  {
     v: '2.8.1 Alfa',
     ate: '2.8.1.4',
     data: '08/12/2026',

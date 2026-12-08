@@ -1,0 +1,66 @@
+// 3.5.0 (JF, 08/12, print do Mercado Pago com Pix "Agendado para 5/jan/2027"): conta ou transferência entre contas?
+// Dados inventados.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { conversar, memoriaInicial } from '../js/caos/index.js';
+import { agendadosDaLeitura, perguntaDoAgendado } from '../js/caos/agendados.js';
+import { DEFAULT_CATEGORIES, createAccount, createTransferencia, accountBalance, efetivarAgendadas } from '../js/engine.js';
+import { limparAgendados } from '../servidor/worker.js';
+
+const mp = createAccount({ bank: 'Mercado Pago', balanceCents: 10130 });
+const ban = createAccount({ bank: 'Banestes', balanceCents: 290812 });
+const dados = { expenses: [], incomes: [], categories: DEFAULT_CATEGORIES, accounts: [mp, ban], budgets: {} };
+const leitura = { agendados: [{ descricao: 'Fulano de Tal', valor_centavos: 100000, data: '2027-01-05', sentido: 'saida' }, { descricao: 'velho', valor_centavos: 500, data: '2026-11-01', sentido: 'saida' }] };
+
+function falar(texto, mem) {
+  const r = conversar(texto, dados, { today: '2026-12-08', memory: mem, mood: 'normal', rng: () => 0.5, now: Date.now() });
+  return r;
+}
+const comPergunta = deId => {
+  const p = perguntaDoAgendado(agendadosDaLeitura(leitura, '2026-12-08'), { deId });
+  return { p, mem: { ...memoriaInicial(), aguardando: { ...p.aguardar, em: Date.now() } } };
+};
+
+test('lê só o agendamento futuro e pergunta conta ou transferência', () => {
+  assert.equal(agendadosDaLeitura(leitura, '2026-12-08').length, 1);
+  const { p } = comPergunta(mp.id);
+  assert.match(p.fato, /R\$\s1\.000,00 \(Fulano de Tal\) marcado pra 05\/01\/2027/);
+  assert.deepEqual(p.sugestoes, ['É uma conta', 'Transferência entre contas', 'Não anota']);
+});
+
+test('transferência entre contas: pergunta pra qual e propõe a transferência agendada', () => {
+  const { mem } = comPergunta(mp.id);
+  const a = falar('Transferência entre contas', mem);
+  assert.match(a.fala.texto, /vai pra qual conta/);
+  const b = falar('Banestes', a.memoria);
+  assert.deepEqual(b.fala.acao, { tipo: 'transferir', deId: mp.id, paraId: ban.id, amountCents: 100000, date: '2027-01-05', note: 'Fulano de Tal' });
+});
+
+test('conta: todo mês ou só essa vez vira compromisso', () => {
+  const { mem } = comPergunta(mp.id);
+  const a = falar('É uma conta', mem);
+  assert.match(a.fala.texto, /todo mês ou é só essa vez/);
+  const b = falar('Só essa vez', a.memoria);
+  assert.equal(b.fala.acao.tipo, 'criar_compromisso');
+  assert.equal(b.fala.acao.vezes, 1);
+  assert.equal(b.fala.acao.dia, 5);
+  assert.equal(b.fala.acao.inicioMes, '2027-01');
+  const c = falar('Todo mês', a.memoria);
+  assert.equal(c.fala.acao.vezes, null);
+  assert.equal(falar('Não anota', mem).fala.acao ?? null, null);
+});
+
+test('transferência com data futura só mexe no saldo no dia', () => {
+  const t = createTransferencia({ deId: mp.id, paraId: ban.id, amountCents: 100000, date: '2027-01-05' }, { accounts: [mp, ban], now: new Date(2026, 11, 8) });
+  assert.equal(t.agendada, true);
+  assert.equal(accountBalance(mp, [], [], [t]), 10130);
+  assert.equal(efetivarAgendadas([t], '2027-01-04')[0].agendada, true);
+  const [feita] = efetivarAgendadas([t], '2027-01-05');
+  assert.equal(feita.agendada, undefined);
+  assert.equal(accountBalance(mp, [], [], [feita]), 10130 - 100000);
+});
+
+test('servidor limpa os agendamentos', () => {
+  assert.deepEqual(limparAgendados([{ descricao: 'X', valor_centavos: 100, data: '2027-01-05', sentido: 'saida' }, { valor_centavos: -1, data: '2027-01-05' }, { valor_centavos: 5, data: 'jan' }]),
+    [{ descricao: 'X', valor_centavos: 100, data: '2027-01-05', sentido: 'saida' }]);
+});

@@ -15,6 +15,7 @@ import { falar, falaTerminou } from '../voz.js';
 import { fraseDoPrint, resumoDoPrint } from '../caos/ofertas.js';
 import { dicaDaCompra, notaDoPrint, pagamentoDoPrint } from '../caos/economia.js'; // 3.2.5: print de app
 import { ehRecusa, fatoDaRecusa, printRecusado } from '../caos/recusa.js'; // 3.3.0: compra recusada
+import { agendadosDaLeitura, perguntaDoAgendado } from '../caos/agendados.js'; // 3.5.0: agendamento no print
 import { PERGUNTA_SALDO, pedeSaldo, propostaDeSaldos, saldosDaLeitura, saldosDoTexto } from '../caos/saldo_foto.js'; // 3.4.8: print de saldo
 import * as ia from '../ia.js';
 import * as imagens from '../imagens.js';
@@ -653,7 +654,16 @@ export async function confirmarAcao(i, ok) {
       await db.setMeta('transferencias', state.transferencias);
       renderizar();
       const deC = state.accounts.find(x => x.id === a.deId);
-      addMsg({ de: 'caos', texto: `Transferência anotada: ${formatMoeda(a.amountCents, moedaDaConta(deC))}. Os saldos das duas contas já mudaram.` });
+      addMsg({ de: 'caos', texto: t.agendada ? `Transferência agendada: ${formatMoeda(a.amountCents, moedaDaConta(deC))} no dia ${t.date.slice(8, 10)}/${t.date.slice(5, 7)}. Os saldos só mudam nesse dia.` // 3.5.0
+        : `Transferência anotada: ${formatMoeda(a.amountCents, moedaDaConta(deC))}. Os saldos das duas contas já mudaram.` });
+      return;
+    }
+    if (a.tipo === 'criar_compromisso') { // 3.5.0 (JF, 08/12): agendamento do print que é conta → Mês → Compromissos
+      const c = createCompromisso({ nome: a.nome, valorCents: a.valorCents, tipo: 'conta', categoryId: 'contas', dia: a.dia, cadaMeses: 1, inicioMes: a.inicioMes, accountId: a.accountId, vezes: a.vezes }, { categories: state.categories });
+      await db.put(db.STORES.compromissos, c);
+      state.compromissos.push(c);
+      renderMes(); renderizar();
+      addMsg({ de: 'caos', texto: `Pronto: "${c.nome}" está em 📅 Mês → Compromissos${a.vezes === 1 ? ', só essa vez' : ', todo mês'}. Quando pagar, me fala "paguei" ou toca em Lançar lá.` });
       return;
     }
     if (a.tipo === 'registrar_varios') {
@@ -867,6 +877,20 @@ function proporVarios(itens, { legenda = '', fatura = false, baixa = false, imag
   return;
 }
 
+// 3.5.0 (JF, 08/12, print do Mercado Pago com "Agendado para 5/jan/2027"): o C.A.O.S. vê o agendamento e pergunta se é
+// conta (vira compromisso) ou transferência entre as contas (fica agendada). A conta do print vem da legenda ou do app lido.
+function perguntarAgendados(leituras, legenda) {
+  const vistos = new Set();
+  const fila = leituras.filter(Boolean).flatMap(r => agendadosDaLeitura(r, toISODate()))
+    .filter(x => { const k = `${x.valorCents}:${x.data}`; if (vistos.has(k)) return false; vistos.add(k); return true; });
+  if (!fila.length) return;
+  const doPrint = leituras.find(r => r?.banco)?.banco || '';
+  const de = contaCitada(legenda, state.accounts) || contaCitada(doPrint, state.accounts);
+  const p = perguntaDoAgendado(fila, { deId: de?.id || null });
+  guardarMemoria({ ...state.caosMemory, aguardando: { ...p.aguardar, em: Date.now() } });
+  addMsg({ de: 'caos', texto: p.fato, sugestoes: p.sugestoes });
+}
+
 // 3.4.8 (JF, 08/12: 2 prints do Banestes, "esse é o meu saldo atual… Conta Corrente e Poupança", e veio "Não achei
 // valor"): print da tela do banco com SALDO vira "acertar o saldo" da conta certa, não gasto. O servidor novo devolve
 // `saldos`; o antigo (antes do deploy) não, então a gente pergunta o saldo pela rota de explicar e lê a resposta.
@@ -881,10 +905,12 @@ async function proporSaldoDasFotos(imgs, leituras, legenda) {
     saldos.push(...s);
   }
   if (!saldos.length) return false;
-  const banco = contaCitada(legenda, state.accounts);
+  // 3.5.0: sem banco na legenda, vale o banco/app que a IA leu no print
+  const banco = contaCitada(legenda, state.accounts) || contaCitada(leituras.find(r => r?.banco)?.banco || '', state.accounts);
   const { texto, acao } = propostaDeSaldos(saldos, { accounts: state.accounts, expenses: state.expenses, incomes: state.incomes, transferencias: state.transferencias, banco });
   state.chat = state.chat.filter(m => !m.temp);
   addMsg({ de: 'caos', ia: true, texto, acao });
+  perguntarAgendados(leituras, legenda); // 3.5.0
   return true;
 }
 
@@ -927,8 +953,11 @@ export async function fotosNoChat(arquivos, legenda = '') {
     state.chat = state.chat.filter(m => !m.temp);
     const aviso = [falhou ? ` ${falhou === 1 ? '1 foto eu não consegui ler' : `${falhou} fotos eu não consegui ler`}, manda de novo se quiser.` : '',
       vazias ? ` ${vazias === 1 ? 'Em 1 foto' : `Em ${vazias} fotos`} não achei valor.` : ''].join('');
+    if (!itens.length && leituras.some(r => agendadosDaLeitura(r || {}, toISODate()).length)) { state.chat = state.chat.filter(m => !m.temp); perguntarAgendados(leituras, legenda); return; } // 3.5.0
     if (!itens.length) { addMsg({ de: 'caos', ia: true, texto: `Não achei valor nessas fotos.${aviso} Se for foto do que você comprou, manda com a legenda contando o gasto, tipo "comprei esse tênis por 250". Se for o saldo do banco, escreve na legenda "meu saldo no" e o banco.` }); return; }
-    return proporVarios(itens, { legenda, fatura, baixa, imageId: imgs[0].id, aviso });
+    proporVarios(itens, { legenda, fatura, baixa, imageId: imgs[0].id, aviso });
+    perguntarAgendados(leituras, legenda); // 3.5.0
+    return;
   } catch (e) {
     state.chat = state.chat.filter(m => !m.temp);
     addMsg({ de: 'caos', texto: e.message || 'Não consegui ler as fotos.' });
@@ -970,6 +999,8 @@ export async function fotoNoChat(arquivo, legenda = '') {
     if (printRecusado(r, legenda)) return avisarRecusa(r.valor_centavos, notaDoPrint(r));
     // 3.4.8: print do saldo do banco acerta o saldo da conta (não é comprovante de gasto)
     if ((pedeSaldo(legenda) || r.tipo === 'saldo') && await proporSaldoDasFotos([img], [r], legenda)) return;
+    // 3.5.0: print só com agendamento (sem gasto): pergunta do agendamento direto
+    if (!(r.valor_centavos > 0) && agendadosDaLeitura(r, toISODate()).length) return perguntarAgendados([r], legenda);
     // 2.3.5.10 (JF: "gastou R$ 500 na C&A, é loja de roupa"): a IA não soube a categoria? o nome da loja decide
     const peloNome = id => (id && id !== 'outros' ? id : null);
     let cat = catById(peloNome(r.categoria)) || catById(peloNome(categoriaPeloNome(r.estabelecimento || '', state.categories))) || catById(r.categoria) || catById('outros');
@@ -985,7 +1016,7 @@ export async function fotoNoChat(arquivo, legenda = '') {
     }
     // vários pagamentos no mesmo print (14/11, JF: "leu os 5 e só lançou 1"): um Confirmar lança todos
     const itens = Array.isArray(r.itens) ? r.itens.filter(x => x.valor_centavos > 0) : [];
-    if (itens.length > 1) return proporVarios(itens.map(x => ({ ...x, imageId: img.id })), { legenda, fatura: r.tipo === 'fatura', baixa: r.confianca === 'baixa', imageId: img.id });
+    if (itens.length > 1) { proporVarios(itens.map(x => ({ ...x, imageId: img.id })), { legenda, fatura: r.tipo === 'fatura', baixa: r.confianca === 'baixa', imageId: img.id }); perguntarAgendados([r], legenda); return; }
     if (r.valor_centavos > 0) {
       // 3.2.5 (JF, 07/12: "ler o print pagando com esses apps; não só interpretar, ler"): o que está escrito no print
       // sobre o pagamento (Pix, cartão final tal, saldo do app), o app e o desconto aparecem na leitura e valem pra conta
@@ -1011,6 +1042,7 @@ export async function fotoNoChat(arquivo, legenda = '') {
         addMsg({ de: 'caos', ia: true, texto: `${leitura} Anoto?`, acao: segue.acao });
       }
       if (dicaPrint) addMsg({ de: 'caos', texto: dicaPrint, assunto: 'plano_economizar' });
+      if (!segue.aguardar) perguntarAgendados([r], legenda); // 3.5.0 (com pergunta aberta, o agendamento espera)
     } else {
       if (await legendaComoGasto(img, legenda)) return;
       addMsg({ de: 'caos', ia: true, texto: `${r.resumo || 'Não achei um valor nessa imagem.'}${legenda ? '' : ' Se for a foto do que você comprou, manda de novo com a legenda contando o gasto, tipo "comprei esse tênis por 250".'}` });
