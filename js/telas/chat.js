@@ -6,7 +6,7 @@ import { $, catById, dados, esc, renderizar, state } from '../estado.js';
 import { FORMAS, criarAvatar, formaPara, rostoDaForma } from '../avatar.js';
 import { aplicarVariante, expressaoNaFala, pararExpressao, varianteDaMsg } from '../avatar_variantes.js'; // 2.6.2 (JF, 07/12): 4 caras extras por emoção
 import { IDENTIDADE, SUGESTOES, ajeitarRapaz, comoChamar, conversar, curiosidadeDoGasto, humorParaIA, emocaoDoMomento, rostoAvulso } from '../caos/index.js';
-import { accountBalance, lancamentoNaConta, formatMoeda, moedaDaConta, saldoDePartida, contaDoPapel, textoPapel, createCompromisso, transferenciasNaDataDoGasto, accountLabel, createTransferencia, depoisDoSaldo, marcarRecebido, editarConta, editarLancamento, formatBRL, sugerirCategoria, toISODate, palpitePelaHora } from '../engine.js';
+import { accountBalance, lancamentoNaConta, formatMoeda, moedaDaConta, saldoDePartida, contaDoPapel, textoPapel, createCompromisso, createIncome, transferenciasNaDataDoGasto, accountLabel, createTransferencia, depoisDoSaldo, marcarRecebido, editarConta, editarLancamento, formatBRL, sugerirCategoria, toISODate, palpitePelaHora } from '../engine.js';
 import * as conta from '../conta.js';
 import { assuntoDeDinheiro, contaCitada, cartaoDaFatura, categoriaPeloNome, lerPagamento, perguntaDePesquisaGeral, MEDIA_ESGOTADA, MEDIA_POR_DIA, PESADA_ESGOTADA, PESADA_USADA, respostaAcordando, respostaTextoLongo, textoLongoDemais, respostaForaDoFoco, respostaPapoLivre, seguirPagamento } from '../caos/conversa.js';
 import * as db from '../db.js';
@@ -16,7 +16,7 @@ import { fraseDoPrint, resumoDoPrint } from '../caos/ofertas.js';
 import { dicaDaCompra, notaDoPrint, pagamentoDoPrint } from '../caos/economia.js'; // 3.2.5: print de app
 import { ehRecusa, fatoDaRecusa, printRecusado } from '../caos/recusa.js'; // 3.3.0: compra recusada
 import { agendadosDaLeitura, perguntaDoAgendado } from '../caos/agendados.js'; // 3.5.0: agendamento no print
-import { PERGUNTA_SALDO, pedeSaldo, propostaDeSaldos, saldosDaLeitura, saldosDoTexto } from '../caos/saldo_foto.js'; // 3.4.8: print de saldo
+import { PERGUNTA_SALDO, falaDoRendimento, pedeSaldo, propostaDeSaldos, rendimentoNovo, saldosDaLeitura, saldosDoTexto } from '../caos/saldo_foto.js'; // 3.4.8: print de saldo
 import * as ia from '../ia.js';
 import * as imagens from '../imagens.js';
 import { MENOS_MOVIMENTO, avatarFala, avatares, formaDaMsg, guardarMemoria, ic, narrate, onboardingResposta, pintarRosto, renderPerfil, setRosto } from '../app.js';
@@ -466,14 +466,30 @@ export async function confirmarAcao(i, ok) {
       const c = state.accounts.find(x => x.id === a.accountId);
       if (!c) return addMsg({ de: 'caos', texto: 'Não achei essa conta. Confere em Contas?' });
       const antes = accountBalance(c, state.expenses, state.incomes, state.transferencias);
+      // 3.5.2 (JF, 08/12: "rendimento é um tipo de entrada… contar se já entrou, se mudou o saldo"): compara com o print anterior
+      const rd = a.rendeu ? rendimentoNovo({ anterior: c.rendeuPrint, agora: a.rendeu, hoje: toISODate(), accountId: c.id, incomes: state.incomes }) : null;
       const upd = { ...c, balanceCents: a.valorCents, balanceAt: Date.now(), ...(a.rendeu ? { rendeuPrint: { ...a.rendeu, em: Date.now() } } : {}) }; // 3.5.1: rendimento lido no print
       await db.put(db.STORES.accounts, upd);
       state.accounts = state.accounts.map(x => (x.id === upd.id ? upd : x));
       renderContas(); renderizar();
       const dif = a.valorCents - antes;
       const extra = dif < 0 ? ` Ficou ${formatBRL(-dif)} a menos do que eu tinha anotado: se foi um gasto que escapou, me conta o que foi que eu anoto.`
-        : dif > 0 ? ` Ficou ${formatBRL(dif)} a mais do que eu tinha anotado: se foi uma entrada que escapou, me conta.` : '';
+        : dif > 0 && !rd?.novoCents ? ` Ficou ${formatBRL(dif)} a mais do que eu tinha anotado: se foi uma entrada que escapou, me conta.` : '';
       addMsg({ de: 'caos', texto: `Pronto! Saldo de ${accountLabel(upd)} atualizado: ${formatBRL(a.valorCents)}.${extra}` });
+      if (rd) { const f = falaDoRendimento({ r: rd, difCents: Math.max(0, dif), conta: upd, agora: a.rendeu }); addMsg({ de: 'caos', texto: f.texto, acao: f.acao || undefined }); }
+      return;
+    }
+    if (a.tipo === 'anotar_rendimento') { // 3.5.2: rendimento do print vira entrada; já está no saldo, então entra "antes" dele
+      const c = state.accounts.find(x => x.id === a.accountId);
+      if (!c) return addMsg({ de: 'caos', texto: 'Não achei essa conta. Confere em Contas?' });
+      const hoje = toISODate();
+      const base = createIncome({ amountCents: a.valorCents, sourceId: 'rendimento', note: a.note || 'Rendimento', accountId: c.id, date: hoje });
+      // mesmo dia do saldo e anotado antes dele: o saldo do print já tem esse dinheiro, não soma de novo
+      const novo = { ...base, doPrint: true, createdAt: toISODate(new Date(c.balanceAt)) === hoje ? Math.min(base.createdAt, c.balanceAt - 1) : base.createdAt };
+      await db.put(db.STORES.incomes, novo);
+      state.incomes = [...state.incomes, novo];
+      renderizar();
+      addMsg({ de: 'caos', texto: `Anotado: ${formatBRL(a.valorCents)} de rendimento em ${accountLabel(c)}, como entrada do mês. O saldo continua ${formatBRL(accountBalance(c, state.expenses, state.incomes, state.transferencias))}, porque ele já estava lá dentro. Dinheiro trabalhando por você!` });
       return;
     }
     if (a.tipo === 'saldo_partida') { // 2.9.8 (JF, 04/12): o que já estava na conta antes; quem grava é a UI
@@ -911,7 +927,7 @@ async function proporSaldoDasFotos(imgs, leituras, legenda) {
   // 3.5.1 (JF, 08/12: "Rendeu R$ 12,60 nos últimos 5 meses" no Mercado Pago): o C.A.O.S. comenta e guarda no raio-X da conta
   const rd = leituras.find(r => r?.rendimento_centavos > 0);
   if (rd) {
-    texto += `\nE olha só: ${rd.rendimento_texto || `rendeu ${formatBRL(rd.rendimento_centavos)}`}. Dinheiro parado trabalhando por você.${acao?.accountId ? ' Guardo isso no raio-X da conta quando você confirmar.' : ''}`;
+    texto += `\nE olha só: ${rd.rendimento_texto || `rendeu ${formatBRL(rd.rendimento_centavos)}`}. Dinheiro parado trabalhando por você.${acao?.accountId ? ' Quando você confirmar, eu vejo quanto disso é novo desde o último print e te pergunto se anoto como entrada.' : ''}`;
     if (acao?.accountId) acao = { ...acao, rendeu: { cents: rd.rendimento_centavos, texto: (rd.rendimento_texto || '').slice(0, 80) } };
   }
   state.chat = state.chat.filter(m => !m.temp);

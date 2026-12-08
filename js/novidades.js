@@ -7,6 +7,20 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.8.4 Alfa',
+    data: '08/12/2026',
+    nome: 'Rendimento é Entrada',
+    t: 'O rendimento do print vira entrada, sem contar duas vezes.',
+    itens: [
+      '📈 Rendimento vira entrada: mande o print do saldo no Chat. Eu vejo quanto rendeu de novo e pergunto se anoto.',
+      '🔍 Só o que é novo: comparo com o último print e com o que você já anotou. O que já entrou não conta de novo.',
+      '🧮 Saldo explicado: quando o saldo sobe, eu digo quanto foi rendimento e quanto veio de outra coisa.',
+    ],
+    qol: [
+      '🛒 Gastos intactos: rendimento é entrada, não mexe nos gastos nem no orçamento.',
+    ],
+  },
+  {
     v: '2.8.3 Alfa',
     ate: '2.8.3.1',
     data: '08/12/2026',
