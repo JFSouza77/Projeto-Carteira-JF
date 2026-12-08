@@ -570,10 +570,13 @@ const GRUPO_BANCOS = [
   'Banco BMG', 'Banco Genial', 'HSBC', 'Porto Bank', 'RappiBank', 'RecargaPay', 'NG Cash', 'Creditas', 'Conta Simples',
   'Hotmart', 'Revolut', 'Wise', 'DollarApp', 'Ailos', 'Cresol', 'Unicred', 'Sisprime', 'Woop (Sicredi)', 'Credsystem',
   'VerdeCard', 'Sem Parar', 'ByBit', 'Crypto.com', 'Foxbit',
+  // 2.7.9.2: contas do dia a dia que faltavam (a lista fecha em múltiplo de 5 com o Cartão Americanas)
+  'Caixa Tem', 'Stone', 'InfinitePay', 'Ton',
 ];
 const GRUPO_LOJA = [
   // cartões de loja (JF, 13/11: "o cartão da Amazon está virando um cartão de crédito mesmo", emitido pelo Bradesco)
-  'Cartão Amazon', 'Cartão Magalu', 'Cartão Renner', 'Cartão Riachuelo',
+  // 3.3.7 (JF, 08/12): Cartão Americanas
+  'Cartão Amazon', 'Cartão Americanas', 'Cartão Magalu', 'Cartão Renner', 'Cartão Riachuelo',
   // 2.3.6.13 (JF, 25/11: Shopee, Mercado Livre, carnê de loja…): lojas com cartão ou crediário/parcelado próprio
   'Cartão Shopee', 'Shopee (SParcelado)', 'Mercado Livre (Mercado Crédito)', 'Casas Bahia (carnê)', 'Magalu (carnê)',
   'Cartão C&A', 'Pernambucanas', 'Cartão Havan', 'Pagaleve', 'Koin',

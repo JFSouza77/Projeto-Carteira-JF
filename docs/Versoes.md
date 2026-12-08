@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.7.9.2 Alfa | 08/12/2026 | (JF: correio, lotérica, Americanas) Correio/Sedex em Utilidades; lotérica sem dizer o quê pergunta (fezinha, conta ou boleto) e conta paga lá não vira "Fezinha"; Americanas/Express com dica do Cartão Americanas; nota de "fui no X e paguei N" sem o "paguei N"; Caixa Tem, Stone, InfinitePay, Ton e Cartão Americanas na lista. C.A.O.S. 3.3.7. |
 | 2.7.9.1 Alfa | 08/12/2026 | (JF, na Serra) Atacado Vem, Atacado São Paulo, Atacapet, Loja do Thor, Zé Delivery nas categorias; Sam's Club ("Sans Club") avisa que só compra sócio, com anuidade. C.A.O.S. 3.3.6. |
 | 2.7.9 Alfa | 08/12/2026 | Conta da Garotada (JF: "bancos com conta e cartão infantil, tipo o C6 Yellow"; conferido: C6 Yellow é só débito), C.A.O.S. 3.3.5: grupo `GRUPO_MENOR` (10 contas) e intent `conta_menor`. |
 | 2.7.8.1 Alfa | 08/12/2026 | (JF: "tem o Uber Eats, esquece dele não") Uber Eats/UberEats vai pra Delivery (caía em Transporte pelo "uber"). C.A.O.S. 3.3.4. |

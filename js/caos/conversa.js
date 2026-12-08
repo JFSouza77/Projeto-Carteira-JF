@@ -97,7 +97,7 @@ const SINONIMOS = {
     // 2.3.0.1 (JF): as fezinhas (loteria) contam como Lazer
     'boliche', 'patinacao', 'pista de patinacao', 'patinacao no gelo', 'rinque', 'beisebol', 'jogo de beisebol', 'kart', 'paintball', 'fliperama', 'teatro', 'museu', // 2.3.4.7
     'airsoft', 'tiro esportivo', 'stand de tiro', 'clube de tiro', 'circo', 'parque de diversao', 'parque de diversoes', 'show', 'ingresso', 'estadio', // 2.3.4.8
-    'mega sena', 'megasena', 'mega da virada', 'mega', 'quina', 'lotofacil', 'lotomania', 'dupla sena', 'timemania', 'dia de sorte', 'super sete', 'loteria', 'loterica', 'raspadinha', 'raspadinhas', 'fezinha', 'bolao'],
+    'mega sena', 'megasena', 'mega da virada', 'mega', 'quina', 'lotofacil', 'lotomania', 'dupla sena', 'timemania', 'dia de sorte', 'super sete', 'loteria', 'raspadinha', 'raspadinhas', 'fezinha', 'bolao'],
   // revisão do Gemini (16/11): jogo tinha ficado em Lazer depois que a categoria Jogos nasceu (2.2.8)
   // 3.2.6 (JF, 08/12: "Steam, Roblox, Epic Games… cai direto na categoria, pra não ter erro"): lojas de jogo pelo nome
   jogos: ['jogos', 'jogo', 'game', 'games', 'steam', 'psn', 'xbox', 'nintendo', 'skin', 'passe de batalha', 'robux', 'vbucks', 'roblox', 'epic', 'epic games', 'riot', 'riot points', 'valorant', 'league of legends', 'garena', 'free fire', 'nuuvem', 'blizzard', 'battle net', 'ubisoft', 'ea play', 'gog', 'game pass', 'playstation', 'fortnite', 'minecraft', 'genshin'],
@@ -129,7 +129,8 @@ const SINONIMOS = {
   // 2.3.5.12: presente pra alguém (o quem e o lembrete vêm na leva "Vida e datas")
   presentes: ['presente', 'presentes', 'presentinho', 'lembrancinha', 'lembrancinhas', 'amigo secreto', 'amigo oculto', 'cesta de natal', 'flores', 'floricultura', 'buque', 'cartao de presente', 'vale presente'],
   // 2.3.5.12 (JF: "loja de construção, lojinha de 1,99, ferramenta, papelaria, chaveiro"): as coisas úteis do dia a dia
-  utilidades: ['loja do thor', 'utilidades', 'utilidade', // 3.3.6 (JF, 08/12): Loja do Thor, atacado de coisas pro lar
+  utilidades: ['correio', 'correios', 'agencia dos correios', 'sedex', // 3.3.7 (JF, 08/12): "fui no correio e paguei"
+    'loja do thor', 'utilidades', 'utilidade', // 3.3.6 (JF, 08/12): Loja do Thor, atacado de coisas pro lar
     'material de construcao', 'loja de construcao', 'casa de construcao', 'construcao', 'cimento', 'tinta', 'tijolo', 'ferragem', 'ferragens',
     'ferramenta', 'ferramentas', 'parafuso', 'parafusos', 'prego', 'pregos', 'furadeira', 'chave de fenda', 'martelo', 'lampada', 'pilha', 'pilhas', 'extensao', 'tomada', 'cadeado',
     'chaveiro', 'copia de chave', 'chave extra', 'loja de 1,99', '1,99', 'loja de 1 99', 'loja de 199', '1 99', 'loja de 99', 'lojinha', 'loja de utilidades', 'bazar', 'armarinho', 'aviamentos',
@@ -2534,8 +2535,10 @@ export function descricaoDe(t) {
   const m = String(t).match(/\b(?:no|na|nos|nas|em|de|do|da|com|pro|pra|num|numa|nesse|nessa|neste|nesta)\s+([a-z0-9 ]{2,40})$/)
     || String(t).match(/\bcomprei\s+(?:(?:um|uma|uns|umas|esse|essa|este|esta|esses|essas|o|a|os|as|meu|minha|meus|minhas)\s+)?([a-z ]{2,30}?)\s*[,:]?\s+(?:por|de|a|em|no|na|pelo|pela)?\s*(?:r\$\s*)?\d/); // 2.3.6.12: "comprei a geladeira, 2313" (com vírgula)
   if (!m) return '';
+  // 3.3.7 (JF, 08/12: "fui no correio e paguei tal coisa"): "mercado e paguei 35" virava a nota "Mercado paguei 35"
+  const lugar = m[1].replace(/\s*\b(na|no) loterica\b/, '').replace(/\s*(,|\be\b)\s*(paguei|gastei|comprei|abasteci|torrei|deixei|saiu|deu|custou|foram|foi)\b.*$/, '');
   // número fica na descrição ("no 99", "padaria 2 irmãos"); palavra vazia sai (achado do Gemini, 12/11)
-  return m[1].split(/\s+/).filter(w => /^\d{1,4}$/.test(w) || palavrasDe(w).length).slice(0, 3).join(' ');
+  return lugar.split(/\s+/).filter(w => /^\d{1,4}$/.test(w) || palavrasDe(w).length).slice(0, 3).join(' ');
 }
 
 /** Primeiro acesso: tira o nome de "meu nome é João", "sou a Ana", "João". */
@@ -2692,9 +2695,17 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       const catVale = tipoVale && !intencao.categoria && !aprendida ? categories.find(c => c.id === (tipoVale === 'alimentacao' ? 'mercado' : 'restaurante')) : null;
       const cat = intencao.categoria || (aprendida && categories.find(c => c.id === aprendida.categoryId)) || catVale || pelaHora
         || categories.find(c => c.id === 'outros') || categories[0];
+      // 3.3.7 (JF, 08/12: "fui na lotérica, paguei não sei quanto"): na lotérica a gente joga, mas também paga conta e
+      // boleto; sem dizer o quê, ele pergunta em vez de chutar
+      if (!intencao.categoria && !aprendida && !catVale && /\bloterica\b/.test(intencao.t)) {
+        return { fato: `Anotando ${formatBRL(intencao.valor)} na lotérica. Foi fezinha (Mega, Quina…), conta ou boleto?`, cru: true,
+          sugestoes: ['Fezinha', 'Conta de luz', 'Boleto', 'Deixa pra depois'], aguardar: { tipo: 'desc_gasto', valor: intencao.valor, extra: intencao.t.slice(semPag.length).trim() } };
+      }
       // nem categoria nem descrição ("7 reais no débito do Inter"): pergunta em quê, sem inventar "Outros"
       if (!intencao.categoria && !aprendida && !desc && !catVale && !intencao.vaquinha && !planoDoTexto(intencao.t, dados)) { // 2.3.6.12: o que estava nos planos já diz em quê
         const extra = intencao.t.slice(semPag.length).trim();
+        // 3.3.7 (JF, 08/12: "fui na lotérica, paguei não sei quanto"): na lotérica a gente joga, mas também paga conta e
+        // boleto; ele pergunta qual dos dois em vez de chutar Lazer
         return { fato: `Anotando ${formatBRL(intencao.valor)}. Foi em quê? Tipo "mercado", "uber" ou "farmácia".`, cru: true,
           sugestoes: ['Mercado', 'Restaurante', 'Transporte', 'Deixa pra depois'], aguardar: { tipo: 'desc_gasto', valor: intencao.valor, extra } };
       }
@@ -2751,7 +2762,7 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
           cat?.id === 'jogos' && !lerPagamento(intencao.t, dados.accounts).forma ? 'Dica de gamer: gift card ajuda a gastar só o que você separou pro jogo; no crédito é mais prático pra compra que se repete (passe, assinatura), mas aí vale ficar de olho na fatura.' : null,
           // 2.3.0.1 (JF): fezinha anotada; a partir de R$ 50 no mês, ele mostra o total, sem sermão
           (() => {
-            if (!LOTERIA.test(intencao.t)) return null;
+            if (!LOTERIA.test(intencao.t) || cat?.id !== 'lazer') return null; // 3.3.7: conta paga na lotérica não é fezinha
             const tot = expenses.filter(e => e.date.slice(0, 7) === mes && ehLoteriaNota(e.note)).reduce((x, e) => x + e.amountCents, 0) + intencao.valor;
             return tot >= 5000 ? `Com essa, a fezinha do mês vai a ${formatBRL(tot)}. Boa sorte! Só não deixa a sorte entrar no orçamento das contas.` : 'Boa sorte! 🍀';
           })(),
@@ -2774,7 +2785,7 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
         avatar: cuidados.assunto || (FAZ_TUDO.test(intencao.t) ? 'faz_tudo' : null) || (dicaLojaChat ? 'plano_economizar' : null),
         vars: { valor: formatBRL(intencao.valor), categoria: cat?.name ?? 'Outros' },
         acao: { tipo: 'registrar_gasto', ...(TROCA_OLEO.test(intencao.t) ? (lerKm(intencao.t) ? { carroOleo: { km: lerKm(intencao.t) } } : { pedirKmOleo: true }) : {}), amountCents: intencao.valor, categoryId: (planoFeito?.categoryId && !intencao.categoria ? planoFeito.categoryId : cat?.id) ?? 'outros', date: dataDoTexto(intencao.t, today), ...(planoFeito?.fonte === 'plano' ? { planoId: planoFeito.id } : {}),
-          note: intencao.vaquinha ? 'Vaquinha (minha parte)' : LOTERIA.test(intencao.t) ? nomeDaFezinha(intencao.t) : desc ? desc[0].toUpperCase() + desc.slice(1) : TROCA_OLEO.test(intencao.t) ? 'Troca de óleo' : COMPLETA_OLEO.test(intencao.t) ? 'Completar o óleo' : '', ...lerPagamento(intencao.t, dados.accounts) },
+          note: intencao.vaquinha ? 'Vaquinha (minha parte)' : LOTERIA.test(intencao.t) && cat?.id === 'lazer' ? nomeDaFezinha(intencao.t) : desc ? desc[0].toUpperCase() + desc.slice(1) : TROCA_OLEO.test(intencao.t) ? 'Troca de óleo' : COMPLETA_OLEO.test(intencao.t) ? 'Completar o óleo' : '', ...lerPagamento(intencao.t, dados.accounts) },
         aprendeu: !!aprendida,
         pagamento: true,
       };

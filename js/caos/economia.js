@@ -23,6 +23,9 @@ export const REDES = Object.freeze([
   { nome: 'Zaffari', re: /\bzaffari\b/, cartao: 'Zaffari Card' },
   { nome: 'GBarbosa', re: /\b(gbarbosa|g barbosa|bretas)\b/, cartao: 'Cartão Cencosud (GBarbosa, Bretas)' },
   { nome: 'Mateus', re: /\b(mateus|mix mateus)\b/, cartao: 'Mateuscard (Mateus)' },
+  // 3.3.7 (JF, 08/12: "as Americanas oferecem cartão também, às vezes pode ser bom, vale dar uma olhada"; conferido: o
+  // cartão Americanas (Cliente A) dá parcelamento sem juros e desconto na loja, mas tem tarifa: o texto manda olhar)
+  { nome: 'Americanas', na: 'Na', re: /\b(lojas )?americanas( express)?\b/, cartao: 'Cartão Americanas' },
   { nome: 'Supermercados BH', re: /\b(supermercados? bh|bh supermercados?)\b/, cartao: 'Cartão Supermercados BH' },
   // 3.2.5 (JF, 07/12: "delivery também: 99, iFood… toda essa galera tem seus clubes"): apps de entrega e corrida.
   // `pago: true` = assinatura mensal: a dica usa a conta da própria pessoa (quantas vezes usou), porque clube pago só
@@ -94,7 +97,7 @@ export function dicaDaRede(rede, { jaTem = false, pagouComEle = false, seed = 0,
   if (pagouComEle) return rede.clube ? `E se ainda não entrou ${no(rede.clube)}, vale: desconto de membro em cima do desconto do cartão.` : null;
   const partes = [];
   if (rede.cartao && !jaTem) {
-    partes.push(`${IRONIA_CARTAO[Math.abs(seed) % IRONIA_CARTAO.length]} No ${rede.nome}, pergunta no caixa quanto sai com o ${rede.cartao.replace(/ \(.*\)$/, '')}. ${CUIDADO_CARTAO}`);
+    partes.push(`${IRONIA_CARTAO[Math.abs(seed) % IRONIA_CARTAO.length]} ${rede.na || 'No'} ${rede.nome}, pergunta no caixa quanto sai com o ${rede.cartao.replace(/ \(.*\)$/, '')}. ${CUIDADO_CARTAO}`);
   }
   if (rede.clube && rede.app) partes.push(`${partes.length ? 'E mais:' : 'Dica de economia:'} baixa ${rede.clube}, ativa as ofertas e pronto. Costuma dar desconto em vários produtos, e é de graça.`);
   else if (rede.clube) partes.push(`${partes.length ? 'E' : 'Dica de economia:'} entrar ${no(rede.clube)} costuma dar desconto em vários produtos. Geralmente é de graça: é só dar o teu CPF no caixa, não precisa de muita coisa.`);
