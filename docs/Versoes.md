@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.8.4.4 Alfa | 08/12/2026 | (JF: "não consigo sair da tela de extrato, não tem a opção de confirmar") a janela do extrato virou coluna: só a lista rola e o total, o saldo e Cancelar/Importar ficam sempre visíveis embaixo (no iPhone o dedo rolava só a lista e os botões ficavam fora da tela). |
 | 2.8.4.3 Alfa | 08/12/2026 | (JF, print do extrato do Mercado Pago: "Reserva por gasto Cofrinho… ele pode jogar isso pro cofrinho; se não tiver, ele já cria") importar extrato: cofrinho/caixinha/"Reserva por gasto" vira transferência conta ↔ cofrinho do mesmo banco (cria o cofrinho se não tiver e avisa no Chat); rendimento do cofrinho entra no cofrinho; importar de novo não repete; descrição "Pix pra Fulano" / "Pix de Fulano". |
 | 2.8.4.2 Alfa | 08/12/2026 | (JF: "já declarei essa entrada de 2.500, meu medo é ele anotar 2 vezes… e se a data do extrato for outra?") importar extrato: o que já foi anotado (até 5 dias de diferença, atravessando o mês, inclusive sem conta; entrada com valor quase igual) vem desmarcado dizendo o dia e o valor anotados; depois de importar, o C.A.O.S. pergunta se acerta a data (e a conta) pelo extrato. |
 | 2.8.4.1 Alfa | 08/12/2026 | (JF: "não tô conseguindo anexar PDFs no chat do C.A.O.S.") o clipe do Chat aceita PDF, OFX e CSV de extrato: abre a mesma conferência do Importar extrato (lida no aparelho), na conta da legenda ou do banco escrito no arquivo; vários arquivos, um de cada vez. |
