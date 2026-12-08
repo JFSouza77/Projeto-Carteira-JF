@@ -100,3 +100,9 @@ test('3.3.7: lotérica sem dizer o quê pergunta (fezinha, conta ou boleto); a r
   assert.doesNotMatch(luz.texto, /fezinha/);
   assert.equal(conversar('joguei 20 na mega no pix', d, { now }).fala.acao.categoryId, 'lazer');
 });
+
+test('3.3.8 (JF, print da App Store): Posto Atlântica fala do app Mais Vantagens Atlântica', () => {
+  assert.match(dica('abasteci 120 no posto atlantica'), /Mais Vantagens Atlântica/);
+  assert.equal(cat('abasteci 120 no posto atlantica'), 'transporte');
+  assert.equal(dica('gastei 30 no oceano atlantico'), null);
+});

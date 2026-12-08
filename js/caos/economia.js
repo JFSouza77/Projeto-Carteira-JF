@@ -57,6 +57,9 @@ export const REDES = Object.freeze([
   { nome: 'Shell', re: /\bshell\b/, dica: 'pagando pelo app Shell Box você junta pontos e às vezes pega desconto no combustível. É de graça; só fica de olho que os pontos vencem.' },
   { nome: 'Petrobras', re: /\b(petrobras|posto br|postos br|br mania)\b/, dica: 'nos postos Petrobras tem o Premmia: pelo app você junta pontos e recebe cupom de desconto no abastecimento. É de graça.' },
   { nome: 'Ale', re: /\b(posto ale|postos ale|ale combustiveis)\b/, dica: 'nos postos ALE o desconto é pela Livelo: no app da Livelo você cadastra o cartão e escolhe entre juntar pontos ou ganhar desconto no abastecimento.' },
+  // 3.3.8 (JF, 08/12, print da App Store): o Atlântica tem o app Mais Vantagens Atlântica (feito pela ClubPetro), com
+  // campanhas e prêmios pra quem abastece. Ele não promete desconto: fala de pontos e campanhas, como o app mostra.
+  { nome: 'Atlântica', re: /\b(posto|postos|rede) atlantica\b/, dica: 'o Atlântica tem o app Mais Vantagens Atlântica: abastecendo com ele você entra nas campanhas e junta prêmios pra retirar no posto. É de graça.' },
   { nome: '99', re: /(\b99 ?(food|pop|pay|taxi|moto)\b|\b(na|da|pela) 99\b(?! ?(reais|real|conto|pila))|^99$)/, cupons: true },
 ]);
 
