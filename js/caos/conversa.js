@@ -16,6 +16,7 @@ import { acharMoedaJogo, lerPacote, DICA_SEGURANCA, MOEDAS_JOGOS } from './moeda
 import { lerPorcentagem, textoPorcentagem, lerOfertas, analisarOfertas, textoOfertas, lerOfertaUnica, textoOfertaUnica } from './ofertas.js';
 import { lerComparacaoPreco, textoComparacaoPreco } from './precos.js';
 import { nomeImproprio, AVISO_NOME_IMPROPRIO } from './nome.js';
+import { comentarioDaRotina, textoRotinas } from './rotinas.js'; // 3.2.8
 import { dicaDaCompra, textoCartaoDaLoja, textoClubeDoApp, redeDoTexto, usoDaRede, resumoClubes } from './economia.js';
 
 const GLOSSARIO_POR_TERMO = new Map(GLOSSARIO.map(g => [g.termo, g]));
@@ -1765,6 +1766,8 @@ function entenderSimples(t, { categories = [], anterior = null } = {}) {
   if (!perguntaDeSignificado && /\b(o que (eu )?tenho parcelado|minhas parcelas|quais (sao )?(as |minhas )?parcelas|compras parceladas|quanto falta (pagar )?(das|de) parcelas|parcelas (que faltam|pra pagar|futuras))\b/.test(t)) return { ...r, intent: 'parcelados' };
   if (!perguntaDeSignificado && /\b(quanto (eu )?(tenho|resta|sobra|ainda tenho) de limite|meu limite|limite disponivel|limite livre)\b/.test(t)) return { ...r, intent: 'cartao' };
   if (!perguntaDeSignificado && /(cartao|fatura|limite (do|no) cartao)/.test(t) && !/\b(como|onde|quero|preciso|queria)\b.*\b(cadastr|adicion|registr|coloc|ponho|crio|criar)/.test(t)) return { ...r, intent: 'cartao' };
+  // 3.2.8 (JF, 08/12): "o que você aprendeu de mim?", "minhas rotinas"
+  if (!r.valor && /(o que (voce|vc) (ja )?aprendeu (de|sobre) mim|minhas rotinas|minha rotina de (compra|feira|mercado)|quando (e|eh) (a )?(minha )?proxima feira)/.test(t)) return { ...r, categoria: null, intent: 'rotinas' };
   // 3.2.6 (JF, 08/12: "tenho Clube iFood, Meli+, Shopee… tenho que ver se ainda vale a pena")
   if (!r.valor && /\b(meus|minhas) (clubes|assinaturas)\b/.test(t) && /(vale|compensa|valem|compensam|usando|uso|cancelar)/.test(t)) return { ...r, categoria: null, intent: 'clubes_valem' };
   if (/((o que|quanto) (eu )?(ainda )?tenho (pra|para|de) pagar|falta pagar|contas? (do|deste|desse) mes|vencimento|quando vence|o que vence|tenho conta|compromissos?|minhas contas fixas|assinaturas)/.test(t)) return { ...r, intent: 'pagar' };
@@ -2666,6 +2669,8 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
         dica: [avisoDaData(dataDoTexto(intencao.t, today), today), recorrente && !movel ? 'Isso parece conta de todo mês. Se for, cadastra em 📅 Mês → Compromissos que eu passo a lembrar do vencimento e já entra no planejamento.' : null,
           // 3.2.3 (JF, 07/12, no Atacadão): compra numa rede com cartão/clube próprio ganha a dica, uma vez por mês por rede
           dicaLojaChat,
+          // 3.2.8 (JF, 08/12): "entendi, então você tá fazendo feira, né?"
+          cat ? comentarioDaRotina({ categoryId: cat.id, amountCents: intencao.valor, date: dataDoTexto(intencao.t, today) || today }, expenses, categories) : null,
           // 15/11 (JF, que compra Robux): gasto com jogo ganha a dica de gift card × crédito
           cat?.id === 'jogos' && !lerPagamento(intencao.t, dados.accounts).forma ? 'Dica de gamer: gift card ajuda a gastar só o que você separou pro jogo; no crédito é mais prático pra compra que se repete (passe, assinatura), mas aí vale ficar de olho na fatura.' : null,
           // 2.3.0.1 (JF): fezinha anotada; a partir de R$ 50 no mês, ele mostra o total, sem sermão
@@ -3281,6 +3286,7 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
     }
     // 3.2.5 (JF, 07/12: "podemos criar um avatar chamado economista"): dica de economia sai com o Economista
     case 'dica_cartao_loja': return { fato: textoCartaoDaLoja(), avatar: 'plano_economizar' };
+    case 'rotinas': return { fato: textoRotinas(expenses, categories, today) };
     case 'clubes_valem': return { fato: resumoClubes(expenses, dados.compromissos || [], today), avatar: 'plano_economizar' };
     case 'dica_clube': {
       const rede = redeDoTexto(intencao.t);

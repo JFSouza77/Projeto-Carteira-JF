@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.7.4 Alfa | 08/12/2026 | Rotina da Feira (JF: "o C.A.O.S. pode aprender rotinas… entendi, então você tá fazendo feira, né?… já acabou a feira? Como foi?"), C.A.O.S. 3.2.8: `js/caos/rotinas.js` aprende compra grande que se repete (7/14/30 dias, dia da semana), comenta ao anotar (Lançar e chat), lembra no dia e pergunta no dia seguinte (evento `rotina`), intent `rotinas` no chat. |
 | 2.7.3.2 Alfa | 08/12/2026 | Clube parado com a mensalidade da própria pessoa (JF), C.A.O.S. 3.2.7: `mensalidade()` pega a última mensalidade anotada ou a conta fixa; mês e ano no aviso e no resumo. |
 | 2.7.3.1 Alfa | 08/12/2026 | Clubes das lojas online (JF), C.A.O.S. 3.2.6: Meli+, Shopee VIP, Amazon Prime (benefício conferido na internet, sem preço); Multishow e Comper/Fort no CPF; `clubePagoSemUso` na abertura (dias 1, 8, 15, 22, 29) e "meus clubes valem a pena?" (`resumoClubes`); Epic, Riot, Garena… em Jogos. |
 | 2.7.3 Alfa | 07/12/2026 | Economista de Bolso (JF), C.A.O.S. 3.2.5: app do Atacadão/Meu Carrefour/Meu Assaí; clube pago de iFood, Rappi, Uber e Mercado Livre com a conta de uso (`usoDaRede`), cupom da 99; "Uber One vale a pena?"; dica de economia com o avatar Economista; leitura de print com forma de pagamento, app e desconto escritos (`pagamento`, `forma`, `app`, `desconto_centavos` no /ia/imagem: precisa do deploy do servidor). |

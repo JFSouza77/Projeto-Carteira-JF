@@ -7,6 +7,19 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.7.4 Alfa',
+    data: '08/12/2026',
+    nome: 'Rotina da Feira',
+    t: 'O C.A.O.S. aprende suas compras de rotina e te ajuda a manter o ritmo.',
+    itens: [
+      '🧺 Rotina da feira: eu aprendo sozinho a sua compra grande que se repete (toda semana, a cada 15 dias ou uma vez por mês). Anotou? Eu digo "entendi, é a feira, né?" e se ficou dentro do seu normal.',
+      '📅 Dia da feira: no dia de costume eu lembro de levar a lista. No dia seguinte, pergunto como foi e quanto deu.',
+      '🔁 Feira extra: comprou de novo antes da hora? Eu aviso e mostro quanto o mês já foi nisso.',
+      '🧠 O que eu aprendi: pergunte no chat "o que você aprendeu de mim?" e eu mostro suas rotinas e quando deve ser a próxima.',
+    ],
+    qol: [],
+  },
+  {
     v: '2.7.3 Alfa',
     ate: '2.7.3.2',
     data: '08/12/2026',
