@@ -1360,6 +1360,12 @@ export function analyze({ expenses, incomes = [], categories, accounts = [], com
   const semConta = lancamentosSemConta({ expenses, incomes, accounts }, today);
   if (semConta.length) out.push({ type: 'sem_conta', severity: 'baixa', count: semConta.length });
 
+  // 3.5.3 (JF, 08/12: "ele só cria o cofrinho, mas deixa ligado o alerta: você não indicou o rendimento dele"): cofrinho
+  // sem o "% do CDI" vira lembrete até a pessoa informar (cada banco e cada pessoa tem o seu, então não dá pra chutar)
+  for (const a of accounts.filter(c => c.tipo !== 'cartao' && c.subtipo === 'cofrinho' && !c.paraQuem && contaEmReais(c) && !(c.rendeCdiPct > 0))) {
+    out.push({ type: 'cofrinho_sem_rende', severity: 'baixa', accountId: a.id, accountName: accountLabel(a), bank: a.bank });
+  }
+
   const inc = incomeIn(incomes, month);
   if (inc > 0 && s.totalCents > inc) {
     out.push({ type: 'mes_negativo', severity: 'alta', incomeCents: inc, totalCents: s.totalCents, overCents: s.totalCents - inc });
