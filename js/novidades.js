@@ -8,7 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.8.4 Alfa',
-    ate: '2.8.4.5',
+    ate: '2.8.4.6',
     data: '08/12/2026',
     nome: 'Rendimento é Entrada',
     t: 'O rendimento do print vira entrada, sem contar duas vezes.',
@@ -27,6 +27,7 @@ export const NOVIDADES = Object.freeze([
       '✍️ Pra quem foi: no extrato, a descrição vira "Pix pra Fulano" ou "Pix de Fulano".',
       '✅ Botão Importar à vista: na lista do extrato, só a lista rola e o Importar fica sempre embaixo.',
       '🪙 Saldo do cofrinho: diga "meu cofrinho tem 150" no Chat. Acerto o saldo, sem virar gasto nem entrada.',
+      '🐖 Guardar e pagar com o cofrinho: no Chat, "guardei 50 no cofrinho" passa da conta pro cofrinho; "paguei 30 com o cofrinho" sai só dele.',
     ],
   },
   {

@@ -1685,6 +1685,13 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
     && !/\b(eu|paguei|gastei|comprei)\b/.test(t) && !pergunta) {
     return { ...r, categoria: null, intent: 'racha_pago' };
   }
+  // 2.8.4.6 (JF, 08/12): "guardei 50 no cofrinho" é dinheiro saindo da conta e indo pro cofrinho (transferência, não
+  // gasto nem meta); "tirei 50 do cofrinho" é o caminho de volta. Pagar COM o cofrinho é gasto (fica no lerPagamento).
+  if (r.valor && COFRINHO_TXT.test(t) && !/\b(gastei|paguei|comprei|pagar|gastar)\b/.test(t)
+    && !/\b(do|da|de)\b.+\b(pro|pra|para)\b.+\b(do|da|de)\b/.test(t)) {
+    if (/\b(guardei|juntei|separei|coloquei|poupei|depositei|mandei|transferi|passei|joguei|botei|guardar|colocar|depositar)\b/.test(t)) return { ...r, categoria: null, intent: 'cofrinho_mover', sentido: 'guardar' };
+    if (/\b(tirei|resgatei|saquei|retirei|puxei|tirar|resgatar|sacar)\b/.test(t)) return { ...r, categoria: null, intent: 'cofrinho_mover', sentido: 'tirar' };
+  }
   // Transferência pela conversa (revisão do Gemini, 16/11): "transferi 200 do Inter pro C6" vira proposta (com Confirmar)
   if (r.valor && /\b(transferi|transfiro|mandei|passei|movi|joguei|botei)\b/.test(t) && /\b(do|da|de)\b.+\b(pro|pra|para|pro meu|pra minha)\b/.test(t)) {
     return { ...r, categoria: null, intent: 'registrar_transferencia' };
@@ -2040,7 +2047,8 @@ function textoSobra(a, dados = null, today = null) {
 // parcelado: prende o limite todo ou só a parcela? → qual cartão / de qual banco. Pula o que a pessoa já disse.
 
 // 3.4.4 (debug, 08/12): Pix não sai de cartão de vale (VR/VA); o vale só aparece como opção no débito
-const CONTA_DE = { credito: a => a.tipo === 'cartao', pix: a => a.tipo !== 'cartao' && !ehContaBeneficio(a), debito: a => a.tipo !== 'cartao' };
+// 2.8.4.6 (JF, 08/12: "o cofrinho não entra nessas perguntas"): o cofrinho só paga quando a pessoa fala dele
+const CONTA_DE = { credito: a => a.tipo === 'cartao', pix: a => a.tipo !== 'cartao' && !ehContaBeneficio(a) && !ehCofrinho(a), debito: a => a.tipo !== 'cartao' && !ehCofrinho(a) };
 
 /** Tira da descrição as palavras do pagamento (pix, crédito, 3x, nome do banco). */
 function limparPagamento(desc, accounts = []) {
@@ -2049,6 +2057,8 @@ function limparPagamento(desc, accounts = []) {
   // 3.3.2 (JF, 08/12): "no vr", "com o vale", "vale-refeição" é o cartão do vale, não a descrição do gasto
   desc = desc.replace(/\b(no|na|com o|com a|pelo|pela)?\s*(vale[ -]?(refei[cç][aã]o|alimenta[cç][aã]o)|cart[aã]o (de )?(refei[cç][aã]o|alimenta[cç][aã]o|benef[ií]cios?))\b/gi, ' ')
     .replace(/\b(no|na|com o|com a|pelo|pela)\s+(vale|vr|va)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+  // 2.8.4.6: "com o cofrinho", "usando a caixinha" é de onde saiu, não o que foi
+  desc = desc.replace(/\b(usando|com|do|da|no|na|pelo|pela)?\s*(o|a|meu|minha)?\s*(cofrinho|caixinha|porquinho)\b/gi, ' ').replace(/\s+/g, ' ').trim();
   if (!desc) return null;
   const bancos = new Set(accounts.flatMap(a => [a.bank, a.nickname]).filter(Boolean).map(norm));
   const LIGA = /^(no|na|de|do|da|em|a|com|pelo|pela|e)$/;
@@ -2324,6 +2334,11 @@ export function lerPagamento(texto, accounts = []) {
     if (v) { r.accountId = v.conta.id; r.forma = 'debito'; r.vale = v.tipo; delete r.parcelas; }
     // 3.3.2: dois vales e a frase não diz qual ("no vr", "com o vale"): pergunta só qual vale, não "pagou como?"
     else if (VALE_GENERICO.test(t) && accounts.filter(ehContaBeneficio).length > 1) { r.forma = 'debito'; r.qualVale = true; delete r.parcelas; }
+  }
+  // 2.8.4.6 (JF, 08/12): "paguei com o cofrinho": sai do saldo do cofrinho, sem perguntar crédito/débito
+  if (COFRINHO_TXT.test(t) && r.forma !== 'credito' && r.forma !== 'dinheiro') {
+    const c = cofrinhoDoTexto(t, accounts);
+    if (c) { r.accountId = c.id; r.forma = r.forma === 'pix' ? 'pix' : 'debito'; r.cofrinho = true; delete r.parcelas; delete r.qualVale; }
   }
   return r;
 }
@@ -2635,6 +2650,19 @@ function citadaEm(t, lista) {
   const inteiro = a => [a.bank, a.nickname].filter(Boolean).some(n => t.includes(` ${norm(n)} `) || comSiglaDoVale(t).includes(` ${norm(n)} `));
   const comum = a => /^(mercado|banco|pague|super|caixa economica)$/.test(norm(String(a.bank || '').split(/\s+/)[0]));
   return acharConta(t, lista.filter(a => inteiro(a) || !comum(a)));
+}
+
+// 2.8.4.6: cofrinho/caixinha (pelo tipo ou pelo apelido) e qual deles a frase cita
+const COFRINHO_TXT = /\b(cofrinhos?|caixinhas?|porquinho)\b/;
+function ehCofrinho(a) {
+  return !!a && a.tipo !== 'cartao' && (a.subtipo === 'cofrinho' || COFRINHO_TXT.test(norm(a.nickname || '')));
+}
+function cofrinhoDoTexto(t, accounts = []) {
+  const cof = accounts.filter(ehCofrinho);
+  if (cof.length <= 1) return cof[0] || null;
+  const citado = cof.filter(a => [a.bank, a.nickname, String(a.bank || '').split(/\s+/)[0]].filter(x => x && norm(x).length >= 2)
+    .some(n => !COFRINHO_TXT.test(norm(n)) && new RegExp(`\\b${norm(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(t)));
+  return citado.length === 1 ? citado[0] : null;
 }
 
 function acharConta(t, contas) {
@@ -3005,6 +3033,8 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
           // 2.3.5.2 (JF): anota, mas não compactua com ilícito; cigarro/bebida: anota e lembra da saúde; quantidade absurda: zoa
           ILICITO.test(intencao.t) ? 'Anoto porque o controle é seu, mas não compactuo: preço e lugar disso eu não passo. Se quiser ajuda pra parar, o CAPS AD do SUS atende de graça.' : null,
           TABACO.test(intencao.t) && !ILICITO.test(intencao.t) ? 'Anotado. O máximo que eu faço é te lembrar de cuidar da saúde, que ela vale mais que qualquer economia.' : null,
+          // 2.8.4.6 (JF, 08/12): pagou com o cofrinho: deixa claro de onde sai
+          (() => { const pg = COFRINHO_TXT.test(intencao.t) ? lerPagamento(intencao.t, dados.accounts) : {}; const c = pg.cofrinho && (dados.accounts || []).find(a => a.id === pg.accountId); return c ? `Sai do saldo do ${accountLabel(c)}, não da sua conta.` : null; })(),
           (() => { const kg = intencao.t.match(/\b(\d{2,4}) ?(kg|quilos?)\b/); return kg && Number(kg[1]) >= 50 ? `${kg[1]} quilos?! 😂 Com isso dá pra alimentar a ninhada inteira dos 101 dálmatas. Se foi pra revender ou pra festa, beleza; se não, confere se não digitou errado.` : null; })(),
           // 2.9.7 (JF, etapa 3 da Empresa): ele sabe em que espaço está e pergunta quando parece misturado
           dados.espaco !== 'empresa' && COISA_DE_EMPRESA.test(intencao.t) ? 'Isso foi da empresa ou seu? Se foi da empresa, anote no espaço Empresa (⚙️ Ajustes → Espaço), pra não misturar com o seu dinheiro.' : null,
@@ -3131,6 +3161,29 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       if (ult.amountCents === intencao.valor) return { fato: `O gasto "${nome}" já está com ${formatBRL(ult.amountCents)}.`, cru: true, sugestoes: [] };
       return { fato: `Mudar o valor de "${nome}" de ${formatBRL(ult.amountCents)} pra ${formatBRL(intencao.valor)}?`, cru: true, sugestoes: [],
         acao: { tipo: 'editar_valor', expenseId: ult.id, amountCents: intencao.valor } };
+    }
+    case 'cofrinho_mover': {
+      // 2.8.4.6 (JF, 08/12): guardar no cofrinho / tirar do cofrinho = transferência entre contas suas
+      const accs = (dados.accounts || []).filter(a => a.tipo !== 'cartao' && !a.paraQuem);
+      const cofs = accs.filter(ehCofrinho);
+      if (!cofs.length) return { fato: 'Você ainda não tem cofrinho cadastrado. Cria em 🏦 Contas (tipo Cofrinho) que daí eu movo o dinheiro pra ele.', cru: true, sugestoes: [] };
+      const cof = cofrinhoDoTexto(intencao.t, accs);
+      if (!cof) return { fato: `Você tem ${cofs.length} cofrinhos: ${cofs.map(accountLabel).join(', ')}. Me fala qual, tipo "guardei 50 no cofrinho do ${cofs[0].bank || 'banco'}".`, cru: true, sugestoes: [] };
+      const outras = accs.filter(a => !ehCofrinho(a) && !ehContaBeneficio(a));
+      const semCof = intencao.t.replace(/\b(cofrinhos?|caixinhas?|porquinho)( d[aeo]s? [a-z0-9 ]+?)?(?= pr[ao]\b| para\b| no\b| na\b|$)/, ' ');
+      const citada = acharConta(` ${semCof} `, outras);
+      const doBanco = outras.filter(a => norm(a.bank || '') && norm(a.bank) === norm(cof.bank || ''));
+      const conta = citada || (doBanco.length === 1 ? doBanco[0] : outras.length === 1 ? outras[0] : null);
+      const guardar = intencao.sentido !== 'tirar';
+      if (!conta) {
+        return { fato: guardar ? `De qual conta saiu o dinheiro pro ${accountLabel(cof)}? Fala tipo "guardei ${formatBRL(intencao.valor)} do Nubank no cofrinho".`
+          : `Pra qual conta voltou o dinheiro do ${accountLabel(cof)}? Fala tipo "tirei ${formatBRL(intencao.valor)} do cofrinho pro Nubank".`, cru: true, sugestoes: [] };
+      }
+      const de = guardar ? conta : cof, para = guardar ? cof : conta;
+      return { fato: guardar
+        ? `Guardar ${formatBRL(intencao.valor)} no ${accountLabel(cof)}, saindo de ${accountLabel(conta)}? Não é gasto: o dinheiro só muda de lugar, e o saldo do cofrinho sobe.`
+        : `Tirar ${formatBRL(intencao.valor)} do ${accountLabel(cof)} pra ${accountLabel(conta)}? Não é entrada: o dinheiro só volta pra conta.`, cru: true, sugestoes: [],
+        acao: { tipo: 'transferir', deId: de.id, paraId: para.id, amountCents: intencao.valor, date: dataDoTexto(intencao.t, today) } };
     }
     case 'registrar_transferencia': {
       const contas = (dados.accounts || []).filter(a => a.tipo !== 'cartao');
