@@ -9,6 +9,7 @@ import {
   formiguinhas, FORMIGA_LIMITE_CENTS, resumoCartoes, distribuicaoDosSaldos, usoDasContas, textoPapel, sugestaoDePapel,
   palpitePelaHora, cdiEmUso, rendeuDesde, moedaDaConta, cotacaoDe, lancamentoNaConta, formatMoeda, contaEmReais, contaInternacional, resumoInternacional, MOEDAS_CONTA,
   cartaoDeLoja, estimativaAtraso,
+  ehContaBeneficio,
 } from '../engine.js';
 import { IDENTIDADE, textoPodeNaoPode, textoVida, textoComoFunciona, textoPrivacidade } from './identidade.js';
 import { acharTermo, ATUALIZADO_EM, GLOSSARIO } from './glossario.js';
@@ -45,7 +46,8 @@ const SINONIMOS = {
     // 2.3.5.12 (JF): distribuidora e adega são bebida (de mercado)
     'distribuidora', 'distribuidora de bebidas', 'adega', 'deposito de bebidas', 'conveniencia', 'loja de conveniencia', 'emporio', 'quitanda', 'mercearia', 'sacolao', 'panificadora', 'panificacao'],
   delivery: ['delivery', 'ifood', 'i food', 'rappi', 'pedido de comida', 'pedi comida', 'lanche em casa'],
-  restaurante: ['restaurante', 'almoco', 'jantar', 'lanche', 'lanchonete', 'bar', 'cafe', 'pizza', 'pizzaria', 'hamburguer', 'sorvete', 'casquinha', 'acai', 'picole', 'sorveteria', 'milkshake', 'milk shake', 'gelato', 'acaiteria', 'cacau show', 'kopenhagen', 'chocolate', 'doceria', 'confeitaria', 'cafeteria', 'starbucks', 'habibs', 'giraffas', 'spoleto', 'outback', 'pastel', 'salgado', 'coxinha', 'mcdonalds', 'mcdonald s', 'mc donalds', 'burger king', 'subway', 'bobs'],
+  // 3.3.2: "no vr" (que vira "vale refeicao") continua dizendo a categoria
+  restaurante: ['vale refeicao', 'restaurante', 'almoco', 'jantar', 'lanche', 'lanchonete', 'bar', 'cafe', 'pizza', 'pizzaria', 'hamburguer', 'sorvete', 'casquinha', 'acai', 'picole', 'sorveteria', 'milkshake', 'milk shake', 'gelato', 'acaiteria', 'cacau show', 'kopenhagen', 'chocolate', 'doceria', 'confeitaria', 'cafeteria', 'starbucks', 'habibs', 'giraffas', 'spoleto', 'outback', 'pastel', 'salgado', 'coxinha', 'mcdonalds', 'mcdonald s', 'mc donalds', 'burger king', 'subway', 'bobs'],
   // 2.5.8: "abasteci 100" ficava sem categoria
   transporte: ['transporte', 'uber', '99', 'onibus', 'metro', 'gasolina', 'combustivel', 'abasteci', 'abastecer', 'abastecimento', 'estacionamento', 'pedagio', 'taxi', 'carro', 'posto', 'etanol', 'alcool', 'diesel',
     'gnv', 'gas natural',
@@ -855,7 +857,8 @@ const GIRIAS = {
   almosso: 'almoco', almoso: 'almoco', almosu: 'almoco', lanxe: 'lanche', lanxi: 'lanche', xurrasco: 'churrasco', xurrascaria: 'churrascaria',
   abastesi: 'abasteci', resebi: 'recebi', receby: 'recebi', farmasia: 'farmacia', ifod: 'ifood', ifud: 'ifood', aifood: 'ifood',
   gasolinha: 'gasolina', gazolina: 'gasolina', mercadu: 'mercado', supermecado: 'supermercado', salaro: 'salario', salarui: 'salario',
-  cc: 'cartao', vr: 'restaurante', va: 'mercado', xopi: 'shopee', chopi: 'shopee', xopee: 'shopee', mercadolivre: 'mercado livre', ml: 'mercado livre',
+  cc: 'cartao', vr: 'vale refeicao', // 3.3.2 (JF, 08/12: VR/LeCard): "no vr" é o cartão de vale, não o lugar; a categoria vem do vale
+  va: 'mercado', xopi: 'shopee', chopi: 'shopee', xopee: 'shopee', mercadolivre: 'mercado livre', ml: 'mercado livre',
 };
 export function expandirGirias(t) {
   return numerosPorExtenso(String(t).split(' ').map(w => GIRIAS[w] ?? w).join(' '));
@@ -1990,6 +1993,9 @@ const CONTA_DE = { credito: a => a.tipo === 'cartao', pix: a => a.tipo !== 'cart
 function limparPagamento(desc, accounts = []) {
   if (!desc) return desc;
   desc = desc.replace(HORAS, ' ').replace(/\b(da manha|da tarde|da noite|da madrugada)\b/g, ' ').replace(/\b(dia \d{1,2}|anteontem|ontem|hoje)\b/gi, ' ').replace(/\bdia\s*$/i, ' ').replace(/\s+/g, ' ').trim();
+  // 3.3.2 (JF, 08/12): "no vr", "com o vale", "vale-refeição" é o cartão do vale, não a descrição do gasto
+  desc = desc.replace(/\b(no|na|com o|com a|pelo|pela)?\s*(vale[ -]?(refei[cç][aã]o|alimenta[cç][aã]o)|cart[aã]o (de )?(refei[cç][aã]o|alimenta[cç][aã]o|benef[ií]cios?))\b/gi, ' ')
+    .replace(/\b(no|na|com o|com a|pelo|pela)\s+(vale|vr|va)\b/gi, ' ').replace(/\s+/g, ' ').trim();
   if (!desc) return null;
   const bancos = new Set(accounts.flatMap(a => [a.bank, a.nickname]).filter(Boolean).map(norm));
   const LIGA = /^(no|na|de|do|da|em|a|com|pelo|pela|e)$/;
@@ -2164,6 +2170,35 @@ export function textoProximaOleo(carro, today, { recemGuardado = false } = {}) {
 const TROCA_OLEO = /\b(tro[cq]\w* (o |de )?oleo|troca de oleo|trocar oleo)\b/;
 const COMPLETA_OLEO = /\b(complet\w* (o )?oleo|coloquei oleo|botei oleo|poe oleo|pus oleo|oleo no carro)\b/;
 
+/**
+ * 2.7.7 (JF, 08/12: "se aquele cartão for reconhecido como cartão de alimentação, tipo o LeCard, ele já configura o gasto:
+ * entende que foi alimentação, que é VR; evita perguntas desnecessárias"): o texto paga com um cartão de benefício
+ * cadastrado? Devolve { conta, tipo: 'refeicao' | 'alimentacao' } ou null. Cartão de benefício funciona como saldo
+ * (alguém depositou ali): o gasto sai do saldo dele, sem fatura.
+ */
+const VALE_GENERICO = /\b(vale ?(refeicao|alimentacao)|cartao (de )?(refeicao|alimentacao|beneficios?)|(no|na|com o|com a|pelo|pela|do|da) (vale|vr|va)\b)/;
+
+export function valeDoTexto(texto, accounts = []) {
+  const t = norm(texto);
+  const vales = accounts.filter(ehContaBeneficio);
+  if (!vales.length) return null;
+  const GEN = /^(beneficios?|cartao|conta|de|do|da)$/;
+  const palavras = a => [a.bank, a.nickname].filter(Boolean).map(norm).flatMap(n => [n, ...n.replace(/[()]/g, ' ').split(/\s+/)])
+    .filter(w => w.length >= 2 && !GEN.test(w));
+  const esc = w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const citado = vales.filter(a => palavras(a).some(w => new RegExp(`\\b${esc(w)}\\b`).test(t)));
+  const generico = VALE_GENERICO.test(t);
+  let conta = citado.length === 1 ? citado[0] : null;
+  if (!conta && generico) {
+    const ali = /\b(va|alimentacao)\b/.test(t);
+    const porTipo = vales.filter(a => (ali ? /\b(va|alimentacao)\b/ : /\b(vr|refeicao)\b/).test(norm(`${a.bank} ${a.nickname || ''}`)));
+    conta = porTipo.length === 1 ? porTipo[0] : vales.length === 1 ? vales[0] : null;
+  }
+  if (!conta) return null;
+  const tipo = /\b(va|alimentacao|mercado|feira|supermercado)\b/.test(t) || /\b(va|alimentacao)\b/.test(norm(conta.nickname || '')) ? 'alimentacao' : 'refeicao';
+  return { conta, tipo };
+}
+
 /** Lê do texto o que a pessoa já contou do pagamento. */
 export function lerPagamento(texto, accounts = []) {
   const t = norm(texto);
@@ -2228,6 +2263,14 @@ export function lerPagamento(texto, accounts = []) {
     const doNome = cred.filter(a => [a.bank, a.nickname].filter(Boolean).map(norm).some(n => n.split(/\s+/).some(w => w.length >= 4 && t.includes(w))));
     const esc = doNome.length === 1 ? doNome[0] : cred.length === 1 ? cred[0] : null;
     if (esc) { r.accountId = esc.id; r.forma = 'credito'; }
+  }
+  // 2.7.7 (JF, 08/12): pagou com o cartão de benefício (VR, VA, Alelo, LeCard…): sai do saldo dele, mesmo que a pessoa
+  // diga "no crédito" (a maquininha chama de crédito, mas não tem fatura). Pix e dinheiro continuam como foram ditos.
+  if (r.forma !== 'pix' && r.forma !== 'dinheiro') {
+    const v = valeDoTexto(t, accounts);
+    if (v) { r.accountId = v.conta.id; r.forma = 'debito'; r.vale = v.tipo; delete r.parcelas; }
+    // 3.3.2: dois vales e a frase não diz qual ("no vr", "com o vale"): pergunta só qual vale, não "pagou como?"
+    else if (VALE_GENERICO.test(t) && accounts.filter(ehContaBeneficio).length > 1) { r.forma = 'debito'; r.qualVale = true; delete r.parcelas; }
   }
   return r;
 }
@@ -2312,6 +2355,10 @@ export function proximaPerguntaPagamento(acao, accounts = []) {
       ? { texto: 'Sabe quanto de juros? Pode ser a taxa ao mês (tipo "2,5% ao mês") ou as parcelas (tipo "10x de 250"). Se não souber, fala "não sei".', sugestoes: ['Não sei'] }
       : { texto: `Esse parcelado em ${acao.parcelas}x foi sem juros? Se teve juros, me fala a taxa ao mês (tipo "2% ao mês") ou o valor de cada parcela (tipo "${acao.parcelas}x de ${Math.ceil(acao.amountCents * 1.1 / acao.parcelas / 100)}").`, sugestoes: ['Sem juros', 'Com juros', 'Não sei'] };
   }
+  if (acao.qualVale && !acao.accountId) {
+    const vales = accounts.filter(ehContaBeneficio);
+    if (vales.length > 1) return { texto: 'Qual vale?', sugestoes: vales.slice(0, 5).map(a => accountLabel(a)) };
+  }
   if (!acao.accountId && CONTA_DE[acao.forma]) {
     const cabem = accounts.filter(CONTA_DE[acao.forma]);
     if (cabem.length > 1) {
@@ -2367,8 +2414,9 @@ export function seguirPagamento(acao, dados) {
   if (q) return { fato: q.texto, cru: true, sugestoes: q.sugestoes, aguardar: { tipo: 'pagamento', acao: a } };
   const conta = accounts.find(c => c.id === a.accountId);
   const como = a.forma === 'credito' ? (a.parcelas > 1 ? `no crédito em ${a.parcelas}x de ${formatBRL(Math.floor(a.amountCents / a.parcelas))}` : 'no crédito à vista')
-    : a.forma === 'debito' ? 'no débito' : a.forma === 'pix' ? 'no Pix' : a.forma === 'dinheiro' ? 'em dinheiro' : '';
+    : a.forma === 'debito' ? (conta && ehContaBeneficio(conta) ? 'no vale, sem fatura' : 'no débito') : a.forma === 'pix' ? 'no Pix' : a.forma === 'dinheiro' ? 'em dinheiro' : '';
   const final = { ...a, forma: a.forma === 'cartao' ? null : a.forma || null, parcelas: a.parcelas || 1, limiteModo: a.limiteModo || 'total' };
+  delete final.qualVale; delete final.vale; // 3.3.2: marcas da conversa, não do lançamento
   const cat = (dados.categories || []).find(c => c.id === a.categoryId);
   const j = a.juros && typeof a.juros === 'object' ? a.juros : null;
   const txtJuros = j?.vistaCents ? ` ${textoJuros(j.vistaCents, a.parcelas, Math.round(a.amountCents / a.parcelas))}`
@@ -2625,10 +2673,15 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       const quando = new Date(now);
       const pelaHora = !intencao.categoria && !aprendida && desc && dataDoTexto(intencao.t, today) === today
         ? categories.find(c => c.id === palpitePelaHora({ nome: desc, hora: quando.getHours(), valorCents: intencao.valor })) : null;
-      const cat = intencao.categoria || (aprendida && categories.find(c => c.id === aprendida.categoryId)) || pelaHora
+      // 2.7.7 (JF, 08/12): pagou com o vale e não disse em quê: refeição → Restaurante, alimentação → Mercado
+      const vale = valeDoTexto(intencao.t, dados.accounts || []);
+      // 3.3.2 (JF, 08/12): sem cartão de vale cadastrado, "no vale-refeição" ainda diz a categoria
+      const tipoVale = vale?.tipo || (/\bvale refeicao\b/.test(intencao.t) ? 'refeicao' : /\bvale alimentacao\b/.test(intencao.t) ? 'alimentacao' : null);
+      const catVale = tipoVale && !intencao.categoria && !aprendida ? categories.find(c => c.id === (tipoVale === 'alimentacao' ? 'mercado' : 'restaurante')) : null;
+      const cat = intencao.categoria || (aprendida && categories.find(c => c.id === aprendida.categoryId)) || catVale || pelaHora
         || categories.find(c => c.id === 'outros') || categories[0];
       // nem categoria nem descrição ("7 reais no débito do Inter"): pergunta em quê, sem inventar "Outros"
-      if (!intencao.categoria && !aprendida && !desc && !intencao.vaquinha && !planoDoTexto(intencao.t, dados)) { // 2.3.6.12: o que estava nos planos já diz em quê
+      if (!intencao.categoria && !aprendida && !desc && !catVale && !intencao.vaquinha && !planoDoTexto(intencao.t, dados)) { // 2.3.6.12: o que estava nos planos já diz em quê
         const extra = intencao.t.slice(semPag.length).trim();
         return { fato: `Anotando ${formatBRL(intencao.valor)}. Foi em quê? Tipo "mercado", "uber" ou "farmácia".`, cru: true,
           sugestoes: ['Mercado', 'Restaurante', 'Transporte', 'Deixa pra depois'], aguardar: { tipo: 'desc_gasto', valor: intencao.valor, extra } };
@@ -2678,6 +2731,8 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
         dica: [avisoDaData(dataDoTexto(intencao.t, today), today), recorrente && !movel ? 'Isso parece conta de todo mês. Se for, cadastra em 📅 Mês → Compromissos que eu passo a lembrar do vencimento e já entra no planejamento.' : null,
           // 3.2.3 (JF, 07/12, no Atacadão): compra numa rede com cartão/clube próprio ganha a dica, uma vez por mês por rede
           dicaLojaChat,
+          // 2.7.7: o vale é saldo, não fatura
+          vale ? `Pelo ${accountLabel(vale.conta)}: sai do saldo do vale, sem fatura.${catVale ? ` Deixei em ${catVale.name}${vale.tipo === 'refeicao' ? ' (vale-refeição)' : ' (vale-alimentação)'}; se foi outra coisa, troca no lápis depois.` : ''}` : null,
           // 3.2.8 (JF, 08/12): "entendi, então você tá fazendo feira, né?"
           cat ? comentarioDaRotina({ categoryId: cat.id, amountCents: intencao.valor, date: dataDoTexto(intencao.t, today) || today }, expenses, categories) : null,
           // 15/11 (JF, que compra Robux): gasto com jogo ganha a dica de gift card × crédito
