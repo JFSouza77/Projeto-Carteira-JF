@@ -352,7 +352,7 @@ export function esquemaImagem(ids) {
   return {
     type: 'object',
     properties: {
-      tipo: { type: 'string', enum: ['comprovante', 'nota_fiscal', 'extrato', 'fatura', 'outro'] },
+      tipo: { type: 'string', enum: ['comprovante', 'nota_fiscal', 'extrato', 'fatura', 'saldo', 'outro'] },
       valor_centavos: { type: 'integer', description: 'Valor total pago, em centavos. 0 se não achar.' },
       data: { type: 'string', description: 'Data da compra no formato AAAA-MM-DD, ou vazio se não achar.' },
       // 2.5.5 (JF, 05/12, "Brasa Urbana" às 22h34): a hora ajuda a adivinhar a categoria de nome desconhecido
@@ -369,6 +369,20 @@ export function esquemaImagem(ids) {
       recusado: { type: 'boolean', description: 'true se o print mostra que a compra ou o pagamento NÃO passou (recusado, negado, não autorizado, não aprovado, cancelado, saldo ou limite insuficiente). false se foi pago.' },
       resumo: { type: 'string', description: 'Uma frase curta, em português, dizendo o que é a imagem.' },
       confianca: { type: 'string', enum: ['alta', 'media', 'baixa'] },
+      // 3.4.8 (JF, 08/12: print do saldo do Banestes virou "Não achei valor"): a tela do banco com o SALDO
+      saldos: {
+        type: 'array',
+        description: 'Cada SALDO de conta que aparece na tela do app do banco (conta corrente, poupança, cofrinho). Vazio se não for tela de saldo. Limite de cartão não é saldo.',
+        items: {
+          type: 'object',
+          properties: {
+            conta: { type: 'string', description: 'O tipo da conta como está escrito (ex.: "Conta corrente", "Poupança").' },
+            valor_centavos: { type: 'integer', description: 'O saldo em centavos (negativo se estiver negativo).' },
+          },
+          required: ['conta', 'valor_centavos'],
+          additionalProperties: false,
+        },
+      },
       // 14/11 (JF: "mandei print com 5 pagamentos e ele só lançou um"): cada pagamento visível, um por item
       pagamentos: {
         type: 'array',
@@ -386,7 +400,7 @@ export function esquemaImagem(ids) {
         },
       },
     },
-    required: ['tipo', 'valor_centavos', 'data', 'hora', 'estabelecimento', 'categoria', 'pagamento', 'forma', 'app', 'desconto_centavos', 'recusado', 'resumo', 'confianca', 'pagamentos'],
+    required: ['tipo', 'valor_centavos', 'data', 'hora', 'estabelecimento', 'categoria', 'pagamento', 'forma', 'app', 'desconto_centavos', 'recusado', 'resumo', 'confianca', 'pagamentos', 'saldos'],
     additionalProperties: false,
   };
 }
@@ -471,7 +485,7 @@ async function iaImagem(req, env) {
     model: modelo(env),
     max_tokens: 16000,
     output_config: { effort: 'medium', format: { type: 'json_schema', schema: esquemaImagem(cats.map(c => c.id)) } },
-    system: 'Você lê fotos de comprovantes, notas fiscais, faturas e extratos para um app pessoal de controle de gastos no Brasil. Extraia só o que estiver visível. Não invente: se não tiver certeza, use 0, vazio e confiança baixa. Se a imagem tiver VÁRIOS pagamentos (extrato, lista de Pix, fatura), coloque CADA um em "pagamentos" (só saídas de dinheiro, não entradas nem saldo); valor_centavos fica com a soma. A legenda da pessoa, se vier, é uma pista (ex.: qual categoria ou forma de pagamento). Em fatura ou extrato: se o banco mostrar a categoria do gasto (Supermercado, Restaurantes, Drogaria…), use ela pra escolher a categoria; a data de cada gasto é a do título do dia logo acima dele; estabelecimento é só o nome da loja, sem a cidade e sem "BRA"; deixe de fora pagamento de fatura, estorno, débito automático parcial e crédito (valor positivo/verde); compra parcelada ("Parcela 1 de 2") vale o valor da parcela mostrada; transação recusada, negada ou não autorizada fica de fora de "pagamentos" (não saiu dinheiro). Se o print inteiro for de compra recusada, marque recusado = true e diga isso no resumo. Print de app (iFood, 99, Uber, Rappi, app do mercado): o valor é o total pago (depois do desconto), estabelecimento é a loja ou o restaurante (numa corrida, "Corrida 99"/"Corrida Uber"), e leia LITERALMENTE a forma de pagamento e o desconto que estiverem escritos; não deduza o que não está na imagem.', // 2.5.7.4 / 3.2.5 (JF, 07/12: prints da fatura do Inter)
+    system: 'Você lê fotos de comprovantes, notas fiscais, faturas e extratos para um app pessoal de controle de gastos no Brasil. Extraia só o que estiver visível. Não invente: se não tiver certeza, use 0, vazio e confiança baixa. Se a imagem tiver VÁRIOS pagamentos (extrato, lista de Pix, fatura), coloque CADA um em "pagamentos" (só saídas de dinheiro, não entradas nem saldo); valor_centavos fica com a soma. A legenda da pessoa, se vier, é uma pista (ex.: qual categoria ou forma de pagamento). Em fatura ou extrato: se o banco mostrar a categoria do gasto (Supermercado, Restaurantes, Drogaria…), use ela pra escolher a categoria; a data de cada gasto é a do título do dia logo acima dele; estabelecimento é só o nome da loja, sem a cidade e sem "BRA"; deixe de fora pagamento de fatura, estorno, débito automático parcial e crédito (valor positivo/verde); compra parcelada ("Parcela 1 de 2") vale o valor da parcela mostrada; transação recusada, negada ou não autorizada fica de fora de "pagamentos" (não saiu dinheiro). Se o print inteiro for de compra recusada, marque recusado = true e diga isso no resumo. Print de app (iFood, 99, Uber, Rappi, app do mercado): o valor é o total pago (depois do desconto), estabelecimento é a loja ou o restaurante (numa corrida, "Corrida 99"/"Corrida Uber"), e leia LITERALMENTE a forma de pagamento e o desconto que estiverem escritos; não deduza o que não está na imagem. Tela inicial do app do banco mostrando o SALDO (conta corrente, poupança): tipo = "saldo", cada saldo em "saldos", valor_centavos 0 e "pagamentos" vazio (atalhos, transações favoritas e favorecidos não são pagamentos).', // 2.5.7.4 / 3.4.8 / 3.2.5 (JF, 07/12: prints da fatura do Inter)
     messages: [{
       role: 'user',
       content: [
@@ -504,7 +518,14 @@ async function iaImagem(req, env) {
     resumo: String(dados.resumo || '').slice(0, 200),
     confianca: ['alta', 'media', 'baixa'].includes(dados.confianca) ? dados.confianca : 'baixa',
     itens: limparPagamentos(dados.pagamentos, cats),
+    saldos: limparSaldos(dados.saldos), // 3.4.8
   };
+}
+
+/** 3.4.8: limpa os saldos que a IA leu na tela do banco (no máximo 5). Pura. */
+export function limparSaldos(lista) {
+  return (Array.isArray(lista) ? lista : []).filter(x => x && Number.isInteger(x.valor_centavos) && Math.abs(x.valor_centavos) < 1e12).slice(0, 5)
+    .map(x => ({ conta: String(x.conta || '').slice(0, 40), valor_centavos: x.valor_centavos }));
 }
 
 /** Limpa a lista de pagamentos que a IA leu (no máximo 30, só valor positivo). Pura. */
