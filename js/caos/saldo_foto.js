@@ -110,3 +110,73 @@ export function propostaDeSaldos(saldos, { accounts = [], expenses = [], incomes
     acao,
   };
 }
+
+// 3.5.2 (JF, 08/12: "rendimento é um tipo de entrada. O C.A.O.S. vai ter que aprender a contar se esse rendimento já
+// entrou, se ele mudou o saldo desde a última vez, se afetou ou não os gastos"). O banco mostra o rendimento de um
+// PERÍODO ("hoje", "este mês", "nos últimos 5 meses"), então o novo é a diferença pro print anterior do mesmo período,
+// menos o que a pessoa já anotou à mão como rendimento nessa conta desde então. Função pura.
+const MESES = 'janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro';
+/** Período do texto do banco: 'dia' (hoje/ontem), 'mes' (este mês, em dezembro) ou 'janela' (últimos N meses, total). */
+export function periodoDoRendimento(texto = '') {
+  const t = norm(texto);
+  if (/\b(hoje|ontem|no dia|do dia)\b/.test(t)) return { tipo: 'dia', chave: 'dia' };
+  if (new RegExp(`\\b((n?este|no|do) mes|mes atual|(em|de) (${MESES}))\\b`).test(t)) return { tipo: 'mes', chave: 'mes' };
+  // a janela é comparável só se for a mesma ("nos ultimos 5 meses" × "nos ultimos 5 meses")
+  const chave = t.replace(/r\$\s*[\d.,]+/g, '').replace(/\brendeu\b|\brendimentos?\b/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  return { tipo: 'janela', chave };
+}
+
+/**
+ * Quanto do rendimento do print é NOVO. `anterior`: o `rendeuPrint` guardado na conta ({ cents, texto, em });
+ * `agora`: { cents, texto }. Devolve { novoCents, jaAnotadoCents, motivo } com motivo:
+ * 'primeira' (nunca vi), 'cresceu' (mesmo período, valor subiu), 'novo_periodo' (outro dia/mês: tudo é novo),
+ * 'igual' (nada novo), 'periodo_mudou' (janela diferente: não dá pra saber).
+ */
+export function rendimentoNovo({ anterior = null, agora, hoje, accountId = null, incomes = [] }) {
+  const p = periodoDoRendimento(agora?.texto);
+  const diaAnt = anterior?.em ? isoLocal(anterior.em) : null;
+  let bruto = 0, motivo, desde = null;
+  if (!anterior || !Number.isInteger(anterior.cents)) {
+    motivo = 'primeira'; bruto = agora.cents;
+    desde = p.tipo === 'dia' ? hoje : p.tipo === 'mes' ? `${hoje.slice(0, 7)}-01` : null;
+  } else {
+    const pa = periodoDoRendimento(anterior.texto);
+    const mesmo = p.tipo === 'dia' ? diaAnt === hoje : p.tipo === 'mes' ? diaAnt?.slice(0, 7) === hoje.slice(0, 7) : pa.chave === p.chave;
+    if (pa.tipo !== p.tipo) { motivo = 'periodo_mudou'; }
+    else if (!mesmo && p.tipo !== 'janela') { motivo = 'novo_periodo'; bruto = agora.cents; desde = diaAnt; }
+    else if (!mesmo) { motivo = 'periodo_mudou'; }
+    else if (agora.cents > anterior.cents) { motivo = 'cresceu'; bruto = agora.cents - anterior.cents; desde = diaAnt; }
+    else motivo = 'igual';
+  }
+  // "contar se já entrou": rendimento anotado à mão nessa conta desde o último print não conta de novo
+  const jaAnotadoCents = !bruto || !desde ? 0 : incomes
+    .filter(i => i.sourceId === 'rendimento' && i.accountId === accountId && !i.prevista && i.date >= desde && !i.doPrint)
+    .reduce((s, i) => s + i.amountCents, 0);
+  return { novoCents: Math.max(0, bruto - jaAnotadoCents), jaAnotadoCents, motivo, periodo: p.tipo };
+}
+const isoLocal = ms => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+/**
+ * A fala depois de atualizar o saldo: explica a diferença do saldo (quanto foi rendimento) e propõe anotar o rendimento
+ * novo como entrada. Rendimento é entrada: não mexe nos gastos nem no orçamento. Ele já está dentro do saldo do print,
+ * então a entrada é anotada "antes" do saldo (não soma duas vezes). Devolve { texto, acao|null }.
+ */
+export function falaDoRendimento({ r, difCents = 0, conta, agora }) {
+  const nome = accountLabel(conta);
+  const partes = [];
+  if (r.motivo === 'igual') return { texto: `O rendimento de ${nome} continua ${formatBRL(agora.cents)}, igual ao último print: nada novo pra anotar.`, acao: null };
+  if (r.motivo === 'periodo_mudou') return { texto: `O banco mudou o período do rendimento (agora: "${agora.texto || formatBRL(agora.cents)}"), então não dá pra saber quanto é novo. Guardei esse número como referência: no próximo print do mesmo jeito, eu calculo.`, acao: null };
+  if (r.jaAnotadoCents) partes.push(`Você já tinha anotado ${formatBRL(r.jaAnotadoCents)} de rendimento nessa conta, então esse eu não conto de novo.`);
+  if (!r.novoCents) return { texto: partes.join(' ') || 'Nada de rendimento novo pra anotar.', acao: null };
+  if (difCents > 0) {
+    const resto = difCents - r.novoCents;
+    partes.push(resto > 0
+      ? `Dos ${formatBRL(difCents)} a mais no saldo, ${formatBRL(r.novoCents)} é rendimento; os outros ${formatBRL(resto)} vieram de outra coisa (se foi uma entrada que escapou, me conta).`
+      : `Os ${formatBRL(difCents)} a mais no saldo se explicam pelo rendimento.`);
+  }
+  const quando = r.motivo === 'primeira' && r.periodo === 'janela'
+    ? ` É a primeira vez que eu vejo o rendimento dessa conta e ele é de um período longo ("${agora.texto}"): se boa parte é de meses atrás, melhor não anotar e deixar só de referência.`
+    : r.motivo === 'cresceu' ? ' Desde o último print.' : '';
+  partes.push(`Rendimento novo: ${formatBRL(r.novoCents)}.${quando} Quer que eu anote como entrada (📈 Rendimentos)? Ele já está dentro do saldo, então o saldo não muda; e rendimento é entrada, não mexe nos seus gastos nem no orçamento.`);
+  return { texto: partes.join(' '), acao: { tipo: 'anotar_rendimento', accountId: conta.id, valorCents: r.novoCents, note: `Rendimento ${conta.bank || ''}`.trim() } };
+}
