@@ -1413,6 +1413,9 @@ function entenderSimples(t, { categories = [], anterior = null } = {}) {
   const pergunta = /\b(quanto|qual|quais|onde|como|tive|teve|tenho|vai|posso|consigo|algum|alguma)\b|\?/.test(t);
 
   if (!t) return { ...r, intent: 'nao_entendi' };
+  // 3.3.5 (JF, 08/12: C6 Yellow e as contas de criança/adolescente): "conta pra criança", "cartão pro meu filho de 12"
+  if ((!r.valor || /\b\d{1,2} anos\b/.test(t)) && (/\b(c6 yellow|nextjoy|next joy|inter kids|inter you|bb cash)\b/.test(t) || /\b(conta|cartao|banco|poupanca)\b/.test(t)) && /\b(crianca|criancas|filh[oa]s?|adolescentes?|menor(es)? de idade|menor de 18|sobrinh[oa]s?|infantil|teen|c6 yellow|nextjoy|next joy|inter kids|bb cash)\b/.test(t)
+    && !/\b(gastei|paguei|comprei|recebi)\b/.test(t)) return { ...r, categoria: null, intent: 'conta_menor' };
   // 2.9.7 (JF, 04/12, etapa 3 da Empresa): "como está o caixa da empresa?", "quanto a empresa lucrou?", "faturamento do mês"
   // (o "o que é fluxo de caixa?" continua no glossário)
   if (!/^(o que|oq|que) (e|significa)\b/.test(t) && !r.valor && (/\b(caixa da (empresa|loja)|fluxo de caixa)\b/.test(t)
@@ -3372,6 +3375,8 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
     case 'cartao_recusado': return { gatilho: 'cartao_recusado', vars: { dica: fatoDaRecusa({ valorCents: intencao.valor || 0 }) } };
     case 'rotinas': return { fato: textoRotinas(expenses, categories, today) };
     case 'clubes_valem': return { fato: resumoClubes(expenses, dados.compromissos || [], today), avatar: 'plano_economizar' };
+    case 'conta_menor': // 3.3.5: conferido na internet em 08/12/2026; idade e regra mudam, por isso "confere no app"
+      return { fato: 'Tem banco com conta pra criança e adolescente, aberta pelo responsável no app dele: C6 Yellow, NextJoy (Bradesco), Inter Kids e Inter You, BB Cash, a conta para menores do Santander, Itaú Conta Filhos, e o Nubank e o Mercado Pago também abrem. O cartão é de débito: só gasta o saldo que tem na conta, e o responsável acompanha cada compra. Crédito de verdade, antes dos 18, só como cartão adicional no cartão do responsável, com o limite que ele escolher. E várias têm cofrinho ou caixinha pra guardar a mesada. Idade mínima e regras mudam de banco pra banco: confere no app antes de abrir. Já tem uma? Cadastra em 🏦 Contas, no grupo "Contas de criança e adolescente".', avatar: 'plano_economizar' };
     case 'dica_clube': {
       const rede = redeDoTexto(intencao.t);
       if (rede?.pago) return { fato: textoClubeDoApp(rede, usoDaRede(rede, expenses, today)), avatar: 'plano_economizar' };

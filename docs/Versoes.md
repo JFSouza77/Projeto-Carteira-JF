@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.7.9 Alfa | 08/12/2026 | Conta da Garotada (JF: "bancos com conta e cartão infantil, tipo o C6 Yellow"; conferido: C6 Yellow é só débito), C.A.O.S. 3.3.5: grupo `GRUPO_MENOR` (10 contas) e intent `conta_menor`. |
 | 2.7.8.1 Alfa | 08/12/2026 | (JF: "tem o Uber Eats, esquece dele não") Uber Eats/UberEats vai pra Delivery (caía em Transporte pelo "uber"). C.A.O.S. 3.3.4. |
 | 2.7.8 Alfa | 08/12/2026 | Desconto na Farmácia e no Posto (JF: farmácias e postos com app/clube, São José, Extra Bom, SParcelado, Amazon Prime e cartão Amazon; "dá uma pesquisada pra não falar besteira"), C.A.O.S. 3.3.3: redes novas em `js/caos/economia.js` com dica conferida na internet. |
 | 2.7.7 Alfa | 08/12/2026 | Vale no Automático (JF: "se o cartão é de alimentação, tipo o LeCard, ele já configura o gasto… evita perguntas desnecessárias"), C.A.O.S. 3.3.2: `valeDoTexto` + `ehContaBeneficio`; vale vira débito na conta do vale, categoria Restaurante/Mercado, "Qual vale?" com dois; LeCard, Flash e iFood Benefícios na lista. |

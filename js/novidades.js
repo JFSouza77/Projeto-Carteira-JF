@@ -7,6 +7,17 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.7.9 Alfa',
+    data: '08/12/2026',
+    nome: 'Conta da Garotada',
+    t: 'Contas de criança e adolescente na lista de bancos, e o C.A.O.S. explica como funcionam.',
+    itens: [
+      '🧒 Conta da garotada: C6 Yellow, NextJoy, Inter Kids, Inter You, BB Cash e outras ganharam um grupo próprio em 🏦 Contas.',
+      '💬 Pergunta no chat: "qual conta pra criança?" ou "cartão pro meu filho de 12 anos" e eu explico: cartão de débito, crédito só como adicional do responsável.',
+    ],
+    qol: [],
+  },
+  {
     v: '2.7.8 Alfa',
     ate: '2.7.8.1',
     data: '08/12/2026',
