@@ -1,11 +1,11 @@
 // Tela de Contas (16/11, corte do app.js): bancos, contas, cartões, raio-X do banco, investimentos e transferência
 // entre contas. Mudou só de arquivo, o jeito de funcionar é o mesmo.
 
-import { $, centsToInput, esc, state, renderizar } from '../estado.js';
-import { distribuicaoDosSaldos, PAPEIS_CONTA, definirPapel, saldoDePartida, textoPapel, ajustarCartao, resumoCartoes, faturasFuturas, monthLabel, BANKS, GRUPOS_BANCO, TIPOS_CONTA, TIPOS_INVESTIMENTO, accountBalance, accountLabel, agruparPorBanco, atualizarInvestimento, comReforco, createAccount, createCartao, createExpense, createIncome, createInvestimento, createTransferencia, diferencaDoSaldo, editarConta, faturaDoCartao, folgaDoPiso, formatBRL, parseAmount, parseSignedAmount, raioXCartao, rendimentoEstimado, rendeuDesde, cdiEmUso, contaInternacional, moedaDaConta, formatMoeda, MOEDAS_CONTA, resumoInternacional, QUANDO_GUARDA, resumoInvestimentos, toISODate, totalBalance } from '../engine.js';
+import { $, catById, centsToInput, esc, state, renderizar } from '../estado.js';
+import { distribuicaoDosSaldos, PAPEIS_CONTA, definirPapel, saldoDePartida, textoPapel, ajustarCartao, resumoCartoes, faturasFuturas, monthLabel, BANKS, GRUPOS_BANCO, TIPOS_CONTA, TIPOS_INVESTIMENTO, accountBalance, accountLabel, agruparPorBanco, atualizarInvestimento, comReforco, createAccount, createCartao, createExpense, createIncome, createInvestimento, createTransferencia, diferencaDoSaldo, editarConta, faturaDoCartao, folgaDoPiso, formatBRL, parseAmount, parseSignedAmount, raioXCartao, gastosDoBanco, monthKey, rendimentoEstimado, rendeuDesde, cdiEmUso, contaInternacional, moedaDaConta, formatMoeda, MOEDAS_CONTA, resumoInternacional, QUANDO_GUARDA, resumoInvestimentos, toISODate, totalBalance } from '../engine.js';
 import * as db from '../db.js';
-import { temaBanco } from '../cores.js';
-import { ic, narrate, pintarOlhos, saldoTxt, saldoVisivel, toast } from '../app.js';
+import { corCategoria, temaBanco } from '../cores.js';
+import { ic, icCat, narrate, pintarOlhos, saldoTxt, saldoVisivel, toast } from '../app.js';
 import { renderLancar } from './lancar.js';
 
 // 2.5.9: transferência entre moedas (real → dólar): o valor sai na moeda de quem manda e chega na de quem recebe
@@ -249,14 +249,30 @@ export function raioXDoBanco(g) {
         <dt>Saldo</dt><dd>${formatBRL(bal)}</dd>
         <dt>Rendimento</dt><dd>${a.rendeCdiPct ? `${String(a.rendeCdiPct).replace('.', ',')}% do CDI${rende ? ` · ~${formatBRL(rende.mesCents)} por mês` : ''}` : '<span class="muted">não informado</span>'}</dd>
         ${(() => { const r = rendeuDesde(a, bal, cdi); return r ? `<dt>Rendeu desde ${new Date(a.balanceAt).toLocaleDateString('pt-BR')}</dt><dd>~${formatBRL(r.cents)} <small class="muted">(${r.diasUteis} ${r.diasUteis === 1 ? 'dia útil' : 'dias úteis'}, antes do imposto)</small></dd>` : ''; })()}
+        ${a.rendeuPrint ? `<dt>No app do banco</dt><dd>${esc(a.rendeuPrint.texto || `Rendeu ${formatBRL(a.rendeuPrint.cents)}`)} <small class="muted">(print de ${new Date(a.rendeuPrint.em).toLocaleDateString('pt-BR')})</small></dd>` : ''}
         ${reforca ? `<dt>Aumenta o limite de</dt><dd>${esc(accountLabel(reforca))}</dd>` : ''}
         ${a.guardaCompra ? `<dt>Guarda a cada compra</dt><dd>${formatBRL(a.guardaCompra.valorCents)} ${esc(QUANDO_GUARDA[a.guardaCompra.quando] || '')}</dd>` : ''}
         <dt>De quem é</dt><dd>${a.paraQuem ? `de ${esc(a.paraQuem)} (fora do seu saldo)` : 'seu'}</dd>
       </dl></li>`;
   }).join('');
   const temCdi = g.contas.some(a => a.rendeCdiPct);
+  // 3.5.1 (JF, 08/12, "Gastos de dezembro" do Mercado Pago): quanto saiu deste banco no mês, por categoria. Sem animação
+  // (regra do celular batata): barras paradas, desenhadas uma vez
+  const mes = monthKey(toISODate());
+  const gb = gastosDoBanco(g.contas.map(a => a.id), state.expenses, mes);
+  const nomeMes = new Date(`${mes}-15T12:00:00`).toLocaleDateString('pt-BR', { month: 'long' });
+  const [top, ...resto] = gb.categorias;
+  const cat = id => catById(id) || { id: 'outros', name: 'Outros', emoji: '' };
+  const gastos = `<section class="rx-gastos" aria-label="Gastos de ${nomeMes} no ${esc(g.bank)}">
+      <p class="rx-gastos-tit">Gastos de ${nomeMes} no ${esc(g.bank)}</p>
+      <p class="rx-gastos-total num">${formatBRL(gb.totalCents)}</p>
+      ${top ? `<div class="rx-top" style="--cor-cat:${corCategoria(top.categoryId)}"><span>${icCat(cat(top.categoryId))} ${esc(cat(top.categoryId).name)}<small class="num">${formatBRL(top.cents)}</small></span><b class="num">${top.pct}%</b></div>
+      ${resto.length ? `<ul class="rx-cats">${resto.map(c => `<li style="--cor-cat:${corCategoria(c.categoryId)};--pct:${Math.max(2, c.pct)}%"><span>${icCat(cat(c.categoryId))} ${esc(cat(c.categoryId).name)}</span><span class="num">${formatBRL(c.cents)} · ${c.pct}%</span></li>`).join('')}</ul>` : ''}`
+    : `<p class="muted small">Nenhum gasto anotado neste banco em ${nomeMes}.</p>`}
+    </section>`;
   // 16/11 (JF): com o raio-X aberto, as linhas de sempre (cartão, saldo, botões) somem pra não repetir; o aviso diz como voltar
   return `<div class="raio-x" id="rx-${esc(g.bank)}">
+    ${gastos}
     <ul class="rx-lista">${linhas}</ul>
     <p class="muted small rx-dica">Pra lançar, atualizar o saldo ou remover, feche o raio-X.</p>
     ${temCdi ? `<p class="rx-cdi muted${cdiVelho ? ' velho' : ''}">${cdi ? `Estimativa com o CDI de ${String(cdi).replace('.', ',')}% ao ano${cdiEm ? `, informado em ${new Date(cdiEm).toLocaleDateString('pt-BR')}` : ''}.${cdiVelho ? ' Faz mais de um mês: confira se mudou.' : ''}` : 'Pra eu estimar quanto rende, me diga o CDI de hoje.'} <button type="button" class="ghost small" data-cdi>${cdi ? 'Mudar o CDI' : 'Informar o CDI'}</button></p>` : ''}

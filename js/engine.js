@@ -1082,6 +1082,24 @@ export function depoisDoSaldo(item, account) {
   return item.date > diaSaldo;
 }
 
+/**
+ * 3.5.1 (JF, 08/12, print do Mercado Pago "Gastos de dezembro": "a gente pode fazer igual: o total que você gastou
+ * naquele banco"): os gastos do mês nas contas e cartões de um banco, por categoria (a maior primeiro). Pura.
+ */
+export function gastosDoBanco(contaIds = [], expenses = [], month) {
+  const ids = new Set(contaIds);
+  const por = new Map();
+  let total = 0;
+  for (const e of expenses) {
+    if (!ids.has(e.accountId) || (e.month || monthKey(e.date)) !== month) continue;
+    total += e.amountCents;
+    por.set(e.categoryId, (por.get(e.categoryId) || 0) + e.amountCents);
+  }
+  const categorias = [...por].map(([categoryId, cents]) => ({ categoryId, cents, pct: total ? Math.round((cents / total) * 100) : 0 }))
+    .sort((a, b) => b.cents - a.cents);
+  return { totalCents: total, categorias };
+}
+
 export function accountBalance(account, expenses, incomes, transferencias = []) {
   let v = account.balanceCents;
   // 2.5.9: na conta em outra moeda, vale o valor original do lançamento (o amountCents é o equivalente em reais)

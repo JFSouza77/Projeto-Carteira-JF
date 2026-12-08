@@ -36,8 +36,10 @@ export function perguntaDoAgendado(fila, { deId = null } = {}) {
   if (!ag) return null;
   const quem = ag.descricao ? ` (${ag.descricao})` : '';
   return {
-    fato: `Opa, vi um agendamento nesse print: ${formatBRL(ag.valorCents)}${quem} marcado pra ${dm(ag.data)}. Quer que eu anote? Me fala: é uma conta (boleto, aluguel, mensalidade) ou transferência entre as suas contas?`,
-    cru: true, sugestoes: ['É uma conta', 'Transferência entre contas', 'Não anota'],
+    // JF, 08/12: "transferência entre contas não é gasto nem entrada, é só ajuste de saldo entre bancos, se for da mesma
+    // pessoa pra mesma pessoa. O C.A.O.S. pergunta isso pra não dar erro": por isso a pergunta separa você × outra pessoa
+    fato: `Opa, vi um agendamento nesse print: ${formatBRL(ag.valorCents)}${quem} marcado pra ${dm(ag.data)}. Quer que eu anote? Me fala: é pra você mesmo, de uma conta sua pra outra conta sua? Ou é uma conta ou um Pix pra outra pessoa?`,
+    cru: true, sugestoes: ['Pra mim, entre minhas contas', 'Conta ou Pix pra outra pessoa', 'Não anota'],
     aguardar: { tipo: 'agendado', passo: 'tipo', ag, deId, resto },
   };
 }
@@ -72,10 +74,10 @@ export function respostaDoAgendado(espera, texto, { accounts = [] } = {}) {
       const outras = contas.filter(c => c.id !== espera.deId);
       return { fato: `E vai pra qual conta? (sai de ${accountLabel(contas.find(c => c.id === espera.deId))})`, cru: true, sugestoes: outras.slice(0, 4).map(accountLabel), aguardar: { ...espera, passo: 'para' } };
     }
-    if (/\b(conta|boleto|aluguel|mensalidade|parcela|pagar|pagamento|debito|fatura|luz|agua|internet|escola|faculdade|condominio)\b/.test(tx)) {
+    if (/\b(conta|boleto|aluguel|mensalidade|parcela|pagar|pagamento|debito|fatura|luz|agua|internet|escola|faculdade|condominio|outra pessoa|outro|alguem|pix)\b/.test(tx)) {
       return { fato: PERGUNTA_REPETE, cru: true, sugestoes: ['Sim, todo mês', 'Só essa vez'], aguardar: { ...espera, passo: 'repete' } };
     }
-    return { fato: 'Não entendi. É uma conta (boleto, aluguel…) ou transferência entre as suas contas? Toca numa opção aí embaixo.', cru: true, sugestoes: ['É uma conta', 'Transferência entre contas', 'Não anota'], aguardar: espera };
+    return { fato: 'Não entendi. É pra você mesmo (de uma conta sua pra outra) ou pra outra pessoa (conta, boleto, Pix)? Toca numa opção aí embaixo.', cru: true, sugestoes: ['Pra mim, entre minhas contas', 'Conta ou Pix pra outra pessoa', 'Não anota'], aguardar: espera };
   }
   if (espera.passo === 'repete') {
     const todo = /\b(todo|toda|todos|mensal|sempre|recorrente|repete|sim)\b/.test(tx);
@@ -105,7 +107,7 @@ export function respostaDoAgendado(espera, texto, { accounts = [] } = {}) {
     if (!de || !para) return { fato: 'Não achei mais essas contas. Confere em 🏦 Contas?', cru: true, sugestoes: [] };
     const acao = { tipo: 'transferir', deId: de.id, paraId: para.id, amountCents: ag.valorCents, date: ag.data, note: nomeDoAg, ...(todo ? { repete: 'mensal' } : {}) };
     const quando = todo ? `todo dia ${Number(ag.data.slice(8, 10))}, a partir de ${dm(ag.data)}` : `agendada pra ${dm(ag.data)}`;
-    return comProxima(espera, { fato: `Fechado: transferência de ${formatBRL(ag.valorCents)} de ${accountLabel(de)} pra ${accountLabel(para)}, ${quando}. Não é gasto: os saldos só mudam no dia.${todo ? ' Pra parar, é só cancelar a próxima no Início, em Transferências.' : ''} Confirma aí embaixo.`, cru: true, sugestoes: [], acao });
+    return comProxima(espera, { fato: `Fechado: transferência de ${formatBRL(ag.valorCents)} de ${accountLabel(de)} pra ${accountLabel(para)}, ${quando}. Como é de você pra você, não é gasto nem entrada: só o dinheiro mudando de banco, no dia.${todo ? ' Pra parar, é só cancelar a próxima no Início, em Transferências.' : ''} Confirma aí embaixo.`, cru: true, sugestoes: [], acao });
   }
   return null;
 }

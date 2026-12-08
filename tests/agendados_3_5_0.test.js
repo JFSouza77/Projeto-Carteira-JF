@@ -25,12 +25,13 @@ test('lê só o agendamento futuro e pergunta conta ou transferência', () => {
   assert.equal(agendadosDaLeitura(leitura, '2026-12-08').length, 1);
   const { p } = comPergunta(mp.id);
   assert.match(p.fato, /R\$\s1\.000,00 \(Fulano de Tal\) marcado pra 05\/01\/2027/);
-  assert.deepEqual(p.sugestoes, ['É uma conta', 'Transferência entre contas', 'Não anota']);
+  assert.deepEqual(p.sugestoes, ['Pra mim, entre minhas contas', 'Conta ou Pix pra outra pessoa', 'Não anota']);
+  assert.match(p.fato, /pra você mesmo/);
 });
 
 test('transferência entre contas: pergunta pra qual e propõe a transferência agendada', () => {
   const { mem } = comPergunta(mp.id);
-  const a = falar('Transferência entre contas', mem);
+  const a = falar('Pra mim, entre minhas contas', mem);
   assert.match(a.fala.texto, /vai pra qual conta/);
   const b = falar('Banestes', a.memoria);
   assert.match(b.fala.texto, /recorrente/);
@@ -41,7 +42,7 @@ test('transferência entre contas: pergunta pra qual e propõe a transferência 
 
 test('conta: todo mês ou só essa vez vira compromisso', () => {
   const { mem } = comPergunta(mp.id);
-  const a = falar('É uma conta', mem);
+  const a = falar('Conta ou Pix pra outra pessoa', mem);
   assert.match(a.fala.texto, /recorrente, todo mês\?/);
   const b = falar('Só essa vez', a.memoria);
   assert.equal(b.fala.acao.tipo, 'criar_compromisso');
@@ -78,4 +79,16 @@ test('transferência recorrente: quando vale, nasce a do mês seguinte (dia 31 v
   // app fechado por 3 meses: cada mês que passou vale, e fica 1 só pra frente
   const m = efetivarAgendadas([t], '2027-04-15');
   assert.deepEqual(m.map(x => [x.date, !!x.agendada]), [['2027-01-31', false], ['2027-02-28', false], ['2027-03-31', false], ['2027-04-30', true]]);
+});
+
+test('gastos do mês por banco (contas e cartões do banco), maior categoria primeiro', async () => {
+  const { gastosDoBanco } = await import('../js/engine.js');
+  const g = gastosDoBanco(['a', 'b'], [
+    { accountId: 'a', categoryId: 'mercado', amountCents: 9000, date: '2026-12-02' },
+    { accountId: 'b', categoryId: 'casa', amountCents: 1000, date: '2026-12-03' },
+    { accountId: 'c', categoryId: 'casa', amountCents: 5000, date: '2026-12-03' },
+    { accountId: 'a', categoryId: 'casa', amountCents: 7000, date: '2026-11-30' },
+  ], '2026-12');
+  assert.equal(g.totalCents, 10000);
+  assert.deepEqual(g.categorias, [{ categoryId: 'mercado', cents: 9000, pct: 90 }, { categoryId: 'casa', cents: 1000, pct: 10 }]);
 });
