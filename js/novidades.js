@@ -8,6 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.7.8 Alfa',
+    ate: '2.7.8.1',
     data: '08/12/2026',
     nome: 'Desconto na Farmácia e no Posto',
     t: 'Farmácia e posto também têm clube: o C.A.O.S. avisa quando você compra lá.',
@@ -18,7 +19,9 @@ export const NOVIDADES = Object.freeze([
       '⚠️ SParcelado da Shopee: anotou compra nele? Eu aviso que costuma ter juros e peço pra olhar o custo total antes.',
       '🛒 Mais mercados: o São José e o "Extra Bom" (Clube Extrabom) agora caem em Mercado sozinhos.',
     ],
-    qol: [],
+    qol: [
+      '🍔 Uber Eats em Delivery: pedido no Uber Eats não cai mais em Transporte, vai pra Delivery.',
+    ],
   },
   {
     v: '2.7.7 Alfa',

@@ -26,7 +26,7 @@ export const REDES = Object.freeze([
   // compensa pra quem usa muito. A 99 entra só com cupons: não confirmei um clube dela, então ele não promete.
   { nome: 'iFood', re: /\b(i ?food)\b/, clube: 'o Clube iFood', pago: true, clubeRe: /\bclube (do )?i ?food\b/, beneficio: 'entrega grátis e cupons' },
   { nome: 'Rappi', re: /\brappi\b/, clube: 'o Rappi Prime', pago: true, clubeRe: /\brappi prime\b/, beneficio: 'entrega grátis' },
-  { nome: 'Uber', re: /\buber( eats| one)?\b/, clube: 'o Uber One', pago: true, clubeRe: /\buber one\b/, beneficio: 'desconto nas corridas e entrega grátis no Uber Eats' },
+  { nome: 'Uber', re: /\buber( ?eats| one)?\b/, clube: 'o Uber One', pago: true, clubeRe: /\buber one\b/, beneficio: 'desconto nas corridas e entrega grátis no Uber Eats' },
   // 3.2.6 (JF, 08/12, conferido na internet: Meli+ tem plano com frete grátis e cashback, com Disney+ no Total e Netflix,
   // HBO Max, Disney+ e Apple TV+ no Mega; o Mercado Play é grátis com anúncio e o Meli+ libera parte do catálogo; a
   // Shopee VIP saiu em 29/04/2026 com frete grátis e cupons por mês). Preço muda toda hora: ele não diz valor.

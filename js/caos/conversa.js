@@ -46,7 +46,8 @@ const SINONIMOS = {
     'bh supermercados', 'supermercados bh', 'epa supermercados', 'multishow', 'multi show', 'multimarketing', 'multi marketing', 'rede show', 'redeshow', 'atacadao', 'assai atacadista', 'bh atacadista',
     // 2.3.5.12 (JF): distribuidora e adega são bebida (de mercado)
     'distribuidora', 'distribuidora de bebidas', 'adega', 'deposito de bebidas', 'conveniencia', 'loja de conveniencia', 'emporio', 'quitanda', 'mercearia', 'sacolao', 'panificadora', 'panificacao'],
-  delivery: ['delivery', 'ifood', 'i food', 'rappi', 'pedido de comida', 'pedi comida', 'lanche em casa'],
+  // 3.3.4 (JF, 08/12: "tem o Uber Eats, esquece dele não"): caía em Transporte pelo "uber"
+  delivery: ['uber eats', 'ubereats', 'delivery', 'ifood', 'i food', 'rappi', 'pedido de comida', 'pedi comida', 'lanche em casa'],
   // 3.3.2: "no vr" (que vira "vale refeicao") continua dizendo a categoria
   restaurante: ['vale refeicao', 'restaurante', 'almoco', 'jantar', 'lanche', 'lanchonete', 'bar', 'cafe', 'pizza', 'pizzaria', 'hamburguer', 'sorvete', 'casquinha', 'acai', 'picole', 'sorveteria', 'milkshake', 'milk shake', 'gelato', 'acaiteria', 'cacau show', 'kopenhagen', 'chocolate', 'doceria', 'confeitaria', 'cafeteria', 'starbucks', 'habibs', 'giraffas', 'spoleto', 'outback', 'pastel', 'salgado', 'coxinha', 'mcdonalds', 'mcdonald s', 'mc donalds', 'burger king', 'subway', 'bobs'],
   // 2.5.8: "abasteci 100" ficava sem categoria
