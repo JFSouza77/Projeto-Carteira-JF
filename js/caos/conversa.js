@@ -43,11 +43,13 @@ const SINONIMOS = {
     // 2.3.5.10 (JF, 19/11, no posto): refrigerante pelo nome e as redes de mercado
     'cocacola', 'coca-cola', 'coca zero', 'guarana', 'guarana antarctica', 'antarctica', 'fanta', 'sprite', 'pepsi', 'kuat', 'dolly', 'schweppes', 'h2oh', 'suco', 'agua mineral',
     'carrefour', 'assai', 'mercado extra', 'pao de acucar', 'sams club', 'makro', 'supermercado dia', 'oba hortifruti', 'carone', 'perim', 'extrabom', 'extra bom', // 3.3.3 (JF, 08/12)
+    'atacado vem', 'atacado sao paulo', 'sans club', // 3.3.6 (JF, 08/12, na Serra): atacarejos do ES
     'bh supermercados', 'supermercados bh', 'epa supermercados', 'multishow', 'multi show', 'multimarketing', 'multi marketing', 'rede show', 'redeshow', 'atacadao', 'assai atacadista', 'bh atacadista',
     // 2.3.5.12 (JF): distribuidora e adega são bebida (de mercado)
     'distribuidora', 'distribuidora de bebidas', 'adega', 'deposito de bebidas', 'conveniencia', 'loja de conveniencia', 'emporio', 'quitanda', 'mercearia', 'sacolao', 'panificadora', 'panificacao'],
   // 3.3.4 (JF, 08/12: "tem o Uber Eats, esquece dele não"): caía em Transporte pelo "uber"
-  delivery: ['uber eats', 'ubereats', 'delivery', 'ifood', 'i food', 'rappi', 'pedido de comida', 'pedi comida', 'lanche em casa'],
+  delivery: ['ze delivery', 'ze entrega', 'uber eats', 'ubereats', // 3.3.6 (JF, 08/12): Zé Delivery (bebida, mas é delivery)
+    'delivery', 'ifood', 'i food', 'rappi', 'pedido de comida', 'pedi comida', 'lanche em casa'],
   // 3.3.2: "no vr" (que vira "vale refeicao") continua dizendo a categoria
   restaurante: ['vale refeicao', 'restaurante', 'almoco', 'jantar', 'lanche', 'lanchonete', 'bar', 'cafe', 'pizza', 'pizzaria', 'hamburguer', 'sorvete', 'casquinha', 'acai', 'picole', 'sorveteria', 'milkshake', 'milk shake', 'gelato', 'acaiteria', 'cacau show', 'kopenhagen', 'chocolate', 'doceria', 'confeitaria', 'cafeteria', 'starbucks', 'habibs', 'giraffas', 'spoleto', 'outback', 'pastel', 'salgado', 'coxinha', 'mcdonalds', 'mcdonald s', 'mc donalds', 'burger king', 'subway', 'bobs'],
   // 2.5.8: "abasteci 100" ficava sem categoria
@@ -127,13 +129,15 @@ const SINONIMOS = {
   // 2.3.5.12: presente pra alguém (o quem e o lembrete vêm na leva "Vida e datas")
   presentes: ['presente', 'presentes', 'presentinho', 'lembrancinha', 'lembrancinhas', 'amigo secreto', 'amigo oculto', 'cesta de natal', 'flores', 'floricultura', 'buque', 'cartao de presente', 'vale presente'],
   // 2.3.5.12 (JF: "loja de construção, lojinha de 1,99, ferramenta, papelaria, chaveiro"): as coisas úteis do dia a dia
-  utilidades: ['utilidades', 'utilidade', 'material de construcao', 'loja de construcao', 'casa de construcao', 'construcao', 'cimento', 'tinta', 'tijolo', 'ferragem', 'ferragens',
+  utilidades: ['loja do thor', 'utilidades', 'utilidade', // 3.3.6 (JF, 08/12): Loja do Thor, atacado de coisas pro lar
+    'material de construcao', 'loja de construcao', 'casa de construcao', 'construcao', 'cimento', 'tinta', 'tijolo', 'ferragem', 'ferragens',
     'ferramenta', 'ferramentas', 'parafuso', 'parafusos', 'prego', 'pregos', 'furadeira', 'chave de fenda', 'martelo', 'lampada', 'pilha', 'pilhas', 'extensao', 'tomada', 'cadeado',
     'chaveiro', 'copia de chave', 'chave extra', 'loja de 1,99', '1,99', 'loja de 1 99', 'loja de 199', '1 99', 'loja de 99', 'lojinha', 'loja de utilidades', 'bazar', 'armarinho', 'aviamentos',
     'papelaria', 'caderno', 'caneta', 'canetas', 'lapis', 'xerox', 'impressao', 'grafica', 'assistencia tecnica', 'conserto de celular', 'havan', 'leroy merlin', 'telhanorte', 'c c', 'cec', 'casa e construcao'],
   // Educação (JF, 13/11): faculdade e bolsa de estudos
   // 2.3.4 (JF, num pet center): o que é do bicho vai pra Pet (ganha de Saúde quando o remédio é dele)
-  pet: ['pet', 'petshop', 'pet shop', 'racao', 'petisco', 'areia de gato', 'areia do gato', 'tapete higienico', 'banho e tosa', 'tosa', 'veterinario', 'veterinaria', 'vet', 'vermifugo', 'antipulgas', 'antipulga', 'coleira', 'cobasi', 'petz', 'petlove', 'cachorro', 'cachorra', 'gato', 'gata', 'cao', 'filhote', 'remedio do cachorro', 'remedio do gato', 'remedio pro cachorro', 'remedio pro gato'],
+  pet: ['atacapet', 'ataca pet', 'atacado pet', 'pet', 'petshop', // 3.3.6 (JF, 08/12, na Serra): atacarejo de pet
+    'pet shop', 'racao', 'petisco', 'areia de gato', 'areia do gato', 'tapete higienico', 'banho e tosa', 'tosa', 'veterinario', 'veterinaria', 'vet', 'vermifugo', 'antipulgas', 'antipulga', 'coleira', 'cobasi', 'petz', 'petlove', 'cachorro', 'cachorra', 'gato', 'gata', 'cao', 'filhote', 'remedio do cachorro', 'remedio do gato', 'remedio pro cachorro', 'remedio pro gato'],
   // 2.3.4 (JF): aposta de verdade (bet, cassino, poker, bicho, cavalos). A fezinha de loteria continua em Lazer.
   apostas: ['apostas', 'aposta', 'aposta esportiva', 'bet', 'bets', 'bet365', 'betano', 'sportingbet', 'betfair', 'pixbet', 'estrela bet', 'superbet', 'blaze', 'tigrinho', 'fortune tiger', 'aviator', 'cassino', 'casino', 'caca niquel', 'cacaniquel', 'roleta', 'poker', 'pocker', 'jogo do bicho', 'no bicho', 'corrida de cavalo', 'corrida de cavalos', 'turfe', 'jockey', 'joquei', 'bingo'],
   educacao: ['educacao', 'faculdade', 'mensalidade', 'curso', 'escola', 'colegio', 'material escolar', 'livro', 'apostila', 'matricula', 'pos graduacao', 'pos', 'ingles', 'idiomas', 'cursinho', 'universidade', 'fies'],

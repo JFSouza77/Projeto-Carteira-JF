@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.7.9.1 Alfa | 08/12/2026 | (JF, na Serra) Atacado Vem, Atacado São Paulo, Atacapet, Loja do Thor, Zé Delivery nas categorias; Sam's Club ("Sans Club") avisa que só compra sócio, com anuidade. C.A.O.S. 3.3.6. |
 | 2.7.9 Alfa | 08/12/2026 | Conta da Garotada (JF: "bancos com conta e cartão infantil, tipo o C6 Yellow"; conferido: C6 Yellow é só débito), C.A.O.S. 3.3.5: grupo `GRUPO_MENOR` (10 contas) e intent `conta_menor`. |
 | 2.7.8.1 Alfa | 08/12/2026 | (JF: "tem o Uber Eats, esquece dele não") Uber Eats/UberEats vai pra Delivery (caía em Transporte pelo "uber"). C.A.O.S. 3.3.4. |
 | 2.7.8 Alfa | 08/12/2026 | Desconto na Farmácia e no Posto (JF: farmácias e postos com app/clube, São José, Extra Bom, SParcelado, Amazon Prime e cartão Amazon; "dá uma pesquisada pra não falar besteira"), C.A.O.S. 3.3.3: redes novas em `js/caos/economia.js` com dica conferida na internet. |
