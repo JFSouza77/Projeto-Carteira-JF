@@ -1713,3 +1713,6 @@ li.feito .passo-n { background: transparent; color: var(--ok); box-shadow: inset
 .rx-cats { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
 .rx-cats li { display: flex; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 10px; font-size: .9rem;
   background: linear-gradient(90deg, color-mix(in srgb, var(--cor-cat) 22%, transparent) var(--pct), transparent var(--pct)); border: 1px solid var(--line); }
+.rx-outras { margin-top: 6px; }
+.rx-outras summary { display: flex; gap: 6px; padding: 8px 10px; border-radius: 10px; border: 1px dashed var(--line); cursor: pointer; font-size: .9rem; }
+.rx-outras summary .num { margin-left: auto; }

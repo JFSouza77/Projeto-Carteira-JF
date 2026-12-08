@@ -267,7 +267,12 @@ export function raioXDoBanco(g) {
       <p class="rx-gastos-tit">Gastos de ${nomeMes} no ${esc(g.bank)}</p>
       <p class="rx-gastos-total num">${formatBRL(gb.totalCents)}</p>
       ${top ? `<div class="rx-top" style="--cor-cat:${corCategoria(top.categoryId)}"><span>${icCat(cat(top.categoryId))} ${esc(cat(top.categoryId).name)}<small class="num">${formatBRL(top.cents)}</small></span><b class="num">${top.pct}%</b></div>
-      ${resto.length ? `<ul class="rx-cats">${resto.map(c => `<li style="--cor-cat:${corCategoria(c.categoryId)};--pct:${Math.max(2, c.pct)}%"><span>${icCat(cat(c.categoryId))} ${esc(cat(c.categoryId).name)}</span><span class="num">${formatBRL(c.cents)} · ${c.pct}%</span></li>`).join('')}</ul>` : ''}`
+      ${resto.length ? (() => {
+        // como no Mercado Pago: até 3 à mostra; o resto em "Outras categorias", que abre com um toque (sem JS, <details>)
+        const li = c => `<li style="--cor-cat:${corCategoria(c.categoryId)};--pct:${Math.max(2, c.pct)}%"><span>${icCat(cat(c.categoryId))} ${esc(cat(c.categoryId).name)}</span><span class="num">${formatBRL(c.cents)} · ${c.pct}%</span></li>`;
+        const vis = resto.length > 4 ? resto.slice(0, 3) : resto, outras = resto.length > 4 ? resto.slice(3) : [];
+        return `<ul class="rx-cats">${vis.map(li).join('')}</ul>${outras.length ? `<details class="rx-outras"><summary>Outras categorias <small>(${outras.length})</small><span class="num">${formatBRL(outras.reduce((t, c) => t + c.cents, 0))}</span></summary><ul class="rx-cats">${outras.map(li).join('')}</ul></details>` : ''}`;
+      })() : ''}`
     : `<p class="muted small">Nenhum gasto anotado neste banco em ${nomeMes}.</p>`}
     </section>`;
   // 16/11 (JF): com o raio-X aberto, as linhas de sempre (cartão, saldo, botões) somem pra não repetir; o aviso diz como voltar

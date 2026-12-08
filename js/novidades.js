@@ -8,6 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.8.3 Alfa',
+    ate: '2.8.3.1',
     data: '08/12/2026',
     nome: 'Raio-X do Banco',
     t: 'Quanto saiu de cada banco no mês, por categoria, e quanto o dinheiro rendeu.',
