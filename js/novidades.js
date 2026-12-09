@@ -8,7 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.8.4 Alfa',
-    ate: '2.8.4.6',
+    ate: '2.8.4.7',
     data: '08/12/2026',
     nome: 'Rendimento é Entrada',
     t: 'O rendimento do print vira entrada, sem contar duas vezes.',
@@ -19,6 +19,7 @@ export const NOVIDADES = Object.freeze([
       '📄 Extrato em PDF no Chat: toque no clipe e escolha o PDF do banco. Eu abro a lista pra você conferir.',
       '🐷 Cofrinho do extrato: o que vai pro cofrinho vira transferência. Se o banco não tem cofrinho, eu crio.',
       '💹 Rendimento do cofrinho: sem o "% do CDI", fica um lembrete no Início. Diga "meu cofrinho rende 100% do CDI".',
+      '⚛️ Pontos do cartão: no Chat, diga "tenho 800 pontos no C6 Átomos". Guardo à parte e digo quanto valem.',
     ],
     qol: [
       '🛒 Gastos intactos: rendimento é entrada, não mexe nos gastos nem no orçamento.',

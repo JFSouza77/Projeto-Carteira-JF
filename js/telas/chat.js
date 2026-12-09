@@ -674,6 +674,13 @@ export async function confirmarAcao(i, ok) {
         : `Transferência anotada: ${formatMoeda(a.amountCents, moedaDaConta(deC))}. Os saldos das duas contas já mudaram.` });
       return;
     }
+    if (a.tipo === 'guardar_pontos') { // 2.8.4.7 (JF, 09/12): pontos (C6 Átomos, Livelo…) ficam à parte, fora do saldo
+      state.perfil = { ...(state.perfil || {}), pontos: { ...(state.perfil?.pontos || {}), [a.programa]: { nome: a.nome, pontos: a.pontos, data: a.data } } };
+      await db.setMeta('perfil', state.perfil);
+      renderizar();
+      addMsg({ de: 'caos', texto: `Guardei: ${a.pontos.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} pontos ${a.em || 'no'} ${a.nome}. Pergunta "quanto valem meus átomos?" quando quiser que eu faça a conta.` });
+      return;
+    }
     if (a.tipo === 'definir_cdi') { // 3.5.3 (JF, 08/12): "meu cofrinho rende 100% do CDI" guarda o rendimento na conta
       const c = state.accounts.find(x => x.id === a.accountId);
       if (!c) return addMsg({ de: 'caos', texto: 'Não achei essa conta. Confere em Contas?' });

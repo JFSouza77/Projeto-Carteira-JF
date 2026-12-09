@@ -1283,7 +1283,38 @@ export function moedaDoTexto(texto) {
   return achou.includes('CAD') ? 'CAD' : achou[0] || null;
 }
 
+// 2.8.4.7 (JF, 09/12, print do C6: "tem os pontos ali, os átomos… deixa o C.A.O.S. aprender a contar isso também"):
+// pontos de programa de fidelidade não são dinheiro na conta: ficam guardados à parte (perfil.pontos) e ele diz quanto
+// valem quando dá pra saber. Valor do C6 Átomos no cashback (pesquisa de 09/12): uns R$ 28 a cada mil pontos, muda de
+// tempos em tempos (por isso ele sempre manda conferir a simulação no app). Não vencem enquanto a conta estiver ativa.
+export const PROGRAMAS_PONTOS = Object.freeze([
+  { id: 'c6_atomos', nome: 'C6 Átomos', em: 'no', re: /\b(c6 )?atomos?\b/, centavosPorMil: 2800,
+    dica: 'No app do C6: C6 Átomos → Cashback (cai na conta em até 5 dias úteis). Também dá pra abater a fatura ("Pague com pontos") ou mandar pra Livelo, Smiles, LATAM Pass, Azul e TAP. Os pontos não vencem enquanto a conta estiver ativa.' },
+  { id: 'livelo', nome: 'Livelo', em: 'na', re: /\blivelo\b/, dica: 'Pontos da Livelo vencem: confere a validade no app deles.' },
+  { id: 'esfera', nome: 'Esfera', em: 'na', re: /\besfera\b/, dica: 'Pontos da Esfera vencem: confere a validade no app deles.' },
+  { id: 'smiles', nome: 'Smiles', em: 'na', re: /\bsmiles\b/, dica: 'Milhas da Smiles vencem: confere a validade no app deles.' },
+  { id: 'latam_pass', nome: 'LATAM Pass', em: 'na', re: /\blatam( pass)?\b/, dica: 'Pontos da LATAM Pass vencem: confere a validade no app deles.' },
+].map(p => Object.freeze(p)));
+const PALAVRA_PONTOS = /\b(pontos?|pts|milhas?|atomos?)\b/;
+function intencaoDosPontos(texto) {
+  const t = norm(texto);
+  const prog = PROGRAMAS_PONTOS.find(p => p.re.test(t));
+  if (!prog || !PALAVRA_PONTOS.test(t)) return null;
+  // "791,42 pts", "tenho 1.200 átomos", "meus átomos estão em 800"
+  const m = t.replace(/\bc6\b/g, ' ').match(/(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)\s*(mil\b)?/);
+  const pergunta = /\?|\b(quanto|quantos|como|o que|vale a pena|vale|valem|funciona|serve|da pra|consigo|posso)\b/.test(t);
+  if (m && !/\b(quanto (vale|valem|da|rende))\b/.test(t) && !(pergunta && !/\b(tenho|to com|estou com|ta com|tem|saldo|sao|estao)\b/.test(t))) {
+    let n = Number(m[1].replace(/\./g, '').replace(',', '.'));
+    if (m[2]) n *= 1000;
+    if (n > 0 && n < 1e8) return { intent: 'pontos_guardar', programa: prog.id, pontos: n, t };
+  }
+  return { intent: 'pontos_info', programa: prog.id, t };
+}
+const fmtPontos = n => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+
 export function entender(texto, opcoes = {}) {
+  const pts = intencaoDosPontos(texto);
+  if (pts) return { valor: null, categoria: null, ...pts };
   const r = entenderBase(texto, opcoes);
   if (r && r.valor && ['registrar_gasto', 'registrar_entrada'].includes(r.intent)) {
     const moeda = moedaDoTexto(texto);
@@ -3161,6 +3192,22 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       if (ult.amountCents === intencao.valor) return { fato: `O gasto "${nome}" já está com ${formatBRL(ult.amountCents)}.`, cru: true, sugestoes: [] };
       return { fato: `Mudar o valor de "${nome}" de ${formatBRL(ult.amountCents)} pra ${formatBRL(intencao.valor)}?`, cru: true, sugestoes: [],
         acao: { tipo: 'editar_valor', expenseId: ult.id, amountCents: intencao.valor } };
+    }
+    case 'pontos_guardar':
+    case 'pontos_info': {
+      const prog = PROGRAMAS_PONTOS.find(p => p.id === intencao.programa);
+      const salvo = perfil?.pontos?.[prog.id];
+      const n = intencao.intent === 'pontos_guardar' ? intencao.pontos : salvo?.pontos;
+      const vale = (q) => prog.centavosPorMil && q ? ` Trocando por cashback, dá uns ${formatBRL(Math.floor(q * prog.centavosPorMil / 1000))} (a conta é uns R$ ${(prog.centavosPorMil / 100).toFixed(0)} a cada mil pontos, mas o banco muda isso de vez em quando: confere na simulação do app antes de trocar).` : '';
+      if (intencao.intent === 'pontos_guardar') {
+        return { fato: `Anotar ${fmtPontos(n)} pontos ${prog.em} ${prog.nome}? Ponto não é dinheiro na conta: fica guardado à parte e não mexe no seu saldo.${vale(n)}${prog.id === 'c6_atomos' ? ' Quando trocar por cashback, me fala "recebi 20 de cashback do C6" que eu anoto como entrada.' : ''}`,
+          cru: true, sugestoes: [], acao: { tipo: 'guardar_pontos', programa: prog.id, nome: prog.nome, em: prog.em, pontos: n, data: today } };
+      }
+      const base = prog.id === 'c6_atomos'
+        ? 'O C6 Átomos é o programa de pontos do C6: você ganha pontos usando o cartão de crédito (quanto mais alto o cartão ou o plano, mais pontos por dólar gasto). Os pontos não são dinheiro: viram dinheiro quando você troca.'
+        : `${prog.nome} é um programa de pontos/milhas: viram desconto, passagem ou produto quando você troca.`;
+      const tem = salvo ? ` Da última vez você me disse ${fmtPontos(salvo.pontos)} pontos (dia ${Number(salvo.data.slice(8, 10))}/${Number(salvo.data.slice(5, 7))}).${vale(salvo.pontos)}` : ` Me fala quantos tem, tipo "tenho 800 pontos ${prog.em} ${prog.nome}", que eu guardo e faço a conta.`;
+      return { fato: `${base}${tem} ${prog.dica}`, cru: true, sugestoes: [] };
     }
     case 'cofrinho_mover': {
       // 2.8.4.6 (JF, 08/12): guardar no cofrinho / tirar do cofrinho = transferência entre contas suas
