@@ -1019,6 +1019,14 @@ async function proporSaldoDasFotos(imgs, leituras, legenda) {
 // até 5 fotos de uma vez. Pra lançar, a IA lê uma por uma e tudo vira UMA proposta (sem repetir o que aparece em 2 prints).
 // Pedido de explicar ou comparar oferta segue foto por foto.
 export const FOTOS_POR_VEZ = 5;
+// 2.8.5.2 (JF, 09/12: "nos próximos prints, até eu falar que acabou… foi feira? vai tudo na feira"): a leva de prints
+// que a pessoa abriu na conversa (memória do C.A.O.S., vale 6h) decide a categoria de todo print até ela dizer "acabou"
+function levaAtiva() {
+  const l = state.caosMemory?.lote;
+  return l && Date.now() - (l.em || 0) < 6 * 3600_000 && catById(l.categoryId) ? l : null;
+}
+const naLeva = itens => { const l = levaAtiva(); return l ? itens.map(x => ({ ...x, categoria: l.categoryId })) : itens; };
+
 export async function fotosNoChat(arquivos, legenda = '') {
   const lista = [...arquivos].slice(0, FOTOS_POR_VEZ);
   if (lista.length <= 1) return lista[0] ? fotoNoChat(lista[0], legenda) : undefined;
@@ -1056,7 +1064,7 @@ export async function fotosNoChat(arquivos, legenda = '') {
       vazias ? ` ${vazias === 1 ? 'Em 1 foto' : `Em ${vazias} fotos`} não achei valor.` : ''].join('');
     if (!itens.length && leituras.some(r => agendadosDaLeitura(r || {}, toISODate()).length)) { state.chat = state.chat.filter(m => !m.temp); perguntarAgendados(leituras, legenda); return; } // 3.5.0
     if (!itens.length) { addMsg({ de: 'caos', ia: true, texto: `Não achei valor nessas fotos.${aviso} Se for foto do que você comprou, manda com a legenda contando o gasto, tipo "comprei esse tênis por 250". Se for o saldo do banco, escreve na legenda "meu saldo no" e o banco.` }); return; }
-    proporVarios(itens, { legenda, fatura, baixa, imageId: imgs[0].id, aviso });
+    proporVarios(naLeva(itens), { legenda, fatura, baixa, imageId: imgs[0].id, aviso });
     perguntarAgendados(leituras, legenda); // 3.5.0
     return;
   } catch (e) {
@@ -1124,9 +1132,11 @@ export async function fotoNoChat(arquivo, legenda = '') {
       const palpite = hh && catById(palpitePelaHora({ nome: r.estabelecimento, hora: Number(hh.slice(0, 2)), valorCents: r.valor_centavos }));
       if (palpite) { cat = palpite; pelaHora = ` Pelo horário (${hh.replace(':', 'h')}) e pelo valor, parece lanche na rua; se não for, troca no lápis depois.`; }
     }
+    const leva = levaAtiva(); // 2.8.5.2: leva aberta manda na categoria
+    if (leva) { cat = catById(leva.categoryId); pelaHora = ''; }
     // vários pagamentos no mesmo print (14/11, JF: "leu os 5 e só lançou 1"): um Confirmar lança todos
     const itens = Array.isArray(r.itens) ? r.itens.filter(x => x.valor_centavos > 0) : [];
-    if (itens.length > 1) { proporVarios(itens.map(x => ({ ...x, imageId: img.id })), { legenda, fatura: r.tipo === 'fatura', baixa: r.confianca === 'baixa', imageId: img.id }); perguntarAgendados([r], legenda); return; }
+    if (itens.length > 1) { proporVarios(naLeva(itens.map(x => ({ ...x, imageId: img.id }))), { legenda, fatura: r.tipo === 'fatura', baixa: r.confianca === 'baixa', imageId: img.id }); perguntarAgendados([r], legenda); return; }
     if (r.valor_centavos > 0) {
       // 3.2.5 (JF, 07/12: "ler o print pagando com esses apps; não só interpretar, ler"): o que está escrito no print
       // sobre o pagamento (Pix, cartão final tal, saldo do app), o app e o desconto aparecem na leitura e valem pra conta

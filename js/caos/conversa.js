@@ -1316,6 +1316,18 @@ const fmtPontos = n => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 export function entender(texto, opcoes = {}) {
   const pts = intencaoDosPontos(texto);
   if (pts) return { valor: null, categoria: null, ...pts };
+  // 2.8.5.2 (JF, 09/12: "nos próximos prints, até eu falar que acabou, serão todos comprovantes… foi feira? então vai
+  // tudo na categoria da feira"): a leva de prints com a mesma categoria. A UI usa a memória (lote) ao ler as fotos.
+  const tl = norm(texto);
+  if (/\b(prints?|comprovantes?|fotos?|notas?|recibos?|cupons?)\b/.test(tl) && /\b(proxim[oa]s|vou (te )?mandar|vou (te )?enviar|daqui pra frente|a partir de agora|ate eu (falar|dizer|avisar)|todos? (esses|essas|os|as)|tudo (isso|que eu mandar))\b/.test(tl)
+    && !/\?$/.test(tl)) {
+    const cat = acharCategoria(tl.replace(/\b(prints?|comprovantes?|fotos?|notas?|recibos?|cupons?|categoria|gastos?|paguei|pagamentos?)\b/g, ' '), opcoes.categories || []);
+    return { valor: null, categoria: cat, intent: 'lote_inicio', t: texto };
+  }
+  if (/^(acabou|acabaram|terminei|terminou|pronto,? acabou|fim|pode parar|parei|chega|ja era|era isso|so isso|e isso)( os prints| as fotos| os comprovantes| a leva| de prints| de fotos)?[.!]*$/.test(tl)
+    || /\b(acabou|acabaram|terminei|fim d)\w* (os |as |de )?(prints?|fotos?|comprovantes?)\b/.test(tl)) {
+    return { valor: null, categoria: null, intent: 'lote_fim', t: texto };
+  }
   // 2.8.5 (JF, 09/12: "comecei a investir, tá aqui o investimento que eu fiz"): investimento feito vira proposta
   if (ehInvestimentoFeito(texto)) return { valor: null, categoria: null, intent: 'investimento_feito', t: texto };
   const r = entenderBase(texto, opcoes);
@@ -3196,6 +3208,15 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       return { fato: `Mudar o valor de "${nome}" de ${formatBRL(ult.amountCents)} pra ${formatBRL(intencao.valor)}?`, cru: true, sugestoes: [],
         acao: { tipo: 'editar_valor', expenseId: ult.id, amountCents: intencao.valor } };
     }
+    case 'lote_inicio': {
+      const c = intencao.categoria;
+      if (!c) return { fato: 'Beleza, pode mandar os prints! Só me fala qual categoria vai tudo, tipo "os próximos prints são tudo mercado" (ou feira, farmácia, posto…).', cru: true, sugestoes: [] };
+      return { fato: `Fechado! Até você falar "acabou", todo print que chegar vai em ${c.emoji ? `${c.emoji} ` : ''}${c.name}, sem eu perguntar. Pode mandar (até 5 de uma vez). Ainda mostro tudo pra você confirmar.`,
+        cru: true, sugestoes: [], lote: { categoryId: c.id, nome: c.name } };
+    }
+    case 'lote_fim':
+      if (!dados.lote) return { fato: 'Beleza! Não tinha nenhuma leva de prints aberta comigo. Se quiser mandar vários da mesma categoria, fala tipo "os próximos prints são tudo feira".', cru: true, sugestoes: [] };
+      return { fato: `Fechado, acabou a leva de ${dados.lote.nome}. Daqui pra frente eu volto a adivinhar a categoria de cada print.`, cru: true, sugestoes: [], lote: null };
     case 'investimento_feito': {
       // 2.8.5 (JF, 09/12): entende o investimento (banco, valor, rendimento, vencimento, liquidez, taxa) e propõe anotar
       const inv = lerInvestimento(intencao.t, { accounts: dados.accounts || [], bancos: BANKS, today, forcar: true });
