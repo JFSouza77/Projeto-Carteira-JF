@@ -80,3 +80,11 @@ test('limite do app maior que fatura + restante: a diferença é parcela futura'
   assert.equal(r.acao.usadoCents, 35129);
   assert.match(r.texto, /parcela das próximas faturas/);
 });
+
+// 2.8.5.8 (JF, 09/12): C6 com limite de 700; 700 − 548,63 − 111,47 = 39,90 fora da fatura
+test('C6 com limite de 700: usado 151,37 e explica compra processando', () => {
+  const c6 = createCartao({ bank: 'C6', limiteCents: 70000, fechamentoDia: 1, vencimentoDia: 11 });
+  const r = propostaDoCartao({ banco: 'C6 Bank', limite_disponivel_centavos: 54863, fatura_atual_centavos: 11147 }, { accounts: [c6], today: '2026-12-09' });
+  assert.equal(r.acao.usadoCents, 15137);
+  assert.match(r.texto, /processando/);
+});

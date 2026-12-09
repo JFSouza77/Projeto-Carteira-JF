@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.8.5.8 Alfa | 09/12/2026 | (JF, C6 com limite de R$ 700: "é como se tivesse um gasto que ainda não foi faturado") a explicação da diferença entre usado e fatura cita também a compra que ainda está processando. C.A.O.S. 3.6.4. |
 | 2.8.5.7 Alfa | 09/12/2026 | (JF: "o certo seria fatura aberta + limite restante = limite total") print do cartão sem limite total: fatura + restante é o piso; se passar do limite do app, vira o novo limite; se ficar abaixo, o C.A.O.S. explica que a diferença costuma ser parcela das próximas faturas. C.A.O.S. 3.6.3. |
 | 2.8.5.6 Alfa | 09/12/2026 | (JF, print do cartão C6: "ele enxerga, mas não anota o gasto e o saldo") o print que só mostra "Limite restante" e a fatura (sem limite total) usa o limite do cartão cadastrado: usado = limite − restante, e propõe acertar. Servidor: "Limite restante" = limite disponível (vai no próximo `wrangler deploy`). C.A.O.S. 3.6.2. |
 | 2.8.5.5 Alfa | 09/12/2026 | (JF, print do cartão Mercado Pago: "conflito com o cartão do Inter, que eu uso pra mercado… erro crasso") o print do cartão escolhe o cartão pelo nome escrito na legenda, depois pelo banco do print; o apelido só vale se o banco não for outro. C.A.O.S. 3.6.1. |
