@@ -7,6 +7,21 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.8.5 Alfa',
+    data: '09/12/2026',
+    nome: 'Comecei a Investir',
+    t: 'Conte ou mande o print do investimento: eu anoto banco, rendimento, vencimento e taxa.',
+    itens: [
+      '📈 Investimento pelo Chat: diga "apliquei 1000 num CDB do Nubank a 110% do CDI". Eu anoto e mostro quanto rende.',
+      '🧾 Print do investimento: mande o comprovante da aplicação no Chat. Eu leio o produto, o banco e quanto rende.',
+      '🏦 Saiu da conta: depois do Confirmar, pergunto se o dinheiro saiu do banco e acerto o saldo, sem virar gasto.',
+      '📅 Tudo anotado: em Contas → Investimentos aparecem o rendimento, o vencimento, a liquidez e a taxa.',
+    ],
+    qol: [
+      '💡 Taxa explicada: digo se aquele tipo costuma cobrar taxa (fundo, previdência, Tesouro) ou não (CDB).',
+    ],
+  },
+  {
     v: '2.8.4 Alfa',
     ate: '2.8.4.7',
     data: '08/12/2026',

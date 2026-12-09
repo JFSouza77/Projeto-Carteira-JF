@@ -2308,7 +2308,9 @@ export const TIPOS_INVESTIMENTO = Object.freeze({
   fundo: 'Fundos de investimento', cripto: 'Criptomoedas', previdencia: 'Previdência', caixinha: 'Caixinha / conta que rende', outro: 'Outro',
 });
 
-export function createInvestimento({ nome, tipo = 'outro', instituicao = '', aplicadoCents, atualCents }, { now = new Date(), id } = {}) {
+// 2.8.5 (JF, 09/12: "anotar ele certinho no banco que foi investido, qual é o rendimento, anuidade, tudo isso"): o
+// investimento também guarda (opcional) a conta de onde saiu, quanto rende, vencimento, liquidez, taxa e se é isento de IR
+export function createInvestimento({ nome, tipo = 'outro', instituicao = '', aplicadoCents, atualCents, accountId = null, rent = null, vencimento = null, liquidez = null, taxaAdmAa = null, isentoIR = false, dataAplicacao = null }, { now = new Date(), id } = {}) {
   const n = String(nome || '').trim();
   if (!n) throw new Error('Dá um nome pro investimento (ex.: CDB do Nubank).');
   if (!TIPOS_INVESTIMENTO[tipo]) throw new Error('Escolha o tipo.');
@@ -2318,6 +2320,18 @@ export function createInvestimento({ nome, tipo = 'outro', instituicao = '', apl
   return {
     id: id || newId(), nome: n.slice(0, 60), tipo, instituicao: String(instituicao).trim().slice(0, 40),
     aplicadoCents, atualCents: atual, valorEm: now.getTime(), criadoEm: now.getTime(),
+    ...(accountId ? { accountId: String(accountId) } : {}),
+    ...(rent && ['cdi', 'ipca', 'selic', 'pre', 'poupanca'].includes(rent.indexador) ? { rent: {
+      indexador: rent.indexador, texto: String(rent.texto || '').slice(0, 40),
+      ...(Number.isFinite(rent.pct) && rent.pct > 0 && rent.pct <= 300 ? { pct: rent.pct } : {}),
+      ...(Number.isFinite(rent.taxaAa) && rent.taxaAa >= 0 && rent.taxaAa <= 100 ? { taxaAa: rent.taxaAa } : {}),
+      ...(Number.isFinite(rent.maisAa) && rent.maisAa >= 0 && rent.maisAa <= 50 ? { maisAa: rent.maisAa } : {}),
+    } } : {}),
+    ...(/^\d{4}(-\d{2}(-\d{2})?)?$/.test(vencimento || '') ? { vencimento } : {}),
+    ...(/^(diaria|vencimento|d\+\d{1,3})$/.test(liquidez || '') ? { liquidez } : {}),
+    ...(Number.isFinite(taxaAdmAa) && taxaAdmAa >= 0 && taxaAdmAa <= 20 ? { taxaAdmAa } : {}),
+    ...(isentoIR ? { isentoIR: true } : {}),
+    ...(/^\d{4}-\d{2}-\d{2}$/.test(dataAplicacao || '') ? { dataAplicacao } : {}),
   };
 }
 

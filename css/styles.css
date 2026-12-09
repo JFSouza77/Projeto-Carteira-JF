@@ -1725,3 +1725,4 @@ li.feito .passo-n { background: transparent; color: var(--ok); box-shadow: inset
 .rx-outras { margin-top: 6px; }
 .rx-outras summary { display: flex; gap: 6px; padding: 8px 10px; border-radius: 10px; border: 1px dashed var(--line); cursor: pointer; font-size: .9rem; }
 .rx-outras summary .num { margin-left: auto; }
+.inv-det { display: block; margin-top: 2px; } /* 2.8.5: rendimento, vencimento, liquidez e taxa do investimento */
