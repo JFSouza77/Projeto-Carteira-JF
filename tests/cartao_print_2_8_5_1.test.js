@@ -40,3 +40,16 @@ test('servidor limpa os números; "quanto tenho de limite?" soma os cartões', (
   const r = conversar('quanto tenho de limite?', { accounts: [nu, novo], expenses: [], incomes: [], categories: DEFAULT_CATEGORIES, transferencias: [], mercado: null }, { today: '2026-12-09', memory: {}, mood: 'suave', rng: () => 0.3 });
   assert.match(r.fala.texto, /147,00/);
 });
+
+// 2.8.5.5 (JF, 09/12): o cartão Inter com apelido "Mercado" empatava com o cartão Mercado Pago, até com a legenda certa
+test('apelido "Mercado" do cartão Inter não empata com o cartão Mercado Pago', async () => {
+  const { cartaoDoPrint } = await import('../js/caos/cartao_print.js');
+  const accs = [{ id: 'mp', tipo: 'cartao', bank: 'Mercado Pago', nickname: '' }, { id: 'in', tipo: 'cartao', bank: 'Inter', nickname: 'Mercado' }];
+  for (const legenda of ['', 'Cartão mercado pago', 'Mercado Pago · Cartão', 'mercado']) {
+    assert.equal(cartaoDoPrint(accs, { banco: 'Mercado Pago', legenda }).cartao?.id, 'mp', legenda);
+  }
+  assert.equal(cartaoDoPrint(accs, { banco: 'Inter', legenda: '' }).cartao?.id, 'in');
+  assert.equal(cartaoDoPrint(accs, { banco: '', legenda: 'cartão do mercado' }).cartao?.id, 'in');
+  // sem o cartão do Mercado Pago cadastrado, o print dele não pode cair no cartão do Inter
+  assert.equal(cartaoDoPrint([accs[1]], { banco: 'Mercado Pago', legenda: 'cartão mercado pago' }).cartao, null);
+});

@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.8.5.5 Alfa | 09/12/2026 | (JF, print do cartão Mercado Pago: "conflito com o cartão do Inter, que eu uso pra mercado… erro crasso") o print do cartão escolhe o cartão pelo nome escrito na legenda, depois pelo banco do print; o apelido só vale se o banco não for outro. C.A.O.S. 3.6.1. |
 | 2.8.5.4 Alfa | 09/12/2026 | (JF, 2 prints do Inter juntos: "ele só leu um print, o outro ele ignorou") vários prints no mesmo envio: cartão e investimento saem primeiro, cada um com a sua proposta, depois o saldo, e o resto vira gasto (antes, achou saldo, o resto era jogado fora). (JF: "se entende os átomos do C6, tem que entender o Meli Dólar") Meli Dólar guardado em reais à parte do saldo, com explicação (dólar digital, sobe e desce com o dólar); "pontos no C6" também vale. C.A.O.S. 3.6.0. |
 | 2.8.5.3 Alfa | 09/12/2026 | (JF: "6 horas é muito tempo… posso esquecer de falar que acabou e o próximo print vai na categoria errada") a leva de prints fecha sozinha 1 hora depois de aberta (era 6h); o C.A.O.S. avisa isso ao abrir. C.A.O.S. 3.5.9. |
 | 2.8.5.2 Alfa | 09/12/2026 | (JF: "nos próximos prints, até eu falar que acabou… foi feira? vai tudo na categoria da feira") leva de prints: no Chat, "os próximos prints são tudo feira" (ou farmácia, posto…) faz todo print seguinte cair nessa categoria, sem perguntar, até "acabou" (vale 6h; ainda passa pelo Confirmar). C.A.O.S. 3.5.8. |
