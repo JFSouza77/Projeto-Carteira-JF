@@ -66,3 +66,17 @@ test('print do C6 só com limite restante: usado = limite do app − restante', 
   assert.equal(s.acao, null);
   assert.match(s.texto, /Cadastra/);
 });
+
+// 2.8.5.7 (JF, 09/12): fatura + restante é o piso do limite; limite do app menor que isso = limite cresceu
+test('fatura + restante maior que o limite do app vira o novo limite', () => {
+  const c6 = createCartao({ bank: 'C6', limiteCents: 50000, fechamentoDia: 1, vencimentoDia: 11 });
+  const lido = { banco: 'C6 Bank', limite_disponivel_centavos: 54863, fatura_atual_centavos: 11147 };
+  const r = propostaDoCartao(lido, { accounts: [c6], today: '2026-12-09' });
+  assert.deepEqual({ u: r.acao.usadoCents, l: r.acao.limiteCents }, { u: 11147, l: 66010 });
+});
+test('limite do app maior que fatura + restante: a diferença é parcela futura', () => {
+  const mp = createCartao({ bank: 'Mercado Pago', limiteCents: 60000, fechamentoDia: 2, vencimentoDia: 10 });
+  const r = propostaDoCartao({ banco: 'Mercado Pago', limite_disponivel_centavos: 24871, fatura_atual_centavos: 20921 }, { accounts: [mp], today: '2026-12-09' });
+  assert.equal(r.acao.usadoCents, 35129);
+  assert.match(r.texto, /parcela das próximas faturas/);
+});
