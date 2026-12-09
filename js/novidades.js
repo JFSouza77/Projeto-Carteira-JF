@@ -8,7 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.8.5 Alfa',
-    ate: '2.8.5.5',
+    ate: '2.8.5.6',
     data: '09/12/2026',
     nome: 'Comecei a Investir',
     t: 'Conte ou mande o print do investimento: eu anoto banco, rendimento, vencimento e taxa.',
@@ -25,6 +25,7 @@ export const NOVIDADES = Object.freeze([
       '💡 Taxa explicada: digo se aquele tipo costuma cobrar taxa (fundo, previdência, Tesouro) ou não (CDB).',
       '🖼️ Vários prints juntos: saldo, cartão e investimento no mesmo envio, cada um é lido do seu jeito.',
       '🎯 Cartão certo no print: o apelido de um cartão (tipo "Mercado") não confunde mais com o banco de outro.',
+      '💳 Cartão C6: o print que só mostra o limite restante já acerta o cartão.',
     ],
   },
   {

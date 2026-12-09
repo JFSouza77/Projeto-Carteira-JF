@@ -409,7 +409,7 @@ export function esquemaImagem(ids) {
         properties: {
           limite_total_centavos: { type: 'integer', description: 'Limite total/atual do cartão em centavos. 0 se não aparecer.' },
           limite_usado_centavos: { type: 'integer', description: 'Limite usado/consumido/utilizado em centavos. 0 se não aparecer.' },
-          limite_disponivel_centavos: { type: 'integer', description: 'Limite disponível em centavos. 0 se não aparecer.' },
+          limite_disponivel_centavos: { type: 'integer', description: 'Limite disponível em centavos (no C6 aparece como "Limite restante"). 0 se não aparecer.' },
           fatura_atual_centavos: { type: 'integer', description: 'Valor da fatura atual/aberta em centavos. 0 se não aparecer.' },
         },
         required: ['limite_total_centavos', 'limite_usado_centavos', 'limite_disponivel_centavos', 'fatura_atual_centavos'],

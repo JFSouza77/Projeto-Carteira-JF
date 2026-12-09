@@ -53,3 +53,16 @@ test('apelido "Mercado" do cartão Inter não empata com o cartão Mercado Pago'
   // sem o cartão do Mercado Pago cadastrado, o print dele não pode cair no cartão do Inter
   assert.equal(cartaoDoPrint([accs[1]], { banco: 'Mercado Pago', legenda: 'cartão mercado pago' }).cartao, null);
 });
+
+// 2.8.5.6 (JF, 09/12, print do C6): só "Limite restante" e a fatura aparecem; o limite total vem do cartão cadastrado
+test('print do C6 só com limite restante: usado = limite do app − restante', () => {
+  const c6 = createCartao({ bank: 'C6', limiteCents: 66010, fechamentoDia: 1, vencimentoDia: 11 });
+  const lido = { banco: 'C6 Bank', limite_total_centavos: 0, limite_usado_centavos: 0, limite_disponivel_centavos: 54863, fatura_atual_centavos: 11147 };
+  const r = propostaDoCartao(lido, { accounts: [c6], today: '2026-12-09', legenda: 'Cartão C6' });
+  assert.deepEqual({ t: r.acao.tipo, u: r.acao.usadoCents, l: r.acao.limiteCents }, { t: 'ajustar_cartao', u: 11147, l: 66010 });
+  assert.match(r.texto, /não mostra o limite total/);
+  // sem o cartão cadastrado: explica e não propõe nada
+  const s = propostaDoCartao(lido, { accounts: [], today: '2026-12-09' });
+  assert.equal(s.acao, null);
+  assert.match(s.texto, /Cadastra/);
+});
