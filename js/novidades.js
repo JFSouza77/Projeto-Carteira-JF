@@ -8,7 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.8.5 Alfa',
-    ate: '2.8.5.7',
+    ate: '2.8.5.8',
     data: '09/12/2026',
     nome: 'Comecei a Investir',
     t: 'Conte ou mande o print do investimento: eu anoto banco, rendimento, vencimento e taxa.',
