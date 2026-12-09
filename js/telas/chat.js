@@ -706,7 +706,8 @@ export async function confirmarAcao(i, ok) {
       state.perfil = { ...(state.perfil || {}), pontos: { ...(state.perfil?.pontos || {}), [a.programa]: { nome: a.nome, pontos: a.pontos, data: a.data } } };
       await db.setMeta('perfil', state.perfil);
       renderizar();
-      addMsg({ de: 'caos', texto: `Guardei: ${a.pontos.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} pontos ${a.em || 'no'} ${a.nome}. Pergunta "quanto valem meus átomos?" quando quiser que eu faça a conta.` });
+      addMsg({ de: 'caos', texto: a.emReais ? `Guardei: ${formatBRL(Math.round(a.pontos * 100))} em ${a.nome}, à parte do seu saldo. Pergunta "quanto tenho de Meli Dólar?" quando quiser.` // 2.8.5.4
+        : `Guardei: ${a.pontos.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} pontos ${a.em || 'no'} ${a.nome}. Pergunta "quanto valem meus átomos?" quando quiser que eu faça a conta.` });
       return;
     }
     if (a.tipo === 'definir_cdi') { // 3.5.3 (JF, 08/12): "meu cofrinho rende 100% do CDI" guarda o rendimento na conta
@@ -1044,28 +1045,49 @@ export async function fotosNoChat(arquivos, legenda = '') {
       addMsg({ de: 'eu', texto: k === lista.length - 1 ? legenda : '', url: URL.createObjectURL(img.blob), imagemId: img.id });
     }
     addMsg({ de: 'caos', texto: `Lendo as ${imgs.length} fotos com a IA…`, temp: true });
-    const itens = [], leituras = []; let fatura = false, baixa = false, falhou = 0, vazias = 0;
+    const leituras = [], porFoto = []; let falhou = 0;
     for (const img of imgs) {
       try {
         const r = await ia.lerImagem(state.settings.aiUrl, { base64: await imagens.paraBase64(img.blob), categorias: state.categories, legenda });
         leituras.push(r);
-        fatura ||= r.tipo === 'fatura';
-        baixa ||= r.confianca === 'baixa';
         const daFoto = Array.isArray(r.itens) && r.itens.some(x => x.valor_centavos > 0) ? r.itens.filter(x => x.valor_centavos > 0)
           : r.valor_centavos > 0 ? [{ valor_centavos: r.valor_centavos, data: r.data, estabelecimento: r.estabelecimento, categoria: r.categoria }] : [];
-        if (!daFoto.length) vazias++;
-        for (const x of daFoto) itens.push({ ...x, imageId: img.id });
-      } catch { falhou++; leituras.push(null); }
+        porFoto.push(daFoto.map(x => ({ ...x, imageId: img.id })));
+      } catch { falhou++; leituras.push(null); porFoto.push([]); }
     }
-    // 3.4.8: print de saldo (a legenda fala de saldo ou a IA disse que é tela de saldo) acerta o saldo, não vira gasto
-    if ((pedeSaldo(legenda) || leituras.some(r => r?.tipo === 'saldo')) && await proporSaldoDasFotos(imgs, leituras, legenda)) return;
     state.chat = state.chat.filter(m => !m.temp);
+    // 2.8.5.4 (JF, 09/12: mandou o print do saldo e o do cartão do Inter juntos, "ele só leu um print, o outro ele
+    // ignorou"): cada print tem o seu destino. Antes, achou saldo em um, o resto era jogado fora. Agora a tela do
+    // cartão e o comprovante de investimento saem primeiro, cada um com a sua proposta; depois o saldo; o que sobra é gasto.
+    const usados = new Set();
+    for (const [k, r] of leituras.entries()) {
+      if (!r) continue;
+      if (r.cartao && (r.tipo === 'cartao' || !(r.valor_centavos > 0))) {
+        const pc = propostaDoCartao({ ...r.cartao, banco: r.banco }, { accounts: state.accounts, expenses: state.expenses, incomes: state.incomes, transferencias: state.transferencias, today: toISODate(), legenda });
+        if (pc) { addMsg({ de: 'caos', ia: true, texto: pc.texto, acao: pc.acao || undefined }); usados.add(k); continue; }
+      }
+      const txtInv = r.tipo === 'investimento' ? textoDoInvestimentoLido(r, legenda) : '';
+      if (txtInv) { proporInvestimento(txtInv); usados.add(k); }
+    }
+    let resto = imgs.map((_, k) => k).filter(k => !usados.has(k));
+    if (!resto.length) return;
+    // 3.4.8: print de saldo acerta o saldo, não vira gasto. Legenda de saldo sem nenhum print marcado como saldo = todos
+    const daSaldo = resto.some(k => leituras[k]?.tipo === 'saldo') ? resto.filter(k => leituras[k]?.tipo === 'saldo') : pedeSaldo(legenda) ? resto : [];
+    if (daSaldo.length && await proporSaldoDasFotos(daSaldo.map(k => imgs[k]), daSaldo.map(k => leituras[k]), legenda)) {
+      resto = resto.filter(k => !daSaldo.includes(k));
+      if (!resto.some(k => porFoto[k].length)) return; // o resto não tinha gasto: o saldo já respondeu
+    }
+    if (usados.size && !resto.some(k => porFoto[k].length || agendadosDaLeitura(leituras[k] || {}, toISODate()).length)) return;
+    const lidas = resto.map(k => leituras[k]);
+    const itens = resto.flatMap(k => porFoto[k]);
+    const fatura = lidas.some(r => r?.tipo === 'fatura'), baixa = lidas.some(r => r?.confianca === 'baixa');
+    const vazias = resto.filter(k => leituras[k] && !porFoto[k].length).length;
     const aviso = [falhou ? ` ${falhou === 1 ? '1 foto eu não consegui ler' : `${falhou} fotos eu não consegui ler`}, manda de novo se quiser.` : '',
       vazias ? ` ${vazias === 1 ? 'Em 1 foto' : `Em ${vazias} fotos`} não achei valor.` : ''].join('');
-    if (!itens.length && leituras.some(r => agendadosDaLeitura(r || {}, toISODate()).length)) { state.chat = state.chat.filter(m => !m.temp); perguntarAgendados(leituras, legenda); return; } // 3.5.0
+    if (!itens.length && lidas.some(r => agendadosDaLeitura(r || {}, toISODate()).length)) { perguntarAgendados(lidas, legenda); return; } // 3.5.0
     if (!itens.length) { addMsg({ de: 'caos', ia: true, texto: `Não achei valor nessas fotos.${aviso} Se for foto do que você comprou, manda com a legenda contando o gasto, tipo "comprei esse tênis por 250". Se for o saldo do banco, escreve na legenda "meu saldo no" e o banco.` }); return; }
-    proporVarios(naLeva(itens), { legenda, fatura, baixa, imageId: imgs[0].id, aviso });
-    perguntarAgendados(leituras, legenda); // 3.5.0
+    proporVarios(naLeva(itens), { legenda, fatura, baixa, imageId: imgs[resto[0]].id, aviso });
+    perguntarAgendados(lidas, legenda); // 3.5.0
     return;
   } catch (e) {
     state.chat = state.chat.filter(m => !m.temp);
