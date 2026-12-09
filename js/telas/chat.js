@@ -6,7 +6,7 @@ import { $, catById, dados, esc, renderizar, state } from '../estado.js';
 import { FORMAS, criarAvatar, formaPara, rostoDaForma } from '../avatar.js';
 import { aplicarVariante, expressaoNaFala, pararExpressao, varianteDaMsg } from '../avatar_variantes.js'; // 2.6.2 (JF, 07/12): 4 caras extras por emoção
 import { IDENTIDADE, SUGESTOES, ajeitarRapaz, comoChamar, conversar, curiosidadeDoGasto, humorParaIA, emocaoDoMomento, rostoAvulso } from '../caos/index.js';
-import { accountBalance, lancamentoNaConta, formatMoeda, moedaDaConta, saldoDePartida, contaDoPapel, textoPapel, createCompromisso, createIncome, transferenciasNaDataDoGasto, accountLabel, createTransferencia, depoisDoSaldo, marcarRecebido, editarConta, editarLancamento, formatBRL, sugerirCategoria, toISODate, palpitePelaHora } from '../engine.js';
+import { accountBalance, lancamentoNaConta, formatMoeda, moedaDaConta, saldoDePartida, contaDoPapel, textoPapel, createCompromisso, createIncome, createInvestimento, transferenciasNaDataDoGasto, accountLabel, createTransferencia, depoisDoSaldo, marcarRecebido, editarConta, editarLancamento, formatBRL, sugerirCategoria, toISODate, palpitePelaHora } from '../engine.js';
 import * as conta from '../conta.js';
 import { assuntoDeDinheiro, contaCitada, cartaoDaFatura, categoriaPeloNome, lerPagamento, perguntaDePesquisaGeral, MEDIA_ESGOTADA, MEDIA_POR_DIA, PESADA_ESGOTADA, PESADA_USADA, respostaAcordando, respostaTextoLongo, textoLongoDemais, respostaForaDoFoco, respostaPapoLivre, seguirPagamento } from '../caos/conversa.js';
 import * as db from '../db.js';
@@ -15,6 +15,7 @@ import { falar, falaTerminou } from '../voz.js';
 import { fraseDoPrint, resumoDoPrint } from '../caos/ofertas.js';
 import { dicaDaCompra, notaDoPrint, pagamentoDoPrint } from '../caos/economia.js'; // 3.2.5: print de app
 import { ehRecusa, fatoDaRecusa, printRecusado } from '../caos/recusa.js'; // 3.3.0: compra recusada
+import { ehInvestimentoFeito } from '../caos/investimento.js'; // 2.8.5
 import { agendadosDaLeitura, perguntaDoAgendado } from '../caos/agendados.js'; // 3.5.0: agendamento no print
 import { PERGUNTA_SALDO, falaDoRendimento, pedeSaldo, propostaDeSaldos, rendimentoNovo, saldosDaLeitura, saldosDoTexto } from '../caos/saldo_foto.js'; // 3.4.8: print de saldo
 import * as ia from '../ia.js';
@@ -473,7 +474,7 @@ export async function confirmarAcao(i, ok) {
       state.accounts = state.accounts.map(x => (x.id === upd.id ? upd : x));
       renderContas(); renderizar();
       const dif = a.valorCents - antes;
-      const extra = dif < 0 ? ` Ficou ${formatBRL(-dif)} a menos do que eu tinha anotado: se foi um gasto que escapou, me conta o que foi que eu anoto.`
+      const extra = a.investido ? ` Os ${formatBRL(a.investido)} foram pro investimento.` : dif < 0 ? ` Ficou ${formatBRL(-dif)} a menos do que eu tinha anotado: se foi um gasto que escapou, me conta o que foi que eu anoto.`
         : dif > 0 && !rd?.novoCents ? ` Ficou ${formatBRL(dif)} a mais do que eu tinha anotado: se foi uma entrada que escapou, me conta.` : '';
       addMsg({ de: 'caos', texto: `Pronto! Saldo de ${accountLabel(upd)} atualizado: ${formatBRL(a.valorCents)}.${extra}` });
       if (rd) { const f = falaDoRendimento({ r: rd, difCents: Math.max(0, dif), conta: upd, agora: a.rendeu }); addMsg({ de: 'caos', texto: f.texto, acao: f.acao || undefined }); }
@@ -674,6 +675,21 @@ export async function confirmarAcao(i, ok) {
         : `Transferência anotada: ${formatMoeda(a.amountCents, moedaDaConta(deC))}. Os saldos das duas contas já mudaram.` });
       return;
     }
+    if (a.tipo === 'criar_investimento') { // 2.8.5 (JF, 09/12): o investimento dito no Chat (ou lido no print) vai pra lista
+      let inv;
+      try { inv = createInvestimento(a.inv); } catch (e) { return addMsg({ de: 'caos', texto: e.message }); }
+      state.investimentos = [...(state.investimentos || []), inv];
+      await db.setMeta('investimentos', state.investimentos);
+      renderContas(); renderizar();
+      addMsg({ de: 'caos', texto: `Anotado: ${inv.nome}, ${formatBRL(inv.aplicadoCents)}. Fica em 🏦 Contas → Investimentos. Pergunta "como estão meus investimentos?" quando quiser.` });
+      const c = inv.accountId && state.accounts.find(x => x.id === inv.accountId);
+      if (c) {
+        const saldo = accountBalance(c, state.expenses, state.incomes, state.transferencias);
+        addMsg({ de: 'caos', texto: `O dinheiro saiu da conta ${accountLabel(c)}? Se saiu, o saldo dela vai de ${formatBRL(saldo)} pra ${formatBRL(saldo - inv.aplicadoCents)}. Não é gasto: o dinheiro só foi pro investimento. Se não saiu dela, é só ignorar.`,
+          acao: { tipo: 'atualizar_saldo', accountId: c.id, valorCents: saldo - inv.aplicadoCents, investido: inv.aplicadoCents } });
+      }
+      return;
+    }
     if (a.tipo === 'guardar_pontos') { // 2.8.4.7 (JF, 09/12): pontos (C6 Átomos, Livelo…) ficam à parte, fora do saldo
       state.perfil = { ...(state.perfil || {}), pontos: { ...(state.perfil?.pontos || {}), [a.programa]: { nome: a.nome, pontos: a.pontos, data: a.data } } };
       await db.setMeta('perfil', state.perfil);
@@ -868,6 +884,24 @@ function fotoDaLegenda(valor) {
   state.fotoDaLegenda = null;
   return f.id;
 }
+// 2.8.5 (JF, 09/12: "comecei a investir, tá aqui o investimento que eu fiz"): print (ou legenda) de investimento vira
+// a proposta de anotar o investimento, pelo mesmo caminho da conversa (o C.A.O.S. lê o texto e propõe; o Confirmar grava)
+function proporInvestimento(texto) {
+  const { fala, memoria } = conversar(texto, dados(), { mood: state.settings.mood, memory: state.caosMemory, now: Date.now(), perfil: state.perfil });
+  guardarMemoria(memoria);
+  addMsg({ de: 'caos', texto: fala.texto, sugestoes: fala.sugestoes, acao: fala.acao, rosto: fala.rosto, assunto: fala.intent });
+  if (state.settings.voice) falar(fala.texto, fala.emocao);
+}
+/** O que a IA leu no comprovante, em frase ("apliquei R$ 1.000,00 em CDB no Nubank, rende 110% do CDI…"). Pura. */
+export function textoDoInvestimentoLido(r, legenda = '') {
+  const v = r?.investimento;
+  if (!v || !(v.valor_centavos > 0)) return null;
+  const data = /^\d{4}-\d{2}-\d{2}$/.test(v.vencimento || '') ? `${v.vencimento.slice(8, 10)}/${v.vencimento.slice(5, 7)}/${v.vencimento.slice(0, 4)}` : v.vencimento;
+  return [`apliquei ${formatBRL(v.valor_centavos)} em ${v.produto || 'investimento'}${v.instituicao || r.banco ? ` no ${v.instituicao || r.banco}` : ''}`,
+    v.rentabilidade && `rende ${v.rentabilidade}`, data && `vencimento ${data}`, v.liquidez && `liquidez ${v.liquidez}`, v.taxa && `taxa ${v.taxa}`, legenda]
+    .filter(Boolean).join(', ').replace(/\bR\$\s?/g, '').replace(/\u00a0/g, ' ');
+}
+
 async function legendaComoGasto(img, legenda) {
   if (!/\d/.test(legenda)) return false;
   const antes = state.caosMemory?.aguardando;
@@ -1043,6 +1077,7 @@ export async function fotoNoChat(arquivo, legenda = '') {
     if (ofertas) return lerPrintDeOferta(img);
     if (!(state.settings.aiOn && state.settings.aiUrl)) {
       if (ehRecusa(legenda)) return avisarRecusa(); // 3.3.0
+      if (ehInvestimentoFeito(legenda)) return proporInvestimento(legenda); // 2.8.5
       if (await legendaComoGasto(img, legenda)) return;
       addMsg({ de: 'caos', texto: 'Guardei a foto. Pra eu ler o valor sozinho, ative a IA online em Ajustes. Ou escreve na legenda o que foi, tipo "comprei esse tênis por 250".' });
       return;
@@ -1054,6 +1089,9 @@ export async function fotoNoChat(arquivo, legenda = '') {
     if (printRecusado(r, legenda)) return avisarRecusa(r.valor_centavos, notaDoPrint(r));
     // 3.4.8: print do saldo do banco acerta o saldo da conta (não é comprovante de gasto)
     if ((pedeSaldo(legenda) || r.tipo === 'saldo') && await proporSaldoDasFotos([img], [r], legenda)) return;
+    // 2.8.5: comprovante de investimento (aplicação) não é gasto: vira a proposta de anotar o investimento
+    const txtInv = textoDoInvestimentoLido(r, legenda);
+    if (txtInv && (r.tipo === 'investimento' || ehInvestimentoFeito(legenda))) return proporInvestimento(txtInv);
     // 3.5.0: print só com agendamento (sem gasto): pergunta do agendamento direto
     if (!(r.valor_centavos > 0) && agendadosDaLeitura(r, toISODate()).length) return perguntarAgendados([r], legenda);
     // 2.3.5.10 (JF: "gastou R$ 500 na C&A, é loja de roupa"): a IA não soube a categoria? o nome da loja decide

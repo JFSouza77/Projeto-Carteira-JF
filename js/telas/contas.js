@@ -1,6 +1,7 @@
 // Tela de Contas (16/11, corte do app.js): bancos, contas, cartões, raio-X do banco, investimentos e transferência
 // entre contas. Mudou só de arquivo, o jeito de funcionar é o mesmo.
 
+import { descreverInvestimento } from '../caos/investimento.js'; // 2.8.5
 import { $, catById, centsToInput, esc, state, renderizar } from '../estado.js';
 import { distribuicaoDosSaldos, PAPEIS_CONTA, definirPapel, saldoDePartida, textoPapel, ajustarCartao, resumoCartoes, faturasFuturas, monthLabel, BANKS, GRUPOS_BANCO, TIPOS_CONTA, TIPOS_INVESTIMENTO, accountBalance, accountLabel, agruparPorBanco, atualizarInvestimento, comReforco, createAccount, createCartao, createExpense, createIncome, createInvestimento, createTransferencia, diferencaDoSaldo, editarConta, faturaDoCartao, folgaDoPiso, formatBRL, parseAmount, parseSignedAmount, raioXCartao, gastosDoBanco, monthKey, rendimentoEstimado, rendeuDesde, cdiEmUso, contaInternacional, moedaDaConta, formatMoeda, MOEDAS_CONTA, resumoInternacional, QUANDO_GUARDA, resumoInvestimentos, toISODate, totalBalance } from '../engine.js';
 import * as db from '../db.js';
@@ -97,6 +98,12 @@ export function renderInternacionais() {
   $('#fora-list').innerHTML = r.contas.map(c => itemConta(c.conta)).join('');
 }
 
+// 2.8.5 (JF, 09/12: "anotar certinho… qual é o rendimento, anuidade, tudo isso"): rendimento, vencimento, liquidez e taxa
+function detalhesInv(i) {
+  const p = descreverInvestimento({ ...i, aplicadoCents: 0 }, { formatBRL });
+  return p.length ? `<small class="muted inv-det">${esc(p.join(' · '))}</small>` : '';
+}
+
 export function renderInvestimentos() {
   const lista = state.investimentos || [];
   const r = resumoInvestimentos(lista);
@@ -113,7 +120,7 @@ export function renderInvestimentos() {
     const g = i.atualCents - i.aplicadoCents;
     return `<li>
       <div class="account-head"><strong>${ic('e-rendimento')} ${esc(i.nome)}</strong><span class="num">${formatBRL(i.atualCents)}</span></div>
-      <small class="muted">${esc(TIPOS_INVESTIMENTO[i.tipo] || 'Outro')}${i.instituicao ? ` · ${esc(i.instituicao)}` : ''} · aplicou ${formatBRL(i.aplicadoCents)} · <span class="${g >= 0 ? 'ganho' : 'perda'}">${g >= 0 ? '+' : '−'}${formatBRL(Math.abs(g))}</span> · valor de ${dia(i.valorEm)}</small>
+      <small class="muted">${esc(TIPOS_INVESTIMENTO[i.tipo] || 'Outro')}${i.instituicao ? ` · ${esc(i.instituicao)}` : ''} · aplicou ${formatBRL(i.aplicadoCents)} · <span class="${g >= 0 ? 'ganho' : 'perda'}">${g >= 0 ? '+' : '−'}${formatBRL(Math.abs(g))}</span> · valor de ${dia(i.valorEm)}</small>${detalhesInv(i)}
       <div class="account-actions">
         <button class="ghost" data-inv-atualizar="${esc(i.id)}">Atualizar valor</button>
         <button class="ghost" data-inv-aporte="${esc(i.id)}">＋ Coloquei mais</button>

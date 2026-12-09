@@ -19,6 +19,7 @@ import { lerComparacaoPreco, textoComparacaoPreco } from './precos.js';
 import { nomeImproprio, AVISO_NOME_IMPROPRIO } from './nome.js';
 import { comentarioDaRotina, textoRotinas } from './rotinas.js'; // 3.2.8
 import { ehRecusa, fatoDaRecusa } from './recusa.js'; // 3.3.0: compra recusada
+import { ehInvestimentoFeito, lerInvestimento, descreverInvestimento, rendeMesEstimado } from './investimento.js'; // 2.8.5
 import { dicaDaCompra, textoCartaoDaLoja, textoClubeDoApp, redeDoTexto, usoDaRede, resumoClubes, assuntoDaDica } from './economia.js';
 
 const GLOSSARIO_POR_TERMO = new Map(GLOSSARIO.map(g => [g.termo, g]));
@@ -1315,6 +1316,8 @@ const fmtPontos = n => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 export function entender(texto, opcoes = {}) {
   const pts = intencaoDosPontos(texto);
   if (pts) return { valor: null, categoria: null, ...pts };
+  // 2.8.5 (JF, 09/12: "comecei a investir, tá aqui o investimento que eu fiz"): investimento feito vira proposta
+  if (ehInvestimentoFeito(texto)) return { valor: null, categoria: null, intent: 'investimento_feito', t: texto };
   const r = entenderBase(texto, opcoes);
   if (r && r.valor && ['registrar_gasto', 'registrar_entrada'].includes(r.intent)) {
     const moeda = moedaDoTexto(texto);
@@ -3193,6 +3196,31 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       return { fato: `Mudar o valor de "${nome}" de ${formatBRL(ult.amountCents)} pra ${formatBRL(intencao.valor)}?`, cru: true, sugestoes: [],
         acao: { tipo: 'editar_valor', expenseId: ult.id, amountCents: intencao.valor } };
     }
+    case 'investimento_feito': {
+      // 2.8.5 (JF, 09/12): entende o investimento (banco, valor, rendimento, vencimento, liquidez, taxa) e propõe anotar
+      const inv = lerInvestimento(intencao.t, { accounts: dados.accounts || [], bancos: BANKS, today, forcar: true });
+      if (!inv.aplicadoCents) {
+        return { fato: `Boa, investir é coisa de gente grande! Entendi que é ${inv.produto === 'Investimento' ? 'um investimento' : `${inv.produto}`}${inv.instituicao ? ` no ${inv.instituicao}` : ''}, mas não achei quanto você aplicou. Me fala tudo numa frase, tipo "apliquei 1000 num CDB do Nubank a 110% do CDI, vence em 2028, liquidez diária". Ou manda o print do comprovante.`, cru: true, sugestoes: [] };
+      }
+      const cdi = cdiEmUso(dados.perfil, dados.mercado)?.valor || null;
+      const mes = rendeMesEstimado(inv, { cdiAa: cdi });
+      const partes = descreverInvestimento(inv, { formatBRL });
+      const falta = [];
+      if (!inv.instituicao) falta.push('em qual banco ou corretora');
+      if (!inv.rent && !['acoes', 'fii', 'cripto'].includes(inv.tipo)) falta.push('quanto rende (tipo "110% do CDI" ou "IPCA + 6%")');
+      if (!inv.vencimento && ['cdb', 'tesouro'].includes(inv.tipo)) falta.push('quando vence');
+      const taxaDica = inv.taxaAdmAa != null ? ''
+        : ['fundo', 'previdencia'].includes(inv.tipo) ? ' Fundo e previdência cobram taxa de administração todo ano: se souber, me fala tipo "taxa de 1%" que eu guardo.'
+          : inv.tipo === 'tesouro' ? ' No Tesouro, a B3 cobra uma taxa de custódia de 0,2% ao ano (no Tesouro Selic, só no que passar de R$ 10 mil).'
+            : ['cdb', 'poupanca', 'caixinha'].includes(inv.tipo) ? ' Esse tipo costuma não ter taxa nem anuidade.' : '';
+      const conta = inv.accountId ? (dados.accounts || []).find(a => a.id === inv.accountId) : null;
+      const risco = ['acoes', 'fii', 'cripto'].includes(inv.tipo) ? ' Esse sobe e desce todo dia: de vez em quando me fala quanto está valendo, que eu atualizo.' : '';
+      return {
+        fato: `Boa, investir é coisa de gente grande! Anotar ${inv.nome}: ${partes.join(', ')}?${mes ? ` Hoje isso rende uns ${formatBRL(mes)} por mês${inv.isentoIR ? '' : ', antes do imposto'}.` : ''}${falta.length ? ` Só não vi ${falta.join(' e ')}: se souber, me fala depois que eu completo.` : ''}${taxaDica}${risco}${conta ? ` Depois do Confirmar eu pergunto se o dinheiro saiu da conta ${accountLabel(conta)}.` : ''} Eu acompanho com você, mas não recomendo investimento.`,
+        cru: true, sugestoes: [],
+        acao: { tipo: 'criar_investimento', inv: { nome: inv.nome, tipo: inv.tipo, instituicao: inv.instituicao, accountId: inv.accountId, aplicadoCents: inv.aplicadoCents, rent: inv.rent, vencimento: inv.vencimento, liquidez: inv.liquidez, taxaAdmAa: inv.taxaAdmAa, isentoIR: inv.isentoIR, dataAplicacao: dataDoTexto(intencao.t, today) } },
+      };
+    }
     case 'pontos_guardar':
     case 'pontos_info': {
       const prog = PROGRAMAS_PONTOS.find(p => p.id === intencao.programa);
@@ -4125,7 +4153,7 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
     }
     case 'como_investir':
       return {
-        fato: 'Bora começar do jeito certo, em 3 passos. 1) Primeiro a reserva de emergência: uns 3 a 6 meses dos seus gastos, num lugar que rende e deixa tirar no mesmo dia (CDB com liquidez diária ou Tesouro Selic). 2) Depois, pensa no prazo: dinheiro pra usar logo fica na renda fixa (CDB, Tesouro, LCI e LCA); só o que pode esperar anos vai pra coisa que sobe e desce (ações, fundos). 3) A poupança é a mais simples, mas costuma render menos que um CDB que paga 100% do CDI. Pra anotar aqui no app: aba 🏦 Contas → 📈 Investimentos, com o nome, quanto aplicou e quanto está valendo, que eu acompanho com você. Eu explico e acompanho, mas não indico onde investir: pra escolher, vale conversar com o gerente do banco ou um especialista. E desconfie de lucro garantido: é o golpe mais comum.',
+        fato: 'Bora começar do jeito certo, em 3 passos. 1) Primeiro a reserva de emergência: uns 3 a 6 meses dos seus gastos, num lugar que rende e deixa tirar no mesmo dia (CDB com liquidez diária ou Tesouro Selic). 2) Depois, pensa no prazo: dinheiro pra usar logo fica na renda fixa (CDB, Tesouro, LCI e LCA); só o que pode esperar anos vai pra coisa que sobe e desce (ações, fundos). 3) A poupança é a mais simples, mas costuma render menos que um CDB que paga 100% do CDI. Pra anotar aqui no app: me conta no Chat (tipo "apliquei 1000 num CDB do Nubank a 110% do CDI") ou manda o print do comprovante, que eu anoto banco, rendimento, vencimento e taxa. Também dá em 🏦 Contas → 📈 Investimentos. Eu explico e acompanho, mas não indico onde investir: pra escolher, vale conversar com o gerente do banco ou um especialista. E desconfie de lucro garantido: é o golpe mais comum.',
         cru: true, decisao: 'investimento', sugestoes: ['O que é CDB?', 'O que é Tesouro Selic?', 'O que é reserva de emergência?'],
       };
     case 'meus_investimentos': {
