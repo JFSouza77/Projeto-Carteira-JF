@@ -56,9 +56,14 @@ export function propostaDoCartao(lido, { accounts = [], expenses = [], incomes =
   // 2.8.5.6 (JF, 09/12, print do cartão C6: "ele enxerga, mas não anota"): o C6 só mostra "Limite restante" e a fatura,
   // sem o limite total. Com o cartão cadastrado, o limite total vem do app e o usado é limite − restante.
   const disp = Number.isInteger(lido.limite_disponivel_centavos) && lido.limite_disponivel_centavos > 0 ? lido.limite_disponivel_centavos : null;
+  // 2.8.5.7 (JF, 09/12: "o certo seria fatura aberta + limite restante = limite total"): vale como piso. Parcela futura
+  // e fatura fechada não paga também ocupam o limite (no print do Mercado Pago: 209,21 + 248,71 = 457,92, limite 600),
+  // então o limite do app vence; mas se ele for menor que fatura + restante, o limite cresceu e o piso é o novo limite.
+  const fat = Number.isInteger(lido.fatura_atual_centavos) && lido.fatura_atual_centavos > 0 ? lido.fatura_atual_centavos : 0;
   if (!num && disp && cartao) {
     const ref = Math.max(0, comReforco(cartao, accounts, expenses, incomes, transferencias).reforcoCents || 0);
-    if (cartao.limiteCents + ref >= disp) { num = numerosDoCartao({ ...lido, limite_total_centavos: cartao.limiteCents + ref }); doApp = !!num; }
+    const total = Math.max(cartao.limiteCents + ref, disp + fat);
+    num = numerosDoCartao({ ...lido, limite_total_centavos: total }); doApp = !!num;
   }
   if (!num) {
     if (!disp) return null;
@@ -66,7 +71,7 @@ export function propostaDoCartao(lido, { accounts = [], expenses = [], incomes =
   }
   const nomeBanco = lido.banco || 'do print';
   const leu = doApp
-    ? `Li o cartão ${nomeBanco}: limite disponível de ${formatBRL(num.disponivelCents)}${num.faturaCents ? `, fatura aberta de ${formatBRL(num.faturaCents)}` : ''}. O print não mostra o limite total, então usei o que está no app (${formatBRL(num.totalCents)}): usado ${formatBRL(num.usadoCents)}.`
+    ? `Li o cartão ${nomeBanco}: limite disponível de ${formatBRL(num.disponivelCents)}${num.faturaCents ? `, fatura aberta de ${formatBRL(num.faturaCents)}` : ''}. O print não mostra o limite total, então usei ${num.totalCents > cartao.limiteCents ? `fatura + restante (${formatBRL(num.totalCents)}), que passou do limite que estava no app` : `o que está no app (${formatBRL(num.totalCents)})`}: usado ${formatBRL(num.usadoCents)}.${num.faturaCents && num.usadoCents > num.faturaCents ? ` O usado passa da fatura: a diferença (${formatBRL(num.usadoCents - num.faturaCents)}) costuma ser parcela das próximas faturas.` : ''}`
     : `Li o cartão ${nomeBanco}: limite de ${formatBRL(num.totalCents)}, usado ${formatBRL(num.usadoCents)}, disponível ${formatBRL(num.disponivelCents)}.`;
   if (!cartao) {
     return { texto: opcoes.length
