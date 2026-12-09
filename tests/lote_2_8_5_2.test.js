@@ -31,10 +31,13 @@ test('sem categoria, pergunta qual e não abre leva', () => {
   assert.match(r.fala.texto, /categoria/);
 });
 
-test('leva vencida (mais de 6h) não conta', () => {
+test('leva fecha sozinha em 1 hora (JF, 09/12: 6h era muito)', () => {
   const a = falar('os próximos prints são tudo feira');
-  const b = falar('acabou', a.memoria, 1_800_000_000_000 + 7 * 3600_000);
+  const b = falar('acabou', a.memoria, 1_800_000_000_000 + 61 * 60_000);
   assert.match(b.fala.texto, /Não tinha nenhuma leva/);
+  const c = falar('acabou', a.memoria, 1_800_000_000_000 + 59 * 60_000);
+  assert.match(c.fala.texto, /acabou a leva/);
+  assert.match(a.fala.texto, /1 hora/);
 });
 
 test('um gasto no meio não fecha a leva', () => {

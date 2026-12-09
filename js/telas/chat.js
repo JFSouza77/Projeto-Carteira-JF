@@ -5,7 +5,7 @@
 import { $, catById, dados, esc, renderizar, state } from '../estado.js';
 import { FORMAS, criarAvatar, formaPara, rostoDaForma } from '../avatar.js';
 import { aplicarVariante, expressaoNaFala, pararExpressao, varianteDaMsg } from '../avatar_variantes.js'; // 2.6.2 (JF, 07/12): 4 caras extras por emoção
-import { IDENTIDADE, SUGESTOES, ajeitarRapaz, comoChamar, conversar, curiosidadeDoGasto, humorParaIA, emocaoDoMomento, rostoAvulso } from '../caos/index.js';
+import { IDENTIDADE, SUGESTOES, ajeitarRapaz, comoChamar, conversar, curiosidadeDoGasto, humorParaIA, emocaoDoMomento, rostoAvulso, LEVA_MS } from '../caos/index.js';
 import { accountBalance, lancamentoNaConta, formatMoeda, moedaDaConta, saldoDePartida, contaDoPapel, textoPapel, createCompromisso, createIncome, createInvestimento, ajustarCartao, transferenciasNaDataDoGasto, accountLabel, createTransferencia, depoisDoSaldo, marcarRecebido, editarConta, editarLancamento, formatBRL, sugerirCategoria, toISODate, palpitePelaHora } from '../engine.js';
 import * as conta from '../conta.js';
 import { assuntoDeDinheiro, contaCitada, cartaoDaFatura, categoriaPeloNome, lerPagamento, perguntaDePesquisaGeral, MEDIA_ESGOTADA, MEDIA_POR_DIA, PESADA_ESGOTADA, PESADA_USADA, respostaAcordando, respostaTextoLongo, textoLongoDemais, respostaForaDoFoco, respostaPapoLivre, seguirPagamento } from '../caos/conversa.js';
@@ -1020,10 +1020,10 @@ async function proporSaldoDasFotos(imgs, leituras, legenda) {
 // Pedido de explicar ou comparar oferta segue foto por foto.
 export const FOTOS_POR_VEZ = 5;
 // 2.8.5.2 (JF, 09/12: "nos próximos prints, até eu falar que acabou… foi feira? vai tudo na feira"): a leva de prints
-// que a pessoa abriu na conversa (memória do C.A.O.S., vale 6h) decide a categoria de todo print até ela dizer "acabou"
+// que a pessoa abriu na conversa (memória do C.A.O.S., vale 1 hora, LEVA_MS) decide a categoria de todo print até ela dizer "acabou"
 function levaAtiva() {
   const l = state.caosMemory?.lote;
-  return l && Date.now() - (l.em || 0) < 6 * 3600_000 && catById(l.categoryId) ? l : null;
+  return l && Date.now() - (l.em || 0) < LEVA_MS && catById(l.categoryId) ? l : null;
 }
 const naLeva = itens => { const l = levaAtiva(); return l ? itens.map(x => ({ ...x, categoria: l.categoryId })) : itens; };
 

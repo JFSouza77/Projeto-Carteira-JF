@@ -3211,7 +3211,7 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
     case 'lote_inicio': {
       const c = intencao.categoria;
       if (!c) return { fato: 'Beleza, pode mandar os prints! Só me fala qual categoria vai tudo, tipo "os próximos prints são tudo mercado" (ou feira, farmácia, posto…).', cru: true, sugestoes: [] };
-      return { fato: `Fechado! Até você falar "acabou", todo print que chegar vai em ${c.emoji ? `${c.emoji} ` : ''}${c.name}, sem eu perguntar. Pode mandar (até 5 de uma vez). Ainda mostro tudo pra você confirmar.`,
+      return { fato: `Fechado! Até você falar "acabou", todo print que chegar vai em ${c.emoji ? `${c.emoji} ` : ''}${c.name}, sem eu perguntar. Pode mandar (até 5 de uma vez). Ainda mostro tudo pra você confirmar, e se você esquecer de falar, a leva fecha sozinha em 1 hora.`,
         cru: true, sugestoes: [], lote: { categoryId: c.id, nome: c.name } };
     }
     case 'lote_fim':
