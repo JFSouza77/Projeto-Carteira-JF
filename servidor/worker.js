@@ -352,7 +352,7 @@ export function esquemaImagem(ids) {
   return {
     type: 'object',
     properties: {
-      tipo: { type: 'string', enum: ['comprovante', 'nota_fiscal', 'extrato', 'fatura', 'saldo', 'investimento', 'outro'] },
+      tipo: { type: 'string', enum: ['comprovante', 'nota_fiscal', 'extrato', 'fatura', 'saldo', 'cartao', 'investimento', 'outro'] },
       valor_centavos: { type: 'integer', description: 'Valor total pago, em centavos. 0 se não achar.' },
       data: { type: 'string', description: 'Data da compra no formato AAAA-MM-DD, ou vazio se não achar.' },
       // 2.5.5 (JF, 05/12, "Brasa Urbana" às 22h34): a hora ajuda a adivinhar a categoria de nome desconhecido
@@ -402,6 +402,19 @@ export function esquemaImagem(ids) {
       // 3.5.1 (JF, 08/12: "Rendeu R$ 12,60 nos últimos 5 meses" no Mercado Pago)
       rendimento_centavos: { type: 'integer', description: 'Quanto o app diz que o dinheiro RENDEU (ex.: "Rendeu R$ 12,60 nos últimos 5 meses"), em centavos. 0 se não aparecer.' },
       rendimento_texto: { type: 'string', description: 'A frase do rendimento como está no print, curta (ex.: "Rendeu R$ 12,60 nos últimos 5 meses"). Vazio se não aparecer.' },
+      // 2.8.5.1 (JF, 09/12, print do cartão PicPay: "falta ele aprender a ler o saldo do cartão, limite")
+      cartao: {
+        type: 'object',
+        description: 'Se o print for a tela do CARTÃO DE CRÉDITO no app do banco (limite, usado/consumido, disponível). Tudo 0 se não for.',
+        properties: {
+          limite_total_centavos: { type: 'integer', description: 'Limite total/atual do cartão em centavos. 0 se não aparecer.' },
+          limite_usado_centavos: { type: 'integer', description: 'Limite usado/consumido/utilizado em centavos. 0 se não aparecer.' },
+          limite_disponivel_centavos: { type: 'integer', description: 'Limite disponível em centavos. 0 se não aparecer.' },
+          fatura_atual_centavos: { type: 'integer', description: 'Valor da fatura atual/aberta em centavos. 0 se não aparecer.' },
+        },
+        required: ['limite_total_centavos', 'limite_usado_centavos', 'limite_disponivel_centavos', 'fatura_atual_centavos'],
+        additionalProperties: false,
+      },
       // 2.8.5 (JF, 09/12: "tá aqui o investimento que eu fiz… anotar no banco, rendimento, anuidade, tudo isso")
       investimento: {
         type: 'object',
@@ -436,7 +449,7 @@ export function esquemaImagem(ids) {
         },
       },
     },
-    required: ['tipo', 'valor_centavos', 'data', 'hora', 'estabelecimento', 'categoria', 'pagamento', 'forma', 'app', 'desconto_centavos', 'recusado', 'resumo', 'confianca', 'pagamentos', 'saldos', 'agendados', 'banco', 'rendimento_centavos', 'rendimento_texto', 'investimento'],
+    required: ['tipo', 'valor_centavos', 'data', 'hora', 'estabelecimento', 'categoria', 'pagamento', 'forma', 'app', 'desconto_centavos', 'recusado', 'resumo', 'confianca', 'pagamentos', 'saldos', 'agendados', 'banco', 'rendimento_centavos', 'rendimento_texto', 'investimento', 'cartao'],
     additionalProperties: false,
   };
 }
@@ -521,7 +534,7 @@ async function iaImagem(req, env) {
     model: modelo(env),
     max_tokens: 16000,
     output_config: { effort: 'medium', format: { type: 'json_schema', schema: esquemaImagem(cats.map(c => c.id)) } },
-    system: 'Você lê fotos de comprovantes, notas fiscais, faturas e extratos para um app pessoal de controle de gastos no Brasil. Extraia só o que estiver visível. Não invente: se não tiver certeza, use 0, vazio e confiança baixa. Se a imagem tiver VÁRIOS pagamentos (extrato, lista de Pix, fatura), coloque CADA um em "pagamentos" (só saídas de dinheiro, não entradas nem saldo); valor_centavos fica com a soma. A legenda da pessoa, se vier, é uma pista (ex.: qual categoria ou forma de pagamento). Em fatura ou extrato: se o banco mostrar a categoria do gasto (Supermercado, Restaurantes, Drogaria…), use ela pra escolher a categoria; a data de cada gasto é a do título do dia logo acima dele; estabelecimento é só o nome da loja, sem a cidade e sem "BRA"; deixe de fora pagamento de fatura, estorno, débito automático parcial e crédito (valor positivo/verde); compra parcelada ("Parcela 1 de 2") vale o valor da parcela mostrada; transação recusada, negada ou não autorizada fica de fora de "pagamentos" (não saiu dinheiro). Se o print inteiro for de compra recusada, marque recusado = true e diga isso no resumo. Print de app (iFood, 99, Uber, Rappi, app do mercado): o valor é o total pago (depois do desconto), estabelecimento é a loja ou o restaurante (numa corrida, "Corrida 99"/"Corrida Uber"), e leia LITERALMENTE a forma de pagamento e o desconto que estiverem escritos; não deduza o que não está na imagem. Tela inicial do app do banco mostrando o SALDO (conta corrente, poupança): tipo = "saldo", cada saldo em "saldos", valor_centavos 0 e "pagamentos" vazio (atalhos, transações favoritas e favorecidos não são pagamentos). Pagamento ou transferência AGENDADO pra uma data futura vai em "agendados" (nunca em "pagamentos": ainda não saiu dinheiro). Comprovante ou tela de APLICAÇÃO/investimento (CDB, LCI, LCA, Tesouro, fundo, ações, cripto): tipo = "investimento", preencha "investimento", valor_centavos 0 e "pagamentos" vazio (investir não é gasto).', // 2.5.7.4 / 3.4.8 / 3.5.0 / 3.2.5 (JF, 07/12: prints da fatura do Inter)
+    system: 'Você lê fotos de comprovantes, notas fiscais, faturas e extratos para um app pessoal de controle de gastos no Brasil. Extraia só o que estiver visível. Não invente: se não tiver certeza, use 0, vazio e confiança baixa. Se a imagem tiver VÁRIOS pagamentos (extrato, lista de Pix, fatura), coloque CADA um em "pagamentos" (só saídas de dinheiro, não entradas nem saldo); valor_centavos fica com a soma. A legenda da pessoa, se vier, é uma pista (ex.: qual categoria ou forma de pagamento). Em fatura ou extrato: se o banco mostrar a categoria do gasto (Supermercado, Restaurantes, Drogaria…), use ela pra escolher a categoria; a data de cada gasto é a do título do dia logo acima dele; estabelecimento é só o nome da loja, sem a cidade e sem "BRA"; deixe de fora pagamento de fatura, estorno, débito automático parcial e crédito (valor positivo/verde); compra parcelada ("Parcela 1 de 2") vale o valor da parcela mostrada; transação recusada, negada ou não autorizada fica de fora de "pagamentos" (não saiu dinheiro). Se o print inteiro for de compra recusada, marque recusado = true e diga isso no resumo. Print de app (iFood, 99, Uber, Rappi, app do mercado): o valor é o total pago (depois do desconto), estabelecimento é a loja ou o restaurante (numa corrida, "Corrida 99"/"Corrida Uber"), e leia LITERALMENTE a forma de pagamento e o desconto que estiverem escritos; não deduza o que não está na imagem. Tela inicial do app do banco mostrando o SALDO (conta corrente, poupança): tipo = "saldo", cada saldo em "saldos", valor_centavos 0 e "pagamentos" vazio (atalhos, transações favoritas e favorecidos não são pagamentos). Pagamento ou transferência AGENDADO pra uma data futura vai em "agendados" (nunca em "pagamentos": ainda não saiu dinheiro). Comprovante ou tela de APLICAÇÃO/investimento (CDB, LCI, LCA, Tesouro, fundo, ações, cripto): tipo = "investimento", preencha "investimento", valor_centavos 0 e "pagamentos" vazio (investir não é gasto). Tela do CARTÃO DE CRÉDITO no app do banco mostrando limite (total, usado/consumido, disponível): tipo = "cartao", preencha "cartao", valor_centavos 0 e "pagamentos" vazio (limite usado não é compra nova).', // 2.5.7.4 / 3.4.8 / 3.5.0 / 3.2.5 (JF, 07/12: prints da fatura do Inter)
     messages: [{
       role: 'user',
       content: [
@@ -558,6 +571,7 @@ async function iaImagem(req, env) {
     agendados: limparAgendados(dados.agendados), // 3.5.0
     banco: String(dados.banco || '').slice(0, 40),
     investimento: limparInvestimento(dados.investimento), // 2.8.5
+    cartao: limparCartao(dados.cartao), // 2.8.5.1
     rendimento_centavos: Number.isInteger(dados.rendimento_centavos) && dados.rendimento_centavos > 0 && dados.rendimento_centavos < 1e12 ? dados.rendimento_centavos : 0, // 3.5.1
     rendimento_texto: String(dados.rendimento_texto || '').replace(/[<>]/g, '').slice(0, 80),
   };
@@ -567,6 +581,15 @@ async function iaImagem(req, env) {
 export function limparAgendados(lista) {
   return (Array.isArray(lista) ? lista : []).filter(x => x && Number.isInteger(x.valor_centavos) && x.valor_centavos > 0 && x.valor_centavos < 1e12 && /^\d{4}-\d{2}-\d{2}$/.test(x.data || '')).slice(0, 5)
     .map(x => ({ descricao: String(x.descricao || '').slice(0, 60), valor_centavos: x.valor_centavos, data: x.data, sentido: x.sentido === 'entrada' ? 'entrada' : 'saida' }));
+}
+
+/** 2.8.5.1: limpa os números do cartão (limite, usado, disponível, fatura) que a IA leu. Pura. */
+export function limparCartao(c) {
+  if (!c || typeof c !== 'object') return null;
+  const n = x => (Number.isInteger(x) && x > 0 && x <= 10_000_000_00 ? x : 0);
+  const r = { limite_total_centavos: n(c.limite_total_centavos), limite_usado_centavos: n(c.limite_usado_centavos),
+    limite_disponivel_centavos: n(c.limite_disponivel_centavos), fatura_atual_centavos: n(c.fatura_atual_centavos) };
+  return r.limite_total_centavos || r.limite_disponivel_centavos || r.limite_usado_centavos ? r : null;
 }
 
 /** 2.8.5: limpa o investimento que a IA leu no comprovante. Pura. */

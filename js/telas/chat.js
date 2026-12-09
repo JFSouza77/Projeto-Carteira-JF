@@ -6,7 +6,7 @@ import { $, catById, dados, esc, renderizar, state } from '../estado.js';
 import { FORMAS, criarAvatar, formaPara, rostoDaForma } from '../avatar.js';
 import { aplicarVariante, expressaoNaFala, pararExpressao, varianteDaMsg } from '../avatar_variantes.js'; // 2.6.2 (JF, 07/12): 4 caras extras por emoção
 import { IDENTIDADE, SUGESTOES, ajeitarRapaz, comoChamar, conversar, curiosidadeDoGasto, humorParaIA, emocaoDoMomento, rostoAvulso } from '../caos/index.js';
-import { accountBalance, lancamentoNaConta, formatMoeda, moedaDaConta, saldoDePartida, contaDoPapel, textoPapel, createCompromisso, createIncome, createInvestimento, transferenciasNaDataDoGasto, accountLabel, createTransferencia, depoisDoSaldo, marcarRecebido, editarConta, editarLancamento, formatBRL, sugerirCategoria, toISODate, palpitePelaHora } from '../engine.js';
+import { accountBalance, lancamentoNaConta, formatMoeda, moedaDaConta, saldoDePartida, contaDoPapel, textoPapel, createCompromisso, createIncome, createInvestimento, ajustarCartao, transferenciasNaDataDoGasto, accountLabel, createTransferencia, depoisDoSaldo, marcarRecebido, editarConta, editarLancamento, formatBRL, sugerirCategoria, toISODate, palpitePelaHora } from '../engine.js';
 import * as conta from '../conta.js';
 import { assuntoDeDinheiro, contaCitada, cartaoDaFatura, categoriaPeloNome, lerPagamento, perguntaDePesquisaGeral, MEDIA_ESGOTADA, MEDIA_POR_DIA, PESADA_ESGOTADA, PESADA_USADA, respostaAcordando, respostaTextoLongo, textoLongoDemais, respostaForaDoFoco, respostaPapoLivre, seguirPagamento } from '../caos/conversa.js';
 import * as db from '../db.js';
@@ -16,6 +16,7 @@ import { fraseDoPrint, resumoDoPrint } from '../caos/ofertas.js';
 import { dicaDaCompra, notaDoPrint, pagamentoDoPrint } from '../caos/economia.js'; // 3.2.5: print de app
 import { ehRecusa, fatoDaRecusa, printRecusado } from '../caos/recusa.js'; // 3.3.0: compra recusada
 import { ehInvestimentoFeito } from '../caos/investimento.js'; // 2.8.5
+import { propostaDoCartao } from '../caos/cartao_print.js'; // 2.8.5.1
 import { agendadosDaLeitura, perguntaDoAgendado } from '../caos/agendados.js'; // 3.5.0: agendamento no print
 import { PERGUNTA_SALDO, falaDoRendimento, pedeSaldo, propostaDeSaldos, rendimentoNovo, saldosDaLeitura, saldosDoTexto } from '../caos/saldo_foto.js'; // 3.4.8: print de saldo
 import * as ia from '../ia.js';
@@ -675,6 +676,17 @@ export async function confirmarAcao(i, ok) {
         : `Transferência anotada: ${formatMoeda(a.amountCents, moedaDaConta(deC))}. Os saldos das duas contas já mudaram.` });
       return;
     }
+    if (a.tipo === 'ajustar_cartao') { // 2.8.5.1: o que o print do cartão mostrou (mesma regra do "Ajustar pelo banco")
+      const c = state.accounts.find(x => x.id === a.accountId);
+      if (!c) return addMsg({ de: 'caos', texto: 'Não achei esse cartão. Confere em Contas?' });
+      let novo;
+      try { novo = ajustarCartao(c, { usadoCents: a.usadoCents, limiteCents: a.limiteCents }, state.expenses); } catch (e) { return addMsg({ de: 'caos', texto: e.message }); }
+      await db.put(db.STORES.accounts, novo);
+      state.accounts = state.accounts.map(x => (x.id === novo.id ? novo : x));
+      renderContas(); renderizar();
+      addMsg({ de: 'caos', texto: `Pronto: ${accountLabel(novo)} com ${formatBRL(a.usadoCents)} usado. Pergunta "quanto tenho de limite?" que eu somo todos os cartões de novo.` });
+      return;
+    }
     if (a.tipo === 'criar_investimento') { // 2.8.5 (JF, 09/12): o investimento dito no Chat (ou lido no print) vai pra lista
       let inv;
       try { inv = createInvestimento(a.inv); } catch (e) { return addMsg({ de: 'caos', texto: e.message }); }
@@ -1087,6 +1099,11 @@ export async function fotoNoChat(arquivo, legenda = '') {
     state.chat = state.chat.filter(m => !m.temp);
     // 3.3.0: print de compra recusada não vira gasto
     if (printRecusado(r, legenda)) return avisarRecusa(r.valor_centavos, notaDoPrint(r));
+    // 2.8.5.1 (JF, 09/12, print do cartão PicPay): tela do cartão (limite, usado, disponível) acerta o cartão cadastrado
+    if (r.cartao && (r.tipo === 'cartao' || !(r.valor_centavos > 0))) {
+      const pc = propostaDoCartao({ ...r.cartao, banco: r.banco }, { accounts: state.accounts, expenses: state.expenses, incomes: state.incomes, transferencias: state.transferencias, today: toISODate(), legenda });
+      if (pc) { addMsg({ de: 'caos', ia: true, texto: pc.texto, acao: pc.acao || undefined }); return; }
+    }
     // 3.4.8: print do saldo do banco acerta o saldo da conta (não é comprovante de gasto)
     if ((pedeSaldo(legenda) || r.tipo === 'saldo') && await proporSaldoDasFotos([img], [r], legenda)) return;
     // 2.8.5: comprovante de investimento (aplicação) não é gasto: vira a proposta de anotar o investimento

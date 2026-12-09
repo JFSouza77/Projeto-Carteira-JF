@@ -1,0 +1,42 @@
+// 2.8.5.1 (JF, 09/12, print do cartão PicPay: "falta ele aprender a ler o saldo do cartão, limite, e fazer essa adição
+// pra nós"). Dados inventados.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { numerosDoCartao, propostaDoCartao } from '../js/caos/cartao_print.js';
+import { ajustarCartao, createCartao, faturaDoCartao } from '../js/engine.js';
+import { limparCartao } from '../servidor/worker.js';
+import { conversar } from '../js/caos/index.js';
+import { DEFAULT_CATEGORIES } from '../js/engine.js';
+
+const pic = createCartao({ bank: 'PicPay', nickname: 'Compras Online', limiteCents: 53600, fechamentoDia: 5, vencimentoDia: 12 });
+const nu = createCartao({ bank: 'Nubank', limiteCents: 100000, fechamentoDia: 5, vencimentoDia: 12 });
+
+test('números do print: completa o que falta (o servidor manda 0 no que não aparece)', () => {
+  assert.deepEqual(numerosDoCartao({ limite_total_centavos: 53600, limite_usado_centavos: 0, limite_disponivel_centavos: 38900 }), { totalCents: 53600, usadoCents: 14700, disponivelCents: 38900, faturaCents: null });
+  assert.equal(numerosDoCartao({ limite_usado_centavos: 14700, limite_disponivel_centavos: 38900 }).totalCents, 53600);
+  assert.equal(numerosDoCartao({ limite_total_centavos: 53600 }), null);
+  assert.equal(numerosDoCartao({ limite_total_centavos: 53600, limite_disponivel_centavos: 53600 }).usadoCents, 0);
+});
+
+test('print do PicPay acha o cartão PicPay e propõe acertar o usado; o Confirmar deixa o cartão com 147 usado', () => {
+  const p = propostaDoCartao({ banco: 'PicPay', limite_total_centavos: 53600, limite_usado_centavos: 14700, limite_disponivel_centavos: 38900 }, { accounts: [nu, pic], today: '2026-12-09' });
+  assert.deepEqual(p.acao, { tipo: 'ajustar_cartao', accountId: pic.id, usadoCents: 14700, limiteCents: 53600 });
+  assert.match(p.texto, /não vira gasto novo/);
+  const novo = ajustarCartao(pic, { usadoCents: p.acao.usadoCents, limiteCents: p.acao.limiteCents }, []);
+  assert.equal(faturaDoCartao(novo, [], '2026-12-09').usadoCents, 14700);
+  const igual = propostaDoCartao({ banco: 'PicPay', limite_total_centavos: 53600, limite_usado_centavos: 14700, limite_disponivel_centavos: 38900 }, { accounts: [novo], today: '2026-12-09' });
+  assert.equal(igual.acao, null); assert.match(igual.texto, /Bate certinho/);
+});
+
+test('cartão não cadastrado: explica onde cadastrar, sem proposta', () => {
+  const p = propostaDoCartao({ banco: 'Inter', limite_total_centavos: 40000, limite_disponivel_centavos: 40000 }, { accounts: [nu], today: '2026-12-09' });
+  assert.equal(p.acao, null); assert.match(p.texto, /Cartões/);
+});
+
+test('servidor limpa os números; "quanto tenho de limite?" soma os cartões', () => {
+  assert.equal(limparCartao({ limite_total_centavos: 0, limite_usado_centavos: 0, limite_disponivel_centavos: 0, fatura_atual_centavos: 0 }), null);
+  assert.equal(limparCartao({ limite_total_centavos: 53600, limite_usado_centavos: -1, limite_disponivel_centavos: 38900, fatura_atual_centavos: 0 }).limite_usado_centavos, 0);
+  const novo = ajustarCartao(pic, { usadoCents: 14700, limiteCents: 53600 }, []);
+  const r = conversar('quanto tenho de limite?', { accounts: [nu, novo], expenses: [], incomes: [], categories: DEFAULT_CATEGORIES, transferencias: [], mercado: null }, { today: '2026-12-09', memory: {}, mood: 'suave', rng: () => 0.3 });
+  assert.match(r.fala.texto, /147,00/);
+});
