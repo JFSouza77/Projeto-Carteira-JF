@@ -8,7 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.8.5 Alfa',
-    ate: '2.8.5.3',
+    ate: '2.8.5.4',
     data: '09/12/2026',
     nome: 'Comecei a Investir',
     t: 'Conte ou mande o print do investimento: eu anoto banco, rendimento, vencimento e taxa.',
@@ -19,9 +19,11 @@ export const NOVIDADES = Object.freeze([
       '📅 Tudo anotado: em Contas → Investimentos aparecem o rendimento, o vencimento, a liquidez e a taxa.',
       '💳 Print do cartão: mande a tela do limite do cartão no Chat. Eu leio usado e disponível e acerto o cartão.',
       '📸 Leva de prints: diga no Chat "os próximos prints são tudo feira". Tudo vai nessa categoria até "acabou" (ou 1 hora).',
+      '💵 Meli Dólar: diga no Chat "tenho 25 reais em Meli Dólar". Eu guardo à parte do saldo e explico como funciona.',
     ],
     qol: [
       '💡 Taxa explicada: digo se aquele tipo costuma cobrar taxa (fundo, previdência, Tesouro) ou não (CDB).',
+      '🖼️ Vários prints juntos: saldo, cartão e investimento no mesmo envio, cada um é lido do seu jeito.',
     ],
   },
   {

@@ -1289,18 +1289,22 @@ export function moedaDoTexto(texto) {
 // valem quando dá pra saber. Valor do C6 Átomos no cashback (pesquisa de 09/12): uns R$ 28 a cada mil pontos, muda de
 // tempos em tempos (por isso ele sempre manda conferir a simulação no app). Não vencem enquanto a conta estiver ativa.
 export const PROGRAMAS_PONTOS = Object.freeze([
-  { id: 'c6_atomos', nome: 'C6 Átomos', em: 'no', re: /\b(c6 )?atomos?\b/, centavosPorMil: 2800,
+  { id: 'c6_atomos', nome: 'C6 Átomos', em: 'no', re: /\b(c6 )?atomos?\b|\bc6\b/, centavosPorMil: 2800,
     dica: 'No app do C6: C6 Átomos → Cashback (cai na conta em até 5 dias úteis). Também dá pra abater a fatura ("Pague com pontos") ou mandar pra Livelo, Smiles, LATAM Pass, Azul e TAP. Os pontos não vencem enquanto a conta estiver ativa.' },
   { id: 'livelo', nome: 'Livelo', em: 'na', re: /\blivelo\b/, dica: 'Pontos da Livelo vencem: confere a validade no app deles.' },
   { id: 'esfera', nome: 'Esfera', em: 'na', re: /\besfera\b/, dica: 'Pontos da Esfera vencem: confere a validade no app deles.' },
   { id: 'smiles', nome: 'Smiles', em: 'na', re: /\bsmiles\b/, dica: 'Milhas da Smiles vencem: confere a validade no app deles.' },
   { id: 'latam_pass', nome: 'LATAM Pass', em: 'na', re: /\blatam( pass)?\b/, dica: 'Pontos da LATAM Pass vencem: confere a validade no app deles.' },
+  // 2.8.5.4 (JF, 09/12, print do Mercado Pago "Você ganhou R$ 25,11 em Meli Dólar"): não é ponto, é dólar digital
+  // (stablecoin do Mercado Pago, 1 Meli Dólar ≈ 1 dólar). O app mostra em reais, então guardamos em reais (emReais).
+  { id: 'meli_dolar', nome: 'Meli Dólar', em: 'em', emReais: true, re: /\b(meli ?dolar(es)?|musd)\b/,
+    dica: 'O Meli Dólar fica na área de criptomoedas do app do Mercado Pago: dá pra vender e virar reais na conta (quando vender, me fala "recebi 25 do Meli Dólar" que eu anoto como entrada). O cashback em Meli Dólar pode ter validade e limite de resgate, conforme o seu plano Meli+: confere no app.' },
 ].map(p => Object.freeze(p)));
 const PALAVRA_PONTOS = /\b(pontos?|pts|milhas?|atomos?)\b/;
 function intencaoDosPontos(texto) {
   const t = norm(texto);
   const prog = PROGRAMAS_PONTOS.find(p => p.re.test(t));
-  if (!prog || !PALAVRA_PONTOS.test(t)) return null;
+  if (!prog || !(prog.emReais || PALAVRA_PONTOS.test(t))) return null; // 2.8.5.4: "tenho 25 de meli dólar" já basta
   // "791,42 pts", "tenho 1.200 átomos", "meus átomos estão em 800"
   const m = t.replace(/\bc6\b/g, ' ').match(/(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)\s*(mil\b)?/);
   const pergunta = /\?|\b(quanto|quantos|como|o que|vale a pena|vale|valem|funciona|serve|da pra|consigo|posso)\b/.test(t);
@@ -3248,6 +3252,15 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       const salvo = perfil?.pontos?.[prog.id];
       const n = intencao.intent === 'pontos_guardar' ? intencao.pontos : salvo?.pontos;
       const vale = (q) => prog.centavosPorMil && q ? ` Trocando por cashback, dá uns ${formatBRL(Math.floor(q * prog.centavosPorMil / 1000))} (a conta é uns R$ ${(prog.centavosPorMil / 100).toFixed(0)} a cada mil pontos, mas o banco muda isso de vez em quando: confere na simulação do app antes de trocar).` : '';
+      if (prog.emReais) { // 2.8.5.4: Meli Dólar (em reais, sobe e desce com o dólar)
+        const brl = q => formatBRL(Math.round(q * 100));
+        if (intencao.intent === 'pontos_guardar') {
+          return { fato: `Anotar ${brl(n)} em Meli Dólar? Não é dinheiro na conta: é dólar digital (1 Meli Dólar vale mais ou menos 1 dólar), fica guardado à parte e não mexe no seu saldo. O valor em reais sobe e desce junto com o dólar.`,
+            cru: true, sugestoes: [], acao: { tipo: 'guardar_pontos', programa: prog.id, nome: prog.nome, em: prog.em, pontos: n, data: today, emReais: true } };
+        }
+        const tem = salvo ? ` Da última vez você me disse ${brl(salvo.pontos)} em Meli Dólar (dia ${Number(salvo.data.slice(8, 10))}/${Number(salvo.data.slice(5, 7))}); hoje pode estar um pouco diferente, porque acompanha o dólar.` : ' Me fala quanto tem, tipo "tenho 25 reais em Meli Dólar", que eu guardo à parte do saldo.';
+        return { fato: `O Meli Dólar é o dólar digital do Mercado Pago (uma stablecoin: 1 Meli Dólar vale mais ou menos 1 dólar). Você ganha de cashback em compras no Mercado Livre ou compra no app. Não é ponto nem dinheiro na conta: o valor em reais sobe e desce com o dólar.${tem} ${prog.dica}`, cru: true, sugestoes: [] };
+      }
       if (intencao.intent === 'pontos_guardar') {
         return { fato: `Anotar ${fmtPontos(n)} pontos ${prog.em} ${prog.nome}? Ponto não é dinheiro na conta: fica guardado à parte e não mexe no seu saldo.${vale(n)}${prog.id === 'c6_atomos' ? ' Quando trocar por cashback, me fala "recebi 20 de cashback do C6" que eu anoto como entrada.' : ''}`,
           cru: true, sugestoes: [], acao: { tipo: 'guardar_pontos', programa: prog.id, nome: prog.nome, em: prog.em, pontos: n, data: today } };
