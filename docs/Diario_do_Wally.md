@@ -15,6 +15,7 @@ Depois de cada correção, escreva no Registro: o que o JF viu, a causa, o que m
 | Fatura ou limite do cartão estranho | `faturaDoCartao` (parcelas, cofrinho `comReforco`, "já usado" inicial) |
 | Conflito ao juntar com a `main` logo depois de um merge | o branch não foi recriado da `main` depois do squash (refazer: `checkout -B` da `main` + `cherry-pick` do commit novo) |
 | Botão que arrasta sai do lugar (relógio, cabeçalho) | limites do `posicionarMeAjuda` em `js/app.js` |
+| Print/frase cai na conta ou cartão errado ("Mercado Pago" × apelido "Mercado") | `cartaoDoPrint` (cartão: nome → banco → apelido) e `citadaEm`/`acharConta` (contas): apelido nunca vence banco |
 | Pergunta curta cai no assunto errado ("qual a cotação?") | ordem dos `if` em `entenderSimples` e a memória `mem.conversa` (`anterior`) |
 | Abertura troca de rosto ou de layout sozinha; app pisca e recarrega ao abrir | `comecarAbertura`/`mostrarAbertura` em `js/app.js` e o recarregar do service worker (`controllerchange`) |
 | Teste do C.A.O.S. falha de vez em quando | lista de falas sorteada: alguma fala sem a palavra que o teste procura |
@@ -23,6 +24,7 @@ Depois de cada correção, escreva no Registro: o que o JF viu, a causa, o que m
 
 | Data | O que o JF viu | Causa | O que mudou | Teste que segura |
 | --- | --- | --- | --- | --- |
+| 09/12 | Print do cartão Mercado Pago: "Você tem 2 cartões desse banco: Mercado Pago · Cartão, Inter · Cartão · Mercado", mesmo com a legenda "Mercado Pago · Cartão" | `cartaoDoPrint` (2.8.5.1) aceitava o cartão se o banco OU o apelido aparecesse no texto; o apelido "Mercado" do cartão Inter batia em "Mercado Pago" e empatava | Ordem: nome inteiro do cartão na legenda → banco → apelido (e o apelido não vale se o banco do print é outro) (2.8.5.5) | `tests/cartao_print_2_8_5_1.test.js`: apelido "Mercado" não empata com Mercado Pago (com e sem legenda; e sem o cartão MP cadastrado não cai no Inter) |
 | 08/12 | Tela do extrato sem botão de confirmar: não dava pra sair nem importar (iPhone, 14 lançamentos) | A janela tinha altura máxima e a lista rolava sozinha; Cancelar/Importar ficavam abaixo da lista, fora da tela, e o dedo só rolava a lista | `.extrato-dialog` virou coluna flex: só a lista rola, total/saldo/botões fixos embaixo (2.8.4.4) | Playwright no iPhone 13 com 14 lançamentos: botão Importar dentro da tela e importação feita |
 | 08/12 | "Meu saldo na Poupança do Banestes" → proposta na Conta Corrente; print: "não tem poupança do Banestes" | `acharConta` ficava com o 1º nome mais comprido ("banestes" empata com "poupanca"); o print só olhava o subtipo, e a poupança pode ser apelido | 3.4.9: pontua banco + apelido + tipo; `tipoDaConta` lê o apelido | `tests/saldo_foto_3_4_8.test.js` (2 testes novos) |
 | 08/12 | 2 prints do Banestes com "esse é meu saldo atual" → "Não achei valor nessas fotos" | A leitura de foto só procurava gasto (pagamentos); tela de saldo não tem pagamento | 2.8.1.3 / C.A.O.S. 3.4.8: `saldo_foto.js` (legenda com "saldo" ou IA dizendo tipo `saldo`) propõe `atualizar_saldo` (agora com `itens`); servidor ganha `saldos` | `tests/saldo_foto_3_4_8.test.js` |

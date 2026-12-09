@@ -20,16 +20,32 @@ export function numerosDoCartao(lido) {
 
 /** Qual cartão cadastrado é o do print (pelo banco que a IA leu ou pela legenda). */
 export function cartaoDoPrint(accounts = [], { banco = '', legenda = '' } = {}) {
+  // 2.8.5.5 (JF, 09/12, print do cartão Mercado Pago: "deu conflito com o cartão do Inter, que eu uso pra mercado… erro
+  // crasso"): o apelido "Mercado" do cartão Inter batia em "Mercado Pago" e empatava com o cartão certo, até com a legenda
+  // "Mercado Pago · Cartão". Agora vai por ordem: 1º o nome do cartão escrito na legenda; 2º o banco; 3º o apelido, e o
+  // apelido nunca ganha de um banco diferente do que o print mostra.
   const cartoes = accounts.filter(a => a.tipo === 'cartao');
-  const t = ` ${norm(legenda)} ${norm(banco)} `;
-  const doBanco = cartoes.filter(a => {
-    const b = norm(a.bank), b1 = b.split(/\s+/)[0];
-    return (b.length >= 2 && t.includes(` ${b} `)) || (b1.length >= 3 && !/^(banco|cartao|mercado)$/.test(b1) && t.includes(` ${b1}`))
-      || (a.nickname && norm(a.nickname).length >= 3 && t.includes(norm(a.nickname)));
-  });
-  if (doBanco.length <= 1) return { cartao: doBanco[0] || null, opcoes: [] };
-  const comum = doBanco.filter(a => a.modalidade !== 'parcelado');
-  return comum.length === 1 ? { cartao: comum[0], opcoes: [] } : { cartao: null, opcoes: doBanco };
+  const limpa = x => ` ${norm(x).replace(/[^a-z0-9]+/g, ' ').trim()} `;
+  const tl = limpa(legenda), tb = limpa(banco), tudo = ` ${tl} ${tb} `;
+  const tem = (t, n) => { const k = limpa(n).trim(); return k.length >= 2 && t.includes(` ${k} `); };
+  const escolher = lista => {
+    if (lista.length <= 1) return { cartao: lista[0] || null, opcoes: [] };
+    const comum = lista.filter(a => a.modalidade !== 'parcelado');
+    return comum.length === 1 ? { cartao: comum[0], opcoes: [] } : { cartao: null, opcoes: lista };
+  };
+  // 1º: o nome inteiro do cartão na legenda ("Mercado Pago · Cartão"); se cabem dois, vale o mais comprido
+  const peloNome = cartoes.filter(a => tem(tl, accountLabel(a))).sort((x, y) => limpa(accountLabel(y)).length - limpa(accountLabel(x)).length);
+  if (peloNome.length) return { cartao: peloNome[0], opcoes: [] };
+  // 2º: o banco (nome inteiro, ou a 1ª palavra quando ela não é palavra do dia a dia, tipo "mercado")
+  const bancoBate = (a, t) => { const b = limpa(a.bank).trim(), b1 = b.split(' ')[0];
+    return tem(t, b) || (b1.length >= 3 && !/^(banco|cartao|mercado|caixa|super)$/.test(b1) && t.includes(` ${b1} `)); };
+  const doBanco = cartoes.filter(a => bancoBate(a, tudo));
+  if (doBanco.length) {
+    if (doBanco.length > 1) { const peloApelido = doBanco.filter(a => a.nickname && tem(tl, a.nickname)); if (peloApelido.length === 1) return { cartao: peloApelido[0], opcoes: [] }; }
+    return escolher(doBanco);
+  }
+  // 3º: o apelido escrito na legenda, só se o banco que o print mostrou não for outro
+  return escolher(cartoes.filter(a => a.nickname && tem(tl, a.nickname) && (tb.trim() === '' || bancoBate(a, tb))));
 }
 
 /** { texto, acao } pra mensagem do C.A.O.S. depois de ler o print do cartão. */
