@@ -7,6 +7,20 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.8.9 Alfa',
+    data: '10/12/2026',
+    nome: 'Prazer, Quem é Você?',
+    t: 'O app só abre com o cadastro completo: apelido e data de nascimento.',
+    itens: [
+      '🪪 Cadastro obrigatório: antes de usar, o C.A.O.S. pede seu apelido e sua data de nascimento no Chat.',
+      '🎂 Data que faz sentido: data de hoje ou de mais de 110 anos não passa. Ele pede pra conferir.',
+      '🔒 Fica no aparelho: apelido e data ficam no celular. Conta com senha é opcional.',
+    ],
+    qol: [
+      '📅 Data em Ajustes: dá pra corrigir em Ajustes → Seu perfil, mas não dá pra deixar em branco.',
+    ],
+  },
+  {
     v: '2.8.8 Alfa',
     data: '10/12/2026',
     nome: 'Cada Uma na Sua Casa',

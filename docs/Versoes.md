@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.8.9 Alfa | 10/12/2026 | Prazer, Quem é Você?: cadastro obrigatório (apelido + data de nascimento de 5 a 110 anos) antes de usar; sem "Pular" nem "Prefiro não dizer"; senha continua opcional. Skill `tropecos-do-wally`. |
 | 2.8.8 Alfa | 10/12/2026 | Cada Uma na Sua Casa: família Assinaturas (5 categorias novas, 30 no total); Mês junta a família; "arruma as assinaturas" com Confirmar; atalho Assinaturas do mês (no lugar do Pix). C.A.O.S. 3.6.8. |
 | 2.8.7 Alfa | 10/12/2026 | Li a Notificação: notificação do banco colada no Chat vira gasto (loja limpa, "via PayPal", IOF); print da central de avisos e da lista da fatura (precisa de `wrangler deploy`); 10 atalhos curtos no Chat; "Rapaz…" pula a linha sem chamar a pessoa. C.A.O.S. 3.6.7. |
 | 2.8.6.3 Alfa | 11/12/2026 | (auditoria do GPT) lembrete lê também a Empresa (antes só o Pessoal); apelido de criador reservado no servidor (`CRIADOR_PODE_CRIAR` pra recriar; precisa de `wrangler deploy`); README reescrito; testes no GitHub Actions. |

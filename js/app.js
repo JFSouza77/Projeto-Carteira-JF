@@ -9,7 +9,7 @@ import {
   DEFAULT_CATEGORIES, categoriasDoEspaco, fontesDoEspaco, fluxoDeCaixa, INCOME_SOURCES, BANKS, formatBRL, parseAmount, parseSignedAmount, toISODate, monthKey,
   shiftMonth, monthLabel, createExpense, createIncome, createAccount, summarizeMonth, detectExpenseEvents,
   detectMonthClose, incomeIn, accountBalance, accountLabel, totalBalance, analyze,
-  TIPOS_COMPROMISSO, createCompromisso, situacaoCompromissos, createPlano, analisarPlanejamento, sugerirCategoria, validarBackup, lerAniversario, idadeDe, faixaEtaria, ehAniversario, createCartao, faturaDoCartao, createMeta, progressoMeta, guardarNaMeta, lerMesAlvo,
+  TIPOS_COMPROMISSO, createCompromisso, situacaoCompromissos, createPlano, analisarPlanejamento, sugerirCategoria, validarBackup, lerAniversario, idadeDe, cadastroCompleto, IDADE_MINIMA, IDADE_MAXIMA, faixaEtaria, ehAniversario, createCartao, faturaDoCartao, createMeta, progressoMeta, guardarNaMeta, lerMesAlvo,
   TIPOS_INVESTIMENTO, createInvestimento, atualizarInvestimento, resumoInvestimentos,
   valorProprio, efetivarAgendadas, dividirIgual, juntarNomes, serieMensal, gastoPorDia, createTransferencia, TIPOS_CONTA, FORMAS_PAGAMENTO, agruparPorBanco, comReforco, aReceber, marcarRecebido, mensagemCobranca, calendarioOfensiva, editarLancamento, depoisDoSaldo, folgaDoPiso, diferencaDoSaldo, fatoDaSemana, podeGastar, resumoEntradas, progressoOrcamentoDiario, mascaraCentavos, valorForaDoComum, editarConta, rendimentoEstimado, raioXCartao, simularCompra, ofensiva, MARCOS_OFENSIVA,
 } from './engine.js';
@@ -288,7 +288,14 @@ const ORDEM_ABAS = ['inicio', 'contas', 'lancar', 'mes', 'conversa']; // 15/11 (
 let telaAtual = 'inicio';
 
 function irPara(tela, { lado = null } = {}) {
-  const t = TELAS.includes(tela) ? tela : 'inicio';
+  let t = TELAS.includes(tela) ? tela : 'inicio';
+  // 2.8.9 (JF, 10/12): sem cadastro completo (apelido e data de nascimento), só o Chat (onde o cadastro acontece) e os
+  // Ajustes (pra entrar numa conta que já existe). O resto do app espera
+  if (!cadastroCompleto(state.perfil) && !['conversa', 'ajustes'].includes(t)) {
+    t = 'conversa';
+    if (location.hash.slice(1) !== 'conversa') history.replaceState(null, '', '#conversa');
+    if (state.onboarding) toast('Primeiro termina o cadastro aqui no Chat: só o apelido e a data de nascimento.');
+  }
   const de = ORDEM_ABAS.indexOf(telaAtual), para = ORDEM_ABAS.indexOf(t);
   if (!lado && de >= 0 && para >= 0 && de !== para) lado = para > de ? 'dir' : 'esq';
   telaAtual = t;
@@ -906,6 +913,7 @@ async function recarregarDoBanco() {
   });
   // perfil chegou de outro aparelho no meio do primeiro acesso: encerra a apresentação (achado do Gemini, 12/11)
   if (perfil?.apelido && state.onboarding && !state.onboarding.unico) state.onboarding = null;
+  garantirCadastro(); // 2.8.9: o perfil que chegou sem data pede a data
   renderLancar(); renderBudgets(); renderPerfil(); renderContas(); renderMes(); render(); renderChat();
 }
 
@@ -1019,14 +1027,19 @@ async function marcarSelo(criador) {
 // ---------- Novidades (1.4) ----------
 
 
-/** Quem já tinha cadastro sem data de aniversário: ele pergunta UMA vez na conversa. */
-async function perguntarAniversarioUmaVez() {
+/**
+ * 2.8.9 (JF, 10/12: "não pode ser acessado enquanto não fizer totalmente o cadastro"): sem apelido, começa a
+ * apresentação; com apelido mas sem data de nascimento válida (ou com a data do "recém-nascido"), pede a data. Pergunta
+ * de novo a cada abertura até completar (antes era uma vez só e dava pra dizer "prefiro não dizer").
+ */
+export function garantirCadastro() {
+  if (state.onboarding || cadastroCompleto(state.perfil)) return;
   const p = state.perfil;
-  if (!p || p.pulou || !p.apelido || p.aniversario || p.aniversarioPerguntado || state.onboarding) return;
-  state.perfil = { ...p, aniversarioPerguntado: true };
-  await db.setMeta('perfil', state.perfil);
+  if (!p || p.pulou || !p.apelido) { iniciarOnboarding(); return; }
   state.onboarding = { passo: 'aniversario', unico: true, dados: { apelido: p.apelido, foco: [] } };
-  caosDiz('onb_aniversario', { nome: p.apelido }, ['Prefiro não dizer']);
+  if (location.hash.slice(1) !== 'conversa') location.hash = 'conversa';
+  if (p.aniversario) addMsg({ de: 'caos', texto: `${p.apelido}, a data de nascimento que está aqui não fecha (dá menos de ${IDADE_MINIMA} ou mais de ${IDADE_MAXIMA} anos). Me manda de novo no jeito dia/mês/ano, tipo 05/03/1998. Com ela eu ajusto o app pra você.` });
+  else caosDiz('onb_aniversario', { nome: p.apelido }, []);
 }
 
 // ---------- Como te chamo e quando te aviso (2.3.3, JF 17/11) ----------
@@ -1171,7 +1184,7 @@ export function caosDiz(gatilho, vars, sugestoes) {
 function iniciarOnboarding() {
   state.onboarding = { passo: 'nome', dados: { foco: [] } };
   if (location.hash.slice(1) !== 'conversa') location.hash = 'conversa';
-  caosDiz('onb_nome', {}, ['Pular por enquanto', 'Já tenho conta']);
+  caosDiz('onb_nome', {}, ['Já tenho conta']); // 2.8.9 (JF): sem "Pular": o cadastro é obrigatório
 }
 
 function sugestoesFoco() {
@@ -1191,13 +1204,10 @@ export async function onboardingResposta(t) {
     setTimeout(() => { $('#conta-card').open = true; $('#conta-apelido').focus(); }, 300);
     return;
   }
-  if (/^pular/i.test(t)) {
+  if (/^pular/i.test(t) && ['nome', 'apelido', 'aniversario'].includes(o.passo)) {
+    // 2.8.9 (JF, 10/12): nome e data não dá pra pular. Explica o porquê e segue na mesma pergunta
     addMsg({ de: 'eu', texto: t });
-    state.perfil = { nome: null, apelido: null, tratamento: 'descontraido', foco: [], pulou: true, criadoEm: Date.now() };
-    state.onboarding = null;
-    await db.setMeta('perfil', state.perfil);
-    renderPerfil();
-    addMsg({ de: 'caos', texto: 'Sem problema! Quando quiser se apresentar, é só ir em Ajustes → Seu perfil. Bora cuidar da carteira?' });
+    addMsg({ de: 'caos', texto: 'Esse passo não dá pra pular: preciso do seu apelido e da sua data de nascimento pra ajustar o app pra você (criança, por exemplo, não vê cartão de crédito). É rapidinho e fica só no seu aparelho.' });
     return;
   }
   if (o.passo === 'ajuda') {
@@ -1225,17 +1235,17 @@ export async function onboardingResposta(t) {
   if (o.passo === 'nome') {
     const nome = extrairNome(t);
     // 2.5.4: mandou uma pergunta em vez do nome: ele não chama a pessoa pelo pedaço da pergunta
-    if (!nome && /\?|\d/.test(t)) return addMsg({ de: 'caos', texto: 'Já te ajudo com isso! Antes, só me diz seu nome. Ou toca em "Pular por enquanto" e me manda a pergunta de novo.', sugestoes: ['Pular por enquanto'] });
-    if (!nome) return caosDiz('onb_nome', {}, ['Pular por enquanto']);
+    if (!nome && /\?|\d/.test(t)) return addMsg({ de: 'caos', texto: 'Já te ajudo com isso! Antes, só me diz seu nome ou apelido. Depois me manda a pergunta de novo.' }); // 2.8.9: sem "pular"
+    if (!nome) return caosDiz('onb_nome', {}, ['Já tenho conta']);
     // 3.2.0 (JF, 07/12: "o Caos no Perfil já reconhece nicks ofensivos"): pede outro, sem repetir o nome
-    if (nomeImproprio(nome)) return addMsg({ de: 'caos', texto: AVISO_NOME_IMPROPRIO, sugestoes: ['Pular por enquanto'] });
+    if (nomeImproprio(nome)) return addMsg({ de: 'caos', texto: AVISO_NOME_IMPROPRIO });
     d.nome = nome;
     const partes = nome.split(' ').filter(Boolean);
     if (partes.length === 1) {
       // um nome só ("JF", "Gu") já é o jeito de chamar: não pergunta apelido de apelido (JF, 06/11)
       d.apelido = nome;
       o.passo = 'aniversario';
-      caosDiz('onb_aniversario', { nome }, ['Prefiro não dizer']);
+      caosDiz('onb_aniversario', { nome }, []);
       return;
     }
     o.passo = 'apelido';
@@ -1250,24 +1260,27 @@ export async function onboardingResposta(t) {
     if (apel && nomeImproprio(apel)) return addMsg({ de: 'caos', texto: AVISO_NOME_IMPROPRIO });
     d.apelido = apel || d.nome.split(' ')[0];
     o.passo = 'aniversario';
-    caosDiz('onb_aniversario', { nome: d.apelido }, ['Prefiro não dizer']);
+    caosDiz('onb_aniversario', { nome: d.apelido }, []);
   } else if (o.passo === 'aniversario') {
-    const nao = /(prefiro n|nao quero|não quero|pular|depois|n[aã]o digo)/i.test(t);
+    // 2.8.9 (JF, 10/12): a data é obrigatória e tem que fazer sentido (5 a 110 anos). Sem ela, pergunta de novo
+    const nao = /(prefiro n|nao quero|não quero|depois|n[aã]o digo)/i.test(t);
     const data = nao ? null : lerAniversario(t);
-    if (!data && !nao && !o.tentouData) {
-      o.tentouData = true;
-      addMsg({ de: 'caos', texto: 'Não peguei a data. Manda no jeito dia/mês/ano, tipo 05/03/1998. Ou toca em "Prefiro não dizer".', sugestoes: ['Prefiro não dizer'] });
+    if (!data) {
+      const ano = (t.match(/\b(\d{4})\b/) || [])[1];
+      const motivo = nao ? 'Entendo, mas sem a data eu não consigo ajustar o app pra sua idade (e ela fica só no seu aparelho).'
+        : ano && Number(ano) > Number(toISODate().slice(0, 4)) - IDADE_MINIMA ? `Com esse ano você teria menos de ${IDADE_MINIMA} anos: confere o ano (no calendário do celular, toque no ano lá em cima).`
+          : 'Não peguei a data.';
+      addMsg({ de: 'caos', texto: `${motivo} Manda no jeito dia/mês/ano, tipo 05/03/1998.` });
       return;
     }
-    d.aniversario = data || null;
+    d.aniversario = data;
     if (o.unico) {
       // quem já tinha cadastro: só faltava a data (pergunta uma vez só)
       state.perfil = { ...state.perfil, aniversario: d.aniversario, aniversarioPerguntado: true };
       state.onboarding = null;
       await db.setMeta('perfil', state.perfil);
       renderPerfil();
-      if (data) caosDiz('onb_aniversario_ok', { nome: comoChamar(state.perfil) }, SUGESTOES.slice(0, 6));
-      else addMsg({ de: 'caos', texto: 'Tudo bem! Se mudar de ideia, é só ir em Ajustes → Seu perfil.', sugestoes: SUGESTOES.slice(0, 6) });
+      caosDiz('onb_aniversario_ok', { nome: comoChamar(state.perfil) }, SUGESTOES.slice(0, 6));
       return;
     }
     o.passo = 'chamar';
@@ -1936,6 +1949,7 @@ function bind() {
   $('#perfil-aniversario').addEventListener('change', async e => {
     const v = e.target.value;
     // 2.8.6.1 (André, 10/12): no Android o calendário vem no ano de hoje; data de menos de 5 anos pede pra conferir o ano
+    if (!v) { toast('A data de nascimento é obrigatória: com ela o app se ajusta à sua idade.'); renderPerfil(); return; } // 2.8.9
     if (v && !lerAniversario(v)) { toast(v >= `${Number(toISODate().slice(0, 4)) - 5}` && v <= toISODate() ? 'Essa data dá menos de 5 anos: confere o ano (no calendário, toque no ano lá em cima).' : 'Data inválida.'); renderPerfil(); return; }
     state.perfil = { ...(state.perfil || { nome: null, apelido: null, tratamento: 'descontraido', foco: [] }), aniversario: v || null, aniversarioPerguntado: true };
     await db.setMeta('perfil', state.perfil);
@@ -2113,7 +2127,7 @@ async function init() {
   // 17/11 (JF): antes, a tela "Você é novo por aqui?" oferece o tutorial guiado; a apresentação vem depois dele
   if (!state.perfil && !state.settings.tourVisto) abrirBoasVindas({ primeiraVez: true, desistirSe: () => !!state.perfil, depois: () => { if (!state.perfil) iniciarOnboarding(); } });
   else if (!state.perfil) iniciarOnboarding();
-  else { await parabensSeForODia(); await perguntarAniversarioUmaVez(); if (!state.onboarding) await perguntarChamarUmaVez(); }
+  else { await parabensSeForODia(); garantirCadastro(); if (!state.onboarding) await perguntarChamarUmaVez(); }
   // 2.3.3: o lembrete fica pra outra abertura (uma pergunta por vez, sem questionário)
   if (!state.onboarding && state.perfil?.chamarPerguntado && !state.perfil?.lembretePerguntado && state.perfil?.criadoEm && Date.now() - state.perfil.criadoEm > 60_000) await perguntarLembreteUmaVez();
   // 2.3.4: a pergunta do trabalho fica pra outra abertura, depois da do lembrete (uma por vez)
