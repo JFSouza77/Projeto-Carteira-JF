@@ -776,6 +776,21 @@ export async function buscarMercado(f = fetch, agora = new Date()) {
       if (a) resumo.moedas[m] = { ...MOEDAS[m], ...a, em: lista[lista.length - 1]?.data, fonte: 'Banco Central (PTAX)' };
     } catch (e) { resumo.falhas.push(`${m} do Banco Central (${e.message})`); }
   }));
+  // 2.9.0.3 (10/12, /mercado do servidor com moedas vazias: AwesomeAPI 429 e Banco Central 403 vindo do Cloudflare):
+  // o que ainda faltar vem da Coinbase (a mesma lista pública que salvou a cripto). Só o valor de hoje, sem histórico:
+  // o C.A.O.S. diz o valor e não inventa tendência.
+  const faltam = Object.keys(MOEDAS).filter(m => !resumo.moedas[m]);
+  if (faltam.length) {
+    try {
+      const taxas = (await baixarJson(FONTE_COINBASE, f))?.data?.rates || {};
+      for (const m of faltam) {
+        const x = Number(taxas[m]);
+        if (!Number.isFinite(x) || x <= 0) continue;
+        const a = analisarSerie([], { atual: Math.round((1 / x) * 10000) / 10000 });
+        resumo.moedas[m] = { ...MOEDAS[m], ...a, em: agora.toISOString(), fonte: 'Coinbase' };
+      }
+    } catch (e) { resumo.falhas.push(`moedas da Coinbase (${e.message})`); }
+  }
   try {
     const y = await baixarJson(FONTES.ibov, f);
     const closes = (y.chart?.result?.[0]?.indicators?.quote?.[0]?.close || []).filter(Number.isFinite);
@@ -837,8 +852,9 @@ async function buscarCriptos(f = fetch, agora = new Date(), chave = '') {
 }
 
 /** Preço das 10 moedas em reais pela Coinbase: 1 real = X moeda, então o preço é 1 / X. */
+const FONTE_COINBASE = 'https://api.coinbase.com/v2/exchange-rates?currency=BRL';
 async function buscarCriptosCoinbase(f = fetch, agora = new Date()) {
-  const r = await f('https://api.coinbase.com/v2/exchange-rates?currency=BRL', { headers: { accept: 'application/json', 'user-agent': 'CarteiraJF/1.0 (app pessoal de finanças)' } });
+  const r = await f(FONTE_COINBASE, { headers: { accept: 'application/json', 'user-agent': 'CarteiraJF/1.0 (app pessoal de finanças)' } });
   if (!r.ok) throw new Error(`Coinbase ${r.status}`);
   const taxas = (await r.json())?.data?.rates || {};
   const precos = {};

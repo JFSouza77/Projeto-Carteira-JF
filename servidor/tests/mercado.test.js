@@ -27,6 +27,7 @@ function fetchFalso(falhar = []) {
     if (u.includes('sgs.432')) return ok([{ data: '05/11/2026', valor: '10,75' }]);
     if (u.includes('sgs.4389')) return ok([{ data: '05/11/2026', valor: '10,65' }]);
     if (u.includes('sgs.13522')) return ok([{ data: '01/10/2026', valor: '4,20' }]);
+    if (u.includes('api.coinbase.com')) return ok({ data: { currency: 'BRL', rates: {} } }); // 2.9.0.3: reserva das moedas
     return new Response('?', { status: 404 });
   };
   return { f, chamadas };
@@ -101,4 +102,17 @@ test('rota /mercado entrega o resumo guardado (e só pra origem autorizada)', as
 test('quandoFoi diz a idade do dado', () => {
   assert.match(quandoFoi('2026-11-06T13:05:00Z', new Date('2026-11-06T15:00:00Z')), /^hoje às 10:05$/);
   assert.match(quandoFoi('2026-11-05T13:05:00Z', new Date('2026-11-06T15:00:00Z')), /^ontem/);
+});
+
+// 2.9.0.3 (10/12): no servidor de verdade, AwesomeAPI deu 429 e o Banco Central 403: o dólar sumiu. A Coinbase cobre.
+test('sem AwesomeAPI e sem Banco Central, dólar e euro vêm da Coinbase (só o valor, sem tendência inventada)', async () => {
+  const base = fetchFalso(['awesomeapi', 'sgs.']).f;
+  const f = async (url, init) => (String(url).includes('api.coinbase.com')
+    ? new Response(JSON.stringify({ data: { currency: 'BRL', rates: { USD: '0.18', EUR: '0.16', BTC: '0.0000037' } } }), { status: 200 })
+    : base(url, init));
+  const r = await buscarMercado(f, new Date('2026-12-10T23:00:00Z'));
+  assert.equal(r.moedas.USD.atual, 5.5556);
+  assert.equal(r.moedas.USD.fonte, 'Coinbase');
+  assert.equal(r.moedas.USD.media20, null, 'sem histórico, sem tendência');
+  assert.ok(r.moedas.EUR && r.moedas.BTC && !r.moedas.JPY);
 });
