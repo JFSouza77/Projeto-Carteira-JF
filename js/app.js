@@ -1935,7 +1935,8 @@ function bind() {
   $('#novidades-lista').addEventListener('click', e => { const b = e.target.closest('#novidades-antigas'); if (b) alternarAntigas(b); });
   $('#perfil-aniversario').addEventListener('change', async e => {
     const v = e.target.value;
-    if (v && !lerAniversario(v)) { toast('Data inválida.'); renderPerfil(); return; }
+    // 2.8.6.1 (André, 10/12): no Android o calendário vem no ano de hoje; data de menos de 5 anos pede pra conferir o ano
+    if (v && !lerAniversario(v)) { toast(v >= `${Number(toISODate().slice(0, 4)) - 5}` && v <= toISODate() ? 'Essa data dá menos de 5 anos: confere o ano (no calendário, toque no ano lá em cima).' : 'Data inválida.'); renderPerfil(); return; }
     state.perfil = { ...(state.perfil || { nome: null, apelido: null, tratamento: 'descontraido', foco: [] }), aniversario: v || null, aniversarioPerguntado: true };
     await db.setMeta('perfil', state.perfil);
     renderPerfil();
