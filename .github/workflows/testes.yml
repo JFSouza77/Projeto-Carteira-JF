@@ -16,7 +16,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # alguns testes do app conferem o servidor (esquema da leitura de prints): as dependências dele vêm antes
+      - name: Dependências do servidor
+        run: cd servidor && npm ci
       - name: App (motor, C.A.O.S. e PWA)
         run: npm test
       - name: Servidor
-        run: cd servidor && npm ci && npm test
+        run: cd servidor && npm test
