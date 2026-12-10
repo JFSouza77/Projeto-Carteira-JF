@@ -2,7 +2,7 @@
 
 import { $, cap, catById, dados, esc, srcById, state, renderizar } from '../estado.js';
 import { SUGESTOES, conversar } from '../caos/index.js';
-import { TIPOS_COMPROMISSO, accountLabel, analisarPlanejamento, createCompromisso, createMeta, createPlano, formatBRL, guardarNaMeta, lerMesAlvo, monthKey, monthLabel, parseAmount, progressoMeta, shiftMonth, simularCompra, situacaoCompromissos, sugerirCategoria, summarizeMonth, toISODate } from '../engine.js';
+import { TIPOS_COMPROMISSO, accountLabel, analisarPlanejamento, createCompromisso, createMeta, createPlano, formatBRL, guardarNaMeta, lerMesAlvo, monthKey, monthLabel, parseAmount, progressoMeta, shiftMonth, simularCompra, situacaoCompromissos, sugerirCategoria, summarizeMonth, toISODate, linhasPorFamilia } from '../engine.js';
 import { addMsg, renderChat } from './chat.js';
 import * as db from '../db.js';
 import { opcoesDeConta } from './contas.js';
@@ -175,7 +175,11 @@ export function renderMes() {
   const contaNome = id => { const c = state.accounts.find(x => x.id === id); return c ? accountLabel(c) : ''; };
   const itensEntrada = entradasMes.map(i => [`${dm(i.date)} · ${esc(srcById(i.sourceId)?.name || 'Entrada')}${i.note ? ` <small>${esc(i.note)}</small>` : ''}${i.accountId ? ` <small>${esc(contaNome(i.accountId))}</small>` : ''}`, formatBRL(i.amountCents)]);
   const porCat = summarizeMonth(state.expenses, state.categories, a.month).rows.filter(r => r.spentCents > 0).sort((x, y) => y.spentCents - x.spentCents);
-  const itensGasto = porCat.map(r => [`${icCat(catById(r.id))} ${esc(r.name)}`, formatBRL(r.spentCents)]);
+  // 2.8.8 (JF, 10/12: "entra a categoria assinaturas, e dentro tem streaming, games…"): a família aparece numa linha só,
+  // com as de dentro logo embaixo
+  const itensGasto = linhasPorFamilia(porCat).flatMap(r => (r.grupo
+    ? [[`${ic(`g-${r.grupo}`)} ${esc(r.name)}`, formatBRL(r.spentCents)], ...r.filhos.map(f => [`<span class="sub-cat">${icCat(catById(f.id))} ${esc(f.name)}</span>`, formatBRL(f.spentCents)])]
+    : [[`${icCat(catById(r.id))} ${esc(r.name)}`, formatBRL(r.spentCents)]]));
   const itensComp = a.compromissos.filter(c => c.status !== 'pago' && !c.pagaQuem).map(c => [`${esc(c.nome)} <small>${esc(textoStatus(c))}</small>`, formatBRL(c.faltaCents)]);
   const itensPlanos = a.planos.filter(p => !p.feito).map(p => [esc(p.nome), formatBRL(p.valorCents)]);
   const linhas = [

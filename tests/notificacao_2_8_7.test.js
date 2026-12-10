@@ -38,7 +38,7 @@ test('nomes da fatura ficam limpos', () => {
   assert.equal(limparNomeLoja('PAYPAL *ROBLOXCORPO SA').nome, 'Roblox');
 });
 
-test('a notificação colada no Chat vira proposta de gasto no cartão, em Streaming', () => {
+test('a notificação colada no Chat vira proposta de gasto no cartão, em Criadores e comunidades', () => {
   const dados = { expenses: [], incomes: [], categories: cats, accounts: [cartao], compromissos: [], planos: [] };
   const r = conversar(NOTIF, dados, opc);
   const a = r.fala.acao;
@@ -47,7 +47,7 @@ test('a notificação colada no Chat vira proposta de gasto no cartão, em Strea
   assert.equal(a.date, '2026-12-08');
   assert.equal(a.forma, 'credito');
   assert.equal(a.accountId, 'c6');
-  assert.equal(a.categoryId, 'streaming');
+  assert.equal(a.categoryId, 'criadores'); // 2.8.8 (JF): DeviantArt não é streaming
   assert.match(a.note, /DeviantArt/);
   assert.match(r.fala.texto, /IOF/);
 });

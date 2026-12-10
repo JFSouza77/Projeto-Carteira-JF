@@ -134,7 +134,10 @@ export function lerNotificacao(texto, hoje) {
 
 // A categoria mais provável de cada marca conhecida (o C.A.O.S. só usa se a pessoa tem essa categoria)
 const CATEGORIA_DA_MARCA = {
-  streaming: ['Amazon Prime', 'Netflix', 'Spotify', 'HBO Max', 'Disney+', 'YouTube', 'Deezer', 'Globoplay', 'Paramount+', 'Crunchyroll', 'Patreon', 'DeviantArt', 'Twitch'],
+  // 2.8.8 (JF, 10/12: "DeviantArt, Patreon… não são streaming"): cada uma na sua casa da família Assinaturas
+  streaming: ['Amazon Prime', 'Netflix', 'Spotify', 'HBO Max', 'Disney+', 'YouTube', 'Deezer', 'Globoplay', 'Paramount+', 'Crunchyroll'],
+  criadores: ['Patreon', 'DeviantArt', 'Twitch'],
+  'servicos-online': ['OpenAI', 'Anthropic', 'Canva', 'Adobe'],
   jogos: ['Roblox', 'Steam', 'Microsoft/Xbox', 'PlayStation', 'Nintendo', 'Epic Games', 'Google Play'],
   delivery: ['iFood', 'Uber Eats', 'Rappi'],
   transporte: ['Uber', '99'],

@@ -1,7 +1,7 @@
 // 2.8.7 (JF, 10/12, com prints do C6 Assistant: "sugestões do que pesquisar… sucinto, direto… sem rodeios e sem
 // enrolação. E que o caos possa responder de modo mais tranquilo"): os atalhos do Chat. A pergunta é curta (cabe num
 // botão) e a resposta é conta feita, em poucas linhas. Puro: só lê as cópias dos dados, nunca grava.
-import { formatBRL, monthKey, shiftMonth, monthLabel, parcelasDe, faturaDoCartao, accountLabel } from '../engine.js';
+import { formatBRL, monthKey, shiftMonth, monthLabel, parcelasDe, faturaDoCartao, accountLabel, GRUPOS_CATEGORIA, grupoDaCategoria } from '../engine.js';
 
 /** Os botões (10, regra do 0 ou 5). "Compras parceladas" já tem resposta própria (2.3.5.9). */
 export const ATALHOS_CHAT = Object.freeze([
@@ -11,7 +11,7 @@ export const ATALHOS_CHAT = Object.freeze([
   'Gastos no iFood',
   'Gastos no Uber',
   'Gastos no fim de semana',
-  'Gastos no Pix',
+  'Assinaturas do mês', // 2.8.8 (JF, 10/12): a família Assinaturas; o Pix continua respondendo se perguntar
   'Compras parceladas',
   'Comparar faturas',
   'O que tenho pra pagar?',
@@ -28,6 +28,8 @@ export function lerAtalho(texto, categorias = []) {
   if (/^(gastos?|compras?|despesas?) que (se )?destaca(m)?$/.test(t) || /^(meus )?maiores gastos( do mes)?$/.test(t) || /^gastos? (fora da curva|que chamam atencao)$/.test(t)) return { tipo: 'destaques' };
   if (/^(gastos?|gastei|compras?)( (no|nos|de|do))? fi(m|ns) de semana$/.test(t)) return { tipo: 'fim_de_semana' };
   if (/^(comparar|compara|comparacao d[ae]s?) faturas?$/.test(t) || /^faturas? (comparadas?|mes a mes)$/.test(t)) return { tipo: 'faturas' };
+  // 2.8.8: "minhas assinaturas", "quanto gasto com assinatura?"
+  if (/^(minhas |as |meus? )?(gastos? (com|em|de) |quanto (eu )?(gasto|gastei|pago) (com|em|de) )?assinaturas?( do mes| deste mes| no mes| por mes)?$/.test(t)) return { tipo: 'grupo', grupo: 'assinaturas' };
   if (/^(gastos?|gastei|pagamentos?|paguei)( (no|de|por|via|com))? pix$/.test(t)) return { tipo: 'forma', forma: 'pix', nome: 'no Pix' };
   // "Gastos no iFood", "gastos com Uber": a loja pela descrição. Se for nome de categoria ("gastos no mercado"),
   // fica com a resposta de categoria que já existe.
@@ -102,6 +104,18 @@ export function responderAtalho(a, dados = {}, today) {
     const dias = new Set(fds.map(e => e.date)).size;
     const [catId] = agrupar(fds, e => e.categoryId)[0];
     return { fato: `Nos fins de semana do mês: ${formatBRL(v)} (${Math.round((v / total) * 100)}% do mês), em ${dias} dia${dias > 1 ? 's' : ''}.\nO que mais saiu: ${nomeCat(categories, catId)}.`, sugestoes: ['Gastos por categoria', 'Resumo do mês'] };
+  }
+
+  if (a.tipo === 'grupo') {
+    // 2.8.8 (JF, 10/12): a família inteira (Streaming, jogos, apps, criadores, clubes, leitura) e as de dentro
+    const def = GRUPOS_CATEGORIA[a.grupo];
+    const lista = doMesAtual.filter(e => grupoDaCategoria(e.categoryId) === a.grupo);
+    const fixas = (dados.compromissos || []).filter(c => c.tipo === 'assinatura' || grupoDaCategoria(c.categoryId) === a.grupo);
+    const fixasTxt = fixas.length ? `\nCadastradas em Mês → Compromissos: ${fixas.length} (${formatBRL(fixas.reduce((s, c) => s + (c.valorCents || 0), 0))} quando todas vencem).` : '';
+    if (!lista.length) return { fato: `Nenhum gasto de ${def.nome.toLowerCase()} anotado neste mês.${fixasTxt}`, sugestoes: ['Resumo do mês'] };
+    const v = soma(lista);
+    const linhas = agrupar(lista, e => e.categoryId).map(([id, x]) => `${nomeCat(categories, id)}: ${formatBRL(x)}`);
+    return { fato: `${def.nome} neste mês: ${formatBRL(v)}, ${vezes(lista.length)}.\n${linhas.join('\n')}${fixasTxt}`, sugestoes: ['Gastos por categoria', 'Resumo do mês'] };
   }
 
   if (a.tipo === 'forma') {

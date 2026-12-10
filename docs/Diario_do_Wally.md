@@ -29,6 +29,7 @@ Depois de cada correção, escreva no Registro: o que o JF viu, a causa, o que m
 
 | Data | O que o JF viu | Causa | O que mudou | Teste que segura |
 | --- | --- | --- | --- | --- |
+| 10/12 | DeviantArt (notificação do C6) caiu em Streaming; "se cair tudo em streaming vira bagunça" | Patreon, DeviantArt, Twitch e clubes de app estavam na lista do Streaming | família Assinaturas (`GRUPOS_CATEGORIA`), 5 categorias novas, Mês agrupa, `assinaturasForaDoLugar` + ação `recategorizar` (com Confirmar) | `tests/assinaturas_2_8_8.test.js` |
 | 10/12 | IA: "Rapaz… criador, dia 11 é depois de amanhã" ("é como se ele estivesse me chamando 2 vezes") | o `ajeitarRapaz` só tirava o nome logo depois do "Rapaz…"; o prompt da IA não proibia o chamamento | tira nome e chamamento (criador, chefe, brother, mano…) depois do "Rapaz…" e pula a linha; o prompt diz pra ir direto ao ponto | `tests/voz_natural.test.js`, `tests/notificacao_2_8_7.test.js` |
 | 10/12 | Notificação do C6 ("PAYPAL *DEVIANTART New York USA") e lista da fatura com nomes sujos | o app não lia notificação; o nome da loja ia cru | `js/caos/notificacao.js` lê valor, data, hora, forma, final e limpa a loja (marca, intermediário, cidade/país); o print também passa pela limpeza | `tests/notificacao_2_8_7.test.js` |
 | 11/12 | (auditoria do GPT) lembrete ligado na Empresa usaria a hora e os gastos do Pessoal | o `sw.js` abria só o banco `carteira-jf` | lê os dois espaços (o da Empresa só se existir, via `indexedDB.databases()`), e junta os textos | Playwright rodando o `sw.js` com Pessoal e Empresa |
