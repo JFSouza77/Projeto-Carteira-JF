@@ -14,6 +14,13 @@ export const DEFAULT_CATEGORIES = Object.freeze([
   { id: 'apostas', name: 'Apostas', emoji: '🎲', budgetCents: 0 }, // 2.3.4 (JF): bets, cassino, poker, jogo do bicho, cavalos (a fezinha de loteria continua em Lazer)
   { id: 'jogos', name: 'Jogos', emoji: '🎮', budgetCents: 0 }, // 15/11 (JF): moedas e gastos de jogo (Robux, V-Bucks, skins…)
   { id: 'streaming', name: 'Streaming', emoji: '📺', budgetCents: 0 },
+  // 2.8.8 (JF, 10/12: "DeviantArt não é streaming… se cair tudo em streaming vira bagunça"): a família Assinaturas.
+  // Streaming fica com filme, série e música; o resto da mensalidade ganha casa própria. 30 categorias (regra do 0 ou 5)
+  { id: 'assin-jogos', name: 'Assinaturas de jogos', emoji: '🕹️', budgetCents: 0 },
+  { id: 'servicos-online', name: 'Apps e serviços online', emoji: '☁️', budgetCents: 0 },
+  { id: 'criadores', name: 'Criadores e comunidades', emoji: '🎨', budgetCents: 0 },
+  { id: 'clubes-apps', name: 'Clubes de apps', emoji: '🎫', budgetCents: 0 },
+  { id: 'leitura', name: 'Leitura e notícias', emoji: '📰', budgetCents: 0 },
   { id: 'compras', name: 'Compras', emoji: '🛍️', budgetCents: 0 },
   // 2.3.5.12 (JF, 19/11: "categoria utilidades… marcas de roupa, de relógio… é refinamento"): 5 categorias (20, regra do 0 ou 5)
   { id: 'roupas', name: 'Roupas e calçados', emoji: '👕', budgetCents: 0 },
@@ -51,6 +58,32 @@ export const CATEGORIAS_EMPRESA = Object.freeze([
   { id: 'mercado', name: 'Alimentação', emoji: '🥪', budgetCents: 0 },
   { id: 'outros', name: 'Outros', emoji: '📦', budgetCents: 0 },
 ].map(c => Object.freeze(c)));
+
+// 2.8.8 (JF, 10/12: "entra a categoria assinaturas… dentro tem streaming, games, serviços online"): família de
+// categorias. Vai pelo id (não fica gravada na categoria), então vale também pra quem já tinha o Streaming guardado.
+export const GRUPOS_CATEGORIA = Object.freeze({
+  assinaturas: Object.freeze({ nome: 'Assinaturas', emoji: '🔁', ids: Object.freeze(['streaming', 'assin-jogos', 'servicos-online', 'criadores', 'clubes-apps', 'leitura']) }),
+});
+/** 2.8.8: a família da categoria ('assinaturas') ou null. */
+export function grupoDaCategoria(id) {
+  for (const [g, def] of Object.entries(GRUPOS_CATEGORIA)) if (def.ids.includes(id)) return g;
+  return null;
+}
+/**
+ * 2.8.8: junta as linhas do mês (summarizeMonth().rows com gasto) por família, pra mostrar "Assinaturas" com as de dentro.
+ * Devolve [{ grupo?, id, name, spentCents, filhos? }], da maior pra menor. Só soma; não grava nada.
+ */
+export function linhasPorFamilia(rows) {
+  const out = [], grupos = new Map();
+  for (const r of rows.filter(x => x.spentCents > 0)) {
+    const g = grupoDaCategoria(r.id);
+    if (!g) { out.push(r); continue; }
+    if (!grupos.has(g)) { const item = { grupo: g, id: g, name: GRUPOS_CATEGORIA[g].nome, emoji: GRUPOS_CATEGORIA[g].emoji, spentCents: 0, filhos: [] }; grupos.set(g, item); out.push(item); }
+    const item = grupos.get(g); item.spentCents += r.spentCents; item.filhos.push(r);
+  }
+  for (const item of grupos.values()) item.filhos.sort((a, b) => b.spentCents - a.spentCents);
+  return out.sort((a, b) => b.spentCents - a.spentCents);
+}
 
 /** 2.5.0: categorias de fábrica de cada espaço. */
 export const categoriasDoEspaco = espaco => (espaco === 'empresa' ? CATEGORIAS_EMPRESA : DEFAULT_CATEGORIES);

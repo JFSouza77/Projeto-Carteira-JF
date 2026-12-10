@@ -7,6 +7,22 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.8.8 Alfa',
+    data: '10/12/2026',
+    nome: 'Cada Uma na Sua Casa',
+    t: 'Assinaturas ganharam família própria: Streaming é filme, série e música; o resto tem casa certa.',
+    itens: [
+      '🔁 Família Assinaturas: Streaming, Assinaturas de jogos, Apps e serviços online, Criadores, Clubes de apps e Leitura.',
+      '🎨 Criadores e comunidades: Patreon, DeviantArt e Twitch saem do Streaming e vêm pra cá sozinhos.',
+      '🧹 Arruma pra mim: no Chat, diga "arruma as assinaturas". Eu mostro o que muda de casa e você confirma.',
+      '📅 Mês mostra a família junta: em Mês → Já saiu, "Assinaturas" aparece numa linha, com as de dentro embaixo.',
+      '⚡ Atalho Assinaturas do mês: toque nele no Chat e veja quanto foi em cada tipo de assinatura.',
+    ],
+    qol: [
+      '🕹️ Game Pass e PS Plus: a mensalidade vai pra Assinaturas de jogos; Robux e skins continuam em Jogos.',
+    ],
+  },
+  {
     v: '2.8.7 Alfa',
     data: '10/12/2026',
     nome: 'Li a Notificação',

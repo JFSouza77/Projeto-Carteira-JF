@@ -48,7 +48,7 @@ test('3.4.4: nota sem o valor e aviso do segundo gasto', () => {
 
 test('3.4.4: mensalidade de clube de app é assinatura', () => {
   for (const t of ['paguei o uber one 19,90', 'paguei 7,90 do clube ifood', 'paguei 9,90 da shopee vip']) {
-    assert.equal(entender(t, { categories: DEFAULT_CATEGORIES }).categoria?.id, 'streaming', t);
+    assert.equal(entender(t, { categories: DEFAULT_CATEGORIES }).categoria?.id, 'clubes-apps', t); // 2.8.8 (JF, 10/12): clube de app saiu do Streaming e foi pra Clubes de apps (família Assinaturas)
   }
   assert.equal(entender('paguei 25 no uber', { categories: DEFAULT_CATEGORIES }).categoria?.id, 'transporte');
   assert.equal(entender('pedi 40 no ifood', { categories: DEFAULT_CATEGORIES }).categoria?.id, 'delivery');

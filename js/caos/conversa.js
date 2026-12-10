@@ -8,7 +8,7 @@ import {
   fluxoDeCaixa, spentIn, toISODate, faturasFuturas, parcelasDe, INCOME_SOURCES, idadeDe, faixaEtaria, situacaoCompromissos, analisarPlanejamento, cabeNoMes, sugerirCategoria, palavrasDe, faturaDoCartao, progressoMeta, resumoInvestimentos,
   formiguinhas, FORMIGA_LIMITE_CENTS, resumoCartoes, distribuicaoDosSaldos, usoDasContas, textoPapel, sugestaoDePapel,
   palpitePelaHora, cdiEmUso, rendeuDesde, pctCdiDoSaldo, textoRendeCdi, moedaDaConta, cotacaoDe, lancamentoNaConta, formatMoeda, contaEmReais, contaInternacional, resumoInternacional, MOEDAS_CONTA,
-  cartaoDeLoja, estimativaAtraso,
+  cartaoDeLoja, estimativaAtraso, GRUPOS_CATEGORIA,
   ehContaBeneficio, BANKS, lancamentosSemConta,
 } from '../engine.js';
 import { IDENTIDADE, textoPodeNaoPode, textoVida, textoComoFunciona, textoPrivacidade } from './identidade.js';
@@ -108,12 +108,22 @@ const SINONIMOS = {
     'mega sena', 'megasena', 'mega da virada', 'mega', 'quina', 'lotofacil', 'lotomania', 'dupla sena', 'timemania', 'dia de sorte', 'super sete', 'loteria', 'raspadinha', 'raspadinhas', 'fezinha', 'bolao'],
   // revisão do Gemini (16/11): jogo tinha ficado em Lazer depois que a categoria Jogos nasceu (2.2.8)
   // 3.2.6 (JF, 08/12: "Steam, Roblox, Epic Games… cai direto na categoria, pra não ter erro"): lojas de jogo pelo nome
-  jogos: ['jogos', 'jogo', 'game', 'games', 'steam', 'psn', 'xbox', 'nintendo', 'skin', 'passe de batalha', 'robux', 'vbucks', 'roblox', 'epic', 'epic games', 'riot', 'riot points', 'valorant', 'league of legends', 'garena', 'free fire', 'nuuvem', 'blizzard', 'battle net', 'ubisoft', 'ea play', 'gog', 'game pass', 'playstation', 'fortnite', 'minecraft', 'genshin'],
+  jogos: ['jogos', 'jogo', 'game', 'games', 'steam', 'psn', 'xbox', 'nintendo', 'skin', 'passe de batalha', 'robux', 'vbucks', 'roblox', 'epic', 'epic games', 'riot', 'riot points', 'valorant', 'league of legends', 'garena', 'free fire', 'nuuvem', 'blizzard', 'battle net', 'ubisoft', 'gog', 'playstation', 'fortnite', 'minecraft', 'genshin'],
   // Streaming (06/11, pedido do JF): fica explícito, separado de Lazer e de Contas
-  streaming: ['uber one', 'clube ifood', 'clube do ifood', 'rappi prime', 'meli+', 'meli mais', 'shopee vip', // 3.4.4 (debug, 08/12): mensalidade de clube de app é assinatura, não corrida nem delivery
-    'streaming', 'netflix', 'mercado play', 'disney', 'disney plus', 'hbo', 'hbo max', 'max', 'paramount',
+  // 2.8.8 (JF, 10/12): Streaming é filme, série e música; o resto das mensalidades tem casa própria (família Assinaturas)
+  streaming: ['streaming', 'netflix', 'mercado play', 'disney', 'disney plus', 'hbo', 'hbo max', 'max', 'paramount',
     'paramount plus', 'prime video', 'amazon prime', 'globoplay', 'apple tv', 'crunchyroll', 'spotify', 'deezer',
-    'youtube premium', 'star plus', 'telecine', 'assinatura de filme'],
+    'youtube premium', 'star plus', 'telecine', 'assinatura de filme', 'youtube music', 'apple music', 'tidal', 'mubi'],
+  'assin-jogos': ['assinaturas de jogos', 'game pass', 'xbox game pass', 'gamepass', 'ps plus', 'playstation plus', 'psn plus', 'nintendo switch online', 'switch online',
+    'ea play', 'ubisoft plus', 'roblox premium', 'apple arcade', 'geforce now', 'xbox cloud', 'assinatura de jogo', 'assinatura do game', 'assinatura de game'],
+  'servicos-online': ['apps e servicos online', 'icloud', 'google one', 'dropbox', 'microsoft 365', 'office 365', 'onedrive', 'chatgpt', 'chat gpt', 'openai', 'claude pro',
+    'gemini advanced', 'canva', 'adobe', 'photoshop', 'lightroom', 'duolingo', 'notion', 'capcut', 'vpn', 'nordvpn', 'assinatura de app', 'app pago', 'armazenamento na nuvem'],
+  criadores: ['criadores e comunidades', 'patreon', 'deviantart', 'deviant art', 'apoia se', 'apoiase', 'catarse', 'substack', 'membro do canal', 'membro do youtube',
+    'sub na twitch', 'sub da twitch', 'twitch', 'discord nitro', 'padrim', 'ko fi', 'kofi', 'buy me a coffee', 'onlyfans', 'privacy'],
+  // 3.4.4 (debug, 08/12): mensalidade de clube de app é assinatura, não corrida nem delivery (2.8.8: saiu do Streaming)
+  'clubes-apps': ['clubes de apps', 'uber one', 'clube ifood', 'clube do ifood', 'rappi prime', 'meli+', 'meli mais', 'shopee vip', 'clube de assinatura', 'clube do livro'],
+  leitura: ['leitura e noticias', 'kindle unlimited', 'audible', 'skeelo', 'tag livros', 'ubook', 'storytel', 'assinatura do jornal', 'assinatura de jornal', 'jornal',
+    'revista', 'assinatura de revista', 'folha de sao paulo', 'estadao', 'valor economico', 'the economist'],
   compras: ['brinquedo', 'brinquedos', 'skate', 'patins', 'patinete', 'lego', 'boneca', // 2.3.5.2
     'compras', 'shopping', 'eletronico', 'eletronicos', 'loja', 'shopee', 'amazon', 'mercado livre', 'aliexpress', 'temu',
     'americanas', 'lojas americanas', 'magalu', 'magazine luiza', 'casas bahia', 'ponto frio', 'kabum', 'fast shop', 'carrefour eletro',
@@ -195,6 +205,18 @@ const TIPO_DE_LUGAR = [
   ['restaurante', /\b(brasa|brasas|grill|churras\w*|churrasquinho|espetinhos?|espetaria|espetos?|burg\w*|burguer|hot ?dog|dogao|cachorro quente|trailer|food ?truck|tapioca\w*|crepe\w*|creperia|pastel|boteco|botequim|bistro|petisc\w*|chopp?\w*|choperia|sushi|temaker\w*|esfiha\w*|esfirra\w*|kebab|lanche\w*|lanches|marmit\w*|quentinha|self service|rodizio|cantina|tapiocaria|acaiteria|cafeteria|cafe)\b/],
   ['utilidades', /\b\w*(ferragens|ferragem|construcao|utilidades|papelaria|armarinho|bazar)\b/],
 ];
+
+/**
+ * 2.8.8 (JF, 10/12: "DeviantArt não é streaming"): gastos guardados em Streaming (ou em outra casa da família
+ * Assinaturas) cuja descrição diz que são de outra casa da família. Só aponta; quem muda é a pessoa, no Confirmar.
+ */
+export function assinaturasForaDoLugar(expenses = [], categorias = []) {
+  const familia = new Set(GRUPOS_CATEGORIA.assinaturas.ids.filter(id => categorias.some(c => c.id === id)));
+  return expenses.filter(e => familia.has(e.categoryId) && e.note).map(e => {
+    const para = categoriaPeloNome(e.note, categorias);
+    return para && para !== e.categoryId && familia.has(para) ? { expenseId: e.id, de: e.categoryId, para, note: e.note, amountCents: e.amountCents } : null;
+  }).filter(Boolean);
+}
 
 /** 2.3.5.10: categoria pelo nome (loja, produto) pra UI usar no Lançar e no comprovante; null se não sabe. */
 export function categoriaPeloNome(texto, categorias) {
@@ -1412,6 +1434,8 @@ export function entender(texto, opcoes = {}) {
   // a proposta do gasto (valor, data, cartão e a loja limpa). Recusada fica com a regra da compra recusada (3.3.0).
   const notif = lerNotificacao(texto, opcoes.today);
   if (notif && !notif.recusada) return { valor: notif.valorCents, categoria: null, intent: 'notificacao', notif, t: texto };
+  // 2.8.8: "arruma as assinaturas" move o que estava na casa errada da família (com Confirmar)
+  if (/\b(arrum|organiz|reorganiz|corrig|acert|separ)\w* (as |minhas |os gastos d[ae]s? )?assinaturas?\b/.test(norm(texto))) return { valor: null, categoria: null, intent: 'arrumar_assinaturas', t: texto };
   // 2.8.7 (JF, 10/12): os atalhos curtos ("Resumo do mês", "Gastos no iFood"…) respondem com a conta pronta. Sem
   // resposta (ex.: loja que nunca foi anotada), segue o caminho de sempre.
   const atalho = lerAtalho(texto, opcoes.categories || []);
@@ -3315,7 +3339,20 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
     case 'lote_fim':
       if (!dados.lote) return { fato: 'Beleza! Não tinha nenhuma leva de prints aberta comigo. Se quiser mandar vários da mesma categoria, fala tipo "os próximos prints são tudo feira".', cru: true, sugestoes: [] };
       return { fato: `Fechado, acabou a leva de ${dados.lote.nome}. Daqui pra frente eu volto a adivinhar a categoria de cada print.`, cru: true, sugestoes: [], lote: null };
-    case 'atalho': return { fato: intencao.resp.fato, cru: true, sugestoes: intencao.resp.sugestoes || [] }; // 2.8.7
+    case 'atalho': { // 2.8.7; 2.8.8: nas assinaturas, avisa do que está na casa errada
+      const fora = intencao.atalho.tipo === 'grupo' ? assinaturasForaDoLugar(expenses, categories) : [];
+      return fora.length
+        ? { fato: `${intencao.resp.fato}\n${fora.length === 1 ? 'Tem 1 gasto' : `Tem ${fora.length} gastos`} numa casa que não é a dele (ex.: ${fora[0].note}). Quer que eu arrume?`, cru: true, sugestoes: ['Arruma as assinaturas', ...(intencao.resp.sugestoes || [])] }
+        : { fato: intencao.resp.fato, cru: true, sugestoes: intencao.resp.sugestoes || [] };
+    }
+    case 'arrumar_assinaturas': { // 2.8.8 (JF, 10/12)
+      const fora = assinaturasForaDoLugar(expenses, categories);
+      if (!fora.length) return { fato: 'Suas assinaturas já estão cada uma na sua casa. Nada pra mudar.', cru: true, sugestoes: ['Assinaturas do mês'] };
+      const nome = id => categories.find(c => c.id === id)?.name || id;
+      const linhas = fora.slice(0, 10).map(f => `${f.note} (${formatBRL(f.amountCents)}): ${nome(f.de)} → ${nome(f.para)}`);
+      return { fato: `Achei ${fora.length === 1 ? '1 gasto' : `${fora.length} gastos`} pra mudar de casa:\n${linhas.join('\n')}${fora.length > 10 ? `\n…e mais ${fora.length - 10}.` : ''}\nConfirma aí embaixo?`,
+        cru: true, sugestoes: [], acao: { tipo: 'recategorizar', itens: fora.map(({ expenseId, para }) => ({ expenseId, para })) } };
+    }
     case 'notificacao': { // 2.8.7 (JF, 10/12): notificação de compra do banco → proposta de gasto
       const n = intencao.notif;
       const nome = n.loja.nome || 'Compra';

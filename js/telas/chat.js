@@ -617,6 +617,22 @@ export async function confirmarAcao(i, ok) {
         : `Anotado.${cfg?.ativo ? '' : ' Só falta ligar os lembretes: ⚙️ Ajustes → Lembretes.'}` });
       return;
     }
+    if (a.tipo === 'recategorizar') {
+      // 2.8.8 (JF, 10/12: "DeviantArt não é streaming"): cada gasto vai pra casa certa da família Assinaturas. Só a
+      // categoria muda; valor, data, conta e descrição ficam como estavam
+      let feitos = 0;
+      for (const it of a.itens || []) {
+        const x = state.expenses.find(e => e.id === it.expenseId);
+        if (!x || !state.categories.some(c => c.id === it.para)) continue;
+        const novo = editarLancamento(x, { amountCents: x.amountCents, note: x.note, date: x.date, categoryId: it.para }, { kind: 'gasto', categories: state.categories });
+        await db.put(db.STORES.expenses, novo);
+        state.expenses = state.expenses.map(e => (e.id === x.id ? novo : e));
+        feitos++;
+      }
+      renderizar();
+      addMsg({ de: 'caos', texto: feitos ? `Pronto: ${feitos === 1 ? '1 gasto mudou' : `${feitos} gastos mudaram`} de casa. Agora o Streaming é só filme, série e música.` : 'Não achei mais esses gastos. Foram apagados?', sugestoes: ['Assinaturas do mês'] });
+      return;
+    }
     if (a.tipo === 'parcelar_lancamento') {
       // 2.3.6.13 (JF: "lembrando que eu parcelei"): o gasto já anotado vira as parcelas (conta a pagar com fim); a entrada,
       // se teve, fica como gasto. Assim cada parcela só conta quando for paga (sem contar duas vezes)
