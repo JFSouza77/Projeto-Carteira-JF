@@ -819,8 +819,12 @@ async function atualizarMercadoSeHora(env, agora = new Date(), f = fetch) {
 async function buscarCriptos(f = fetch, agora = new Date(), chave = '') {
   const ids = CRIPTOS.map(c => c.gecko).join(',');
   const url = `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=brl&include_24hr_change=true`;
-  const r = await f(url, { headers: { accept: 'application/json', ...(chave ? { 'x-cg-demo-api-key': chave } : {}) } });
-  if (!r.ok) throw new Error(`CoinGecko ${r.status}`);
+  const r = await f(url, { headers: { accept: 'application/json', 'user-agent': 'CarteiraJF/1.0 (app pessoal de finanças)', ...(chave ? { 'x-cg-demo-api-key': chave } : {}) } });
+  // 2.9.0.2 (10/12, deploy do JF: "CoinGecko 403" vindo do Cloudflare): sem a CoinGecko, o preço vem da Coinbase
+  // (lista pública, sem chave). Ela não dá a variação de 24h; o app mostra só o preço.
+  if (!r.ok) {
+    try { return await buscarCriptosCoinbase(f, agora); } catch (e) { throw new Error(`CoinGecko ${r.status}; ${e.message}`); }
+  }
   const j = await r.json();
   const precos = {};
   for (const c of CRIPTOS) {
@@ -830,6 +834,20 @@ async function buscarCriptos(f = fetch, agora = new Date(), chave = '') {
     }
   }
   return { atualizadoEm: agora.toISOString(), fonte: 'CoinGecko', precos };
+}
+
+/** Preço das 10 moedas em reais pela Coinbase: 1 real = X moeda, então o preço é 1 / X. */
+async function buscarCriptosCoinbase(f = fetch, agora = new Date()) {
+  const r = await f('https://api.coinbase.com/v2/exchange-rates?currency=BRL', { headers: { accept: 'application/json', 'user-agent': 'CarteiraJF/1.0 (app pessoal de finanças)' } });
+  if (!r.ok) throw new Error(`Coinbase ${r.status}`);
+  const taxas = (await r.json())?.data?.rates || {};
+  const precos = {};
+  for (const c of CRIPTOS) {
+    const x = Number(taxas[c.simbolo]);
+    if (Number.isFinite(x) && x > 0) precos[c.simbolo] = { brl: Math.round((1 / x) * 100) / 100 };
+  }
+  if (!Object.keys(precos).length) throw new Error('Coinbase sem preços');
+  return { atualizadoEm: agora.toISOString(), fonte: 'Coinbase', precos };
 }
 
 /** Busca as criptos se já passou de um dos 3 horários do dia e esse turno ainda não rodou (o cron chama de 15 em 15). */
@@ -1195,4 +1213,4 @@ export default {
   },
 };
 
-export { mandarLembretes, endpointValido, atualizarMercadoSeHora, buscarCriptos, atualizarCriptosSeHora, mercadoRota, atualizarNoticiasSeHora, noticiasRota };
+export { mandarLembretes, endpointValido, atualizarMercadoSeHora, buscarCriptos, buscarCriptosCoinbase, atualizarCriptosSeHora, mercadoRota, atualizarNoticiasSeHora, noticiasRota };
