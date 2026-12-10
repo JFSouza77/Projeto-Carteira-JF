@@ -56,6 +56,9 @@ Mesma conta do Cloudflare do Perfil serve. Tudo dentro da pasta `servidor/`.
 6. **Selo de criador (opcional, 12/11):** depois de criar a sua conta no app, coloque o apelido dela em
    `CRIADOR_CONTAS` no `wrangler.toml` (ou nas variáveis do Worker no painel). Só essa conta, com a senha certa, faz o
    C.A.O.S. te tratar como criador; digitar "JF" no nome não vale. Crie a conta **antes** de pôr o apelido aqui.
+   Desde a 2.8.6.3 o apelido da lista é **reservado**: ninguém cria conta com ele. Se um dia precisar recriar a sua
+   (apagou a conta, por exemplo), ponha `CRIADOR_PODE_CRIAR` com o seu apelido nas variáveis do Worker, crie a conta
+   no app e apague essa variável logo depois.
 7. Publicar:
    ```bash
    npx wrangler deploy

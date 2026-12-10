@@ -965,6 +965,12 @@ async function contaCriar(req, env) {
   if (nomeImproprio(apelido)) throw new ErroHttp(400, 'Esse apelido não dá. Escolha outro, por favor.');
   await limiteTentativas(req, env, apelido);
   if (await env.CARTEIRA_KV.get(`conta:${apelido}`)) throw new ErroHttp(409, 'Esse apelido já tem conta. Se for seu, toque em Entrar.');
+  // 2.8.6.3 (auditoria do GPT, 11/12): o selo de criador vem do apelido. Se a conta do criador não existir (ou for
+  // apagada), qualquer um criaria "jf" e ganharia o selo. Apelido de criador só vira conta nova com a variável
+  // CRIADOR_PODE_CRIAR igual a ele (o JF liga no Cloudflare, cria a conta e desliga).
+  if (contasCriador(env).includes(apelido) && String(env.CRIADOR_PODE_CRIAR || '').trim().toLowerCase() !== apelido) {
+    throw new ErroHttp(409, 'Esse apelido é reservado. Escolha outro, por favor.');
+  }
   const sal = hex(crypto.getRandomValues(new Uint8Array(16)));
   await env.CARTEIRA_KV.put(`conta:${apelido}`, JSON.stringify({ apelido, sal, hash: await hashSenha(senha, sal), iteracoes: ITERACOES, criada: Date.now() }));
   return novaSessao(env, apelido);

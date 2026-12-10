@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.8.6.3 Alfa | 11/12/2026 | (auditoria do GPT) lembrete lê também a Empresa (antes só o Pessoal); apelido de criador reservado no servidor (`CRIADOR_PODE_CRIAR` pra recriar; precisa de `wrangler deploy`); README reescrito; testes no GitHub Actions. |
 | 2.8.6.2 Alfa | 10/12/2026 | (André: "até R$ 10.000 é 130% do CDI e depois 120%") rendimento por faixa no cofrinho: em Contas → Editar ou no Chat; a estimativa usa a média. C.A.O.S. 3.6.6. |
 | 2.8.6.1 Alfa | 10/12/2026 | (André, Android: "com a conta não aparece adicionar cartão") data de nascimento com menos de 5 anos (ano de hoje no calendário do Android) é tratada como engano e não esconde mais o cartão; Contas explica quando o cartão está escondido pela idade. |
 | 2.8.6 Alfa | 10/12/2026 | Deixa Comigo: agendar conta pelo Chat ("tenho que pagar academia dia 11"); conta que outra pessoa paga (psicóloga, aluguel), fora da sobra e com o "já pagaram?"; print de banco, vale ou cartão que não está no app cria e anota; pontos (C6 Átomos, Meli Dólar) lidos no print; C.A.O.S. lembra o assunto da pergunta (pontos, cofrinho, câmbio, vencimento); avatar do topo do Chat igual ao da última fala; campo do Chat no iPhone acompanha o teclado. Servidor: precisa de `wrangler deploy`. C.A.O.S. 3.6.5. |

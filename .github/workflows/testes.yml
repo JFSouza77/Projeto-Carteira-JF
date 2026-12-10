@@ -1,0 +1,25 @@
+# 2.8.6.3 (auditoria do GPT, 11/12: "não encontrei CI no GitHub"): cada PR e cada merge na main roda os testes do
+# app e do servidor. Sem segredo nenhum: os testes usam chave e dados de mentira.
+name: Testes
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # alguns testes do app conferem o servidor (esquema da leitura de prints): as dependências dele vêm antes
+      - name: Dependências do servidor
+        run: cd servidor && npm ci
+      - name: App (motor, C.A.O.S. e PWA)
+        run: npm test
+      - name: Servidor
+        run: cd servidor && npm test
