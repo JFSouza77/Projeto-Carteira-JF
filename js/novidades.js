@@ -7,6 +7,25 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.8.6 Alfa',
+    data: '10/12/2026',
+    nome: 'Deixa Comigo',
+    t: 'Peça no Chat e o C.A.O.S. agenda a conta, acompanha o que outra pessoa paga e cria o que o print mostra.',
+    itens: [
+      '📅 Agendar pelo Chat: diga "tenho que pagar a academia dia 11". Eu crio o lembrete em Mês → Compromissos.',
+      '👪 Conta que outra pessoa paga: diga "meus pais pagam a psicóloga, 800 por mês". Fica fora da sua sobra.',
+      '🔔 Já pagaram?: todo mês eu pergunto dessa conta. Diga "já pagaram" no Chat ou toque em "Já foi pago" no Mês.',
+      '🏦 Print cria a conta: mande o saldo de um banco ou vale (LeCard…) que não está no app. Eu crio e anoto.',
+      '💳 Print cria o cartão: cartão que não está no app vira cartão novo com o limite e o usado do print.',
+      '🪙 Pontos pelo print: o print do C6 Átomos ou do Meli Dólar já vira a proposta de guardar.',
+      '🧠 Lembro da pergunta: respondi "quantos pontos?" e você disse "791,42"? Eu sei que é do C6.',
+    ],
+    qol: [
+      '😊 Rosto igual: o avatar do topo do Chat é o mesmo da última fala do C.A.O.S.',
+      '⌨️ Campo do Chat no iPhone: rolar a conversa com o teclado aberto não trava mais o campo.',
+    ],
+  },
+  {
     v: '2.8.5 Alfa',
     ate: '2.8.5.8',
     data: '09/12/2026',

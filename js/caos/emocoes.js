@@ -75,6 +75,7 @@ const EFEITO = {
   compromisso_vence: { ansiedade: 2, carinho: 0.5 },
   compromisso_atrasado: { ansiedade: 4, medo: 1.5, carinho: 1 },
   plano_do_mes: { alegria: 1.5, carinho: 1 },
+  conta_de_outro: { carinho: 1.5, curiosidade: 0.5 }, // 2.8.6
   confira_banco: { carinho: 1, curiosidade: 0.5 },
   carinho_conversa: { carinho: 1.5, curiosidade: 0.5 },
   ofensiva_marco: { alegria: 5, tedio: -1 },

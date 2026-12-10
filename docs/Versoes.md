@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.8.6 Alfa | 10/12/2026 | Deixa Comigo: agendar conta pelo Chat ("tenho que pagar academia dia 11"); conta que outra pessoa paga (psicóloga, aluguel), fora da sobra e com o "já pagaram?"; print de banco, vale ou cartão que não está no app cria e anota; pontos (C6 Átomos, Meli Dólar) lidos no print; C.A.O.S. lembra o assunto da pergunta (pontos, cofrinho, câmbio, vencimento); avatar do topo do Chat igual ao da última fala; campo do Chat no iPhone acompanha o teclado. Servidor: precisa de `wrangler deploy`. C.A.O.S. 3.6.5. |
 | 2.8.5.8 Alfa | 09/12/2026 | (JF, C6 com limite de R$ 700: "é como se tivesse um gasto que ainda não foi faturado") a explicação da diferença entre usado e fatura cita também a compra que ainda está processando. C.A.O.S. 3.6.4. |
 | 2.8.5.7 Alfa | 09/12/2026 | (JF: "o certo seria fatura aberta + limite restante = limite total") print do cartão sem limite total: fatura + restante é o piso; se passar do limite do app, vira o novo limite; se ficar abaixo, o C.A.O.S. explica que a diferença costuma ser parcela das próximas faturas. C.A.O.S. 3.6.3. |
 | 2.8.5.6 Alfa | 09/12/2026 | (JF, print do cartão C6: "ele enxerga, mas não anota o gasto e o saldo") o print que só mostra "Limite restante" e a fatura (sem limite total) usa o limite do cartão cadastrado: usado = limite − restante, e propõe acertar. Servidor: "Limite restante" = limite disponível (vai no próximo `wrangler deploy`). C.A.O.S. 3.6.2. |

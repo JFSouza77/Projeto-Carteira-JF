@@ -6,7 +6,7 @@ import { $, catById, dados, esc, renderizar, state } from '../estado.js';
 import { FORMAS, criarAvatar, formaPara, rostoDaForma } from '../avatar.js';
 import { aplicarVariante, expressaoNaFala, pararExpressao, varianteDaMsg } from '../avatar_variantes.js'; // 2.6.2 (JF, 07/12): 4 caras extras por emoção
 import { IDENTIDADE, SUGESTOES, ajeitarRapaz, comoChamar, conversar, curiosidadeDoGasto, humorParaIA, emocaoDoMomento, rostoAvulso, LEVA_MS } from '../caos/index.js';
-import { accountBalance, lancamentoNaConta, formatMoeda, moedaDaConta, saldoDePartida, contaDoPapel, textoPapel, createCompromisso, createIncome, createInvestimento, ajustarCartao, transferenciasNaDataDoGasto, accountLabel, createTransferencia, depoisDoSaldo, marcarRecebido, editarConta, editarLancamento, formatBRL, sugerirCategoria, toISODate, palpitePelaHora } from '../engine.js';
+import { accountBalance, createAccount, createCartao, lancamentoNaConta, formatMoeda, moedaDaConta, saldoDePartida, contaDoPapel, textoPapel, createCompromisso, createIncome, createInvestimento, ajustarCartao, transferenciasNaDataDoGasto, accountLabel, createTransferencia, depoisDoSaldo, marcarRecebido, editarConta, editarLancamento, formatBRL, sugerirCategoria, toISODate, palpitePelaHora } from '../engine.js';
 import * as conta from '../conta.js';
 import { assuntoDeDinheiro, contaCitada, cartaoDaFatura, categoriaPeloNome, lerPagamento, perguntaDePesquisaGeral, MEDIA_ESGOTADA, MEDIA_POR_DIA, PESADA_ESGOTADA, PESADA_USADA, respostaAcordando, respostaTextoLongo, textoLongoDemais, respostaForaDoFoco, respostaPapoLivre, seguirPagamento } from '../caos/conversa.js';
 import * as db from '../db.js';
@@ -18,10 +18,10 @@ import { ehRecusa, fatoDaRecusa, printRecusado } from '../caos/recusa.js'; // 3.
 import { ehInvestimentoFeito } from '../caos/investimento.js'; // 2.8.5
 import { propostaDoCartao } from '../caos/cartao_print.js'; // 2.8.5.1
 import { agendadosDaLeitura, perguntaDoAgendado } from '../caos/agendados.js'; // 3.5.0: agendamento no print
-import { PERGUNTA_SALDO, falaDoRendimento, pedeSaldo, propostaDeSaldos, rendimentoNovo, saldosDaLeitura, saldosDoTexto } from '../caos/saldo_foto.js'; // 3.4.8: print de saldo
+import { PERGUNTA_SALDO, falaDoRendimento, pedeSaldo, propostaDeSaldos, propostaDosPontos, rendimentoNovo, saldosDaLeitura, saldosDoTexto } from '../caos/saldo_foto.js'; // 3.4.8: print de saldo
 import * as ia from '../ia.js';
 import * as imagens from '../imagens.js';
-import { MENOS_MOVIMENTO, avatarFala, avatares, formaDaMsg, guardarMemoria, ic, narrate, onboardingResposta, pintarRosto, renderPerfil, setRosto } from '../app.js';
+import { MENOS_MOVIMENTO, avatarFala, avatares, formaDaMsg, guardarMemoria, ic, narrate, nomeForma, onboardingResposta, pintarRosto, renderPerfil, rostoAtual, setRosto } from '../app.js';
 import { onDelete, registrarEntrada, registrarGasto } from './lancar.js';
 import { guardarEmMeta, iniciarMeta, metaResposta, renderMes, salvarMetas } from './mes.js';
 import { renderContas } from './contas.js';
@@ -45,6 +45,8 @@ export function addMsg(msg) {
   // 2.7.5.1 (JF, 08/12: "ele tá com o ar de festeiro, mas respondeu com o economista; tá dissociado"): mensagem do
   // C.A.O.S. com assunto próprio (o Economista do cartão recusado e da dica do print) troca também o avatar do topo
   if (msg.de === 'caos' && !msg.temp && msg.assunto) pintarRosto(msg.rosto, msg.assunto);
+  // 2.8.6 (JF, 09/12: elfo no topo, robô no balão): a fala nasce com a forma que o topo mostra (a do assunto dela)
+  if (msg.de === 'caos' && !msg.temp && !msg.digitando && !msg.forma && rostoAtual.forma && (!msg.rosto || msg.rosto === rostoAtual.rosto || msg.assunto)) msg.forma = rostoAtual.forma;
   state.chat.push(msg);
   if (state.chat.length > 60) state.chat.splice(0, state.chat.length - 60);
   db.setMeta('chat', state.chat.filter(m => !m.temp).map(({ url, ...m }) => m)).catch(() => {});
@@ -113,6 +115,27 @@ function avatarDosBaloes(log) {
   }
 }
 
+// 2.8.6 (JF, 09/12: "o avatar que tá no chat e o avatar que tá lá no topo"): o topo do Chat mostra a mesma forma e a
+// mesma cara (a variação da emoção) do balão mais novo do C.A.O.S.
+let topoVar = 0;
+function topoIgualAoBalao() {
+  let i = state.chat.length - 1;
+  while (i >= 0 && !(state.chat[i].de === 'caos' && !state.chat[i].digitando)) i--;
+  if (i < 0) return;
+  const m = state.chat[i], f = formaDaMsg(m);
+  if (!FORMAS[f]) return;
+  const av = avatares.chat, el = $('#chat-avatar');
+  try {
+    const v = m.temp ? 0 : varianteDaMsg(i);
+    if (av && av.atual !== f) av.mostrar(f, { imediato: true });
+    else if (av && topoVar && !v) av.rosto(f); // estava com uma cara extra: volta pra cara da forma
+    if (el && v) aplicarVariante(el, f, v);
+    topoVar = v;
+  } catch { /* o avatar é enfeite: se falhar, a conversa segue */ }
+  setRosto($('#chat-face'), rostoDaForma(f, m.rosto, i));
+  $('#chat-mood').textContent = nomeForma(f);
+}
+
 export function renderChat() {
   const log = $('#chat-log');
   if (!state.chat.length) {
@@ -133,6 +156,7 @@ export function renderChat() {
     // leva o avatar da forma que fala, no lugar do rostinho de texto. O do balão mais novo é vivo (pisca, mexe e a boca
     // acompanha a fala); os de antes ficam parados (um retrato da forma), pra conversa longa não pesar no celular
     avatarDosBaloes(log);
+    topoIgualAoBalao();
   }
   const ult = [...state.chat].reverse().find(m => m.de === 'caos');
   const sug = ult?.sugestoes?.length ? ult.sugestoes : SUGESTOES.slice(0, 6);
@@ -453,6 +477,14 @@ export async function confirmarAcao(i, ok) {
     if (a.tipo === 'atualizar_saldo' && Array.isArray(a.itens)) { // 3.4.8: vários saldos de uma vez (print da corrente e da poupança)
       const feitas = [];
       for (const it of a.itens) {
+        // 2.8.6 (JF, 09/12: "não está cadastrado? crio e salvo pra ele"): conta nova com o saldo do print
+        if (it.criar && Number.isInteger(it.valorCents)) {
+          const nova = createAccount({ bank: it.criar.bank, subtipo: it.criar.subtipo || 'corrente', balanceCents: it.valorCents });
+          await db.put(db.STORES.accounts, nova);
+          state.accounts = [...state.accounts, nova];
+          feitas.push(`${accountLabel(nova)} (nova): ${formatBRL(it.valorCents)}`);
+          continue;
+        }
         const c = state.accounts.find(x => x.id === it.accountId);
         if (!c || !Number.isInteger(it.valorCents)) continue;
         const upd = { ...c, balanceCents: it.valorCents, balanceAt: Date.now() };
@@ -687,6 +719,31 @@ export async function confirmarAcao(i, ok) {
       addMsg({ de: 'caos', texto: `Pronto: ${accountLabel(novo)} com ${formatBRL(a.usadoCents)} usado. Pergunta "quanto tenho de limite?" que eu somo todos os cartões de novo.` });
       return;
     }
+    if (a.tipo === 'criar_cartao') { // 2.8.6 (JF, 09/12: "cartão não cadastrado no print: cria e já anota")
+      const volta = d => ((d - 1 + 31) % 31) + 1; // dia 3 - 7 = dia 27 (do mês anterior)
+      const venc = a.vencimentoDia || (a.fechamentoDia ? volta(a.fechamentoDia + 7) : 10);
+      const fech = a.fechamentoDia || volta(venc - 7);
+      let c;
+      try { c = createCartao({ bank: a.bank, limiteCents: a.limiteCents, fechamentoDia: fech, vencimentoDia: venc, usadoCents: a.usadoCents || 0 }); } catch (e) { return addMsg({ de: 'caos', texto: e.message }); }
+      await db.put(db.STORES.accounts, c);
+      state.accounts = [...state.accounts, c];
+      renderContas(); renderizar();
+      if (a.vencimentoDia) { addMsg({ de: 'caos', texto: `Pronto: ${accountLabel(c)} está em 🏦 Contas, com ${formatBRL(c.usadoInicialCents)} usado de ${formatBRL(c.limiteCents)}.` }); return; }
+      // sem o vencimento no print: pergunta, e a resposta curta ("dia 15") acerta o cartão (memória do C.A.O.S.)
+      guardarMemoria({ ...state.caosMemory, aguardando: { tipo: 'venc_cartao', accountId: c.id, nome: accountLabel(c), fechLido: !!a.fechamentoDia, em: Date.now() } });
+      addMsg({ de: 'caos', texto: `Pronto: ${accountLabel(c)} está em 🏦 Contas, com ${formatBRL(c.usadoInicialCents)} usado de ${formatBRL(c.limiteCents)}. Qual o dia do vencimento da fatura? Fala só o dia, tipo "dia 15". Por enquanto deixei dia ${venc}.`, sugestoes: ['Dia 5', 'Dia 10', 'Dia 15', 'Dia 20'] });
+      return;
+    }
+    if (a.tipo === 'dias_cartao') { // 2.8.6: a resposta do "qual o dia do vencimento?"
+      const c = state.accounts.find(x => x.id === a.accountId && x.tipo === 'cartao');
+      if (!c) return addMsg({ de: 'caos', texto: 'Não achei esse cartão. Confere em Contas?' });
+      const novo = { ...c, vencimentoDia: a.vencimentoDia, ...(a.fechamentoDia ? { fechamentoDia: a.fechamentoDia } : {}) };
+      await db.put(db.STORES.accounts, novo);
+      state.accounts = state.accounts.map(x => (x.id === novo.id ? novo : x));
+      renderContas(); renderizar();
+      addMsg({ de: 'caos', texto: `Acertei: ${accountLabel(novo)} fecha dia ${novo.fechamentoDia} e vence dia ${novo.vencimentoDia}. Eu te lembro antes de vencer.` });
+      return;
+    }
     if (a.tipo === 'criar_investimento') { // 2.8.5 (JF, 09/12): o investimento dito no Chat (ou lido no print) vai pra lista
       let inv;
       try { inv = createInvestimento(a.inv); } catch (e) { return addMsg({ de: 'caos', texto: e.message }); }
@@ -737,11 +794,26 @@ export async function confirmarAcao(i, ok) {
       return;
     }
     if (a.tipo === 'criar_compromisso') { // 3.5.0 (JF, 08/12): agendamento do print que é conta → Mês → Compromissos
-      const c = createCompromisso({ nome: a.nome, valorCents: a.valorCents, tipo: 'conta', categoryId: 'contas', dia: a.dia, cadaMeses: 1, inicioMes: a.inicioMes, accountId: a.accountId, vezes: a.vezes }, { categories: state.categories });
+      // 2.8.6 (JF, 10/12): também vem do chat ("tenho que pagar academia dia 11"), com categoria e, quando outra pessoa
+      // paga ("meus pais pagam a psicóloga"), o `pagaQuem`
+      const catId = a.categoryId && state.categories.some(x => x.id === a.categoryId) ? a.categoryId : 'contas';
+      const c = createCompromisso({ nome: a.nome, valorCents: a.valorCents || 0, tipo: 'conta', categoryId: catId, dia: a.dia, cadaMeses: 1, inicioMes: a.inicioMes, accountId: a.accountId, vezes: a.vezes, pagaQuem: a.pagaQuem }, { categories: state.categories });
       await db.put(db.STORES.compromissos, c);
       state.compromissos.push(c);
       renderMes(); renderizar();
-      addMsg({ de: 'caos', texto: `Pronto: "${c.nome}" está em 📅 Mês → Compromissos${a.vezes === 1 ? ', só essa vez' : ', todo mês'}. Quando pagar, me fala "paguei" ou toca em Lançar lá.` });
+      addMsg({ de: 'caos', texto: c.pagaQuem
+        ? `Pronto: "${c.nome}" está em 📅 Mês → Compromissos, pago por ${c.pagaQuem}. Não mexe no seu saldo; eu pergunto todo mês se já foi pago. Quando pagarem, me fala "já pagaram ${c.nome.toLowerCase()}".`
+        : `Pronto: "${c.nome}" está em 📅 Mês → Compromissos${a.vezes === 1 ? ', só essa vez' : ', todo mês'}. Quando pagar, me fala "paguei" ou toca em Lançar lá.` });
+      return;
+    }
+    if (a.tipo === 'quitar_compromisso') { // 2.8.6: "já pagaram a psicóloga": marca o mês como pago, sem lançar gasto
+      const c = state.compromissos.find(x => x.id === a.id);
+      if (!c) { addMsg({ de: 'caos', texto: 'Não achei mais esse compromisso. Confere em 📅 Mês → Compromissos?' }); return; }
+      const novo = { ...c, quitados: [...new Set([...(c.quitados || []), a.mes])] };
+      await db.put(db.STORES.compromissos, novo);
+      state.compromissos = state.compromissos.map(x => (x.id === c.id ? novo : x));
+      renderMes(); renderizar();
+      addMsg({ de: 'caos', texto: `Marquei: ${c.nome} deste mês está pago. Mês que vem eu pergunto de novo.` });
       return;
     }
     if (a.tipo === 'registrar_varios') {
@@ -864,18 +936,42 @@ export function ligarTeclado() {
   const vv = window.visualViewport;
   if (!vv) return;
   let aberto = false;
+  const bar = document.querySelector('.chat-bar');
+  // 2.8.6 (JF, 09/12: "se eu começo a olhar alguma coisa lá em cima da conversa e volto pra digitar, às vezes o campo
+  // de digitação buga, até eu sair e entrar de novo"): no iPhone, com o teclado aberto, rolar a conversa move a parte
+  // visível da tela (visualViewport) e a barra fixa fica pra trás: ela aparece num lugar e o toque cai em outro. A barra
+  // passa a acompanhar a parte visível (só transform, leve), em cima do teclado, onde quer que a pessoa role.
+  const colar = () => {
+    if (!bar) return;
+    const sobra = aberto ? Math.round(innerHeight - vv.height - vv.offsetTop) : 0;
+    const tr = sobra > 0 ? `translateY(${-sobra}px)` : '';
+    bar.style.transform = tr;
+    const anexo = document.querySelector('#chat-anexo'); // a foto anexada fica logo acima da barra: vai junto
+    if (anexo) anexo.style.transform = tr;
+  };
   const conferir = () => {
     const agora = innerHeight - vv.height > 140;
-    if (agora === aberto) return;
-    aberto = agora;
-    document.body.classList.toggle('teclado', aberto);
-    if (!aberto) requestAnimationFrame(() => { window.scrollTo(window.scrollX, window.scrollY + 1); window.scrollTo(window.scrollX, window.scrollY - 1); });
+    if (agora !== aberto) {
+      aberto = agora;
+      document.body.classList.toggle('teclado', aberto);
+      if (!aberto) requestAnimationFrame(() => { window.scrollTo(window.scrollX, window.scrollY + 1); window.scrollTo(window.scrollX, window.scrollY - 1); });
+    }
+    colar();
   };
   vv.addEventListener('resize', conferir);
+  vv.addEventListener('scroll', colar);
   document.addEventListener('focusout', () => setTimeout(() => {
     conferir();
     if (!document.activeElement?.matches?.('input, textarea, select')) window.scrollTo(window.scrollX, window.scrollY);
   }, 60));
+  // voltar pro app (trocou de app com o teclado aberto) recalcula, pra barra não ficar presa no meio
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(conferir, 120); });
+  // 2.8.6: tocar em qualquer lugar da barra (fora dos botões) põe o cursor no campo, mesmo se o iPhone errar o alvo
+  bar?.addEventListener('click', e => {
+    if (e.target.closest('button, label, input, textarea, a')) return;
+    const campo = document.querySelector('#chat-input');
+    if (campo && document.activeElement !== campo) campo.focus();
+  });
 }
 
 export function tirarAnexo() {
@@ -1003,7 +1099,7 @@ async function proporSaldoDasFotos(imgs, leituras, legenda) {
   if (!saldos.length) return false;
   // 3.5.0: sem banco na legenda, vale o banco/app que a IA leu no print
   const banco = contaCitada(legenda, state.accounts) || contaCitada(leituras.find(r => r?.banco)?.banco || '', state.accounts);
-  let { texto, acao } = propostaDeSaldos(saldos, { accounts: state.accounts, expenses: state.expenses, incomes: state.incomes, transferencias: state.transferencias, banco });
+  let { texto, acao } = propostaDeSaldos(saldos, { accounts: state.accounts, expenses: state.expenses, incomes: state.incomes, transferencias: state.transferencias, banco, bancoLido: leituras.find(r => r?.banco)?.banco || '' }); // 2.8.6: banco sem conta → cria
   // 3.5.1 (JF, 08/12: "Rendeu R$ 12,60 nos últimos 5 meses" no Mercado Pago): o C.A.O.S. comenta e guarda no raio-X da conta
   const rd = leituras.find(r => r?.rendimento_centavos > 0);
   if (rd) {
@@ -1062,6 +1158,9 @@ export async function fotosNoChat(arquivos, legenda = '') {
     const usados = new Set();
     for (const [k, r] of leituras.entries()) {
       if (!r) continue;
+      // 2.8.6: print com o saldo de C6 Átomos ou Meli Dólar: proposta de guardar (e, se o print não tinha mais nada, acabou)
+      const pp = propostaDosPontos(r.pontos, toISODate());
+      if (pp) { addMsg({ de: 'caos', ia: true, texto: pp.texto, acao: pp.acao }); if (!r.cartao && !(r.valor_centavos > 0) && !saldosDaLeitura(r).length) { usados.add(k); continue; } }
       if (r.cartao && (r.tipo === 'cartao' || !(r.valor_centavos > 0))) {
         const pc = propostaDoCartao({ ...r.cartao, banco: r.banco }, { accounts: state.accounts, expenses: state.expenses, incomes: state.incomes, transferencias: state.transferencias, today: toISODate(), legenda });
         if (pc) { addMsg({ de: 'caos', ia: true, texto: pc.texto, acao: pc.acao || undefined }); usados.add(k); continue; }
@@ -1129,6 +1228,12 @@ export async function fotoNoChat(arquivo, legenda = '') {
     state.chat = state.chat.filter(m => !m.temp);
     // 3.3.0: print de compra recusada não vira gasto
     if (printRecusado(r, legenda)) return avisarRecusa(r.valor_centavos, notaDoPrint(r));
+    // 2.8.6 (JF, 09/12): saldo de C6 Átomos ou Meli Dólar no print: proposta de guardar; se o print só tinha isso, pronto
+    const pp = propostaDosPontos(r.pontos, toISODate());
+    if (pp) {
+      addMsg({ de: 'caos', ia: true, texto: pp.texto, acao: pp.acao });
+      if (!r.cartao && !(r.valor_centavos > 0) && !saldosDaLeitura(r).length) return;
+    }
     // 2.8.5.1 (JF, 09/12, print do cartão PicPay): tela do cartão (limite, usado, disponível) acerta o cartão cadastrado
     if (r.cartao && (r.tipo === 'cartao' || !(r.valor_centavos > 0))) {
       const pc = propostaDoCartao({ ...r.cartao, banco: r.banco }, { accounts: state.accounts, expenses: state.expenses, incomes: state.incomes, transferencias: state.transferencias, today: toISODate(), legenda });

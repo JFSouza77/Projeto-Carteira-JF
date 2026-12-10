@@ -2451,6 +2451,32 @@ Object.assign(GERADORES, {
       ],
     },
   },
+  // 2.8.6 (JF, 10/12: "esse mês você tem que pagar a psicóloga. Já pagou?"): conta sua que outra pessoa paga
+  conta_de_outro: {
+    moldes: ['{abre} {fato} {fecho}', '{fato} {fecho}'],
+    abre: {
+      geral: ['Lembrete de família:', 'Só pra conferir:', 'Olha a agenda:', 'Pergunta rápida:', 'Pra não passar batido:'],
+      temNome: ['{nome}, lembrete:', 'Ei, {nome}:', '{nome}, só pra conferir:', '{nome}, pergunta rápida:', '{nome}, olha a agenda:'],
+    },
+    fato: {
+      geral: [
+        'Este mês tem {conta} ({valor}), por conta de {quem}.',
+        '{conta} deste mês ({valor}) ainda não está marcado como pago (fica com {quem}).',
+        'Tem {conta} este mês: {valor}, por conta de {quem}.',
+        '{conta}, {valor}, é deste mês. Fica com {quem}.',
+        'Este mês ainda falta marcar {conta} ({valor}), que fica com {quem}.',
+      ],
+    },
+    fecho: {
+      geral: [
+        'Já foi pago? Me fala "já pagaram" que eu marco.',
+        'Se já pagaram, me avisa que eu tiro o lembrete.',
+        'Confere com {quem} se já foi.',
+        'Não sai do seu saldo, mas é bom acompanhar.',
+        'Quando pagarem, me fala que eu marco como pago.',
+      ],
+    },
+  },
   plano_do_mes: {
     moldes: ['{abre} {fato}', '{fato} {fecho}'],
     abre: {

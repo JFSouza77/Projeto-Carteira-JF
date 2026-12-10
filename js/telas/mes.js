@@ -138,7 +138,8 @@ export function prepararFormCompromisso() {
 
 export function textoStatus(c) {
   if (!c.noMes) return `próxima vez: ${nomeMes(c.proximaVez).toLowerCase()}`;
-  if (c.status === 'pago') return `pago este mês (${formatBRL(c.pagoCents)})`;
+  // 2.8.6: conta de outra pessoa (ou mês marcado "já tinha pago") não tem lançamento: sem o "(R$ 0,00)"
+  if (c.status === 'pago') return c.pagaQuem ? `pago este mês (por ${c.pagaQuem})` : c.pagoCents > 0 ? `pago este mês (${formatBRL(c.pagoCents)})` : 'pago este mês';
   const parcial = c.parcial ? ` · pagou ${formatBRL(c.pagoCents)}, falta ${formatBRL(c.faltaCents)}` : '';
   // 2.6.5 (JF, 07/12): parcela do mês passado sem pagar: diz quando venceu e lembra dos juros
   if (c.anterior) return `venceu ${c.vencimento.slice(8, 10)}/${c.vencimento.slice(5, 7)}, há ${-c.diasParaVencer} ${-c.diasParaVencer === 1 ? 'dia' : 'dias'}: atraso gera juros e multa${parcial}`;
@@ -175,7 +176,7 @@ export function renderMes() {
   const itensEntrada = entradasMes.map(i => [`${dm(i.date)} · ${esc(srcById(i.sourceId)?.name || 'Entrada')}${i.note ? ` <small>${esc(i.note)}</small>` : ''}${i.accountId ? ` <small>${esc(contaNome(i.accountId))}</small>` : ''}`, formatBRL(i.amountCents)]);
   const porCat = summarizeMonth(state.expenses, state.categories, a.month).rows.filter(r => r.spentCents > 0).sort((x, y) => y.spentCents - x.spentCents);
   const itensGasto = porCat.map(r => [`${icCat(catById(r.id))} ${esc(r.name)}`, formatBRL(r.spentCents)]);
-  const itensComp = a.compromissos.filter(c => c.status !== 'pago').map(c => [`${esc(c.nome)} <small>${esc(textoStatus(c))}</small>`, formatBRL(c.faltaCents)]);
+  const itensComp = a.compromissos.filter(c => c.status !== 'pago' && !c.pagaQuem).map(c => [`${esc(c.nome)} <small>${esc(textoStatus(c))}</small>`, formatBRL(c.faltaCents)]);
   const itensPlanos = a.planos.filter(p => !p.feito).map(p => [esc(p.nome), formatBRL(p.valorCents)]);
   const linhas = [
     [a.baseTipo === 'orcamento' ? 'Orçamento do mês' : 'Entradas do mês', a.baseTipo ? formatBRL(a.baseCents) : 'nenhuma ainda', 'entrada',
@@ -197,16 +198,17 @@ export function renderMes() {
     return `
     <li class="${c.status}">
       <span class="comp-info"><span>${icCat(cat)} ${esc(c.nome)}</span>
-        <small>${esc(TIPOS_COMPROMISSO[c.tipo])} · ${rep}${c.dia ? ` · dia ${c.dia}` : ''} · ${esc(textoStatus(c))}</small></span>
+        <small>${esc(TIPOS_COMPROMISSO[c.tipo])} · ${rep}${c.dia ? ` · dia ${c.dia}` : ''}${c.pagaQuem ? ` · quem paga: ${esc(c.pagaQuem)}` : ''} · ${esc(textoStatus(c))}</small></span>
       <span class="num">${formatBRL(c.valorCents)}</span>
       <span class="comp-acoes">
-        ${c.noMes && c.status !== 'pago' ? `<button class="lancar" data-comp-lancar="${esc(c.id)}">Paguei · lançar</button>` : ''}
+        ${c.noMes && c.status !== 'pago' && !c.pagaQuem ? `<button class="lancar" data-comp-lancar="${esc(c.id)}">Paguei · lançar</button>` : ''}
+        ${c.noMes && c.status !== 'pago' && c.pagaQuem && !c.anterior ? `<button class="lancar" data-comp-quitado="${esc(c.id)}" data-mes="${esc(hoje.slice(0, 7))}">Já foi pago</button>` : ''}
         ${c.anterior ? `<button data-comp-quitado="${esc(c.id)}" data-mes="${esc(c.mesAnterior)}">Já tinha pago</button>` : `<button data-comp-del="${esc(c.id)}">Remover</button>`}
       </span>
     </li>`;
   }).join('') : '<li class="muted">Nenhum compromisso ainda. Adicione contas fixas, faturas e assinaturas.</li>';
 
-  const aPagar = sit.filter(c => c.noMes && c.status !== 'pago');
+  const aPagar = sit.filter(c => c.noMes && c.status !== 'pago' && !c.pagaQuem); // 2.8.6: o que outra pessoa paga não conta aqui
   $('#res-comp').textContent = sit.length ? (aPagar.length ? `${aPagar.length} a pagar · ${formatBRL(aPagar.reduce((t, c) => t + c.valorCents, 0))}` : 'tudo pago') : 'contas fixas';
   const pend = a.planos.filter(p => !p.feito);
   $('#res-planos').textContent = a.planos.length ? `${pend.length} a fazer` : 'o que vai comprar';

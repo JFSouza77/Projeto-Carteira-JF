@@ -200,20 +200,25 @@ export function avatarFala(textoOuMs) {
 export const nomeForma = f => (FORMAS[f]?.nome || 'calmo').replace(/^[^A-Za-zÀ-ú]+/, '').toLowerCase();
 export const formaDaMsg = m => (FORMAS[m.forma] ? m.forma : m.digitando ? 'pensando' : formaPara({ rosto: m.rosto, assunto: m.assunto }));
 
+// 2.8.6 (JF, 09/12, print: elfo no topo do Chat e robô no balão: "deixar mais sincronizado os rostinhos"): a forma que
+// está no topo agora; a fala nova do C.A.O.S. nasce com ela, e o topo do Chat segue sempre a última fala da conversa
+export const rostoAtual = { forma: null, rosto: null };
 export function pintarRosto(rosto, assunto = null) {
   const r = rosto || emocaoDoMomento(state.caosMemory, state.settings.mood).rosto
     || rostoAvulso(undefined, { mood: state.settings.mood, memory: state.caosMemory });
   const forma = formaPara({ rosto: r, assunto });
-  for (const k of ['caos', 'chat', 'painel']) avatares[k]?.mostrar(forma);
+  Object.assign(rostoAtual, { forma, rosto: r });
+  const temConversa = state.chat?.some(m => m.de === 'caos');
+  for (const k of ['caos', 'painel', ...(temConversa ? [] : ['chat'])]) avatares[k]?.mostrar(forma);
   // 2.1.3.2 (JF, 16/11): o rostinho segue o avatar (antes seguia a emoção e o avatar seguia o assunto: pensador + tímido)
   const rf = rostoDaForma(forma, r);
   setRosto($('#caos-face'), rf);
-  setRosto($('#chat-face'), rf);
+  if (!temConversa) setRosto($('#chat-face'), rf);
   setRosto($('#painel-face'), rf);
   $('#caos').style.setProperty('--emo-cor', rf.cor);
   if ($('#painel-mood')) $('#painel-mood').textContent = nomeForma(forma);
   $('#caos-mood').textContent = `· ${nomeForma(forma)}`;
-  $('#chat-mood').textContent = nomeForma(forma);
+  if (!temConversa) $('#chat-mood').textContent = nomeForma(forma);
 }
 
 // Anima todos os rostos na tela: troca os quadros, balança de leve, treme quando bravo (como no Perfil)
@@ -338,7 +343,7 @@ export const ICONE_FORMA = { dinheiro: 'f-dinheiro', pix: 'f-pix', debito: 'a-ca
 
 const ICONE_ALERTA = {
   categoria_estourada: 'i-alerta', orcamento_80: 'i-alerta', ritmo_alto: 'e-rendimento', mes_negativo: 'i-alerta', conta_negativa: 'i-contas',
-  delivery_repetido: 'c-delivery', sem_registro: 'i-relogio', compromisso_vence: 'i-mes', compromisso_atrasado: 'i-relogio', plano_do_mes: 'i-mes',
+  delivery_repetido: 'c-delivery', sem_registro: 'i-relogio', compromisso_vence: 'i-mes', compromisso_atrasado: 'i-relogio', plano_do_mes: 'i-mes', conta_de_outro: 'i-mes',
   saldo_baixo: 'i-contas', confira_banco: 'i-lupa', auditor_assinatura: 'c-streaming', cartao_limite: 'a-cartao', cartao_vence: 'a-cartao', a_receber: 'i-recibo', sem_conta: 'i-lupa', cofrinho_sem_rende: 'e-rendimento',
 };
 

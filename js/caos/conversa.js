@@ -1315,7 +1315,67 @@ function intencaoDosPontos(texto) {
   }
   return { intent: 'pontos_info', programa: prog.id, t };
 }
+const reaisTxt = c => (c / 100).toFixed(2).replace('.', ',');
+// 3.6.5: "anote/guarda/atualiza esses pontos" é pedido de anotar, não de explicação
+const PEDE_ANOTAR = /\b(anot|guard|salv|registr|atualiz|coloc|bot)[a-z]*\b/;
 const fmtPontos = n => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+
+// 2.8.6 (JF, 10/12: "pedi pra ele agendar que eu tenho que pagar a academia no dia 11, ele não fez isso… às vezes é muito
+// mais prático pedir pra ele"): "tenho que pagar X dia 11" vira um compromisso (a pessoa confirma).
+// 2.8.6 (JF, 10/12: "tem gastos que não sou eu que pago, mas pertencem a mim: psicóloga, R$ 800, quem paga são meus pais;
+// o aluguel, R$ 1.200, quem paga é minha mãe"): vira compromisso com "quem paga" (fica fora da sobra, mas com lembrete).
+const QUEM_PAGA = /\b(minha mae|meu pai|meus pais|minha avo|meu avo|meus avos|minha tia|meu tio|meus tios|minha esposa|meu marido|minha mulher|minha namorada|meu namorado|minha noiva|meu noivo|minha familia|minha irma|meu irmao|minha empresa|meu chefe|minha madrinha|meu padrinho|minha sogra|meu sogro)\b/;
+const PALAVRAS_MENSAIS = /\b(academia|aluguel|condominio|internet|luz|energia|agua|gas|telefone|celular|plano|mensalidade|escola|faculdade|curso|psicolog[oa]|terapia|terapeuta|personal|natacao|ingles|pensao|diarista|faxina|seguro|streaming|assinatura|financiamento|consorcio|iptu|ipva)\b/;
+// tira pedaços da frase normalizada mantendo as posições, pra o nome sair do texto original (com acento: "psicóloga")
+function nomeDoOriginal(orig, tn, tirar) {
+  let m = tn;
+  for (const re of tirar) m = m.replace(re, x => ' '.repeat(x.length));
+  let out = [...orig].map((c, i) => (m[i] === ' ' || m[i] === undefined ? ' ' : c)).join('').replace(/[,.;:!]+/g, ' ').replace(/\s+/g, ' ').trim();
+  // "conta de luz" fica inteiro; só cai o "de"/"no" que sobrou na ponta ("aluguel de 1200" → "aluguel")
+  const ponta = /^(de|do|da|dos|das|no|na|e|pra|para|um|uma|em)$/i;
+  const ws = out.split(' ');
+  while (ws.length && ponta.test(norm(ws[0]))) ws.shift();
+  while (ws.length && ponta.test(norm(ws[ws.length - 1]))) ws.pop();
+  out = ws.join(' ');
+  return out ? out[0].toUpperCase() + out.slice(1, 60) : '';
+}
+function intencaoAgenda(texto, opcoes = {}) {
+  const orig = String(texto);
+  const chars = [...orig].map(c => { const n = c.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); return n.length === 1 ? n : '_'; });
+  const tn = chars.join('');
+  if (/\?/.test(tn) || /^\s*(como|onde|quando|qual|quanto|quais|o que|sera)\b/.test(tn)) return null;
+  const quemM = tn.match(QUEM_PAGA);
+  // "já pagaram a psicóloga", "minha mãe já pagou o aluguel", "a psicóloga já foi paga"
+  if (/\b(ja pagaram|ja pagou|ja foi pag[oa]|foi pag[oa] ja|ja paguei)\b/.test(tn) && (quemM || /\bja pagaram\b|\bfoi pag[oa]\b/.test(tn))) {
+    return { intent: 'quitar_de_outro', t: tn };
+  }
+  const outroPaga = quemM && /\b(paga|pagam|banca|bancam|cobre|cobrem|arca|arcam|que paga|quem paga)\b/.test(tn) && !/\b(pagou|pagaram|paguei)\b/.test(tn);
+  const diaM = tn.match(/\b(?:no |todo |nos |todos os )?dias? (\d{1,2})\b/);
+  const pedeAgenda = /\b(tenho que|tenho de|preciso|vou ter que|vou precisar|lembra|lembrar|lembre|me lembra|agenda|agendar|agende|marca|marcar|anota|anotar)\b[a-z ]*\bpaga(r|mento)?\b/.test(tn)
+    || /\b(agenda|agendar|agende)\b/.test(tn) || /\bvence (todo )?dia\b/.test(tn);
+  if (!outroPaga && !(pedeAgenda && diaM)) return null;
+  if (!outroPaga && /\b(cartao|fatura)\b/.test(tn)) return null; // fatura do cartão já tem o lembrete dela, em Contas
+  const dia = diaM ? Number(diaM[1]) : null;
+  if (dia != null && !(dia >= 1 && dia <= 31)) return null;
+  // valor: o número que não é o dia ("academia dia 11 de 120", "aluguel de 1.200")
+  const semDia = tn.replace(/\b(?:no |todo |nos |todos os )?dias? \d{1,2}\b/, ' ');
+  const vm = semDia.match(/(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)\s*(mil\b)?/);
+  let valorCents = 0;
+  if (vm) { let n = Number(vm[1].replace(/\./g, '').replace(',', '.')); if (vm[2]) n *= 1000; valorCents = Math.round(n * 100); }
+  const umaVez = /\b(so (dessa|desta|essa|esta|uma) vez|uma vez so|so esse mes|so este mes)\b/.test(tn);
+  const mensal = !umaVez && (outroPaga || /\b(todo mes|todos os meses|por mes|mensal|mensalmente|ao mes|todo dia \d)/.test(tn) || PALAVRAS_MENSAIS.test(tn));
+  const nome = nomeDoOriginal(orig, tn, [
+    QUEM_PAGA, /\b(?:no |todo |nos |todos os )?dias? \d{1,2}\b/g, /(r\$\s*)?\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|(r\$\s*)?\d+(?:,\d{1,2})?/g,
+    /\b(eu|tenho que|tenho de|preciso( de)?|vou ter que|vou precisar( de)?|me lembra( de)?|lembra( de)?|lembrar( de)?|lembre( de)?|agenda(r)?( o| a| que)?|agende|marca(r)?|anota(r)?|pagar|pagamento|paga|pagam|banca|bancam|cobre|cobrem|arca|arcam|com|que|quem|vence|vencimento|todo mes|todos os meses|por mes|mensal(mente)?|ao mes|reais|real|conto|mil|so (dessa|desta|essa|esta|uma) vez|uma vez so|so (esse|este) mes|pra mim|para mim|isso|esse|essa|mais ou menos|uns|umas|sempre|tambem)\b/g,
+    /\b(nao tem dia( fixo| certo)?|sem dia( fixo| certo)?|nao sei (o )?dia|nao sei quando vence|nao sei o valor)\b/g,
+    /\b(o|a|os|as|meu|minha|meus|minhas)\b/g,
+  ]);
+  if (!nome || nome.length < 2) return null;
+  // quem paga com o acento do jeito que a pessoa escreveu ("minha mãe" → "sua mãe")
+  const pessoa = quemM ? [...orig].slice(quemM.index, quemM.index + quemM[0].length).join('').toLowerCase().replace(/^minha\b/, 'sua').replace(/^meus\b/, 'seus').replace(/^meu\b/, 'seu') : '';
+  const cat = acharCategoria(tn, opcoes.categories || []);
+  return { intent: 'agendar_conta', t: tn, nome, valorCents, dia, mensal, pagaQuem: outroPaga ? pessoa : '', categoryId: cat?.id || null };
+}
 
 export function entender(texto, opcoes = {}) {
   const pts = intencaoDosPontos(texto);
@@ -1332,6 +1392,9 @@ export function entender(texto, opcoes = {}) {
     || /\b(acabou|acabaram|terminei|fim d)\w* (os |as |de )?(prints?|fotos?|comprovantes?)\b/.test(tl)) {
     return { valor: null, categoria: null, intent: 'lote_fim', t: texto };
   }
+  // 2.8.6 (JF, 10/12): agendar pelo chat, conta que outra pessoa paga e "já pagaram"
+  const ag = intencaoAgenda(texto, opcoes);
+  if (ag) return { valor: ag.valorCents || null, categoria: null, ...ag };
   // 2.8.5 (JF, 09/12: "comecei a investir, tá aqui o investimento que eu fiz"): investimento feito vira proposta
   if (ehInvestimentoFeito(texto)) return { valor: null, categoria: null, intent: 'investimento_feito', t: texto };
   const r = entenderBase(texto, opcoes);
@@ -2871,7 +2934,8 @@ export function responder(intencao, dados, opcoes = {}) {
   const tLimpo = String(intencao.t || '').replace(/\b\d+(?:[.,]\d+)*\b/g, ' ').replace(/(us\$|u\$|€|£|\bdolar(es)?\b|\bdollars?\b|\busd\b|\beuros?\b|\beur\b|\blibras?\b|\bgbp\b|\bpesos?\b|\bargentinos?\b|\bcanadenses?\b)/g, ' ').replace(/\s+/g, ' ').trim();
   if (!(cot > 0)) {
     if (intencao.intent === 'registrar_entrada') {
-      return { fato: `Recebeu ${origTxt} (${info.nome.toLowerCase()}). Quanto caiu em reais? Me fala tipo "recebi 540" que eu anoto em reais. Se o dinheiro ficou numa conta lá fora, cadastre ela em 🏦 Contas como conta internacional.`, cru: true, sugestoes: [] };
+      return { fato: `Recebeu ${origTxt} (${info.nome.toLowerCase()}). Quanto caiu em reais? Me fala tipo "recebi 540" que eu anoto em reais. Se o dinheiro ficou numa conta lá fora, cadastre ela em 🏦 Contas como conta internacional.`, cru: true, sugestoes: [],
+        aguardar: { tipo: 'refazer', modelo: 'recebi {r}', intents: ['registrar_entrada'], numero: true } }; // 3.6.5: "540" sozinho completa
     }
     return { fato: `Foi em ${info.nome.toLowerCase()} (${origTxt}). Quanto deu em reais? Olha na fatura ou no app do banco e me manda só o valor em reais, que eu anoto. Eu não chuto a conversão porque o banco soma IOF e spread.`,
       cru: true, sugestoes: [], aguardar: { tipo: 'valor_gasto', t: tLimpo || intencao.t, categoria: intencao.categoria || null } };
@@ -3259,7 +3323,9 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
             cru: true, sugestoes: [], acao: { tipo: 'guardar_pontos', programa: prog.id, nome: prog.nome, em: prog.em, pontos: n, data: today, emReais: true } };
         }
         const tem = salvo ? ` Da última vez você me disse ${brl(salvo.pontos)} em Meli Dólar (dia ${Number(salvo.data.slice(8, 10))}/${Number(salvo.data.slice(5, 7))}); hoje pode estar um pouco diferente, porque acompanha o dólar.` : ' Me fala quanto tem, tipo "tenho 25 reais em Meli Dólar", que eu guardo à parte do saldo.';
-        return { fato: `O Meli Dólar é o dólar digital do Mercado Pago (uma stablecoin: 1 Meli Dólar vale mais ou menos 1 dólar). Você ganha de cashback em compras no Mercado Livre ou compra no app. Não é ponto nem dinheiro na conta: o valor em reais sobe e desce com o dólar.${tem} ${prog.dica}`, cru: true, sugestoes: [] };
+        // 3.6.5: pediu o número, guarda o assunto pra resposta curta ("tenho 25") completar
+        if (!salvo && PEDE_ANOTAR.test(intencao.t)) return { fato: 'Quanto você tem de Meli Dólar, em reais? Fala só o número, tipo "25,40".', cru: true, sugestoes: [], aguardar: { tipo: 'pontos_valor', nome: prog.nome } };
+        return { fato: `O Meli Dólar é o dólar digital do Mercado Pago (uma stablecoin: 1 Meli Dólar vale mais ou menos 1 dólar). Você ganha de cashback em compras no Mercado Livre ou compra no app. Não é ponto nem dinheiro na conta: o valor em reais sobe e desce com o dólar.${tem} ${prog.dica}`, cru: true, sugestoes: [], ...(salvo ? {} : { aguardar: { tipo: 'pontos_valor', nome: prog.nome } }) };
       }
       if (intencao.intent === 'pontos_guardar') {
         return { fato: `Anotar ${fmtPontos(n)} pontos ${prog.em} ${prog.nome}? Ponto não é dinheiro na conta: fica guardado à parte e não mexe no seu saldo.${vale(n)}${prog.id === 'c6_atomos' ? ' Quando trocar por cashback, me fala "recebi 20 de cashback do C6" que eu anoto como entrada.' : ''}`,
@@ -3269,7 +3335,11 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
         ? 'O C6 Átomos é o programa de pontos do C6: você ganha pontos usando o cartão de crédito (quanto mais alto o cartão ou o plano, mais pontos por dólar gasto). Os pontos não são dinheiro: viram dinheiro quando você troca.'
         : `${prog.nome} é um programa de pontos/milhas: viram desconto, passagem ou produto quando você troca.`;
       const tem = salvo ? ` Da última vez você me disse ${fmtPontos(salvo.pontos)} pontos (dia ${Number(salvo.data.slice(8, 10))}/${Number(salvo.data.slice(5, 7))}).${vale(salvo.pontos)}` : ` Me fala quantos tem, tipo "tenho 800 pontos ${prog.em} ${prog.nome}", que eu guardo e faço a conta.`;
-      return { fato: `${base}${tem} ${prog.dica}`, cru: true, sugestoes: [] };
+      // 3.6.5 (JF, 09/12: "Anote esses pontos do C6" ganhou a explicação toda e, na resposta "Tenho 791,42 pontos", o
+      // C.A.O.S. já tinha esquecido do C6): pedido de anotar sem número pergunta só quantos; e a pergunta guarda o assunto.
+      const espera = { tipo: 'pontos_valor', nome: prog.nome };
+      if (PEDE_ANOTAR.test(intencao.t)) return { fato: `Quantos pontos você tem ${prog.em} ${prog.nome}? Fala só o número, tipo "791,42".${salvo ? ` Da última vez eram ${fmtPontos(salvo.pontos)}.` : ''}`, cru: true, sugestoes: [], aguardar: espera };
+      return { fato: `${base}${tem} ${prog.dica}`, cru: true, sugestoes: [], aguardar: espera };
     }
     case 'cofrinho_mover': {
       // 2.8.4.6 (JF, 08/12): guardar no cofrinho / tirar do cofrinho = transferência entre contas suas
@@ -3277,7 +3347,10 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       const cofs = accs.filter(ehCofrinho);
       if (!cofs.length) return { fato: 'Você ainda não tem cofrinho cadastrado. Cria em 🏦 Contas (tipo Cofrinho) que daí eu movo o dinheiro pra ele.', cru: true, sugestoes: [] };
       const cof = cofrinhoDoTexto(intencao.t, accs);
-      if (!cof) return { fato: `Você tem ${cofs.length} cofrinhos: ${cofs.map(accountLabel).join(', ')}. Me fala qual, tipo "guardei 50 no cofrinho do ${cofs[0].bank || 'banco'}".`, cru: true, sugestoes: [] };
+      // 3.6.5 (varredura do contexto, pedido do JF 09/12): a pergunta "qual?" guarda o pedido; "o do Nubank" completa
+      const verbo = intencao.sentido === 'tirar' ? 'tirei' : 'guardei';
+      if (!cof) return { fato: `Você tem ${cofs.length} cofrinhos: ${cofs.map(accountLabel).join(', ')}. Me fala qual, tipo "guardei 50 no cofrinho do ${cofs[0].bank || 'banco'}".`, cru: true,
+        sugestoes: cofs.slice(0, 4).map(c => c.bank || accountLabel(c)), aguardar: { tipo: 'refazer', modelo: `${verbo} ${reaisTxt(intencao.valor)} ${intencao.sentido === 'tirar' ? 'do' : 'no'} cofrinho do {r}`, intents: ['cofrinho_mover'] } };
       const outras = accs.filter(a => !ehCofrinho(a) && !ehContaBeneficio(a));
       const semCof = intencao.t.replace(/\b(cofrinhos?|caixinhas?|porquinho)( d[aeo]s? [a-z0-9 ]+?)?(?= pr[ao]\b| para\b| no\b| na\b|$)/, ' ');
       const citada = acharConta(` ${semCof} `, outras);
@@ -3286,7 +3359,9 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       const guardar = intencao.sentido !== 'tirar';
       if (!conta) {
         return { fato: guardar ? `De qual conta saiu o dinheiro pro ${accountLabel(cof)}? Fala tipo "guardei ${formatBRL(intencao.valor)} do Nubank no cofrinho".`
-          : `Pra qual conta voltou o dinheiro do ${accountLabel(cof)}? Fala tipo "tirei ${formatBRL(intencao.valor)} do cofrinho pro Nubank".`, cru: true, sugestoes: [] };
+          : `Pra qual conta voltou o dinheiro do ${accountLabel(cof)}? Fala tipo "tirei ${formatBRL(intencao.valor)} do cofrinho pro Nubank".`, cru: true,
+          sugestoes: outras.slice(0, 4).map(accountLabel), // 3.6.5: a resposta "Nubank" completa o pedido
+          aguardar: { tipo: 'refazer', intents: ['cofrinho_mover'], modelo: guardar ? `guardei ${reaisTxt(intencao.valor)} do {r} no cofrinho do ${cof.bank || cof.nickname}` : `tirei ${reaisTxt(intencao.valor)} do cofrinho do ${cof.bank || cof.nickname} pro {r}` } };
       }
       const de = guardar ? conta : cof, para = guardar ? cof : conta;
       return { fato: guardar
@@ -3413,7 +3488,7 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
     case 'gasto_sem_valor': {
       // "paguei o aluguel": se é uma conta fixa cadastrada e ainda não paga este mês, propõe lançar ela (16/11)
       const fixa = situacaoCompromissos(dados.compromissos || [], expenses, today)
-        .find(c => c.noMes && c.status !== 'pago' && norm(c.nome).length >= 3 && intencao.t.includes(norm(c.nome)));
+        .find(c => c.noMes && c.status !== 'pago' && !c.pagaQuem && norm(c.nome).length >= 3 && intencao.t.includes(norm(c.nome))); // 2.8.6: a de outra pessoa não vira gasto seu
       if (fixa && /\b(paguei|quitei|pago|ja paguei)\b/.test(intencao.t)) {
         const comp = (dados.compromissos || []).find(c => c.id === fixa.id) || fixa;
         return { fato: `Lançar ${fixa.nome} como pago: ${formatBRL(fixa.faltaCents)}? Se o valor foi outro, me fala tipo "paguei ${norm(fixa.nome)} 1350".`, cru: true, sugestoes: [],
@@ -3865,6 +3940,43 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       return { gatilho: 'proposta_registro', vars: { valor: novo, categoria: 'seu novo nome' },
         fato: `Quer que eu passe a te chamar de ${novo}?`, acao: { tipo: 'mudar_apelido', apelido: novo } };
     }
+    case 'agendar_conta': {
+      // 2.8.6 (JF, 10/12): "tenho que pagar academia no dia 11" / "meus pais pagam a psicóloga, 800 por mês"
+      const { nome, valorCents, dia, mensal, pagaQuem } = intencao;
+      const hoje = Number(today.slice(8, 10));
+      const mesAtual = today.slice(0, 7);
+      const [ay, am] = mesAtual.split('-').map(Number);
+      const proxMes = am === 12 ? `${ay + 1}-01` : `${ay}-${String(am + 1).padStart(2, '0')}`;
+      const inicioMes = dia != null && dia < hoje ? proxMes : mesAtual;
+      const catOk = intencao.categoryId && (categories || []).some(c => c.id === intencao.categoryId) ? intencao.categoryId : 'contas';
+      const ja = (compromissos || []).find(c => c.ativo && norm(c.nome) === norm(nome));
+      if (ja) return { fato: `${ja.nome} já está nos seus compromissos (📅 Mês → Compromissos)${ja.dia ? `, dia ${ja.dia}` : ''}. Se mudou alguma coisa, remove lá e me fala de novo.`, cru: true, sugestoes: [] };
+      const acao = { tipo: 'criar_compromisso', nome, valorCents, dia, inicioMes, vezes: mensal ? null : 1, categoryId: catOk, ...(pagaQuem ? { pagaQuem } : {}) };
+      const valorTxt = valorCents ? ` (${formatBRL(valorCents)}${mensal ? ' por mês' : ''})` : '';
+      const semValor = valorCents ? '' : ' Não sei o valor: se souber, me fala de novo com ele (tipo "academia dia 11, 120 reais"); senão fica sem valor, só o lembrete.';
+      if (pagaQuem) {
+        return { fato: `Anotar ${nome}${valorTxt}, pago por ${pagaQuem}? Não sai do seu saldo nem conta na sobra do mês, mas fica em 📅 Mês → Compromissos e eu te pergunto ${dia ? `perto do dia ${dia}` : 'todo mês (a partir do dia 10)'} se já foi pago.${semValor}`,
+          cru: true, sugestoes: [], acao };
+      }
+      const quando = inicioMes === mesAtual ? (dia === hoje ? 'hoje' : `dia ${dia}`) : `dia ${dia} do mês que vem`;
+      return { fato: `Agendar ${nome}${valorTxt} pra ${quando}${mensal ? ', todo mês' : ', só dessa vez'}? Fica em 📅 Mês → Compromissos e eu te lembro perto do vencimento.${mensal ? ' Se for só dessa vez, fala junto "só dessa vez".' : ' Se for todo mês, fala junto "todo mês".'}${semValor}`,
+        cru: true, sugestoes: [], acao };
+    }
+    case 'quitar_de_outro': {
+      // 2.8.6: "já pagaram a psicóloga" marca o mês como pago, sem lançar gasto (não saiu do seu bolso)
+      const sit = situacaoCompromissos(compromissos || [], expenses || [], today).filter(c => c.pagaQuem && c.noMes && c.status !== 'pago' && !c.anterior);
+      const palavras = intencao.t.split(/\s+/).filter(w => w.length >= 4);
+      const bate = sit.filter(c => palavras.some(w => norm(c.nome).includes(w.replace(/[^a-z]/g, '').slice(0, 6))));
+      // sem nome na frase ("já pagaram", "minha mãe já pagou") vale a única que está esperando; com nome, só a que bate
+      const resto = intencao.t.replace(QUEM_PAGA, ' ').replace(/\b(ja|pagaram|pagou|paguei|foi|pag[oa]|o|a|os|as|meu|minha|meus|minhas|de|do|da|desse|deste|mes|tambem|sim|e|ele|ela|eles|elas)\b/g, ' ').replace(/[^a-z ]/g, ' ').trim();
+      const alvo = bate.length === 1 ? bate[0] : sit.length === 1 && !bate.length && !resto ? sit[0] : null;
+      if (!alvo) {
+        if (!sit.length || (resto && !bate.length)) return { fato: 'Não achei essa conta entre as que outra pessoa paga e estão esperando este mês. Se quiser que eu acompanhe uma, fala tipo "meus pais pagam a psicóloga, 800 por mês".', cru: true, sugestoes: [] };
+        return { fato: `Qual delas? ${sit.map(c => c.nome).join(', ')}. Fala tipo "já pagaram ${sit[0].nome.toLowerCase()}".`, cru: true, sugestoes: sit.slice(0, 4).map(c => `Já pagaram ${c.nome.toLowerCase()}`) };
+      }
+      return { fato: `Marcar ${alvo.nome} deste mês como pago (por ${alvo.pagaQuem})? Não lanço gasto nenhum: só tiro o lembrete.`, cru: true, sugestoes: [],
+        acao: { tipo: 'quitar_compromisso', id: alvo.id, mes: today.slice(0, 7), nome: alvo.nome } };
+    }
     case 'pagar': {
       // fatura do cartão entra sozinha (achado do GPT, 12/11), menos se a pessoa já cadastrou essa fatura como
       // compromisso (aí não conta duas vezes). Fatura não vira proposta de gasto: as compras já foram lançadas;
@@ -3879,14 +3991,18 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       const dicaFatura = faturas.length ? ' Pagou a fatura? Marca em Contas, no cartão, em "Paguei a fatura".' : '';
       const sit = situacaoCompromissos(compromissos, expenses, today).filter(c => c.noMes);
       if (!compromissos.length && !faturas.length) return { fato: 'Você ainda não cadastrou compromissos. Na aba 📅 Mês dá pra pôr contas fixas, faturas, assinaturas e planos que se repetem, e eu lembro dos vencimentos.', sugestoes: ['O que planejei pro mês?'] };
-      const abertos = sit.filter(c => c.status !== 'pago');
+      // 2.8.6: conta que outra pessoa paga sai da soma (não é do seu bolso) e aparece à parte, só pra acompanhar
+      const deOutro = sit.filter(c => c.status !== 'pago' && c.pagaQuem);
+      const notaOutro = deOutro.length ? ` Por conta de outra pessoa: ${deOutro.map(c => `${c.nome} (${c.pagaQuem})`).join('; ')}. Quando pagarem, me fala "já pagaram".` : '';
+      const abertos = sit.filter(c => c.status !== 'pago' && !c.pagaQuem);
+      if (!abertos.length && !faturas.length && deOutro.length) return { fato: `Do seu bolso, tudo pago este mês!${notaOutro}`, sugestoes: ['Cabe no mês?'] };
       if (!abertos.length && !faturas.length) return { fato: `Tudo pago este mês! ${sit.length} ${sit.length === 1 ? 'compromisso' : 'compromissos'} em dia.`, sugestoes: ['Cabe no mês?'] };
       const lista = [...abertos.map(c => `${c.nome} ${formatBRL(c.faltaCents)}${c.parcial ? ' que falta' : ''}${c.diaNoMes ? ` (${c.status === 'atrasado' ? `venceu dia ${c.diaNoMes}` : `dia ${c.diaNoMes}`})` : ''}`), ...txtFaturas].join('; ');
       const total = abertos.reduce((a, c) => a + c.faltaCents, 0) + totalFaturas;
       const prox = abertos.find(c => c.status === 'atrasado') || abertos[0];
-      if (!prox) return { fato: `Falta pagar ${formatBRL(total)}: ${lista}.${dicaFatura}`, sugestoes: ['Cabe no mês?'] };
+      if (!prox) return { fato: `Falta pagar ${formatBRL(total)}: ${lista}.${dicaFatura}${notaOutro}`, sugestoes: ['Cabe no mês?'] };
       return {
-        fato: `Falta pagar ${formatBRL(total)} este mês: ${lista}. Já pagou ${prox.nome}? Se sim, confirma que eu lanço.${dicaFatura}`,
+        fato: `Falta pagar ${formatBRL(total)} este mês: ${lista}. Já pagou ${prox.nome}? Se sim, confirma que eu lanço.${dicaFatura}${notaOutro}`,
         acao: { tipo: 'registrar_gasto', amountCents: prox.faltaCents || prox.valorCents, categoryId: prox.categoryId, date: today, note: prox.nome, compromissoId: prox.id, accountId: prox.accountId },
         sugestoes: ['Cabe no mês?', 'O que planejei pro mês?'],
       };
@@ -3894,7 +4010,7 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
     case 'planos': {
       const a = analisarPlanejamento(dados, today);
       // 06/11: "o que mais eu tenho planejado?" mostra os planos E o que ainda falta pagar no mês
-      const abertos = a.compromissos.filter(c => c.status !== 'pago');
+      const abertos = a.compromissos.filter(c => c.status !== 'pago' && !c.pagaQuem); // 2.8.6
       const contas = abertos.length ? ` Compromissos que faltam: ${abertos.map(c => `${c.nome} ${formatBRL(c.faltaCents)}${c.diaNoMes ? ` (dia ${c.diaNoMes})` : ''}`).join('; ')}.` : '';
       if (!a.planos.length && !abertos.length) return { fato: 'Nada planejado ainda pra este mês. Na aba 📅 Mês você lista o que quer comprar ou gastar, com valores, e eu calculo se cabe.', sugestoes: ['O que tenho pra pagar?'] };
       const lista = a.planos.map(p => `${p.feito ? '✔ ' : ''}${p.nome} ${formatBRL(p.valorCents)}`).join('; ');

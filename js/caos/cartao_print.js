@@ -3,6 +3,7 @@
 // cartão cadastrado. Usa a mesma regra do "Ajustar pelo banco" de Contas (ajustarCartao: o que já foi lançado no cartão
 // é descontado, pra não contar duas vezes). Pura: só propõe; quem grava é a UI, depois do Confirmar.
 import { accountLabel, comReforco, faturaDoCartao, formatBRL, toISODate } from '../engine.js';
+import { nomeDoBanco } from './saldo_foto.js';
 
 const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
@@ -48,6 +49,20 @@ export function cartaoDoPrint(accounts = [], { banco = '', legenda = '' } = {}) 
   return escolher(cartoes.filter(a => a.nickname && tem(tl, a.nickname) && (tb.trim() === '' || bancoBate(a, tb))));
 }
 
+const diaOk = x => (Number.isInteger(x) && x >= 1 && x <= 31 ? x : null);
+function cartaoNovo(lido, bank, num, disp, fat) {
+  const estimado = !num;
+  const limiteCents = num ? num.totalCents : disp + fat;
+  const usadoCents = num ? num.usadoCents : fat;
+  const fech = diaOk(lido.fechamento_dia), venc = diaOk(lido.vencimento_dia);
+  const dias = [fech ? `fecha dia ${fech}` : '', venc ? `vence dia ${venc}` : ''].filter(Boolean).join(' e ');
+  const falta = !venc ? ' Depois de confirmar, te pergunto o dia do vencimento.' : !fech ? ' O fechamento não aparece no print: coloquei 7 dias antes do vencimento, o mais comum; se for outro, ajusta em 🏦 Contas.' : '';
+  return {
+    texto: `Li o cartão ${bank}, e ele ainda não está nas suas contas. Crio e já anoto: limite ${formatBRL(limiteCents)}${estimado ? ' (fatura + limite restante: o limite de verdade pode ser maior, porque parcela das próximas faturas também ocupa o limite; se souber o certo, ajusta em 🏦 Contas)' : ''}, usado ${formatBRL(usadoCents)}${dias ? `, ${dias}` : ''}.${falta} Confirma aí embaixo.`,
+    acao: { tipo: 'criar_cartao', bank, limiteCents, usadoCents, fechamentoDia: fech, vencimentoDia: venc },
+  };
+}
+
 /** { texto, acao } pra mensagem do C.A.O.S. depois de ler o print do cartão. */
 export function propostaDoCartao(lido, { accounts = [], expenses = [], incomes = [], transferencias = [], today = toISODate(), legenda = '' } = {}) {
   if (!lido || typeof lido !== 'object') return null;
@@ -65,6 +80,11 @@ export function propostaDoCartao(lido, { accounts = [], expenses = [], incomes =
     const total = Math.max(cartao.limiteCents + ref, disp + fat);
     num = numerosDoCartao({ ...lido, limite_total_centavos: total }); doApp = !!num;
   }
+  // 2.8.6 (JF, 09/12: "cartão não está cadastrado? vou criar e salvar pra ele… se o print não mostra o total, o limite
+  // é a fatura + o restante, avisando que pode ser maior por causa das parcelas; o fechamento vem do print e o vencimento
+  // eu pergunto"): cartão novo, a pessoa confirma
+  const bancoNovo = !cartao && !opcoes.length && nomeDoBanco(lido.banco || '');
+  if (bancoNovo && (num || disp)) return cartaoNovo(lido, bancoNovo, num, disp, fat);
   if (!num) {
     if (!disp) return null;
     return { texto: `Li o cartão ${lido.banco || 'do print'}: limite disponível de ${formatBRL(disp)}${lido.fatura_atual_centavos > 0 ? ` e fatura de ${formatBRL(lido.fatura_atual_centavos)}` : ''}. ${opcoes.length ? `Você tem ${opcoes.length} cartões desse banco: ${opcoes.map(accountLabel).join(', ')}. Manda o print de novo com a legenda dizendo qual, tipo "${accountLabel(opcoes[0])}".` : 'O print não mostra o limite total e eu não achei esse cartão cadastrado. Cadastra em 🏦 Contas → Cartões com o limite total e manda o print de novo, que eu acerto o usado.'}`, acao: null };

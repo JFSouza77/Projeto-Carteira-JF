@@ -1292,7 +1292,7 @@ export function forecastMonth(expenses, month, today = toISODate(), compromissos
   // P9 (vistoria do JF, 12/11): conta fixa e assinatura do mês que ainda não caíram (ex.: cobrança no cartão lá pelo
   // dia 20) já entram na previsão, em vez de aparecerem de surpresa no fim do mês. Só no mês atual.
   const pendentesCents = monthKey(today) === month
-    ? situacaoCompromissos(compromissos, expenses, today).filter(c => c.noMes && c.status !== 'pago').reduce((t, c) => t + c.faltaCents, 0)
+    ? situacaoCompromissos(compromissos, expenses, today).filter(c => c.noMes && c.status !== 'pago' && !c.pagaQuem).reduce((t, c) => t + c.faltaCents, 0) // 2.8.6: o que outra pessoa paga não sai do seu bolso
     : 0;
   return { spentCents: spent, fixosCents: fixos, pendentesCents, perDayCents: Math.round(perDay),
     projectedCents: Math.round(fixos + perDay * total) + pendentesCents, day, daysTotal: total };
@@ -1438,6 +1438,16 @@ export function analyze({ expenses, incomes = [], categories, accounts = [], com
   }
 
   for (const c of situacaoCompromissos(compromissos, expenses, today)) {
+    // 2.8.6 (JF, 10/12: "vai te lembrar: esse mês tem a psicóloga. Já pagou?"): conta que outra pessoa paga ganha o
+    // lembrete dela (sem "lança o gasto", que não saiu do seu bolso). Com dia: perto do vencimento ou depois dele;
+    // sem dia fixo: a partir do dia 10.
+    if (c.pagaQuem) {
+      const hojeN = Number(today.slice(8, 10));
+      if (c.noMes && c.status !== 'pago' && (c.diaNoMes != null ? c.diasParaVencer <= 3 : hojeN >= 10)) {
+        out.push({ type: 'conta_de_outro', severity: 'baixa', compromissoId: c.id, nome: c.nome, valorCents: c.valorCents, quem: c.pagaQuem, dia: c.diaNoMes, days: c.diasParaVencer });
+      }
+      continue;
+    }
     if (c.status === 'atrasado') {
       // 2.6.5: a parcela do mês passado diz o dia com o mês ("venceu dia 30/11")
       out.push({ type: 'compromisso_atrasado', severity: 'alta', compromissoId: c.id, nome: c.nome, valorCents: c.faltaCents || c.valorCents, dia: c.anterior ? `${c.diaNoMes}/${c.vencimento.slice(5, 7)}` : c.diaNoMes, days: -c.diasParaVencer,
@@ -1505,7 +1515,7 @@ export function monthsBetween(a, b) {
  * Ex. do JF: comida japonesa a cada 2 meses; comeram em outubro → inicioMes = dezembro (próxima vez), cadaMeses = 2.
  * `dia` = dia do vencimento (1–31), opcional pra planos.
  */
-export function createCompromisso({ nome, valorCents = 0, tipo = 'conta', categoryId = 'contas', dia = null, cadaMeses = 1, inicioMes, accountId = null, vezes = null },
+export function createCompromisso({ nome, valorCents = 0, tipo = 'conta', categoryId = 'contas', dia = null, cadaMeses = 1, inicioMes, accountId = null, vezes = null, pagaQuem = '' },
   { now = new Date(), id, categories } = {}) {
   const n = String(nome || '').trim();
   if (!n) throw new Error('Dá um nome pro compromisso.');
@@ -1514,7 +1524,11 @@ export function createCompromisso({ nome, valorCents = 0, tipo = 'conta', catego
   if (categories && !categories.some(c => c.id === categoryId)) throw new Error('Escolha uma categoria.');
   const d = dia == null || dia === '' ? null : Number(dia);
   if (d != null && !(Number.isInteger(d) && d >= 1 && d <= 31)) throw new Error('Dia do vencimento entre 1 e 31.');
-  if (tipo !== 'plano' && d == null) throw new Error('Qual o dia do vencimento?');
+  // 2.8.6 (JF, 10/12: "psicóloga, R$ 800 por mês, não tem dia fixo, quem paga são meus pais"): conta que é sua mas outra
+  // pessoa paga. Não sai do seu dinheiro (fica fora da sobra e da previsão), mas o C.A.O.S. acompanha e lembra; pode
+  // não ter dia fixo.
+  const pq = String(pagaQuem || '').trim().slice(0, 30);
+  if (tipo !== 'plano' && d == null && !pq) throw new Error('Qual o dia do vencimento?');
   const cada = Number(cadaMeses);
   if (!(Number.isInteger(cada) && cada >= 1 && cada <= 24)) throw new Error('Repetição inválida.');
   const inicio = inicioMes || monthKey(toISODate(now));
@@ -1525,7 +1539,7 @@ export function createCompromisso({ nome, valorCents = 0, tipo = 'conta', catego
   if (v != null && !(Number.isInteger(v) && v >= 1 && v <= 72)) throw new Error('Número de parcelas inválido.');
   return {
     id: id || newId(), nome: n.slice(0, 60), valorCents, tipo, categoryId, dia: d, cadaMeses: cada, inicioMes: inicio,
-    accountId: accountId || null, ativo: true, createdAt: now.getTime(), ...(v != null ? { vezes: v } : {}),
+    accountId: accountId || null, ativo: true, createdAt: now.getTime(), ...(v != null ? { vezes: v } : {}), ...(pq ? { pagaQuem: pq } : {}),
   };
 }
 
@@ -1611,7 +1625,7 @@ export function situacaoCompromissos(compromissos, expenses, today = toISODate()
     // conta com dia (não só parcela) e pra todo mês atrasado, não só o passado. Mês antes de a conta ser anotada no app
     // não conta (a pessoa já vinha pagando por fora), nem mais de 12 meses pra trás; o mês passado sempre conta (como
     // na 2.6.5). Mês marcado "já tinha pago" (`quitados`) também sai.
-    if (c.dia != null) {
+    if (c.dia != null && !c.pagaQuem) { // 2.8.6: conta que outra pessoa paga não vira "atrasada" de meses atrás
       const criado = c.createdAt ? monthKey(toISODate(new Date(c.createdAt))) : c.inicioMes;
       let m = [c.inicioMes, criado, shiftMonth(month, -12)].reduce((a, b) => (a > b ? a : b));
       if (m > prevMes) m = prevMes;
@@ -1674,7 +1688,7 @@ export function analisarPlanejamento({ expenses, incomes = [], categories, compr
   const entradas = incomeIn(incomes, month);
   const gastos = spentIn(expenses, month);
   const sit = situacaoCompromissos(compromissos, expenses, today).filter(c => c.noMes);
-  const compPendentes = sit.filter(c => c.status !== 'pago');
+  const compPendentes = sit.filter(c => c.status !== 'pago' && !c.pagaQuem); // 2.8.6: conta paga por outra pessoa fica fora da sobra
   const compPendentesCents = compPendentes.reduce((s, c) => s + c.faltaCents, 0); // só o que falta pagar
   const planosMes = planos.filter(p => p.month === month);
   const planosPendentes = planosMes.filter(p => !p.feito);

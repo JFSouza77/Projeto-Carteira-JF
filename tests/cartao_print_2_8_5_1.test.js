@@ -28,9 +28,11 @@ test('print do PicPay acha o cartão PicPay e propõe acertar o usado; o Confirm
   assert.equal(igual.acao, null); assert.match(igual.texto, /Bate certinho/);
 });
 
-test('cartão não cadastrado: explica onde cadastrar, sem proposta', () => {
-  const p = propostaDoCartao({ banco: 'Inter', limite_total_centavos: 40000, limite_disponivel_centavos: 40000 }, { accounts: [nu], today: '2026-12-09' });
-  assert.equal(p.acao, null); assert.match(p.texto, /Cartões/);
+// 2.8.6 (JF, 09/12: "não está cadastrado? vou criar e salvar pra ele"): antes só explicava onde cadastrar
+test('cartão não cadastrado: propõe criar o cartão com o que o print mostra', () => {
+  const p = propostaDoCartao({ banco: 'Inter', limite_total_centavos: 40000, limite_disponivel_centavos: 40000, fechamento_dia: 3, vencimento_dia: 10 }, { accounts: [nu], today: '2026-12-09' });
+  assert.deepEqual(p.acao, { tipo: 'criar_cartao', bank: 'Inter', limiteCents: 40000, usadoCents: 0, fechamentoDia: 3, vencimentoDia: 10 });
+  assert.match(p.texto, /ainda não está nas suas contas/);
 });
 
 test('servidor limpa os números; "quanto tenho de limite?" soma os cartões', () => {
@@ -61,10 +63,11 @@ test('print do C6 só com limite restante: usado = limite do app − restante', 
   const r = propostaDoCartao(lido, { accounts: [c6], today: '2026-12-09', legenda: 'Cartão C6' });
   assert.deepEqual({ t: r.acao.tipo, u: r.acao.usadoCents, l: r.acao.limiteCents }, { t: 'ajustar_cartao', u: 11147, l: 66010 });
   assert.match(r.texto, /não mostra o limite total/);
-  // sem o cartão cadastrado: explica e não propõe nada
+  // 2.8.6: sem o cartão cadastrado, cria com limite = fatura + restante (avisando que pode ser maior) e pergunta o vencimento
   const s = propostaDoCartao(lido, { accounts: [], today: '2026-12-09' });
-  assert.equal(s.acao, null);
-  assert.match(s.texto, /Cadastra/);
+  assert.deepEqual(s.acao, { tipo: 'criar_cartao', bank: 'C6 Bank', limiteCents: 66010, usadoCents: 11147, fechamentoDia: null, vencimentoDia: null });
+  assert.match(s.texto, /pode ser maior/);
+  assert.match(s.texto, /te pergunto o dia do vencimento/);
 });
 
 // 2.8.5.7 (JF, 09/12): fatura + restante é o piso do limite; limite do app menor que isso = limite cresceu

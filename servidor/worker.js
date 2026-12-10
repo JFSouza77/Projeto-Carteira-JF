@@ -372,7 +372,7 @@ export function esquemaImagem(ids) {
       // 3.4.8 (JF, 08/12: print do saldo do Banestes virou "Não achei valor"): a tela do banco com o SALDO
       saldos: {
         type: 'array',
-        description: 'Cada SALDO de conta que aparece na tela do app do banco (conta corrente, poupança, cofrinho). Vazio se não for tela de saldo. Limite de cartão não é saldo.',
+        description: 'Cada SALDO de conta que aparece na tela do app do banco (conta corrente, poupança, cofrinho). Vazio se não for tela de saldo. Limite de cartão não é saldo. Meli Dólar e C6 Átomos não são saldo (vão em pontos). Saldo do vale-refeição/alimentação (LeCard, Alelo, VR…) é saldo.',
         items: {
           type: 'object',
           properties: {
@@ -411,8 +411,22 @@ export function esquemaImagem(ids) {
           limite_usado_centavos: { type: 'integer', description: 'Limite usado/consumido/utilizado em centavos. 0 se não aparecer.' },
           limite_disponivel_centavos: { type: 'integer', description: 'Limite disponível em centavos (no C6 aparece como "Limite restante"). 0 se não aparecer.' },
           fatura_atual_centavos: { type: 'integer', description: 'Valor da fatura atual/aberta em centavos. 0 se não aparecer.' },
+          // 2.8.6 (JF, 09/12: "cartão que não está cadastrado: cria e já anota"): os dias pra criar o cartão
+          fechamento_dia: { type: 'integer', description: 'Dia do mês em que a fatura fecha ("fecha dia 3", "fechamento 03/12" → 3). 0 se não aparecer.' },
+          vencimento_dia: { type: 'integer', description: 'Dia do mês em que a fatura vence ("vence dia 10", "vencimento 10/12" → 10). 0 se não aparecer.' },
         },
-        required: ['limite_total_centavos', 'limite_usado_centavos', 'limite_disponivel_centavos', 'fatura_atual_centavos'],
+        required: ['limite_total_centavos', 'limite_usado_centavos', 'limite_disponivel_centavos', 'fatura_atual_centavos', 'fechamento_dia', 'vencimento_dia'],
+        additionalProperties: false,
+      },
+      // 2.8.6 (JF, 09/12: "o Meli Dólar e os átomos do C6 funcionam como cofrinho: mandou o print, ele já anota")
+      pontos: {
+        type: 'object',
+        description: 'Se o print mostrar o saldo de C6 Átomos (pontos do C6) ou de Meli Dólar (Mercado Pago). Programa vazio e 0 se não mostrar.',
+        properties: {
+          programa: { type: 'string', enum: ['', 'c6_atomos', 'meli_dolar'] },
+          quantidade: { type: 'number', description: 'C6 Átomos: a quantidade de pontos (ex.: 791.42). Meli Dólar: o valor em REAIS que o app mostra (ex.: 25.11). 0 se não aparecer.' },
+        },
+        required: ['programa', 'quantidade'],
         additionalProperties: false,
       },
       // 2.8.5 (JF, 09/12: "tá aqui o investimento que eu fiz… anotar no banco, rendimento, anuidade, tudo isso")
@@ -449,7 +463,7 @@ export function esquemaImagem(ids) {
         },
       },
     },
-    required: ['tipo', 'valor_centavos', 'data', 'hora', 'estabelecimento', 'categoria', 'pagamento', 'forma', 'app', 'desconto_centavos', 'recusado', 'resumo', 'confianca', 'pagamentos', 'saldos', 'agendados', 'banco', 'rendimento_centavos', 'rendimento_texto', 'investimento', 'cartao'],
+    required: ['tipo', 'valor_centavos', 'data', 'hora', 'estabelecimento', 'categoria', 'pagamento', 'forma', 'app', 'desconto_centavos', 'recusado', 'resumo', 'confianca', 'pagamentos', 'saldos', 'agendados', 'banco', 'rendimento_centavos', 'rendimento_texto', 'investimento', 'cartao', 'pontos'],
     additionalProperties: false,
   };
 }
@@ -572,6 +586,7 @@ async function iaImagem(req, env) {
     banco: String(dados.banco || '').slice(0, 40),
     investimento: limparInvestimento(dados.investimento), // 2.8.5
     cartao: limparCartao(dados.cartao), // 2.8.5.1
+    pontos: limparPontos(dados.pontos), // 2.8.6
     rendimento_centavos: Number.isInteger(dados.rendimento_centavos) && dados.rendimento_centavos > 0 && dados.rendimento_centavos < 1e12 ? dados.rendimento_centavos : 0, // 3.5.1
     rendimento_texto: String(dados.rendimento_texto || '').replace(/[<>]/g, '').slice(0, 80),
   };
@@ -587,9 +602,19 @@ export function limparAgendados(lista) {
 export function limparCartao(c) {
   if (!c || typeof c !== 'object') return null;
   const n = x => (Number.isInteger(x) && x > 0 && x <= 10_000_000_00 ? x : 0);
+  const dia = x => (Number.isInteger(x) && x >= 1 && x <= 31 ? x : 0); // 2.8.6
   const r = { limite_total_centavos: n(c.limite_total_centavos), limite_usado_centavos: n(c.limite_usado_centavos),
-    limite_disponivel_centavos: n(c.limite_disponivel_centavos), fatura_atual_centavos: n(c.fatura_atual_centavos) };
+    limite_disponivel_centavos: n(c.limite_disponivel_centavos), fatura_atual_centavos: n(c.fatura_atual_centavos),
+    fechamento_dia: dia(c.fechamento_dia), vencimento_dia: dia(c.vencimento_dia) };
   return r.limite_total_centavos || r.limite_disponivel_centavos || r.limite_usado_centavos ? r : null;
+}
+
+/** 2.8.6: limpa o saldo de pontos (C6 Átomos) ou de Meli Dólar lido no print. Pura. */
+export function limparPontos(p) {
+  if (!p || typeof p !== 'object' || !['c6_atomos', 'meli_dolar'].includes(p.programa)) return null;
+  const q = Number(p.quantidade);
+  if (!(q > 0 && q < 1e8)) return null;
+  return { programa: p.programa, quantidade: Math.round(q * 100) / 100 };
 }
 
 /** 2.8.5: limpa o investimento que a IA leu no comprovante. Pura. */
