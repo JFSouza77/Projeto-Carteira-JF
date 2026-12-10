@@ -3,6 +3,7 @@
 //  · na conversa: a pergunta e um RESUMO AGREGADO (totais por categoria), nunca a lista de gastos;
 //  · na foto: a imagem, só quando a pessoa toca em "Ler com IA".
 
+import { limparNomeLoja, notaDaLoja } from './caos/notificacao.js'; // 2.8.7: nome da loja limpo
 import { summarizeMonth, incomeIn, totalBalance, analyze, monthKey, toISODate, forecastMonth, situacaoCompromissos } from './engine.js';
 
 // 2.3.9: total das contas fixas que ainda faltam pagar no mês (só o número vai pra IA)
@@ -70,10 +71,18 @@ export async function perguntar(base, { pergunta, humor, dados, modo = null, sem
 }
 
 export async function lerImagem(base, { base64, categorias, legenda = '' }) {
-  return chamar(base, '/ia/imagem', {
+  const r = await chamar(base, '/ia/imagem', {
     imagem: base64, tipo: 'image/jpeg', legenda: String(legenda || '').slice(0, 200),
     categorias: categorias.map(c => ({ id: c.id, nome: c.name })),
   });
+  // 2.8.7 (JF, 10/12, prints do C6: "PAYPAL *DEVIANTART New York USA", "APPLE.COM/BILL SAO PAU"): o nome que o banco
+  // escreve vira o nome da loja, com o intermediário e o lugar à parte ("DeviantArt · via PayPal · New York, EUA")
+  const limpo = nome => (nome ? notaDaLoja(limparNomeLoja(nome)) : nome);
+  if (r && typeof r === 'object') {
+    if (r.estabelecimento) r.estabelecimento = limpo(r.estabelecimento);
+    if (Array.isArray(r.itens)) r.itens = r.itens.map(x => (x && x.estabelecimento ? { ...x, estabelecimento: limpo(x.estabelecimento) } : x));
+  }
+  return r;
 }
 
 /** Lê ofertas num print (loja, preço, parcelas, frete). A imagem só vai quando a pessoa manda o print da oferta. */

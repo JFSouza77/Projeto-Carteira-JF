@@ -7,6 +7,23 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.8.7 Alfa',
+    data: '10/12/2026',
+    nome: 'Li a Notificação',
+    t: 'Cole a notificação do banco no Chat e o gasto vem pronto. E atalhos curtos pra ver o mês num toque.',
+    itens: [
+      '🔔 Notificação do banco: copie o aviso de compra (C6, Nubank…) e cole no Chat. Eu monto o gasto pra você confirmar.',
+      '🏷️ Loja com nome limpo: "PAYPAL *DEVIANTART New York" vira "DeviantArt · via PayPal · New York, EUA".',
+      '📸 Print das notificações: mande o print da central de avisos do celular. Cada compra aprovada vira um gasto.',
+      '⚡ Atalhos no Chat: toque em "Resumo do mês", "Gastos no iFood", "Comparar faturas" e outros, embaixo da conversa.',
+      '🗓️ Fim de semana e destaques: "Gastos no fim de semana" e "Gastos que se destacam" mostram onde o dinheiro pesou.',
+    ],
+    qol: [
+      '💬 Rapaz…: depois do "Rapaz…" eu pulo a linha e vou direto ao ponto, sem chamar você de novo.',
+      '🌎 Compra no exterior: na notificação de compra internacional eu lembro do IOF que vem na fatura.',
+    ],
+  },
+  {
     v: '2.8.6 Alfa',
     ate: '2.8.6.3',
     data: '10/12/2026',
