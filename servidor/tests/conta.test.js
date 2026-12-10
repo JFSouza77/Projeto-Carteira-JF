@@ -104,7 +104,7 @@ test('servidor recusa dado aberto (sem embaralhar) e não guarda nada dele', asy
 });
 
 test('selo de criador: só a conta da lista CRIADOR_CONTAS, com a senha certa (12/11)', async () => {
-  const env = { ...envBase(), CRIADOR_CONTAS: 'conta.criador' };
+  const env = { ...envBase(), CRIADOR_CONTAS: 'conta.criador', CRIADOR_PODE_CRIAR: 'conta.criador' };
   await chamar(env, '/conta/criar', { apelido: 'conta.criador', senha: A('senha-de-mentira') });
   await chamar(env, '/conta/criar', { apelido: 'jf77', senha: A('senha-de-mentira') });
   const ok = await chamar(env, '/conta/entrar', { apelido: 'Conta.Criador', senha: A('senha-de-mentira') });
@@ -147,4 +147,13 @@ test('sincronia da Empresa fica separada da do Pessoal', async () => {
   assert.equal((await chamar(env, '/sync/empresa', { desde: 0, mudancas: [] })).status, 401);
   await chamar(env, '/conta/apagar', { apelido: 'dona.loja', senha: A('senha-de-mentira') }, t);
   assert.ok(!env.CARTEIRA_KV.m.has('dados:dona.loja:empresa'));
+});
+
+// 2.8.6.3 (auditoria do GPT, 11/12): sem a conta do criador no servidor, ninguém cria o apelido dele e ganha o selo
+test('apelido de criador é reservado: só vira conta com CRIADOR_PODE_CRIAR', async () => {
+  const env = { ...envBase(), CRIADOR_CONTAS: 'conta.criador' };
+  assert.equal((await chamar(env, '/conta/criar', { apelido: 'conta.criador', senha: A('senha-de-mentira') })).status, 409);
+  assert.equal((await chamar(env, '/conta/criar', { apelido: 'Conta.Criador', senha: A('senha-de-mentira') })).status, 409);
+  const liberado = { ...env, CRIADOR_PODE_CRIAR: 'conta.criador' };
+  assert.equal((await chamar(liberado, '/conta/criar', { apelido: 'conta.criador', senha: A('senha-de-mentira') })).status, 200);
 });

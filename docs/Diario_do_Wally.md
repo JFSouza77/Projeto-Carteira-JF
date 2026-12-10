@@ -21,6 +21,7 @@ Depois de cada correção, escreva no Registro: o que o JF viu, a causa, o que m
 | C.A.O.S. pergunta um dado e não entende a resposta curta ("791,42") | a pergunta não devolveu `aguardar` (memória `mem.aguardando`); ver os blocos de `espera` em `js/caos/index.js` |
 | Avatar do topo do Chat diferente do balão | `topoIgualAoBalao` em `js/telas/chat.js` e `rostoAtual` em `js/app.js` |
 | Campo do Chat trava no iPhone depois de rolar | `ligarTeclado` em `js/telas/chat.js` (barra segue o `visualViewport`) |
+| Lembrete com dado do espaço errado | `sw.js` (`bancosDosEspacos`): o service worker não sabe o espaço aberto |
 | Bloco some só pra uma pessoa (com conta, num aparelho) | regra pela idade do perfil (`data-idade` no `<html>`, CSS); perfil vem com a conta |
 | Teste do C.A.O.S. falha de vez em quando | lista de falas sorteada: alguma fala sem a palavra que o teste procura |
 
@@ -28,6 +29,8 @@ Depois de cada correção, escreva no Registro: o que o JF viu, a causa, o que m
 
 | Data | O que o JF viu | Causa | O que mudou | Teste que segura |
 | --- | --- | --- | --- | --- |
+| 11/12 | (auditoria do GPT) lembrete ligado na Empresa usaria a hora e os gastos do Pessoal | o `sw.js` abria só o banco `carteira-jf` | lê os dois espaços (o da Empresa só se existir, via `indexedDB.databases()`), e junta os textos | Playwright rodando o `sw.js` com Pessoal e Empresa |
+| 11/12 | (auditoria do GPT) qualquer um poderia criar a conta "jf" se ela não existisse e ganhar o selo de criador | `/conta/criar` não reservava os apelidos da `CRIADOR_CONTAS` | apelido reservado; recriar só com `CRIADOR_PODE_CRIAR` | `servidor/tests/conta.test.js` |
 | 10/12 | André (Android): "com a conta não aparece adicionar cartão; sem a conta aparece" (no iPhone e no PC do JF, normal) | o único jeito do bloco sumir é o perfil dizer criança (até 12 anos). Causa provável (sem acesso aos dados dele): no Android o calendário da data de nascimento já abre no ano de hoje: escolhendo só dia e mês, a idade dá 0. O perfil vem com a conta, por isso só logado | idade abaixo de 5 vira "não sei" (`idadeDe`), a data é recusada com aviso de conferir o ano, e Contas diz por que o cartão está escondido | `tests/faixa_cdi_2_8_6_2.test.js` |
 | 10/12 | "Anote esses pontos do C6" → C.A.O.S. explicou e pediu quantos → "Tenho 791,42 pontos" caiu na IA ("não sei de que programa") | o `pontos_info` pedia o número sem guardar o assunto (`aguardar`); outras perguntas ("qual cofrinho?", "quanto caiu em reais?") também | `aguardar: pontos_valor` e o modelo genérico `refazer` (cofrinho, câmbio); `venc_cartao` | `tests/contexto_3_6_5.test.js` |
 | 10/12 | Elfo no topo do Chat e robô no balão da última fala | o topo seguia o `pintarRosto(rosto, assunto/intent)` e o balão calculava a forma de novo, com outro assunto | a fala nasce com a forma do topo (`rostoAtual`) e o topo do Chat segue sempre o balão mais novo (forma e cara) | Playwright: 10 falas, topo = balão em todas |

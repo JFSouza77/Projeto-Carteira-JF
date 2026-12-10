@@ -8,7 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.8.6 Alfa',
-    ate: '2.8.6.2',
+    ate: '2.8.6.3',
     data: '10/12/2026',
     nome: 'Deixa Comigo',
     t: 'Peça no Chat e o C.A.O.S. agenda a conta, acompanha o que outra pessoa paga e cria o que o print mostra.',
@@ -25,6 +25,7 @@ export const NOVIDADES = Object.freeze([
       '😊 Rosto igual: o avatar do topo do Chat é o mesmo da última fala do C.A.O.S.',
       '⌨️ Campo do Chat no iPhone: rolar a conversa com o teclado aberto não trava mais o campo.',
       '💳 Cartão sumido: data de nascimento com o ano de hoje não esconde mais o "Adicionar cartão" em Contas.',
+      '🏢 Lembrete da Empresa: o aviso do dia agora lê os gastos da Empresa, não só os do Pessoal.',
       '📈 Rende por faixa: em Contas → Editar, diga "rende 130% até R$ 10 mil e 120% acima" (Mercado Pago).',
     ],
   },

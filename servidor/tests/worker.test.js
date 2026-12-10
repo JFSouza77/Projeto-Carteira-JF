@@ -322,7 +322,7 @@ test('criador (pelo token da conta) não tem limite nem teto de busca; o resto c
   const A = s => `e2ee1:${createHash('sha256').update(s).digest('hex')}`;
   const api = simularAPI({ texto: 'resposta {nome}' });
   try {
-    const env = { ...envBase(), IA_LIMITE_DIA: '1', IA_TETO_MES: '1', BUSCA_TETO_DIA: '0', CRIADOR_CONTAS: 'jf' };
+    const env = { ...envBase(), IA_LIMITE_DIA: '1', IA_TETO_MES: '1', BUSCA_TETO_DIA: '0', CRIADOR_CONTAS: 'jf', CRIADOR_PODE_CRIAR: 'jf' };
     const entrar = async apelido => (await (await worker.fetch(req('/conta/criar', { apelido, senha: A('senha-de-mentira') }), env)).json()).token;
     const comToken = (rota, corpo, token) => new Request(`https://srv.exemplo${rota}`, {
       method: 'POST', headers: { origin: ORIGEM, 'content-type': 'application/json', 'cf-connecting-ip': '1.2.3.4', authorization: `Bearer ${token}` }, body: JSON.stringify(corpo),

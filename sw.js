@@ -1,6 +1,6 @@
 // Service worker: app shell em cache para funcionar offline + lembretes.
 // Mudou algum arquivo abaixo? Suba CACHE_VERSION.
-const CACHE_VERSION = 'v317';
+const CACHE_VERSION = 'v318';
 const CACHE = `carteira-jf-${CACHE_VERSION}`;
 const APP_SHELL = [
   './',
@@ -116,9 +116,9 @@ self.addEventListener('fetch', event => {
 // ---------- Lembretes ----------
 // O texto é montado AQUI, com os dados do aparelho. O servidor só manda um toque vazio na hora marcada.
 
-function abrirBanco() {
+function abrirBanco(nome = 'carteira-jf') {
   return new Promise((resolve, reject) => {
-    const r = indexedDB.open('carteira-jf'); // sem versão: nunca dispara upgrade aqui
+    const r = indexedDB.open(nome); // sem versão: nunca dispara upgrade aqui
     r.onsuccess = () => resolve(r.result);
     r.onerror = () => reject(r.error);
   });
@@ -196,25 +196,47 @@ async function textoDoLembrete(db) {
   return `Hoje você anotou ${gastos.length} ${gastos.length === 1 ? 'gasto' : 'gastos'} (${brl(total)}). Faltou algum?${aviso}`;
 }
 
-async function lembrar({ conferirHora }) {
-  let db;
+// 2.8.6.3 (auditoria do GPT, 11/12: "o sw.js abre direto o banco carteira-jf, do Pessoal"): o lembrete ligado na
+// Empresa lia a hora e os gastos do Pessoal. Agora cada espaço que existe no aparelho é lido; o da Empresa só entra se
+// o lembrete estiver ligado lá. O banco da Empresa só é aberto se já existe (abrir sem existir criaria um vazio).
+async function bancosDosEspacos() {
+  const lista = [{ nome: 'carteira-jf', rotulo: '🏠 Pessoal' }];
   try {
-    db = await abrirBanco();
-  } catch {
+    const existem = (await indexedDB.databases()).map(d => d.name);
+    if (existem.includes('carteira-jf-empresa')) lista.push({ nome: 'carteira-jf-empresa', rotulo: '🏢 Empresa' });
+  } catch { /* navegador sem indexedDB.databases(): fica só o Pessoal, como antes */ }
+  return lista;
+}
+
+async function lembrar({ conferirHora }) {
+  const partes = [];
+  for (const b of await bancosDosEspacos()) {
+    let db;
+    try {
+      db = await abrirBanco(b.nome);
+    } catch {
+      continue;
+    }
+    const cfg = (await lerMeta(db, 'lembrete')) || {};
+    // o Pessoal entra no toque do servidor como sempre; a Empresa só com o lembrete ligado lá
+    if ((conferirHora || b.nome !== 'carteira-jf') && !cfg.ativo) continue;
+    if (conferirHora) {
+      // sincronização periódica: só lembra depois do horário escolhido e uma vez por dia
+      const [h, m] = String(cfg.hora || '20:30').split(':').map(Number);
+      const agora = new Date();
+      if (agora.getHours() * 60 + agora.getMinutes() < h * 60 + m) continue;
+      if ((await lerMeta(db, 'ultimoLembrete')) === hojeISO()) continue;
+    }
+    await gravarMeta(db, 'ultimoLembrete', hojeISO());
+    partes.push({ rotulo: b.rotulo, texto: await textoDoLembrete(db) });
+  }
+  if (!partes.length) {
+    if (conferirHora) return;
     return self.registration.showNotification('C.A.O.S. Finanças', { body: 'Passa aqui pra anotar os gastos de hoje.', icon: './icons/icon-192.png', tag: 'lembrete' });
   }
-  const cfg = (await lerMeta(db, 'lembrete')) || {};
-  if (conferirHora) {
-    // sincronização periódica: só lembra depois do horário escolhido e uma vez por dia
-    if (!cfg.ativo) return;
-    const [h, m] = String(cfg.hora || '20:30').split(':').map(Number);
-    const agora = new Date();
-    if (agora.getHours() * 60 + agora.getMinutes() < h * 60 + m) return;
-    if ((await lerMeta(db, 'ultimoLembrete')) === hojeISO()) return;
-  }
-  await gravarMeta(db, 'ultimoLembrete', hojeISO());
   return self.registration.showNotification('C.A.O.S. Finanças', {
-    body: await textoDoLembrete(db), icon: './icons/icon-192.png', badge: './icons/icon-192.png', tag: 'lembrete',
+    body: partes.length === 1 ? partes[0].texto : partes.map(p => `${p.rotulo}: ${p.texto}`).join('\n'),
+    icon: './icons/icon-192.png', badge: './icons/icon-192.png', tag: 'lembrete',
   });
 }
 

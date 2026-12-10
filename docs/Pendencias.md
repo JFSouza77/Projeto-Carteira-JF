@@ -4,6 +4,12 @@ Um lugar só pra ver o que está aberto (sugestão do Code do Perfil, 12/11/2026
 Os detalhes continuam em `Pedidos_do_JF.md`, `Rascunhos_da_Semana.md` e `Ideias.md`; aqui fica só o resumo.
 Atualizada pelo Wally a cada rodada.
 
+## Exposição total ao crédito (auditoria do GPT, 11/12)
+
+- Alerta/indicador novo: **potencial** (soma dos limites dos cartões × renda do mês) e **real** (faturas, parcelas
+  futuras e compras processando × renda). Mostrar os dois separados, com o número. Detalhes em
+  `docs/revisoes/2026-12-11_gpt_auditoria_vereditos.md`. Pra próxima rodada grande.
+
 ## Avatar mais vivo e fluido (JF, 08/12: "mais pra frente")
 
 - O JF quer o avatar se mexendo com mais fluidez e trocando os rostinhos, mais vivo. A travada foi resolvida na 2.8.1.1
