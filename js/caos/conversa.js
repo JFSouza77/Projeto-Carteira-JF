@@ -22,6 +22,7 @@ import { ehRecusa, fatoDaRecusa } from './recusa.js'; // 3.3.0: compra recusada
 import { lerNotificacao, notaDaLoja, categoriaDaMarca } from './notificacao.js'; // 2.8.7: notificação do banco
 import { lerAtalho, responderAtalho } from './atalhos.js'; // 2.8.7: atalhos do Chat (jeito C6 Assistant)
 import { ehInvestimentoFeito, lerInvestimento, descreverInvestimento, rendeMesEstimado } from './investimento.js'; // 2.8.5
+import { CRIPTOS, criptoDoTexto, criptoPorSimbolo, textoQuantidade, textoVar } from '../criptomoedas.js'; // 2.9.0
 import { dicaDaCompra, textoCartaoDaLoja, textoClubeDoApp, redeDoTexto, usoDaRede, resumoClubes, assuntoDaDica } from './economia.js';
 
 const GLOSSARIO_POR_TERMO = new Map(GLOSSARIO.map(g => [g.termo, g]));
@@ -2020,6 +2021,16 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
   // 2.3.3.5 (JF, 17/11, pergunta da Dona Débora): "como faço pra investir?" caía no passeio geral pelas abas.
   // Agora tem resposta de verdade: o básico (reserva, prazo, renda fixa) e onde anota no app, sem indicar produto.
   if (/(como (eu )?(faco|faz) (pra|para) investir|como (eu )?(comeco|comecar|posso|devo|consigo) (a )?investir|como investir|(quero|queria|gostaria de|preciso) (comecar a |aprender a )?investir|onde (eu )?(posso |devo )?investir|por onde (eu )?comec\w* (a )?investir|(qual|quais) (e |eh |sao )?(o |os )?melhor(es)? investimentos?|como funciona(m)? (o |os )?investimentos?|dicas? de investimentos?|nunca investi|(adicion|cadastr|anot|coloc|lanc|registr)\w* (um |uma |meu |o |os |meus )?(investimento|aplicacao)|^investimentos?\W*$|^investir\W*$)/.test(t)) return { ...r, intent: 'como_investir' };
+  // 2.9.0 (JF, 10/12: cripto "tem que ler, analisar, mostrar… se está rendendo bem"): "como tá minha cripto?",
+  // "meu bitcoin subiu?", "cotação do ethereum". "sol", "ada" e "eth" ficam de fora aqui (o "sol" de hoje não é moeda).
+  {
+    const MOEDA_RE = /\b(bitcoins?|btc|ethereum|solana|dogecoin|doge|cardano|litecoin|ltc|ripple|xrp|bnb|usdt|usdc|tether|criptomoedas?|criptos?|criptoativos?|moedas? digita(l|is))\b/;
+    const meu = /\b(minhas?|meus?) (carteira (de )?)?(bitcoins?|btc|ethereum|eth|solanas?|dogecoins?|doge|cardano|litecoin|ripple|xrp|bnb|usdt|usdc|criptomoedas?|criptos?|criptoativos?|moedas? digita(l|is))\b|carteira (de )?cripto/.test(t);
+    const pergunta = /(como|quanto|cotacao|preco|valor|subiu|caiu|sobe|desce|rend|valoriz|desvaloriz|ta |esta |estao |tao )/.test(t);
+    if ((meu || (MOEDA_RE.test(t) && pergunta && !/\b(comprei|investi|apliquei|vendi|coloquei)\b/.test(t))) && !r.valor) {
+      return { ...r, intent: 'cripto', meu, moeda: criptoDoTexto(t.replace(/\b(sol|ada)\b(?! ?\d)/g, ' ')) };
+    }
+  }
   if (/(quanto (eu )?(tenho )?investido|meus investimentos|minha carteira de investimento|quanto (meus investimentos|meu investimento) (rende|rendeu|renderam)|como (estao|esta) (meus|o meu|os meus) investimentos?)/.test(t)) return { ...r, intent: 'meus_investimentos' };
   // 3.1.5 (JF, 07/12: "olha o tanto que você tem que pagar agora por conta dessa multa"): juros e multa do que atrasou
   if (/(quanto|qual).{0,30}\b(juros?|multa)\b.{0,40}(atras|vou pagar|pagar agora|vai ficar|ta|esta|fica)|\b(juros?|multa)\b.{0,30}(da|do|na|no|pela|pelo|de) (parcela|conta|fatura|boleto|divida)s? atrasad|\batrasad\w*\b.{0,30}\b(juros?|multa)\b|\b(vou|vai|to|estou) (pagar|pagando|ter que pagar|dar)( de)? (juros?|multa)\b/.test(t)) return { ...r, intent: 'juros_atraso' };
@@ -3397,11 +3408,14 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
           : inv.tipo === 'tesouro' ? ' No Tesouro, a B3 cobra uma taxa de custódia de 0,2% ao ano (no Tesouro Selic, só no que passar de R$ 10 mil).'
             : ['cdb', 'poupanca', 'caixinha'].includes(inv.tipo) ? ' Esse tipo costuma não ter taxa nem anuidade.' : '';
       const conta = inv.accountId ? (dados.accounts || []).find(a => a.id === inv.accountId) : null;
-      const risco = ['acoes', 'fii', 'cripto'].includes(inv.tipo) ? ' Esse sobe e desce todo dia: de vez em quando me fala quanto está valendo, que eu atualizo.' : '';
+      // 2.9.0: cripto com quantidade segue a cotação sozinha; sem quantidade, pede
+      const risco = inv.tipo === 'cripto'
+        ? (inv.cripto ? ` São ${textoQuantidade(inv.cripto.qtd, inv.cripto.moeda)}: o valor acompanha a cotação 3 vezes por dia, sem você precisar atualizar.` : ' Se me disser quantas moedas vieram (tipo "0,005 bitcoin"), eu acompanho a cotação sozinho, 3 vezes por dia.')
+        : ['acoes', 'fii'].includes(inv.tipo) ? ' Esse sobe e desce todo dia: de vez em quando me fala quanto está valendo, que eu atualizo.' : '';
       return {
         fato: `Boa, investir é coisa de gente grande! Anotar ${inv.nome}: ${partes.join(', ')}?${mes ? ` Hoje isso rende uns ${formatBRL(mes)} por mês${inv.isentoIR ? '' : ', antes do imposto'}.` : ''}${falta.length ? ` Só não vi ${falta.join(' e ')}: se souber, me fala depois que eu completo.` : ''}${taxaDica}${risco}${conta ? ` Depois do Confirmar eu pergunto se o dinheiro saiu da conta ${accountLabel(conta)}.` : ''} Eu acompanho com você, mas não recomendo investimento.`,
         cru: true, sugestoes: [],
-        acao: { tipo: 'criar_investimento', inv: { nome: inv.nome, tipo: inv.tipo, instituicao: inv.instituicao, accountId: inv.accountId, aplicadoCents: inv.aplicadoCents, rent: inv.rent, vencimento: inv.vencimento, liquidez: inv.liquidez, taxaAdmAa: inv.taxaAdmAa, isentoIR: inv.isentoIR, dataAplicacao: dataDoTexto(intencao.t, today) } },
+        acao: { tipo: 'criar_investimento', inv: { nome: inv.nome, tipo: inv.tipo, instituicao: inv.instituicao, accountId: inv.accountId, aplicadoCents: inv.aplicadoCents, rent: inv.rent, vencimento: inv.vencimento, liquidez: inv.liquidez, taxaAdmAa: inv.taxaAdmAa, isentoIR: inv.isentoIR, dataAplicacao: dataDoTexto(intencao.t, today), ...(inv.cripto ? { cripto: inv.cripto } : {}) } },
       };
     }
     case 'pontos_guardar':
@@ -4400,6 +4414,46 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
         fato: 'Bora começar do jeito certo, em 3 passos. 1) Primeiro a reserva de emergência: uns 3 a 6 meses dos seus gastos, num lugar que rende e deixa tirar no mesmo dia (CDB com liquidez diária ou Tesouro Selic). 2) Depois, pensa no prazo: dinheiro pra usar logo fica na renda fixa (CDB, Tesouro, LCI e LCA); só o que pode esperar anos vai pra coisa que sobe e desce (ações, fundos). 3) A poupança é a mais simples, mas costuma render menos que um CDB que paga 100% do CDI. Pra anotar aqui no app: me conta no Chat (tipo "apliquei 1000 num CDB do Nubank a 110% do CDI") ou manda o print do comprovante, que eu anoto banco, rendimento, vencimento e taxa. Também dá em 🏦 Contas → 📈 Investimentos. Eu explico e acompanho, mas não indico onde investir: pra escolher, vale conversar com o gerente do banco ou um especialista. E desconfie de lucro garantido: é o golpe mais comum.',
         cru: true, decisao: 'investimento', sugestoes: ['O que é CDB?', 'O que é Tesouro Selic?', 'O que é reserva de emergência?'],
       };
+    case 'cripto': {
+      // 2.9.0: só mostra o que tem; nunca diz compra nem vende (só informa e lembra do risco)
+      const precos = dados.mercado?.cripto?.precos || {};
+      const quando = dados.mercado?.cripto?.atualizadoEm ? quandoFoi(dados.mercado.cripto.atualizadoEm, new Date(now)) : null;
+      const linhaPreco = sim => {
+        const p = precos[sim]; const c = criptoPorSimbolo(sim);
+        return p ? `${c?.nome.replace(/ \(.*\)$/, '') || sim}: ${formatBRL(Math.round(p.brl * 100))}${p.var24h != null ? ` (${textoVar(p.var24h)} em 24h)` : ''}` : null;
+      };
+      const semCotacao = 'A cotação das criptos chega pelo servidor do C.A.O.S. Finanças 3 vezes por dia (8h, 14h e 20h): ligue a IA online em Ajustes e eu guardo pra responder até sem internet.';
+      const aviso = 'Eu te mostro como está, mas não digo compra nem vende.';
+      let lista = (dados.investimentos || []).filter(i => i.tipo === 'cripto');
+      if (intencao.meu || (lista.length && !intencao.moeda)) {
+        if (!lista.length) {
+          return { fato: `Você ainda não anotou nenhuma cripto. Em 🏦 Contas → Investimentos, escolha "Criptomoedas", a moeda e a quantidade (tipo 0,005 BTC), ou me fala aqui: "comprei 0,005 bitcoin na Binance por 2.500". Daí eu acompanho a cotação 3 vezes por dia com você.`, cru: true, sugestoes: ['Como está o bitcoin?'] };
+        }
+        const daMoeda = intencao.moeda ? lista.filter(i => i.cripto?.moeda === intencao.moeda) : [];
+        if (daMoeda.length) lista = daMoeda;
+        const linhas = lista.map(i => {
+          const g = i.atualCents - i.aplicadoCents;
+          const pct = i.aplicadoCents ? Math.round((g / i.aplicadoCents) * 1000) / 10 : 0;
+          const qtd = i.cripto ? `${textoQuantidade(i.cripto.qtd, i.cripto.moeda)}` : i.nome;
+          const onde = i.instituicao ? ` (${i.instituicao})` : '';
+          if (!i.cotacao) return `${qtd}${onde}: ${formatBRL(i.atualCents)} pelo último valor anotado${i.cripto ? '' : ' (sem a quantidade eu não acompanho a cotação: anota em Contas → Investimentos)'}.`;
+          return `${qtd}${onde}: vale ${formatBRL(i.atualCents)} hoje${i.cotacao.var24h != null ? `, ${textoVar(i.cotacao.var24h)} em 24h` : ''}; desde a compra, ${g >= 0 ? '+' : '−'}${formatBRL(Math.abs(g))} (${textoVar(pct)}).`;
+        });
+        const total = lista.reduce((s2, i) => s2 + i.atualCents, 0), aplic = lista.reduce((s2, i) => s2 + i.aplicadoCents, 0);
+        const ganho = total - aplic;
+        const clima = ganho > 0 ? 'Tá no azul! 🟢' : ganho < 0 ? 'Tá no vermelho por enquanto. Cripto sobe e desce forte: o que importa é ali estar só o dinheiro que pode ficar parado sem fazer falta.' : 'Tá elas por elas.';
+        const tot = lista.length > 1 ? ` No total: ${formatBRL(total)} (você colocou ${formatBRL(aplic)}).` : '';
+        return { fato: `${linhas.join(' ')}${tot} ${clima}${quando ? ` (Cotação ${quando}.)` : lista.some(i => i.cripto) ? ` ${semCotacao}` : ''} ${aviso}`, cru: true, sugestoes: ['Como estão meus investimentos?', 'Como está o bitcoin?'] };
+      }
+      if (!Object.keys(precos).length) {
+        const btc = intencao.moeda === 'BTC' && dados.mercado ? textoAtivo(dados.mercado, 'BTC') : null;
+        return { fato: btc || semCotacao, cru: true, semDado: !btc, sugestoes: [] };
+      }
+      const alvo = intencao.moeda ? [intencao.moeda] : CRIPTOS.slice(0, 5).map(c => c.simbolo);
+      const ls = alvo.map(linhaPreco).filter(Boolean);
+      if (!ls.length) return { fato: `Essa moeda não veio na última cotação (${quando}).`, cru: true, semDado: true, sugestoes: [] };
+      return { fato: `${ls.join('; ')}. (Cotação ${quando}.) ${aviso}`, cru: true, aviso: true, sugestoes: ['Como tá minha cripto?', 'Como está o mercado?'] };
+    }
     case 'meus_investimentos': {
       const lista = dados.investimentos || [];
       if (!lista.length) return { fato: 'Você ainda não cadastrou investimentos. Na aba 🏦 Contas, em "📈 Investimentos", você coloca o que tem (CDB, Tesouro, ações, poupança…), quanto aplicou e quanto está valendo. Aí eu acompanho com você.', sugestoes: ['Como está o mercado?'] };

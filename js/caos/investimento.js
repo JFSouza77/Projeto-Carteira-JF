@@ -4,6 +4,8 @@
 // banco, quanto aplicou, quanto rende (% do CDI, IPCA + x%, prefixado, Selic), vencimento, liquidez e taxa
 // (administração/custódia, a "anuidade" do investimento). Pura: não grava nada; quem grava é a UI, depois do Confirmar.
 
+import { criptoDoTexto, criptoPorSimbolo, quantidadeDoTexto, semQuantidade, lugarDoTexto } from '../criptomoedas.js'; // 2.9.0
+
 const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 const num = s => Number(String(s).replace(/\./g, '').replace(',', '.'));
 const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -19,12 +21,13 @@ const PRODUTOS = [
   { re: /\b(previdencia|pgbl|vgbl)\b/, tipo: 'previdencia', nome: m => (m[1] === 'previdencia' ? 'Previdência' : m[1].toUpperCase()) },
   { re: /\b(fundo|fundos)( de investimento| di| multimercado| de renda fixa| de acoes)?\b/, tipo: 'fundo', nome: m => `Fundo${m[2] ? m[2].replace(' di', ' DI') : ''}` },
   { re: /\b(acoes|acao|bolsa|etf|bdr)\b/, tipo: 'acoes', nome: m => ({ etf: 'ETF', bdr: 'BDR' }[m[1]] || 'Ações') },
-  { re: /\b(bitcoin|btc|cripto|criptomoedas?|ethereum|usdt)\b/, tipo: 'cripto', nome: m => ({ btc: 'Bitcoin', bitcoin: 'Bitcoin', ethereum: 'Ethereum', usdt: 'Dólar digital (USDT)' }[m[1]] || 'Cripto') },
+  // 2.9.0 (JF, 10/12): as 10 moedas de js/criptomoedas.js ("sol", "ada" e "eth" só com número antes: "3 sol")
+  { re: /\b(bitcoins?|btc|cripto|criptomoedas?|ethereum|usdt|usdc|tether|solana|bnb|xrp|ripple|cardano|dogecoin|doge|litecoin|ltc)\b|\d ?(sol|ada|eth)\b/, tipo: 'cripto', nome: (m, t) => criptoPorSimbolo(criptoDoTexto(t))?.nome.replace(/ \(.*\)$/, '') || 'Cripto' },
   { re: /\bpoupanca\b/, tipo: 'poupanca', nome: () => 'Poupança', isento: true },
   { re: /\b(caixinha|porquinho|cofrinho)\b/, tipo: 'caixinha', nome: m => m[1][0].toUpperCase() + m[1].slice(1) },
 ];
 
-const VERBO = /\b(investi|investimos|apliquei|aplicamos|aplicacao|aplicacoes|comecei a investir|fiz um investimento|fiz uma aplicacao|comprei [^.]{0,25}?\b(cdb|lci|lca|tesouro|acoes|acao|cotas?|fii|bitcoin|cripto|debenture|lc|rdb|etf)|investimento (de|no|na|em)|coloquei .* (cdb|lci|lca|tesouro|fundo|fii|acoes|previdencia)|comprovante de (aplicacao|investimento)|aplicado)\b/;
+const VERBO = /\b(investi|investimos|apliquei|aplicamos|aplicacao|aplicacoes|comecei a investir|fiz um investimento|fiz uma aplicacao|comprei [^.]{0,25}?\b(cdb|lci|lca|tesouro|acoes|acao|cotas?|fii|bitcoins?|btc|cripto|criptomoedas?|ethereum|eth|solana|sol|dogecoin|doge|xrp|cardano|ada|litecoin|usdt|usdc|bnb|debenture|lc|rdb|etf)|investimento (de|no|na|em)|coloquei .* (cdb|lci|lca|tesouro|fundo|fii|acoes|previdencia)|comprovante de (aplicacao|investimento)|aplicado)\b/;
 
 /** É frase de investimento feito (não pergunta "como investir?")? */
 export function ehInvestimentoFeito(texto) {
@@ -140,16 +143,22 @@ export function lerInvestimento(texto, { accounts = [], bancos = [], today = nul
   const p = PRODUTOS.map(x => ({ x, m: t.match(x.re) })).find(o => o.m);
   const rent = lerRentabilidade(texto);
   const banco = lerBanco(t, accounts, bancos);
-  const produto = p ? p.x.nome(p.m) : (rent?.indexador === 'cdi' ? 'CDB' : 'Investimento');
+  const produto = p ? p.x.nome(p.m, t) : (rent?.indexador === 'cdi' ? 'CDB' : 'Investimento');
   const tipo = p ? p.x.tipo : (rent?.indexador === 'cdi' ? 'cdb' : 'outro');
   const r = {
     tipo, produto,
     nome: `${produto}${banco.instituicao ? ` · ${banco.instituicao}` : ''}`.slice(0, 60),
     instituicao: banco.instituicao, accountId: banco.accountId,
-    aplicadoCents: lerValorAplicado(texto),
+    // 2.9.0: "comprei 0,005 bitcoin por 2500": o 0,005 é a quantidade, não o valor
+    aplicadoCents: lerValorAplicado(tipo === 'cripto' ? semQuantidade(texto) : texto),
     rent, vencimento: lerVencimento(texto, today), liquidez: lerLiquidez(texto), taxaAdmAa: lerTaxa(texto),
     isentoIR: !!p?.x.isento,
   };
+  if (r.tipo === 'cripto') {
+    const q = quantidadeDoTexto(texto);
+    if (q) r.cripto = q;
+    if (!r.instituicao) { r.instituicao = lugarDoTexto(texto); r.nome = `${produto}${r.instituicao ? ` · ${r.instituicao}` : ''}`.slice(0, 60); }
+  }
   if (r.tipo === 'poupanca' && !r.liquidez) r.liquidez = 'diaria';
   if (r.tipo === 'tesouro' && !r.liquidez) r.liquidez = 'd+1';
   if (r.rent?.indexador === 'selic' && r.tipo === 'outro') { r.tipo = 'tesouro'; r.produto = 'Tesouro Selic'; }
