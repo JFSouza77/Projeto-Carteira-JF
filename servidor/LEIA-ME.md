@@ -85,6 +85,13 @@ celular, como antes. Dá pra usar **a mesma conta do Azure do Perfil**.
 do Azure, se a conta for a mesma. Falas repetidas voltam do cache (não gastam de novo). Passou do teto, ele fala com a
 voz do celular até o mês virar. O que vai pra Microsoft: só o texto da fala, o mesmo que aparece no balão.
 
+## Criptomoedas (2.9.0)
+
+O servidor busca a cotação de 10 criptos (Bitcoin, Ethereum, Solana…) na CoinGecko às **8h, 14h e 20h de Brasília**,
+todo dia, e o app lê junto com o `/mercado`. Não usa IA nem dado de ninguém: é só o preço público das moedas.
+Funciona sem chave. Opcional, se a CoinGecko começar a recusar: crie a chave grátis do plano **Demo** no site deles e
+guarde **só nos segredos do Cloudflare**: `npx.cmd wrangler secret put COINGECKO_KEY`. Depois, `npx.cmd wrangler deploy`.
+
 ## Custo e limites
 
 - O Worker e o KV cabem no plano grátis do Cloudflare.

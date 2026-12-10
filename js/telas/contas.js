@@ -2,6 +2,7 @@
 // entre contas. Mudou só de arquivo, o jeito de funcionar é o mesmo.
 
 import { descreverInvestimento } from '../caos/investimento.js'; // 2.8.5
+import { CRIPTOS, comCotacoes, criptoPorSimbolo, lerQuantidade, textoQuantidade, textoVar } from '../criptomoedas.js'; // 2.9.0
 import { $, catById, centsToInput, esc, state, renderizar } from '../estado.js';
 import { distribuicaoDosSaldos, PAPEIS_CONTA, definirPapel, saldoDePartida, textoPapel, ajustarCartao, resumoCartoes, faturasFuturas, monthLabel, BANKS, GRUPOS_BANCO, TIPOS_CONTA, TIPOS_INVESTIMENTO, accountBalance, accountLabel, agruparPorBanco, atualizarInvestimento, comReforco, createAccount, createCartao, createExpense, createIncome, createInvestimento, createTransferencia, diferencaDoSaldo, editarConta, faturaDoCartao, folgaDoPiso, formatBRL, parseAmount, parseSignedAmount, raioXCartao, gastosDoBanco, monthKey, rendimentoEstimado, rendeuDesde, pctCdiDoSaldo, textoRendeCdi, cdiEmUso, contaInternacional, moedaDaConta, formatMoeda, MOEDAS_CONTA, resumoInternacional, QUANDO_GUARDA, resumoInvestimentos, toISODate, totalBalance } from '../engine.js';
 import * as db from '../db.js';
@@ -104,8 +105,30 @@ function detalhesInv(i) {
   return p.length ? `<small class="muted inv-det">${esc(p.join(' · '))}</small>` : '';
 }
 
+// 2.9.0 (JF, 10/12: cripto "tem que ler, analisar, mostrar… se está rendendo bem"): quantidade, cotação e 24h
+function linhaCripto(i) {
+  if (!i.cripto) return '';
+  const c = criptoPorSimbolo(i.cripto.moeda);
+  const q = i.cotacao;
+  const partes = [`${textoQuantidade(i.cripto.qtd, i.cripto.moeda)}${c ? ` (${c.nome})` : ''}`];
+  if (q) {
+    partes.push(`1 ${i.cripto.moeda} = ${formatBRL(Math.round(q.brl * 100))}`);
+    if (q.var24h != null) partes.push(`<span class="${q.var24h >= 0 ? 'ganho' : 'perda'}">24h ${textoVar(q.var24h)}</span>`);
+    if (q.em) partes.push(`cotação de ${new Date(q.em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`);
+  } else partes.push('sem cotação ainda: ligue a IA online em Ajustes');
+  return `<small class="muted inv-det">${partes.join(' · ')}</small>`;
+}
+
+export function mostrarCamposCripto() {
+  const sel = $('#inv-moeda');
+  if (!sel.options.length) sel.innerHTML = CRIPTOS.map(c => `<option value="${c.simbolo}">${esc(c.simbolo)} · ${esc(c.nome)}</option>`).join('');
+  const cripto = $('#inv-tipo').value === 'cripto';
+  $('#inv-cripto').hidden = !cripto;
+  $('#inv-atual').closest('.field').hidden = cripto; // cripto: o valor de hoje vem da cotação
+}
+
 export function renderInvestimentos() {
-  const lista = state.investimentos || [];
+  const lista = comCotacoes(state.investimentos || [], state.mercado);
   const r = resumoInvestimentos(lista);
   const el = $('#inv-resumo');
   $('#res-inv').textContent = lista.length ? `${lista.length} ${lista.length === 1 ? 'investimento' : 'investimentos'}` : 'nenhum';
@@ -118,17 +141,19 @@ export function renderInvestimentos() {
   const dia = ms => new Date(ms).toLocaleDateString('pt-BR');
   $('#inv-list').innerHTML = lista.map(i => {
     const g = i.atualCents - i.aplicadoCents;
+    const valorDe = i.cotacao ? 'valor pela cotação' : `valor de ${dia(i.valorEm)}`;
     return `<li>
       <div class="account-head"><strong>${ic('e-rendimento')} ${esc(i.nome)}</strong><span class="num">${formatBRL(i.atualCents)}</span></div>
-      <small class="muted">${esc(TIPOS_INVESTIMENTO[i.tipo] || 'Outro')}${i.instituicao ? ` · ${esc(i.instituicao)}` : ''} · aplicou ${formatBRL(i.aplicadoCents)} · <span class="${g >= 0 ? 'ganho' : 'perda'}">${g >= 0 ? '+' : '−'}${formatBRL(Math.abs(g))}</span> · valor de ${dia(i.valorEm)}</small>${detalhesInv(i)}
+      <small class="muted">${esc(TIPOS_INVESTIMENTO[i.tipo] || 'Outro')}${i.instituicao ? ` · ${esc(i.instituicao)}` : ''} · aplicou ${formatBRL(i.aplicadoCents)} · <span class="${g >= 0 ? 'ganho' : 'perda'}">${g >= 0 ? '+' : '−'}${formatBRL(Math.abs(g))}</span> · ${valorDe}</small>${linhaCripto(i)}${detalhesInv(i)}
       <div class="account-actions">
-        <button class="ghost" data-inv-atualizar="${esc(i.id)}">Atualizar valor</button>
+        <button class="ghost" data-inv-atualizar="${esc(i.id)}">${i.cripto ? 'Atualizar quantidade' : 'Atualizar valor'}</button>
         <button class="ghost" data-inv-aporte="${esc(i.id)}">＋ Coloquei mais</button>
         <button class="ghost" data-inv-del="${esc(i.id)}">Remover</button>
       </div>
     </li>`;
   }).join('');
   if (!$('#inv-tipo').options.length) $('#inv-tipo').innerHTML = Object.entries(TIPOS_INVESTIMENTO).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+  mostrarCamposCripto();
 }
 
 export async function salvarInvestimentos(lista) {
@@ -144,11 +169,21 @@ export async function onAddInvestimento(ev) {
   try {
     const aplicado = parseAmount($('#inv-aplicado').value);
     const atualTxt = $('#inv-atual').value.trim();
-    const atual = atualTxt ? parseSignedAmount(atualTxt) : null;
-    const inv = createInvestimento({ nome: $('#inv-nome').value, tipo: $('#inv-tipo').value, instituicao: $('#inv-inst').value, aplicadoCents: aplicado, atualCents: atual });
+    const tipo = $('#inv-tipo').value;
+    let atual = atualTxt && tipo !== 'cripto' ? parseSignedAmount(atualTxt) : null;
+    let cripto = null;
+    if (tipo === 'cripto') {
+      const qtd = lerQuantidade($('#inv-qtd').value);
+      if (!qtd) throw new Error('Quantas moedas você tem? (ex.: 0,005)');
+      cripto = { moeda: $('#inv-moeda').value, qtd };
+    }
+    let inv = createInvestimento({ nome: $('#inv-nome').value, tipo, instituicao: $('#inv-inst').value, aplicadoCents: aplicado, atualCents: atual, cripto });
+    // já nasce com o valor da cotação guardada (se tiver)
+    const [comValor] = comCotacoes([inv], state.mercado);
+    if (comValor.cotacao) inv = { ...inv, atualCents: comValor.atualCents };
     await salvarInvestimentos([...(state.investimentos || []), inv]);
-    for (const id of ['#inv-nome', '#inv-inst', '#inv-aplicado', '#inv-atual']) $(id).value = '';
-    toast(`${inv.nome} adicionado. Pergunte pro C.A.O.S.: "como estão meus investimentos?"`);
+    for (const id of ['#inv-nome', '#inv-inst', '#inv-aplicado', '#inv-atual', '#inv-qtd']) $(id).value = '';
+    toast(`${inv.nome} adicionado. Pergunte pro C.A.O.S.: "${inv.cripto ? 'como tá minha cripto?' : 'como estão meus investimentos?'}"`);
   } catch (e) {
     err.textContent = e.message;
     err.hidden = false;
@@ -166,6 +201,17 @@ export async function acaoInvestimento(e) {
       if (!confirm(`Remover ${inv.nome} da lista? (Não mexe em nada no banco.)`)) return;
       return salvarInvestimentos(state.investimentos.filter(x => x.id !== id));
     }
+    if (b.dataset.invAtualizar && inv.cripto) {
+      // 2.9.0: cripto o valor vem da cotação; o que a pessoa corrige é a quantidade
+      const r = prompt(`Quantos ${inv.cripto.moeda} você tem hoje? (olhe no app ou na carteira)`, String(inv.cripto.qtd).replace('.', ','));
+      if (r == null) return;
+      const qtd = lerQuantidade(r);
+      if (!qtd) return toast('Quantidade inválida.');
+      const novo = { ...inv, cripto: { ...inv.cripto, qtd }, valorEm: Date.now() };
+      const [v] = comCotacoes([novo], state.mercado);
+      await salvarInvestimentos(state.investimentos.map(x => (x.id === id ? { ...novo, atualCents: v.atualCents } : x)));
+      return toast('Quantidade atualizada.');
+    }
     if (b.dataset.invAtualizar) {
       const r = prompt(`Quanto ${inv.nome} vale hoje? (olhe no app do banco)`, (inv.atualCents / 100).toFixed(2).replace('.', ','));
       if (r == null) return;
@@ -174,11 +220,19 @@ export async function acaoInvestimento(e) {
       await salvarInvestimentos(state.investimentos.map(x => (x.id === id ? atualizarInvestimento(x, { atualCents: v }) : x)));
       return toast('Valor atualizado.');
     }
-    const r = prompt(`Quanto você colocou a mais em ${inv.nome}?`);
+    const r = prompt(`Quanto você colocou a mais em ${inv.nome}? (em reais)`);
     if (r == null) return;
     const v = parseAmount(r);
     if (!v) return toast('Valor inválido.');
-    await salvarInvestimentos(state.investimentos.map(x => (x.id === id ? atualizarInvestimento(x, { atualCents: x.atualCents + v, aporteCents: v }) : x)));
+    // 2.9.0: cripto pergunta também quantas moedas vieram, pra a cotação seguir certa
+    let qtdMais = 0;
+    if (inv.cripto) {
+      const q = prompt(`Quantos ${inv.cripto.moeda} vieram com esse aporte? (ex.: 0,001)`);
+      if (q == null) return;
+      qtdMais = lerQuantidade(q);
+      if (!qtdMais) return toast('Quantidade inválida.');
+    }
+    await salvarInvestimentos(state.investimentos.map(x => (x.id === id ? atualizarInvestimento(x, { atualCents: x.atualCents + v, aporteCents: v, qtdMais }) : x)));
     toast(`Aporte de ${formatBRL(v)} anotado.`);
   } catch (err) {
     toast(err.message);

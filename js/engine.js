@@ -2410,7 +2410,7 @@ export const TIPOS_INVESTIMENTO = Object.freeze({
 
 // 2.8.5 (JF, 09/12: "anotar ele certinho no banco que foi investido, qual é o rendimento, anuidade, tudo isso"): o
 // investimento também guarda (opcional) a conta de onde saiu, quanto rende, vencimento, liquidez, taxa e se é isento de IR
-export function createInvestimento({ nome, tipo = 'outro', instituicao = '', aplicadoCents, atualCents, accountId = null, rent = null, vencimento = null, liquidez = null, taxaAdmAa = null, isentoIR = false, dataAplicacao = null }, { now = new Date(), id } = {}) {
+export function createInvestimento({ nome, tipo = 'outro', instituicao = '', aplicadoCents, atualCents, accountId = null, rent = null, vencimento = null, liquidez = null, taxaAdmAa = null, isentoIR = false, dataAplicacao = null, cripto = null }, { now = new Date(), id } = {}) {
   const n = String(nome || '').trim();
   if (!n) throw new Error('Dá um nome pro investimento (ex.: CDB do Nubank).');
   if (!TIPOS_INVESTIMENTO[tipo]) throw new Error('Escolha o tipo.');
@@ -2432,14 +2432,20 @@ export function createInvestimento({ nome, tipo = 'outro', instituicao = '', apl
     ...(Number.isFinite(taxaAdmAa) && taxaAdmAa >= 0 && taxaAdmAa <= 20 ? { taxaAdmAa } : {}),
     ...(isentoIR ? { isentoIR: true } : {}),
     ...(/^\d{4}-\d{2}-\d{2}$/.test(dataAplicacao || '') ? { dataAplicacao } : {}),
+    // 2.9.0 (JF, 10/12: cripto do banco ou da carteira): moeda + quantidade, pra o valor seguir a cotação do dia.
+    ...(tipo === 'cripto' && criptoValida(cripto) ? { cripto: { moeda: cripto.moeda.toUpperCase(), qtd: cripto.qtd } } : {}),
   };
 }
 
+const criptoValida = c => !!c && /^[A-Za-z]{2,6}$/.test(c.moeda || '') && Number.isFinite(c.qtd) && c.qtd > 0 && c.qtd < 1e12;
+
 /** Novo valor de um investimento (a pessoa confere no app do banco e atualiza). Não grava nada. */
-export function atualizarInvestimento(inv, { atualCents, aporteCents = 0 }, now = new Date()) {
+export function atualizarInvestimento(inv, { atualCents, aporteCents = 0, qtdMais = 0 }, now = new Date()) {
   if (!Number.isInteger(atualCents) || atualCents < 0) throw new Error('Valor inválido.');
   if (!Number.isInteger(aporteCents) || aporteCents < 0) throw new Error('Valor do aporte inválido.');
-  return { ...inv, atualCents, aplicadoCents: inv.aplicadoCents + aporteCents, valorEm: now.getTime() };
+  // 2.9.0: aporte de cripto soma a quantidade também (comprei mais 0,001 BTC).
+  const cripto = inv.cripto && Number.isFinite(qtdMais) && qtdMais > 0 ? { ...inv.cripto, qtd: inv.cripto.qtd + qtdMais } : inv.cripto;
+  return { ...inv, atualCents, aplicadoCents: inv.aplicadoCents + aporteCents, valorEm: now.getTime(), ...(cripto ? { cripto } : {}) };
 }
 
 /** Total aplicado, quanto vale agora, quanto rendeu e a fatia de cada tipo. */

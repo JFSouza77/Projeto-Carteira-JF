@@ -37,6 +37,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { resumoIdentidade } from '../js/caos/identidade.js';
 import { analisarSerie, MOEDAS } from '../js/mercado.js';
+import { CRIPTOS, turnoCripto } from '../js/criptomoedas.js';
 import { vozEstado, vozFalar } from './voz.js';
 import { GERADORES } from '../js/caos/falas.js';
 import { nomeImproprio } from '../js/caos/nome.js';
@@ -811,6 +812,40 @@ async function atualizarMercadoSeHora(env, agora = new Date(), f = fetch) {
   return resumo;
 }
 
+// ---------------------------------------------------------------- criptomoedas (2.9.0, JF 10/12)
+// "verifica 2 a 3 vezes por dia": cotação das 10 moedas de js/criptomoedas.js na CoinGecko (grátis, sem IA), às 8h,
+// 14h e 20h de Brasília, todo dia (cripto não fecha no fim de semana). Chave opcional COINGECKO_KEY (plano demo
+// grátis; fica só nos segredos do Cloudflare). O app só LÊ o que ficou guardado, junto com o /mercado.
+async function buscarCriptos(f = fetch, agora = new Date(), chave = '') {
+  const ids = CRIPTOS.map(c => c.gecko).join(',');
+  const url = `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=brl&include_24hr_change=true`;
+  const r = await f(url, { headers: { accept: 'application/json', ...(chave ? { 'x-cg-demo-api-key': chave } : {}) } });
+  if (!r.ok) throw new Error(`CoinGecko ${r.status}`);
+  const j = await r.json();
+  const precos = {};
+  for (const c of CRIPTOS) {
+    const p = j?.[c.gecko];
+    if (p && Number.isFinite(p.brl) && p.brl > 0) {
+      precos[c.simbolo] = { brl: p.brl, ...(Number.isFinite(p.brl_24h_change) ? { var24h: Math.round(p.brl_24h_change * 100) / 100 } : {}) };
+    }
+  }
+  return { atualizadoEm: agora.toISOString(), fonte: 'CoinGecko', precos };
+}
+
+/** Busca as criptos se já passou de um dos 3 horários do dia e esse turno ainda não rodou (o cron chama de 15 em 15). */
+async function atualizarCriptosSeHora(env, agora = new Date(), f = fetch) {
+  if (!env.CARTEIRA_KV) return null;
+  const { dia, minutos } = agoraNoFuso('America/Sao_Paulo', agora);
+  const turno = turnoCripto(minutos);
+  if (turno == null) return null;
+  const marca = `${dia}T${turno}`;
+  if ((await env.CARTEIRA_KV.get('cripto:turno')) === marca) return null;
+  await env.CARTEIRA_KV.put('cripto:turno', marca); // marca antes: se a CoinGecko falhar, tenta só no próximo turno
+  const cripto = await buscarCriptos(f, agora, env.COINGECKO_KEY || '');
+  if (Object.keys(cripto.precos).length) await env.CARTEIRA_KV.put('cripto:resumo', JSON.stringify(cripto));
+  return cripto;
+}
+
 async function mercadoRota(env, f = fetch) {
   if (!env.CARTEIRA_KV) throw new ErroHttp(503, 'Mercado não configurado no servidor.');
   let resumo = JSON.parse((await env.CARTEIRA_KV.get('mercado:resumo')) || 'null');
@@ -820,8 +855,10 @@ async function mercadoRota(env, f = fetch) {
     resumo = await buscarMercado(f);
     if (Object.keys(resumo.moedas).length || resumo.ibov) await env.CARTEIRA_KV.put('mercado:resumo', JSON.stringify(resumo));
   }
-  if (!resumo) throw new ErroHttp(503, 'Ainda sem dados do mercado. Tenta de novo mais tarde.');
-  return resumo;
+  // 2.9.0: as criptos vão junto (guardadas à parte, porque atualizam 3 vezes por dia)
+  const cripto = JSON.parse((await env.CARTEIRA_KV.get('cripto:resumo')) || 'null');
+  if (!resumo && !cripto) throw new ErroHttp(503, 'Ainda sem dados do mercado. Tenta de novo mais tarde.');
+  return cripto ? { ...(resumo || { atualizadoEm: cripto.atualizadoEm, moedas: {} }), cripto } : resumo;
 }
 
 // ---------------------------------------------------------------- notícias do dia (14/11, ideia da Anne)
@@ -1132,8 +1169,8 @@ export default {
   },
 
   async scheduled(_evento, env, ctx) {
-    ctx.waitUntil(Promise.allSettled([mandarLembretes(env), atualizarMercadoSeHora(env), atualizarNoticiasSeHora(env)]));
+    ctx.waitUntil(Promise.allSettled([mandarLembretes(env), atualizarMercadoSeHora(env), atualizarCriptosSeHora(env), atualizarNoticiasSeHora(env)]));
   },
 };
 
-export { mandarLembretes, endpointValido, atualizarMercadoSeHora, mercadoRota, atualizarNoticiasSeHora, noticiasRota };
+export { mandarLembretes, endpointValido, atualizarMercadoSeHora, buscarCriptos, atualizarCriptosSeHora, mercadoRota, atualizarNoticiasSeHora, noticiasRota };

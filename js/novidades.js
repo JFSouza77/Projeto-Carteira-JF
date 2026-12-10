@@ -7,6 +7,23 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.9.0 Alfa',
+    data: '10/12/2026',
+    nome: 'Cripto no Radar',
+    t: 'Criptomoedas com a cotação do dia: o app mostra quanto vale e se está rendendo.',
+    itens: [
+      '🪙 Cripto com cotação: em Contas → Investimentos, escolha Criptomoedas, a moeda e a quantidade (ex.: 0,005 BTC).',
+      '⏱️ Valor 3 vezes por dia: às 8h, 14h e 20h o valor segue a cotação, sem você atualizar (precisa da IA online ligada).',
+      '📊 Como tá minha cripto?: pergunte no Chat. O C.A.O.S. diz quanto vale, quanto mexeu em 24h e desde a compra.',
+      '💬 Anotar pelo Chat: "comprei 0,005 bitcoin na Binance por 2500" vira proposta. É só tocar em Confirmar.',
+      '👛 Banco ou carteira: vale Nubank, Mercado Pago, Binance, Opera Wallet, MetaMask e outras.',
+    ],
+    qol: [
+      '🔢 Aporte com quantidade: em "Coloquei mais", o app pergunta também quantas moedas vieram.',
+      '🛡️ Sem palpite: o C.A.O.S. mostra como está, mas não diz compra nem vende.',
+    ],
+  },
+  {
     v: '2.8.9 Alfa',
     data: '10/12/2026',
     nome: 'Prazer, Quem é Você?',

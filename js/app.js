@@ -34,7 +34,7 @@ import { abrirBoasVindas } from './telas/tour.js';
 
 import { $, esc, cap, centsToInput, SERVIDOR_PADRAO, state, dados, catById, srcById, definirRender } from './estado.js';
 import { addMsg, confirmarAcao, enviarPergunta, fotosNoChat, FOTOS_POR_VEZ, ligarTeclado, processarFila, renderChat, tirarAnexo } from './telas/chat.js';
-import { abrirEditarConta, informarPartida, ajustarCartaoPeloBanco, acaoInvestimento, bancosAbertos, compraNoCartao, contasAbertas, informarCdi, marcarFaturaPaga, mostrarCamposConta, onAddAccount, onAddCartao, onAddInvestimento, onRemoveAccount, onTransferir, moedaDaTransf, onUpdateAccount, opcoesDeConta, raioXAberto, renderContas, renderFormConta, renderInvestimentos, salvarConta } from './telas/contas.js';
+import { abrirEditarConta, informarPartida, ajustarCartaoPeloBanco, acaoInvestimento, bancosAbertos, compraNoCartao, contasAbertas, informarCdi, marcarFaturaPaga, mostrarCamposConta, onAddAccount, onAddCartao, onAddInvestimento, mostrarCamposCripto, onRemoveAccount, onTransferir, moedaDaTransf, onUpdateAccount, opcoesDeConta, raioXAberto, renderContas, renderFormConta, renderInvestimentos, salvarConta } from './telas/contas.js';
 import { guardarEmMeta, iniciarMeta, jaTinhaPago, lancarCompromisso, marcarPlano, onAddCompromisso, onAddPlano, onSimular, prepararFormCompromisso, removerCompromisso, removerPlano, renderMes, renderMetas, salvarMetas } from './telas/mes.js';
 import { expressaoNaFala } from './avatar_variantes.js';
 import { baixarRelatorioDoAviso, exportarCSV, exportarPDF, filtroDeBusca, renderAvisoRelatorio, grafico, lancamentosDoMes, marcarSeg, renderGraficos, renderMeses, renderRitmo, renderRosca } from './telas/analise.js';
@@ -1366,7 +1366,8 @@ async function atualizarMercado() {
   if (!state.settings.aiUrl || !navigator.onLine) return;
   try {
     const m = await ia.baixarMercado(state.settings.aiUrl);
-    if (m?.atualizadoEm && m.atualizadoEm !== state.mercado?.atualizadoEm) {
+    // 2.9.0: a cripto muda 3 vezes por dia, então a cotação nova dela também conta como novidade
+    if (m?.atualizadoEm && (m.atualizadoEm !== state.mercado?.atualizadoEm || m.cripto?.atualizadoEm !== state.mercado?.cripto?.atualizadoEm)) {
       state.mercado = m;
       await db.setMeta('mercado', m);
     }
@@ -1748,6 +1749,7 @@ function bind() {
   $('#transf-form').addEventListener('submit', onTransferir);
   for (const s of ['#transf-de', '#transf-para']) $(s).addEventListener('change', moedaDaTransf); // 2.5.9
   $('#inv-form').addEventListener('submit', onAddInvestimento);
+  $('#inv-tipo').addEventListener('change', mostrarCamposCripto); // 2.9.0
   $('#inv-list').addEventListener('click', acaoInvestimento);
   // 2.4.0: tocar num cartão do resumo abre o banco dele na lista (lá ficam a fatura e os botões)
   const abrirBancoDoResumo = e => {
