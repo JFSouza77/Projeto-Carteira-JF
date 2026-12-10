@@ -28,6 +28,20 @@ const ABAS = ["inicio", "lancar", "mes", "conversa", "contas", "ajustes"];
     await p.goto(`http://127.0.0.1:${porta}/`);
     await p.waitForTimeout(2000);
     await p.evaluate(() => document.getElementById('abertura')?.remove()); // a abertura dura 5 s (13/11)
+    // 2.8.9 (JF, 10/12): sem cadastro (apelido e data de nascimento) o app só abre o Chat. O teste faz o cadastro antes
+    await p.getByText('Pular, já sei mexer').click().catch(() => {});
+    await p.evaluate(() => (location.hash = '#conversa'));
+    await p.waitForTimeout(800);
+    for (const m of ['Teste', '05/03/1990']) { await p.fill('#chat-input', m); await p.press('#chat-input', 'Enter'); await p.waitForTimeout(900); }
+    for (let i = 0; i < 6; i++) {
+      const pronto = p.locator('#chat-suggestions .chip', { hasText: /^Pronto$/ });
+      if (await pronto.count()) { await pronto.first().click(); await p.waitForTimeout(900); break; }
+      await p.locator('#chat-suggestions .chip:not(.atalho)').first().click().catch(() => {});
+      await p.waitForTimeout(900);
+    }
+    await p.evaluate(() => (location.hash = '#lancar'));
+    await p.waitForTimeout(500);
+    if (!(await p.evaluate(() => location.hash === '#lancar'))) erros.push(`[${tema}] o cadastro de teste não terminou (o app segurou no Chat)`);
     for (const aba of ABAS) {
       await p.evaluate((a) => (location.hash = "#" + a), aba);
       await p.waitForTimeout(700);

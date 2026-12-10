@@ -2110,6 +2110,19 @@ export function idadeDe(aniversario, today = toISODate()) {
 
 /** 2.8.6.1: abaixo disso a data de nascimento é tratada como engano (ano de hoje no calendário do Android). */
 export const IDADE_MINIMA = 5;
+/** 2.8.9 (JF, 10/12): acima disso a data também é engano (ano digitado errado). */
+export const IDADE_MAXIMA = 110;
+
+/**
+ * 2.8.9 (JF, 10/12, depois do André "recém-nascido": "enquanto você não fizer totalmente o cadastro, não se identificar
+ * plenamente pra saber como o aplicativo vai se ajustar a você, ele não pode ser acessado"): o cadastro só está completo
+ * com apelido e uma data de nascimento de verdade (5 a 110 anos). A senha (conta na nuvem) continua opcional.
+ */
+export function cadastroCompleto(perfil, today = toISODate()) {
+  if (!perfil || perfil.pulou || !String(perfil.apelido || '').trim()) return false;
+  const idade = idadeDe(perfil.aniversario, today);
+  return idade != null && idade <= IDADE_MAXIMA;
+}
 
 /** Faixa do jeito de falar: até 12 · 13 a 17 · 18 a 25 · adulto. */
 export function faixaEtaria(idade) {
@@ -2146,9 +2159,9 @@ export function lerAniversario(texto, today = toISODate()) {
     if (y > ano) y -= 100;
   }
   const iso = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-  if (!isValidISODate(iso) || iso > today || y < Number(today.slice(0, 4)) - 120) return null;
+  if (!isValidISODate(iso) || iso > today || y < Number(today.slice(0, 4)) - IDADE_MAXIMA - 1) return null; // 2.8.9: até 110 anos
   // 2.8.6.1: data que dá menos de 5 anos (ano de hoje, "5/3/25") é engano: pede de novo
-  if (idadeDe(iso, today) == null) return null;
+  if (idadeDe(iso, today) == null || idadeDe(iso, today) > IDADE_MAXIMA) return null;
   return iso;
 }
 
