@@ -12,6 +12,7 @@ function geckoFalso({ falhar = false } = {}) {
   const f = async (url, init) => {
     chamadas.push({ url: String(url), init });
     if (falhar) return new Response('erro', { status: 429 });
+    if (String(url).includes('coinbase')) return new Response('erro', { status: 500 });
     return new Response(JSON.stringify({
       bitcoin: { brl: 512345.67, brl_24h_change: -1.234 },
       ethereum: { brl: 18000.5, brl_24h_change: 2.5 },
@@ -54,7 +55,7 @@ test('CoinGecko fora do ar: não apaga a última cotação e só tenta no próxi
   const { f, chamadas } = geckoFalso({ falhar: true });
   await assert.rejects(atualizarCriptosSeHora(env, new Date('2026-12-10T17:05:00Z'), f));
   assert.equal(await atualizarCriptosSeHora(env, new Date('2026-12-10T17:20:00Z'), f), null);
-  assert.equal(chamadas.length, 1, 'não martela a API');
+  assert.equal(chamadas.length, 2, 'não martela a API (2.9.0.2: uma na CoinGecko e uma na Coinbase)');
   assert.equal(JSON.parse(env.CARTEIRA_KV.m.get('cripto:resumo')).atualizadoEm, 'antes');
 });
 
@@ -75,7 +76,7 @@ test('2.9.0.1: sem cripto guardada, o /mercado tenta na hora (1 vez por hora) e 
   const r1 = await mercadoRota(env, ruim.f);
   assert.match(r1.criptoFalha.erro, /CoinGecko 429/);
   await mercadoRota(env, ruim.f);
-  assert.equal(ruim.chamadas.length, 1, 'não tenta de novo dentro da hora');
+  assert.equal(ruim.chamadas.length, 2, 'não tenta de novo dentro da hora (2.9.0.2: CoinGecko + Coinbase, uma vez)');
   env.CARTEIRA_KV.m.delete('cripto:espera'); // passou 1 hora
   const bom = geckoFalso();
   const r2 = await mercadoRota(env, bom.f);
@@ -88,4 +89,20 @@ test('2.9.0.1: falha no turno tenta de novo 1 hora depois, no mesmo turno', asyn
   await assert.rejects(atualizarCriptosSeHora(env, new Date('2026-12-10T17:05:00Z'), geckoFalso({ falhar: true }).f));
   env.CARTEIRA_KV.m.delete('cripto:espera'); // passou 1 hora
   assert.ok(await atualizarCriptosSeHora(env, new Date('2026-12-10T18:10:00Z'), geckoFalso().f));
+});
+
+test('2.9.0.2: CoinGecko recusa (403) → preço da Coinbase, sem variação de 24h', async () => {
+  const chamadas = [];
+  const f = async url => {
+    chamadas.push(String(url));
+    if (String(url).includes('coingecko')) return new Response('nao', { status: 403 });
+    return new Response(JSON.stringify({ data: { currency: 'BRL', rates: { BTC: '0.000002', ETH: '0.00005', USD: '0.18' } } }), { status: 200 });
+  };
+  const r = await buscarCriptos(f, new Date('2026-12-10T22:00:00Z'));
+  assert.equal(r.fonte, 'Coinbase');
+  assert.deepEqual(r.precos.BTC, { brl: 500000 });
+  assert.deepEqual(r.precos.ETH, { brl: 20000 });
+  assert.ok(chamadas[1].includes('api.coinbase.com/v2/exchange-rates?currency=BRL'));
+  const ambas = async u => new Response('x', { status: String(u).includes('coingecko') ? 403 : 451 });
+  await assert.rejects(buscarCriptos(ambas), /CoinGecko 403; Coinbase 451/);
 });
