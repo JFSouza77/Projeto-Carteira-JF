@@ -17,6 +17,7 @@ import { dicaDaCompra, notaDoPrint, pagamentoDoPrint } from '../caos/economia.js
 import { ehRecusa, fatoDaRecusa, printRecusado } from '../caos/recusa.js'; // 3.3.0: compra recusada
 import { ehInvestimentoFeito } from '../caos/investimento.js'; // 2.8.5
 import { propostaDoCartao } from '../caos/cartao_print.js'; // 2.8.5.1
+import { ATALHOS_CHAT } from '../caos/atalhos.js'; // 2.8.7: atalhos do Chat (jeito C6 Assistant)
 import { agendadosDaLeitura, perguntaDoAgendado } from '../caos/agendados.js'; // 3.5.0: agendamento no print
 import { PERGUNTA_SALDO, falaDoRendimento, pedeSaldo, propostaDeSaldos, propostaDosPontos, rendimentoNovo, saldosDaLeitura, saldosDoTexto } from '../caos/saldo_foto.js'; // 3.4.8: print de saldo
 import * as ia from '../ia.js';
@@ -159,7 +160,8 @@ export function renderChat() {
     topoIgualAoBalao();
   }
   const ult = [...state.chat].reverse().find(m => m.de === 'caos');
-  const sug = ult?.sugestoes?.length ? ult.sugestoes : SUGESTOES.slice(0, 6);
+  // 2.8.7 (JF, 10/12: "sugestões do que pesquisar… sucinto, direto"): sem sugestão própria da fala, os atalhos curtos
+  const sug = ult?.sugestoes?.length ? ult.sugestoes : ATALHOS_CHAT;
   // atalhos pras outras abas (ideia do AI Studio, 13/11): só levam até lá, nunca fazem nada sozinhos
   const ATALHOS = [['#lancar', 'i-lancar', 'Lançar'], ['#contas', 'i-contas', 'Contas'], ['#mes', 'i-mes', 'Mês']];
   $('#chat-suggestions').innerHTML = sug.map(s => `<button type="button" class="chip" data-sug="${esc(s)}">${esc(s)}</button>`).join('')

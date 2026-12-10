@@ -44,7 +44,11 @@ test('fala longa vira pedaços de até 380 letras, cortando no fim da frase, sem
 });
 
 test('"Rapaz…" com reticências e sem o nome logo depois', () => {
-  assert.equal(ajeitarRapaz('Rapaz, JF, quer comida japonesa?', 'JF'), 'Rapaz… quer comida japonesa?');
-  assert.equal(ajeitarRapaz('Rapaz, {nome}, olha isso', null), 'Rapaz… olha isso');
+  assert.equal(ajeitarRapaz('Rapaz, JF, quer comida japonesa?', 'JF'), 'Rapaz…\nQuer comida japonesa?');
+  assert.equal(ajeitarRapaz('Rapaz, {nome}, olha isso', null), 'Rapaz…\nOlha isso');
+  // 2.8.7 (JF, 10/12): "Rapaz… criador, dia 11…" chamava duas vezes
+  assert.equal(ajeitarRapaz('Rapaz… criador, dia 11 é depois de amanhã', 'JF'), 'Rapaz…\nDia 11 é depois de amanhã');
+  assert.equal(ajeitarRapaz('Rapaz... JF, meu brother, olha isso', 'JF'), 'Rapaz…\nOlha isso');
+  assert.equal(ajeitarRapaz('Rapaz… amigo é coisa rara', 'JF'), 'Rapaz…\nAmigo é coisa rara'); // sem vírgula não é chamamento
   assert.equal(ajeitarRapaz('Rapaziada boa', 'JF'), 'Rapaziada boa');
 });

@@ -19,6 +19,8 @@ import { lerComparacaoPreco, textoComparacaoPreco } from './precos.js';
 import { nomeImproprio, AVISO_NOME_IMPROPRIO } from './nome.js';
 import { comentarioDaRotina, textoRotinas } from './rotinas.js'; // 3.2.8
 import { ehRecusa, fatoDaRecusa } from './recusa.js'; // 3.3.0: compra recusada
+import { lerNotificacao, notaDaLoja, categoriaDaMarca } from './notificacao.js'; // 2.8.7: notificação do banco
+import { lerAtalho, responderAtalho } from './atalhos.js'; // 2.8.7: atalhos do Chat (jeito C6 Assistant)
 import { ehInvestimentoFeito, lerInvestimento, descreverInvestimento, rendeMesEstimado } from './investimento.js'; // 2.8.5
 import { dicaDaCompra, textoCartaoDaLoja, textoClubeDoApp, redeDoTexto, usoDaRede, resumoClubes, assuntoDaDica } from './economia.js';
 
@@ -1405,6 +1407,17 @@ export function entender(texto, opcoes = {}) {
   if (/^(acabou|acabaram|terminei|terminou|pronto,? acabou|fim|pode parar|parei|chega|ja era|era isso|so isso|e isso)( os prints| as fotos| os comprovantes| a leva| de prints| de fotos)?[.!]*$/.test(tl)
     || /\b(acabou|acabaram|terminei|fim d)\w* (os |as |de )?(prints?|fotos?|comprovantes?)\b/.test(tl)) {
     return { valor: null, categoria: null, intent: 'lote_fim', t: texto };
+  }
+  // 2.8.7 (JF, 10/12: "ele tem que aprender a ler as notificações"): o texto da notificação do banco colado no Chat vira
+  // a proposta do gasto (valor, data, cartão e a loja limpa). Recusada fica com a regra da compra recusada (3.3.0).
+  const notif = lerNotificacao(texto, opcoes.today);
+  if (notif && !notif.recusada) return { valor: notif.valorCents, categoria: null, intent: 'notificacao', notif, t: texto };
+  // 2.8.7 (JF, 10/12): os atalhos curtos ("Resumo do mês", "Gastos no iFood"…) respondem com a conta pronta. Sem
+  // resposta (ex.: loja que nunca foi anotada), segue o caminho de sempre.
+  const atalho = lerAtalho(texto, opcoes.categories || []);
+  if (atalho) {
+    const resp = responderAtalho(atalho, opcoes, opcoes.today || toISODate());
+    if (resp) return { valor: null, categoria: null, intent: 'atalho', atalho, resp, t: texto };
   }
   // 2.8.6 (JF, 10/12): agendar pelo chat, conta que outra pessoa paga e "já pagaram"
   const ag = intencaoAgenda(texto, opcoes);
@@ -3302,6 +3315,33 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
     case 'lote_fim':
       if (!dados.lote) return { fato: 'Beleza! Não tinha nenhuma leva de prints aberta comigo. Se quiser mandar vários da mesma categoria, fala tipo "os próximos prints são tudo feira".', cru: true, sugestoes: [] };
       return { fato: `Fechado, acabou a leva de ${dados.lote.nome}. Daqui pra frente eu volto a adivinhar a categoria de cada print.`, cru: true, sugestoes: [], lote: null };
+    case 'atalho': return { fato: intencao.resp.fato, cru: true, sugestoes: intencao.resp.sugestoes || [] }; // 2.8.7
+    case 'notificacao': { // 2.8.7 (JF, 10/12): notificação de compra do banco → proposta de gasto
+      const n = intencao.notif;
+      const nome = n.loja.nome || 'Compra';
+      // pelo iFood é delivery; senão pelo nome (sinônimos), depois pelo que a pessoa já anotou com esse nome
+      const daMarca = n.loja.via === 'iFood' ? 'delivery' : categoriaDaMarca(nome);
+      const catId = (daMarca && categories.some(c => c.id === daMarca) ? daMarca : null)
+        || categoriaPeloNome(`${nome} ${intencao.t}`, categories) || sugerirCategoria(nome, expenses)?.categoryId || 'outros';
+      const cat = categories.find(c => c.id === catId);
+      // o cartão: o do banco da notificação; sem banco, o único cartão que a pessoa tem
+      const cartoes = accounts.filter(a => a.tipo === 'cartao');
+      const doBanco = n.banco ? cartoes.filter(a => norm(a.bank).replace(/\s+bank$/, '').startsWith(norm(n.banco).replace(/\s+bank$/, ''))) : [];
+      const conta = n.forma === 'credito' ? (doBanco.length === 1 ? doBanco[0] : !n.banco && cartoes.length === 1 ? cartoes[0] : null) : null;
+      const data = n.data || today;
+      const jaTem = expenses.find(e => e.amountCents === n.valorCents && e.date === data);
+      const onde = [n.loja.via ? `via ${n.loja.via}` : '', n.loja.local && n.loja.local !== 'internet' ? n.loja.local : ''].filter(Boolean).join(', ');
+      const partes = [
+        `Li a notificação: ${formatBRL(n.valorCents)} em ${nome}${onde ? ` (${onde})` : ''}, dia ${Number(data.slice(8, 10))}/${Number(data.slice(5, 7))}${n.hora ? ` às ${n.hora}` : ''}${n.forma === 'credito' ? `, no crédito${n.final ? ` (final ${n.final})` : ''}` : n.forma === 'debito' ? ', no débito' : n.forma === 'pix' ? ', no Pix' : ''}.`,
+        `Vai em ${cat?.name || 'Outros'}${conta ? `, no ${accountLabel(conta)}` : ''}.`,
+        n.loja.internacional ? 'Compra lá fora: o banco costuma lançar o IOF (3,5%) separado, na fatura. Quando aparecer, me manda que eu anoto também.' : '',
+        jaTem ? `Ah: já tem um gasto de ${formatBRL(n.valorCents)} nesse dia (${jaTem.note || 'sem descrição'}). Se for o mesmo, não confirma.` : '',
+        'Confirma aí embaixo?',
+      ];
+      return { fato: partes.filter(Boolean).join(' '), cru: true, sugestoes: [],
+        acao: { tipo: 'registrar_gasto', amountCents: n.valorCents, categoryId: catId, date: data, note: notaDaLoja(n.loja) || nome,
+          forma: n.forma === 'pix' ? 'pix' : n.forma || null, accountId: conta?.id || null, parcelas: n.parcelas || 1 } }; // a notificação já diz se foi parcelado
+    }
     case 'investimento_feito': {
       // 2.8.5 (JF, 09/12): entende o investimento (banco, valor, rendimento, vencimento, liquidez, taxa) e propõe anotar
       const inv = lerInvestimento(intencao.t, { accounts: dados.accounts || [], bancos: BANKS, today, forcar: true });
