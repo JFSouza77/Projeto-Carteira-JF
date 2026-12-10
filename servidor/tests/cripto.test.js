@@ -1,7 +1,7 @@
 // 2.9.0 (JF, 10/12): cotação das criptos 3 vezes por dia, sem IA. Dados de mentira no formato da CoinGecko.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { buscarCriptos, atualizarCriptosSeHora } from '../worker.js';
+import worker, { buscarCriptos, atualizarCriptosSeHora, mercadoRota } from '../worker.js';
 
 function kv() {
   const m = new Map();
@@ -66,4 +66,26 @@ test('/mercado entrega as criptos junto', async () => {
   const j = await r.json();
   assert.equal(j.moedas.USD.atual, 5.48);
   assert.equal(j.cripto.precos.BTC.brl, 500000);
+});
+
+test('2.9.0.1: sem cripto guardada, o /mercado tenta na hora (1 vez por hora) e mostra o motivo da falha', async () => {
+  const env = { ORIGENS: 'https://carteira.exemplo.dev', CARTEIRA_KV: kv() };
+  await env.CARTEIRA_KV.put('mercado:resumo', JSON.stringify({ atualizadoEm: '2026-12-10T13:10:00Z', moedas: {} }));
+  const ruim = geckoFalso({ falhar: true });
+  const r1 = await mercadoRota(env, ruim.f);
+  assert.match(r1.criptoFalha.erro, /CoinGecko 429/);
+  await mercadoRota(env, ruim.f);
+  assert.equal(ruim.chamadas.length, 1, 'não tenta de novo dentro da hora');
+  env.CARTEIRA_KV.m.delete('cripto:espera'); // passou 1 hora
+  const bom = geckoFalso();
+  const r2 = await mercadoRota(env, bom.f);
+  assert.equal(r2.cripto.precos.BTC.brl, 512345.67);
+  assert.ok(!r2.criptoFalha && !env.CARTEIRA_KV.m.has('cripto:falha'));
+});
+
+test('2.9.0.1: falha no turno tenta de novo 1 hora depois, no mesmo turno', async () => {
+  const env = { CARTEIRA_KV: kv() };
+  await assert.rejects(atualizarCriptosSeHora(env, new Date('2026-12-10T17:05:00Z'), geckoFalso({ falhar: true }).f));
+  env.CARTEIRA_KV.m.delete('cripto:espera'); // passou 1 hora
+  assert.ok(await atualizarCriptosSeHora(env, new Date('2026-12-10T18:10:00Z'), geckoFalso().f));
 });

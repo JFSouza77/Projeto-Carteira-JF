@@ -840,10 +840,26 @@ async function atualizarCriptosSeHora(env, agora = new Date(), f = fetch) {
   if (turno == null) return null;
   const marca = `${dia}T${turno}`;
   if ((await env.CARTEIRA_KV.get('cripto:turno')) === marca) return null;
-  await env.CARTEIRA_KV.put('cripto:turno', marca); // marca antes: se a CoinGecko falhar, tenta só no próximo turno
-  const cripto = await buscarCriptos(f, agora, env.COINGECKO_KEY || '');
-  if (Object.keys(cripto.precos).length) await env.CARTEIRA_KV.put('cripto:resumo', JSON.stringify(cripto));
-  return cripto;
+  if (await env.CARTEIRA_KV.get('cripto:espera')) return null; // falhou há pouco: espera 1 hora pra não martelar
+  await env.CARTEIRA_KV.put('cripto:turno', marca);
+  return buscarEGuardarCriptos(env, agora, f, () => env.CARTEIRA_KV.delete('cripto:turno'));
+}
+
+// 2.9.0.1 (10/12, deploy do JF e o /mercado sem cripto): falha da CoinGecko ficava invisível e só tentava no turno
+// seguinte (6 horas depois). Agora guarda o motivo (vai no /mercado como `criptoFalha`) e tenta de novo em 1 hora.
+async function buscarEGuardarCriptos(env, agora, f, aoFalhar = async () => {}) {
+  try {
+    const cripto = await buscarCriptos(f, agora, env.COINGECKO_KEY || '');
+    if (!Object.keys(cripto.precos).length) throw new Error('CoinGecko sem preços');
+    await env.CARTEIRA_KV.put('cripto:resumo', JSON.stringify(cripto));
+    await env.CARTEIRA_KV.delete('cripto:falha');
+    return cripto;
+  } catch (e) {
+    await env.CARTEIRA_KV.put('cripto:falha', JSON.stringify({ em: agora.toISOString(), erro: String(e.message || e).slice(0, 80) }));
+    await env.CARTEIRA_KV.put('cripto:espera', '1', { expirationTtl: 3600 });
+    await aoFalhar();
+    throw e;
+  }
 }
 
 async function mercadoRota(env, f = fetch) {
@@ -856,7 +872,13 @@ async function mercadoRota(env, f = fetch) {
     if (Object.keys(resumo.moedas).length || resumo.ibov) await env.CARTEIRA_KV.put('mercado:resumo', JSON.stringify(resumo));
   }
   // 2.9.0: as criptos vão junto (guardadas à parte, porque atualizam 3 vezes por dia)
-  const cripto = JSON.parse((await env.CARTEIRA_KV.get('cripto:resumo')) || 'null');
+  let cripto = JSON.parse((await env.CARTEIRA_KV.get('cripto:resumo')) || 'null');
+  // 2.9.0.1: ainda sem cripto (servidor recém-publicado ou falha): tenta na hora, no máximo uma vez por hora
+  if (!cripto && !(await env.CARTEIRA_KV.get('cripto:espera'))) {
+    cripto = await buscarEGuardarCriptos(env, new Date(), f).catch(() => null);
+  }
+  const falha = cripto ? null : JSON.parse((await env.CARTEIRA_KV.get('cripto:falha')) || 'null');
+  if (falha && resumo) return { ...resumo, criptoFalha: falha };
   if (!resumo && !cripto) throw new ErroHttp(503, 'Ainda sem dados do mercado. Tenta de novo mais tarde.');
   return cripto ? { ...(resumo || { atualizadoEm: cripto.atualizadoEm, moedas: {} }), cripto } : resumo;
 }
