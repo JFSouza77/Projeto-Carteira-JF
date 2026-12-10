@@ -3,7 +3,7 @@
 // procurava gasto; print da tela do banco com o SALDO tem que virar "acertar o saldo" da conta certa (corrente,
 // poupança…), igual ao "meu saldo no Inter é 850" do chat (3.3.1). Função pura: lê o que a IA devolveu e propõe; quem
 // grava é a UI, depois do Confirmar.
-import { accountBalance, accountLabel, formatBRL, parseAmount } from '../engine.js';
+import { BANKS, accountBalance, accountLabel, formatBRL, parseAmount } from '../engine.js';
 
 const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -57,6 +57,24 @@ export function saldosDaLeitura(r = {}) {
 export const PERGUNTA_SALDO = 'Qual é o SALDO que aparece neste print do app do banco? Não conte Pix, transações, favoritos nem limite: só o saldo. Responda só assim, uma linha por saldo: SALDO: <tipo da conta, ex.: Conta corrente ou Poupança> = R$ <valor>. Se não tiver saldo, responda SEM SALDO.';
 
 const mesmoBanco = (a, b) => norm(a.bank) === norm(b.bank);
+
+// 2.8.6 (JF, 09/12: "o usuário não tem isso criado, mas está mandando um print dele: crio e já anoto. Vale até pra
+// cartão de benefício, tipo Lecard com saldo"): o nome do banco/app que a IA leu, no jeito da lista de bancos do app
+// ("LECARD" → "LeCard", "pluxee" → "Sodexo (Pluxee)"); fora da lista, o nome como veio, com a 1ª letra maiúscula.
+const chave = t => norm(t).replace(/[^a-z0-9]/g, '');
+export function nomeDoBanco(lido = '') {
+  const k = chave(lido);
+  if (k.length < 2) return '';
+  const achou = BANKS.find(b => chave(b) === k) || BANKS.find(b => chave(b.replace(/\s*\(.*\)/, '')) === k)
+    || BANKS.find(b => (b.match(/\(([^)]+)\)/) || [])[1] && chave(b.match(/\(([^)]+)\)/)[1]) === k)
+    || BANKS.find(b => k.length >= 4 && chave(b).startsWith(k));
+  if (achou && !/^(Outro|Carteira)/.test(achou)) return achou;
+  const s = String(lido).trim().slice(0, 40);
+  return s === s.toUpperCase() && s.length > 3 ? s[0] + s.slice(1).toLowerCase() : s[0].toUpperCase() + s.slice(1);
+}
+// conta do mesmo banco, mesmo escrito diferente ("Banco Inter" e "Inter"): na dúvida, não cria outra
+const bancoTem = (contas, nome) => contas.filter(a => { const x = chave(a.bank), y = chave(nome);
+  return x === y || (Math.min(x.length, y.length) >= 3 && (x.includes(y) || y.includes(x))); });
 // 3.4.9 (JF, 08/12: tinha "Banestes · Poupança" e o C.A.O.S. disse que não tinha poupança): o tipo vem do subtipo ou,
 // se a conta foi cadastrada como corrente com o apelido "Poupança", do apelido
 const tipoDaConta = a => (a.subtipo && a.subtipo !== 'corrente' ? a.subtipo : subtipoDoRotulo(a.nickname) || a.subtipo || 'corrente');
@@ -67,7 +85,7 @@ const tipoDaConta = a => (a.subtipo && a.subtipo !== 'corrente' ? a.subtipo : su
  * em outra conta: o C.A.O.S. avisa e diz como cadastrar.
  * Devolve { texto, acao } (acao null quando não tem o que acertar).
  */
-export function propostaDeSaldos(saldos, { accounts = [], expenses = [], incomes = [], transferencias = [], banco = null } = {}) {
+export function propostaDeSaldos(saldos, { accounts = [], expenses = [], incomes = [], transferencias = [], banco = null, bancoLido = '' } = {}) {
   const contas = accounts.filter(a => a.tipo !== 'cartao');
   // o mesmo saldo em 2 prints (ou repetido pela IA) conta uma vez só
   const vistos = new Set();
@@ -77,8 +95,21 @@ export function propostaDeSaldos(saldos, { accounts = [], expenses = [], incomes
     vistos.add(k); return true;
   });
   if (!lista.length) return { texto: '', acao: null };
-  if (!contas.length) return { texto: `Li ${lista.map(x => formatBRL(x.valorCents)).join(' e ')} de saldo, mas você ainda não tem conta cadastrada. Cadastra em 🏦 Contas (o banco e o tipo) que eu guardo.`, acao: null };
-  const doBanco = banco ? contas.filter(a => mesmoBanco(a, banco)) : contas;
+  // 2.8.6: banco do print que ainda não tem conta no app: crio a conta (a pessoa confirma) com o saldo do print, em vez
+  // de jogar o saldo numa conta de outro banco ou mandar cadastrar antes
+  const novoBanco = !banco && nomeDoBanco(bancoLido);
+  if (novoBanco && !bancoTem(contas, novoBanco).length) {
+    const vistosSub = new Set();
+    const criar = lista.filter(x => { const s = subtipoDoRotulo(x.rotulo) || 'corrente'; if (vistosSub.has(s)) return false; vistosSub.add(s); return true; })
+      .map(x => ({ criar: { bank: novoBanco, subtipo: subtipoDoRotulo(x.rotulo) || 'corrente' }, valorCents: x.valorCents }));
+    const nomeTipo = s => (s === 'poupanca' ? 'Poupança' : s === 'cofrinho' ? 'Cofrinho' : 'Conta');
+    return {
+      texto: `Li o saldo do print, e ${novoBanco} ainda não está nas suas contas. Crio e já anoto:\n${criar.map(c => `• ${novoBanco} · ${nomeTipo(c.criar.subtipo)}: ${formatBRL(c.valorCents)}`).join('\n')}\nIsso não vira gasto nem entrada: é o saldo de partida. Confirma aí embaixo.`,
+      acao: { tipo: 'atualizar_saldo', itens: criar },
+    };
+  }
+  if (!contas.length) return { texto: `Li ${lista.map(x => formatBRL(x.valorCents)).join(' e ')} de saldo, mas não sei de qual banco é. Manda de novo com a legenda dizendo o banco, tipo "meu saldo no Nubank", que eu crio a conta e guardo.`, acao: null };
+  const doBanco = banco ? contas.filter(a => mesmoBanco(a, banco)) : novoBanco ? bancoTem(contas, novoBanco) : contas; // 2.8.6: o banco do print, se a IA leu
   const usadas = new Set();
   const itens = [], linhas = [], sobras = [];
   for (const x of lista) {
@@ -100,11 +131,20 @@ export function propostaDeSaldos(saldos, { accounts = [], expenses = [], incomes
     itens.push({ accountId: a.id, valorCents: x.valorCents });
   }
   const nomeBanco = banco ? banco.bank : 'esse banco';
+  // 2.8.6: poupança ou cofrinho que o print mostra num banco que você já tem, mas sem esse tipo: crio junto
+  if (banco) {
+    for (const s of [...sobras]) {
+      if (!s.sub || s.sub === 'corrente') continue;
+      itens.push({ criar: { bank: banco.bank, subtipo: s.sub }, valorCents: s.x.valorCents });
+      linhas.push(`• ${banco.bank} · ${s.sub === 'poupanca' ? 'Poupança' : 'Cofrinho'} (nova): ${formatBRL(s.x.valorCents)}`);
+      sobras.splice(sobras.indexOf(s), 1);
+    }
+  }
   const avisos = sobras.map(({ x, sub, nomeDoPrint }) => sub && sub !== 'corrente'
     ? `• ${nomeDoPrint}: ${formatBRL(x.valorCents)}, mas não tem ${sub === 'poupanca' ? 'poupança' : 'cofrinho'} d${banco ? 'o ' : 'e '}${nomeBanco} cadastrad${sub === 'poupanca' ? 'a' : 'o'}. Cadastra em 🏦 Contas (tipo ${sub === 'poupanca' ? 'Poupança' : 'Cofrinho'}) e me manda o print de novo que eu guardo.`
     : `• ${nomeDoPrint}: ${formatBRL(x.valorCents)}, mas não sei de qual conta é. Manda de novo com a legenda dizendo o banco, tipo "meu saldo no Nubank".`);
   if (!itens.length) return { texto: `Li o saldo do print:\n${avisos.join('\n')}`, acao: null };
-  const acao = itens.length === 1 ? { tipo: 'atualizar_saldo', ...itens[0] } : { tipo: 'atualizar_saldo', itens };
+  const acao = itens.length === 1 && !itens[0].criar ? { tipo: 'atualizar_saldo', ...itens[0] } : { tipo: 'atualizar_saldo', itens };
   return {
     texto: `Li o saldo do print:\n${linhas.join('\n')}${avisos.length ? `\n${avisos.join('\n')}` : ''}\nIsso não vira gasto nem entrada: só acerto o saldo ${itens.length === 1 ? 'da conta' : 'das contas'}. Confirma aí embaixo.`,
     acao,
@@ -179,4 +219,18 @@ export function falaDoRendimento({ r, difCents = 0, conta, agora }) {
     : r.motivo === 'cresceu' ? ' Desde o último print.' : '';
   partes.push(`Rendimento novo: ${formatBRL(r.novoCents)}.${quando} Quer que eu anote como entrada (📈 Rendimentos)? Ele já está dentro do saldo, então o saldo não muda; e rendimento é entrada, não mexe nos seus gastos nem no orçamento.`);
   return { texto: partes.join(' '), acao: { tipo: 'anotar_rendimento', accountId: conta.id, valorCents: r.novoCents, note: `Rendimento ${conta.bank || ''}`.trim() } };
+}
+
+// 2.8.6 (JF, 09/12: "o Meli Dólar funciona quase como um cofrinho, assim como os átomos do C6: mandou o print, ele já
+// anota"): o saldo de pontos/Meli Dólar que a IA leu vira a proposta de guardar (o mesmo "guardar_pontos" do chat).
+const PROGRAMAS = { c6_atomos: { nome: 'C6 Átomos', em: 'no' }, meli_dolar: { nome: 'Meli Dólar', em: 'em', emReais: true } };
+export function propostaDosPontos(p, today) {
+  const prog = p && PROGRAMAS[p.programa];
+  const q = Number(p?.quantidade);
+  if (!prog || !(q > 0 && q < 1e8)) return null;
+  const n = Math.round(q * 100) / 100;
+  const txt = prog.emReais
+    ? `Li no print ${formatBRL(Math.round(n * 100))} em Meli Dólar. Guardo à parte, como um cofrinho: não mexe no seu saldo (o valor em reais sobe e desce com o dólar). Confirma aí embaixo.`
+    : `Li no print ${n.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} pontos no C6 Átomos. Guardo à parte, como um cofrinho: ponto não é dinheiro na conta e não mexe no seu saldo. Confirma aí embaixo.`;
+  return { texto: txt, acao: { tipo: 'guardar_pontos', programa: p.programa, nome: prog.nome, em: prog.em, pontos: n, data: today, ...(prog.emReais ? { emReais: true } : {}) } };
 }

@@ -34,12 +34,12 @@ test('corrente e poupança do mesmo banco vão cada uma pra sua conta', () => {
   assert.match(p.texto, /não vira gasto nem entrada/);
 });
 
-test('poupança sem conta cadastrada: avisa e só acerta a corrente', () => {
+// 2.8.6 (JF, 09/12: "não está criado, mas mandou o print: crio e já anoto"): antes só avisava
+test('poupança sem conta cadastrada: acerta a corrente e cria a poupança (uma vez só)', () => {
   const p = propostaDeSaldos([{ rotulo: 'Conta corrente', valorCents: 111111 }, { rotulo: 'Poupança', valorCents: 222222 }, { rotulo: 'Poupança', valorCents: 222222 }],
     { accounts: [cc, nu], banco: cc });
-  assert.deepEqual(p.acao, { tipo: 'atualizar_saldo', accountId: cc.id, valorCents: 111111 });
-  assert.match(p.texto, /não tem poupança do Banestes cadastrada/);
-  assert.equal(p.texto.match(/• Poupança/g).length, 1); // repetido conta uma vez
+  assert.deepEqual(p.acao, { tipo: 'atualizar_saldo', itens: [{ accountId: cc.id, valorCents: 111111 }, { criar: { bank: 'Banestes', subtipo: 'poupanca' }, valorCents: 222222 }] });
+  assert.match(p.texto, /Banestes · Poupança \(nova\)/);
 });
 
 test('sem banco na legenda e com 2 correntes: não adivinha', () => {
