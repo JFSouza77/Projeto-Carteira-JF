@@ -664,6 +664,33 @@ export const TIPOS_CONTA = Object.freeze({ corrente: 'Conta corrente', poupanca:
 const pctCdiOk = v => v == null || (typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= 300);
 const limparPctCdi = v => (v == null || v === '' ? null : Math.round(Number(v) * 10) / 10);
 
+/**
+ * 2.8.6.2 (André, 10/12: "no cofrinho do Mercado Pago, até R$ 10.000 é 130% do CDI e depois de 10.000 é 120%"):
+ * rendimento por faixa. A conta guarda `rendeCdiPct` (até o teto) e `rendeFaixa` { ateCents, pctAcima } (o que passa).
+ */
+export function limparFaixaCdi(f) {
+  if (f == null || f === '') return null;
+  const ateCents = Number(f.ateCents), pctAcima = limparPctCdi(f.pctAcima);
+  if (!Number.isInteger(ateCents) || ateCents <= 0 || !(pctAcima > 0) || !pctCdiOk(pctAcima)) throw new Error('Faixa do rendimento: diga até quanto e quanto rende acima (ex.: até 10.000,00, depois 120%).');
+  return { ateCents, pctAcima };
+}
+const faixaCdiOk = f => f == null || (typeof f === 'object' && Number.isInteger(f.ateCents) && f.ateCents > 0 && f.ateCents <= 1e13 && f.pctAcima > 0 && pctCdiOk(f.pctAcima));
+
+/** 2.8.6.2: o % do CDI que vale pro saldo todo (média pesada entre o pedaço até o teto e o que passa dele). */
+export function pctCdiDoSaldo(conta, saldoCents) {
+  const pct = Number(conta?.rendeCdiPct) || 0;
+  const f = conta?.rendeFaixa;
+  if (!(pct > 0) || !f || !(saldoCents > f.ateCents)) return pct;
+  return (f.ateCents * pct + (saldoCents - f.ateCents) * f.pctAcima) / saldoCents;
+}
+
+/** 2.8.6.2: "130% do CDI até R$ 10.000,00, depois 120%" (pra etiqueta e pra fala). */
+export function textoRendeCdi(conta, fmtValor = c => `R$ ${(c / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`) {
+  if (!(conta?.rendeCdiPct > 0)) return '';
+  const p = v => `${String(v).replace('.', ',')}%`;
+  return conta.rendeFaixa ? `${p(conta.rendeCdiPct)} do CDI até ${fmtValor(conta.rendeFaixa.ateCents)}, depois ${p(conta.rendeFaixa.pctAcima)}` : `${p(conta.rendeCdiPct)} do CDI`;
+}
+
 // 2.5.9 (JF, 07/12: "deixe separado a parte de contas internacionais: algumas pessoas e empresas possuem conta com dólar
 // ou euro"): a conta pode ter moeda. O saldo dela fica na moeda dela (centavos de dólar, de euro…) e fora do total em
 // reais; o gasto feito com ela entra no mês em reais (amountCents) e guarda o valor original (moeda + valorMoedaCents).
@@ -714,7 +741,7 @@ export function createAccount({ bank, nickname = '', balanceCents, subtipo = 'co
  * Editar conta (13/11): apelido, tipo, cartão que o cofrinho reforça, rendimento (% do CDI) e pra quem é o dinheiro.
  * Não mexe no saldo (isso é o "Atualizar saldo"). Devolve uma cópia nova.
  */
-export function editarConta(conta, { nickname, subtipo, reforcaCartaoId, rendeCdiPct, paraQuem, pisoCents, guardaCompra }, { accounts = [] } = {}) {
+export function editarConta(conta, { nickname, subtipo, reforcaCartaoId, rendeCdiPct, rendeFaixa, paraQuem, pisoCents, guardaCompra }, { accounts = [] } = {}) {
   if (!conta || conta.tipo === 'cartao') throw new Error('Isso é um cartão: ele não tem esses campos.');
   const novo = { ...conta };
   if (nickname !== undefined) novo.nickname = String(nickname).trim().slice(0, 30);
@@ -735,6 +762,9 @@ export function editarConta(conta, { nickname, subtipo, reforcaCartaoId, rendeCd
     if (!pctCdiOk(pct)) throw new Error('O rendimento vai de 1% a 300% do CDI (ex.: 102).');
     novo.rendeCdiPct = contaInternacional(novo) ? null : pct;
   }
+  if (rendeFaixa !== undefined) novo.rendeFaixa = limparFaixaCdi(rendeFaixa); // 2.8.6.2: faixa (Mercado Pago)
+  if (!(novo.rendeCdiPct > 0)) novo.rendeFaixa = null; // sem rendimento, sem faixa
+  if (!novo.rendeFaixa) delete novo.rendeFaixa;
   if (paraQuem !== undefined) novo.paraQuem = String(paraQuem || '').trim().slice(0, 40);
   if (pisoCents !== undefined) {
     if (pisoCents != null && (!Number.isInteger(pisoCents) || pisoCents < 0)) throw new Error('Piso de segurança inválido.');
@@ -897,7 +927,8 @@ export function rendeuDesde(conta, saldoHojeCents, cdiAnualPct, agoraMs = Date.n
   if (!(base > 0)) return null;
   const dias = diasUteisEntre(conta.balanceAt, agoraMs);
   if (!dias) return null;
-  const diaria = Math.pow(1 + (cdiAnualPct / 100) * (conta.rendeCdiPct / 100), 1 / 252) - 1;
+  // 2.8.6.2: com faixa (130% até R$ 10 mil, 120% acima), vale a média pro saldo
+  const diaria = Math.pow(1 + (cdiAnualPct / 100) * (pctCdiDoSaldo(conta, base) / 100), 1 / 252) - 1;
   const cents = Math.round(base * (Math.pow(1 + diaria, dias) - 1));
   return cents > 0 ? { cents, diasUteis: dias } : null;
 }
@@ -1933,7 +1964,7 @@ export function validarBackup(bruto) {
       || !Number.isInteger(a.balanceCents) || Math.abs(a.balanceCents) > VALOR_MAX
       || !(a.tipo == null || a.tipo === 'cartao')
       || !(a.subtipo == null || TIPOS_CONTA[a.subtipo]) || !(a.reforcaCartaoId == null || ID_RE.test(a.reforcaCartaoId))
-      || !pctCdiOk(a.rendeCdiPct) || !textoOuNada(a.paraQuem, 40) || !(a.pisoCents == null || centavos(a.pisoCents, 0))
+      || !pctCdiOk(a.rendeCdiPct) || !faixaCdiOk(a.rendeFaixa) || !textoOuNada(a.paraQuem, 40) || !(a.pisoCents == null || centavos(a.pisoCents, 0))
       || !(a.moeda == null || (MOEDAS_CONTA[a.moeda] && a.tipo !== 'cartao')) // 2.5.9: conta internacional
       || !(a.faturaPagaAte == null || isValidISODate(a.faturaPagaAte))
       || !(a.guardaCompra == null || (obj(a.guardaCompra) && centavos(a.guardaCompra.valorCents, 1) && ID_RE.test(a.guardaCompra.origemId ?? '')
@@ -2037,8 +2068,15 @@ export function idadeDe(aniversario, today = toISODate()) {
   if (!aniversario || !isValidISODate(aniversario) || aniversario > today) return null;
   const [ya, ma, da] = aniversario.split('-').map(Number);
   const [yt, mt, dt] = today.split('-').map(Number);
-  return yt - ya - (mt < ma || (mt === ma && dt < da) ? 1 : 0);
+  const idade = yt - ya - (mt < ma || (mt === ma && dt < da) ? 1 : 0);
+  // 2.8.6.1 (print do André, 10/12: "com a conta não aparece adicionar cartão"): no Android, o calendário da data
+  // de nascimento já vem no ano de hoje; quem escolhe só o dia e o mês fica com 0 ano, o app acha que é criança e
+  // esconde o cartão. Menos de 5 anos não usa app de dinheiro: é data errada, e a idade fica como "não sei".
+  return idade < IDADE_MINIMA ? null : idade;
 }
+
+/** 2.8.6.1: abaixo disso a data de nascimento é tratada como engano (ano de hoje no calendário do Android). */
+export const IDADE_MINIMA = 5;
 
 /** Faixa do jeito de falar: até 12 · 13 a 17 · 18 a 25 · adulto. */
 export function faixaEtaria(idade) {
@@ -2076,6 +2114,8 @@ export function lerAniversario(texto, today = toISODate()) {
   }
   const iso = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
   if (!isValidISODate(iso) || iso > today || y < Number(today.slice(0, 4)) - 120) return null;
+  // 2.8.6.1: data que dá menos de 5 anos (ano de hoje, "5/3/25") é engano: pede de novo
+  if (idadeDe(iso, today) == null) return null;
   return iso;
 }
 

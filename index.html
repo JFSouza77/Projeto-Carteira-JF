@@ -628,6 +628,8 @@
           <button class="primary" type="submit">Transferir</button>
         </form>
       </details>
+      <!-- 2.8.6.1 (André, 10/12): o cartão some pra quem o perfil diz ter até 12 anos; agora diz onde mudar -->
+      <p class="muted small" id="cartao-escondido-aviso">Os cartões de crédito estão escondidos porque a data de nascimento em Ajustes → Seu perfil diz que você tem menos de 13 anos. Data errada ou já tem cartão? Arruma lá.</p>
       <details class="card bloco tile-bloco" id="add-cartao-card">
         <summary class="bloco-topo"><svg class="ico" aria-hidden="true"><use href="#a-cartao"/></svg><span class="bloco-tit">Adicionar cartão ou crediário</span></summary>
         <form id="card-form" autocomplete="off" novalidate>
@@ -981,6 +983,11 @@
           </div>
         </fieldset>
         <label class="field"><span>Quanto rende (% do CDI, opcional)</span><input id="cd-cdi" type="text" inputmode="decimal" placeholder="ex.: 102"></label>
+        <!-- 2.8.6.2 (André, 10/12): tem cofrinho que rende um % até um valor e outro acima (Mercado Pago) -->
+        <div class="dois" id="cd-faixa">
+          <label class="field"><span>Rende isso até (opcional)</span><input id="cd-cdi-ate" type="text" inputmode="decimal" placeholder="ex.: 10.000,00"></label>
+          <label class="field"><span>Acima disso rende (% do CDI)</span><input id="cd-cdi-acima" type="text" inputmode="decimal" placeholder="ex.: 120"></label>
+        </div>
         <label class="field"><span>Piso de segurança (opcional): o mínimo que você quer manter nessa conta</span><input id="cd-piso" type="text" inputmode="decimal" placeholder="ex.: 2.000,00"></label>
         <label class="check"><input type="checkbox" id="cd-outro"> Esse dinheiro é de outra pessoa (estou guardando pra alguém)</label>
         <label class="field" id="cd-quem-campo" hidden><span>De quem?</span><input id="cd-quem" type="text" maxlength="40" placeholder="ex.: Léo"></label>

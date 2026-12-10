@@ -6,7 +6,7 @@ import { $, catById, dados, esc, renderizar, state } from '../estado.js';
 import { FORMAS, criarAvatar, formaPara, rostoDaForma } from '../avatar.js';
 import { aplicarVariante, expressaoNaFala, pararExpressao, varianteDaMsg } from '../avatar_variantes.js'; // 2.6.2 (JF, 07/12): 4 caras extras por emoção
 import { IDENTIDADE, SUGESTOES, ajeitarRapaz, comoChamar, conversar, curiosidadeDoGasto, humorParaIA, emocaoDoMomento, rostoAvulso, LEVA_MS } from '../caos/index.js';
-import { accountBalance, createAccount, createCartao, lancamentoNaConta, formatMoeda, moedaDaConta, saldoDePartida, contaDoPapel, textoPapel, createCompromisso, createIncome, createInvestimento, ajustarCartao, transferenciasNaDataDoGasto, accountLabel, createTransferencia, depoisDoSaldo, marcarRecebido, editarConta, editarLancamento, formatBRL, sugerirCategoria, toISODate, palpitePelaHora } from '../engine.js';
+import { accountBalance, createAccount, createCartao, lancamentoNaConta, formatMoeda, moedaDaConta, saldoDePartida, contaDoPapel, textoPapel, createCompromisso, createIncome, createInvestimento, ajustarCartao, transferenciasNaDataDoGasto, accountLabel, createTransferencia, depoisDoSaldo, marcarRecebido, editarConta, editarLancamento, formatBRL, textoRendeCdi, sugerirCategoria, toISODate, palpitePelaHora } from '../engine.js';
 import * as conta from '../conta.js';
 import { assuntoDeDinheiro, contaCitada, cartaoDaFatura, categoriaPeloNome, lerPagamento, perguntaDePesquisaGeral, MEDIA_ESGOTADA, MEDIA_POR_DIA, PESADA_ESGOTADA, PESADA_USADA, respostaAcordando, respostaTextoLongo, textoLongoDemais, respostaForaDoFoco, respostaPapoLivre, seguirPagamento } from '../caos/conversa.js';
 import * as db from '../db.js';
@@ -770,11 +770,12 @@ export async function confirmarAcao(i, ok) {
     if (a.tipo === 'definir_cdi') { // 3.5.3 (JF, 08/12): "meu cofrinho rende 100% do CDI" guarda o rendimento na conta
       const c = state.accounts.find(x => x.id === a.accountId);
       if (!c) return addMsg({ de: 'caos', texto: 'Não achei essa conta. Confere em Contas?' });
-      const novo = editarConta(c, { rendeCdiPct: a.pct }, { accounts: state.accounts });
+      // 2.8.6.2 (André): a faixa vem junto ("130% até 10 mil, 120% acima"); sem faixa na frase, a que já tinha fica
+      const novo = editarConta(c, { rendeCdiPct: a.pct, ...(a.faixa ? { rendeFaixa: a.faixa } : {}) }, { accounts: state.accounts });
       await db.put(db.STORES.accounts, novo);
       state.accounts = state.accounts.map(x => (x.id === novo.id ? novo : x));
       renderContas(); renderizar();
-      addMsg({ de: 'caos', texto: `Pronto: ${accountLabel(novo)} agora rende ${String(a.pct).replace('.', ',')}% do CDI. Pergunta "quanto rende minha conta?" que eu faço a conta.` });
+      addMsg({ de: 'caos', texto: `Pronto: ${accountLabel(novo)} agora rende ${textoRendeCdi(novo, formatBRL)}. Pergunta "quanto rende minha conta?" que eu faço a conta.` });
       return;
     }
     if (a.tipo === 'acertar_anotados') { // 2.8.4.2 (JF, 08/12): o que já estava anotado ganha a data (e a conta) do extrato

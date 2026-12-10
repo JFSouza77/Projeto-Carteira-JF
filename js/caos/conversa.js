@@ -7,7 +7,7 @@ import {
   incomeIn, monthKey, shiftMonth, monthLabel, accountBalance, accountLabel, totalBalance, analyze, folgaDoPiso, dividirEntrePisos, resumoPisos, sugerirTransferencias,
   fluxoDeCaixa, spentIn, toISODate, faturasFuturas, parcelasDe, INCOME_SOURCES, idadeDe, faixaEtaria, situacaoCompromissos, analisarPlanejamento, cabeNoMes, sugerirCategoria, palavrasDe, faturaDoCartao, progressoMeta, resumoInvestimentos,
   formiguinhas, FORMIGA_LIMITE_CENTS, resumoCartoes, distribuicaoDosSaldos, usoDasContas, textoPapel, sugestaoDePapel,
-  palpitePelaHora, cdiEmUso, rendeuDesde, moedaDaConta, cotacaoDe, lancamentoNaConta, formatMoeda, contaEmReais, contaInternacional, resumoInternacional, MOEDAS_CONTA,
+  palpitePelaHora, cdiEmUso, rendeuDesde, pctCdiDoSaldo, textoRendeCdi, moedaDaConta, cotacaoDe, lancamentoNaConta, formatMoeda, contaEmReais, contaInternacional, resumoInternacional, MOEDAS_CONTA,
   cartaoDeLoja, estimativaAtraso,
   ehContaBeneficio, BANKS, lancamentosSemConta,
 } from '../engine.js';
@@ -1377,6 +1377,20 @@ function intencaoAgenda(texto, opcoes = {}) {
   return { intent: 'agendar_conta', t: tn, nome, valorCents, dia, mensal, pagaQuem: outroPaga ? pessoa : '', categoryId: cat?.id || null };
 }
 
+/**
+ * 2.8.6.2 (André, 10/12): "rende 130% do CDI até 10 mil e 120% acima" → { pct: 130, ateCents: 1000000, pctAcima: 120 }.
+ * Precisa falar de CDI, de "até <valor>", de dois "%" e de "acima/depois/passar" (senão é outra conversa).
+ */
+export function lerFaixaCdi(t) {
+  if (!/\bcdi\b/.test(t) || !/\b(acima|depois|passar|passou|mais que|mais de|resto|excedente)\b/.test(t)) return null;
+  const ate = t.match(/\bate (?:r\$ ?)?(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{2}))? ?(mil|k)?\b/);
+  const pcts = [...t.matchAll(/\b(\d{1,3}(?:[.,]\d{1,2})?) ?porcento\b/g)].map(m => Number(m[1].replace(',', '.')));
+  if (!ate || pcts.length !== 2 || pcts.some(p => !(p > 0 && p <= 300))) return null;
+  const reais = Number(ate[1].replace(/\./g, '')) * (ate[3] ? 1000 : 1);
+  const ateCents = Math.round(reais * 100) + (ate[2] && !ate[3] ? Number(ate[2]) : 0);
+  return ateCents > 0 ? { pct: pcts[0], ateCents, pctAcima: pcts[1] } : null;
+}
+
 export function entender(texto, opcoes = {}) {
   const pts = intencaoDosPontos(texto);
   if (pts) return { valor: null, categoria: null, ...pts };
@@ -1602,8 +1616,11 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
     if ((pergRende || pctCdi) && !/\b(gastei|paguei|recebi|comprei)\b/.test(t)) {
       // 3.5.3 (JF, 08/12: "o cofrinho foi criado sem o rendimento; assim que possível você informa"): "meu cofrinho do
       // Mercado Pago rende 100% do CDI" é a pessoa INFORMANDO (não perguntando): vira proposta de guardar na conta
-      const informa = !!pctCdi && !/\b(quanto|qual|se|quando|renderia)\b/.test(t) && /\b(rende|rendendo|rendimento|paga)\b/.test(t) && !/\d/.test(t.replace(pctCdi[0], ''));
-      return { ...r, categoria: null, intent: 'rende_conta', pctCdi: pctCdi ? Number(pctCdi[1].replace(',', '.')) : null, informaCdi: informa, t };
+      // 2.8.6.2 (André, 10/12: "até R$ 10.000 é 130 e depois de 10.000 é 120"): rendimento por faixa
+      const faixa = lerFaixaCdi(t);
+      const pergunta = /\b(quanto|qual|se|quando|renderia)\b/.test(t);
+      const informa = faixa ? !pergunta : !!pctCdi && !pergunta && /\b(rende|rendendo|rendimento|paga)\b/.test(t) && !/\d/.test(t.replace(pctCdi[0], ''));
+      return { ...r, categoria: null, intent: 'rende_conta', pctCdi: faixa ? faixa.pct : pctCdi ? Number(pctCdi[1].replace(',', '.')) : null, faixaCdi: faixa ? { ateCents: faixa.ateCents, pctAcima: faixa.pctAcima } : null, informaCdi: informa, t };
     }
   }
   if (CURIOSIDADE_CARA.test(t) && !registra) {
@@ -4394,9 +4411,12 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       if (intencao.informaCdi && intencao.pctCdi > 0 && intencao.pctCdi <= 300) { // 3.5.3: guardar o rendimento da conta citada
         const daConta = accounts.filter(a => a.tipo !== 'cartao' && !a.paraQuem);
         const c = contaCitada(intencao.t || '', daConta) || (daConta.filter(a => a.subtipo === 'cofrinho' && !(a.rendeCdiPct > 0)).length === 1 ? daConta.find(a => a.subtipo === 'cofrinho' && !(a.rendeCdiPct > 0)) : null);
-        if (!c) return { fato: `Anoto sim! De qual conta? Me fala com o banco, tipo "meu cofrinho do Mercado Pago rende ${fmtPct(intencao.pctCdi)} do CDI".`, cru: true, sugestoes: daConta.slice(0, 4).map(a => `${accountLabel(a)} rende ${fmtPct(intencao.pctCdi)} do CDI`) };
-        return { fato: `Fechado: ${accountLabel(c)} rende ${fmtPct(intencao.pctCdi)} do CDI. Guardo isso na conta e passo a calcular quanto ela rende por mês${cdi ? '' : ' (quando o CDI de hoje aparecer em 🏦 Contas)'}. Não mexo no saldo: rendimento de verdade você confere no banco. Confirma aí embaixo.`, cru: true, sugestoes: [],
-          acao: { tipo: 'definir_cdi', accountId: c.id, pct: intencao.pctCdi } };
+        // 2.8.6.2: com faixa, a fala e a proposta levam os dois números
+        const fx = intencao.faixaCdi;
+        const comoRende = fx ? `${fmtPct(intencao.pctCdi)} do CDI até ${formatBRL(fx.ateCents)} e ${fmtPct(fx.pctAcima)} no que passar disso` : `${fmtPct(intencao.pctCdi)} do CDI`;
+        if (!c) return { fato: `Anoto sim! De qual conta? Me fala com o banco, tipo "meu cofrinho do Mercado Pago rende ${comoRende}".`, cru: true, sugestoes: fx ? [] : daConta.slice(0, 4).map(a => `${accountLabel(a)} rende ${fmtPct(intencao.pctCdi)} do CDI`) };
+        return { fato: `Fechado: ${accountLabel(c)} rende ${comoRende}. Guardo isso na conta e passo a calcular quanto ela rende por mês${cdi ? '' : ' (quando o CDI de hoje aparecer em 🏦 Contas)'}. Não mexo no saldo: rendimento de verdade você confere no banco. Confirma aí embaixo.`, cru: true, sugestoes: [],
+          acao: { tipo: 'definir_cdi', accountId: c.id, pct: intencao.pctCdi, ...(fx ? { faixa: fx } : {}) } };
       }
       if (!cdi) return { fato: `Calculo sim! Só me falta o CDI de hoje: ele aparece em 🏦 Contas quando o app busca os números do mercado (com a IA online ligada), ou você informa lá. ${AVISO_RENDE}`, cru: true, sugestoes: ['O que é CDI?'] };
       if (intencao.valor && intencao.pctCdi) {
@@ -4407,10 +4427,10 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       if (!rendem.length) return { fato: `Calculo sim, com o CDI em ${fmtPct(cdi)} ao ano. Mas nenhuma conta sua está marcada como "rende % do CDI". Em 🏦 Contas, toque no banco, depois em Editar, e preencha "Quanto rende (% do CDI)" (tipo 100). Aí eu mostro quanto rende por mês e por dia. ${AVISO_RENDE}`, cru: true, sugestoes: ['O que é CDI?'] };
       const linhas = rendem.map(a => {
         const saldo = accountBalance(a, expenses, incomes, dados.transferencias || []);
-        const e = est(Math.max(0, saldo), a.rendeCdiPct);
+        const e = est(Math.max(0, saldo), pctCdiDoSaldo(a, Math.max(0, saldo))); // 2.8.6.2: faixa vira a média
         // 2.5.8 (André): e quanto já rendeu desde que a pessoa atualizou o saldo
         const desde = rendeuDesde(a, saldo, cdi, now);
-        return `${accountLabel(a)} (${fmtPct(a.rendeCdiPct)} do CDI): uns ${formatBRL(e.mes)} por mês, perto de ${formatBRL(e.dia)} por dia útil${desde ? `, e já deve ter rendido uns ${formatBRL(desde.cents)} desde que você atualizou o saldo (${desde.diasUteis} ${desde.diasUteis === 1 ? 'dia útil' : 'dias úteis'})` : ''}`;
+        return `${accountLabel(a)} (${textoRendeCdi(a, formatBRL)}): uns ${formatBRL(e.mes)} por mês, perto de ${formatBRL(e.dia)} por dia útil${desde ? `, e já deve ter rendido uns ${formatBRL(desde.cents)} desde que você atualizou o saldo (${desde.diasUteis} ${desde.diasUteis === 1 ? 'dia útil' : 'dias úteis'})` : ''}`;
       });
       return { fato: `Com o CDI em ${fmtPct(cdi)} ao ano: ${linhas.join('; ')}. ${AVISO_RENDE}`, cru: true, sugestoes: ['O que é CDI?'] };
     }

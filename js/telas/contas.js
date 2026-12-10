@@ -3,7 +3,7 @@
 
 import { descreverInvestimento } from '../caos/investimento.js'; // 2.8.5
 import { $, catById, centsToInput, esc, state, renderizar } from '../estado.js';
-import { distribuicaoDosSaldos, PAPEIS_CONTA, definirPapel, saldoDePartida, textoPapel, ajustarCartao, resumoCartoes, faturasFuturas, monthLabel, BANKS, GRUPOS_BANCO, TIPOS_CONTA, TIPOS_INVESTIMENTO, accountBalance, accountLabel, agruparPorBanco, atualizarInvestimento, comReforco, createAccount, createCartao, createExpense, createIncome, createInvestimento, createTransferencia, diferencaDoSaldo, editarConta, faturaDoCartao, folgaDoPiso, formatBRL, parseAmount, parseSignedAmount, raioXCartao, gastosDoBanco, monthKey, rendimentoEstimado, rendeuDesde, cdiEmUso, contaInternacional, moedaDaConta, formatMoeda, MOEDAS_CONTA, resumoInternacional, QUANDO_GUARDA, resumoInvestimentos, toISODate, totalBalance } from '../engine.js';
+import { distribuicaoDosSaldos, PAPEIS_CONTA, definirPapel, saldoDePartida, textoPapel, ajustarCartao, resumoCartoes, faturasFuturas, monthLabel, BANKS, GRUPOS_BANCO, TIPOS_CONTA, TIPOS_INVESTIMENTO, accountBalance, accountLabel, agruparPorBanco, atualizarInvestimento, comReforco, createAccount, createCartao, createExpense, createIncome, createInvestimento, createTransferencia, diferencaDoSaldo, editarConta, faturaDoCartao, folgaDoPiso, formatBRL, parseAmount, parseSignedAmount, raioXCartao, gastosDoBanco, monthKey, rendimentoEstimado, rendeuDesde, pctCdiDoSaldo, textoRendeCdi, cdiEmUso, contaInternacional, moedaDaConta, formatMoeda, MOEDAS_CONTA, resumoInternacional, QUANDO_GUARDA, resumoInvestimentos, toISODate, totalBalance } from '../engine.js';
 import * as db from '../db.js';
 import { corCategoria, temaBanco } from '../cores.js';
 import { ic, icCat, narrate, pintarOlhos, saldoTxt, saldoVisivel, toast } from '../app.js';
@@ -195,7 +195,7 @@ export function itemConta(a) {
   const reforca = a.reforcaCartaoId && state.accounts.find(c => c.id === a.reforcaCartaoId);
   // etiquetas (13/11): o que essa conta é, quanto rende, se aumenta limite, se o dinheiro é de outra pessoa
   const tags = [
-    a.rendeCdiPct ? `<span class="tag rende">rende ${String(a.rendeCdiPct).replace('.', ',')}% do CDI</span>` : '',
+    a.rendeCdiPct ? `<span class="tag rende">rende ${esc(textoRendeCdi(a, formatBRL))}</span>` : '', // 2.8.6.2: com faixa
     reforca ? `<span class="tag reforca">aumenta o limite do ${esc(accountLabel(reforca))}</span>` : '',
     a.paraQuem ? `<span class="tag outro">guardado pra ${esc(a.paraQuem)}</span>` : '',
     a.papel || a.papelNota ? `<span class="tag papel">${esc(textoPapel(a, state.categories))}</span>` : '', // 2.5.2
@@ -248,13 +248,13 @@ export function raioXDoBanco(g) {
         ${r.cofrinhos.length ? `<small class="muted">Se tirar dinheiro do cofrinho, o limite diminui junto.</small>` : '<small class="muted">Nenhum cofrinho aumenta esse limite. Se um aumenta, toque em Editar no cofrinho.</small>'}</li>`;
     }
     const bal = accountBalance(a, state.expenses, state.incomes, state.transferencias);
-    const rende = rendimentoEstimado(bal, a.rendeCdiPct, cdi);
+    const rende = rendimentoEstimado(bal, pctCdiDoSaldo(a, bal), cdi); // 2.8.6.2: faixa (até R$ X um %, acima outro)
     const reforca = a.reforcaCartaoId && state.accounts.find(c => c.id === a.reforcaCartaoId);
     return `<li><strong>${iconeConta(a)} ${esc(accountLabel(a))}</strong>
       <dl class="rx-conta">
         <dt>O que é</dt><dd>${esc(TIPOS_CONTA[a.subtipo || 'corrente'] || 'Conta')}</dd>
         <dt>Saldo</dt><dd>${formatBRL(bal)}</dd>
-        <dt>Rendimento</dt><dd>${a.rendeCdiPct ? `${String(a.rendeCdiPct).replace('.', ',')}% do CDI${rende ? ` · ~${formatBRL(rende.mesCents)} por mês` : ''}` : '<span class="muted">não informado</span>'}</dd>
+        <dt>Rendimento</dt><dd>${a.rendeCdiPct ? `${esc(textoRendeCdi(a, formatBRL))}${rende ? ` · ~${formatBRL(rende.mesCents)} por mês` : ''}` : '<span class="muted">não informado</span>'}</dd>
         ${(() => { const r = rendeuDesde(a, bal, cdi); return r ? `<dt>Rendeu desde ${new Date(a.balanceAt).toLocaleDateString('pt-BR')}</dt><dd>~${formatBRL(r.cents)} <small class="muted">(${r.diasUteis} ${r.diasUteis === 1 ? 'dia útil' : 'dias úteis'}, antes do imposto)</small></dd>` : ''; })()}
         ${a.rendeuPrint ? `<dt>No app do banco</dt><dd>${esc(a.rendeuPrint.texto || `Rendeu ${formatBRL(a.rendeuPrint.cents)}`)} <small class="muted">(print de ${new Date(a.rendeuPrint.em).toLocaleDateString('pt-BR')})</small></dd>` : ''}
         ${reforca ? `<dt>Aumenta o limite de</dt><dd>${esc(accountLabel(reforca))}</dd>` : ''}
@@ -318,8 +318,12 @@ export function abrirEditarConta(id) {
   if (a.guardaCompra) $('#cd-guarda-origem').value = a.guardaCompra.origemId;
   $('#cd-guarda-quando').value = a.guardaCompra?.quando || 'todas';
   $('#cd-cdi').value = a.rendeCdiPct ? String(a.rendeCdiPct).replace('.', ',') : '';
+  // 2.8.6.2 (André, 10/12): faixa do rendimento (Mercado Pago: 130% até R$ 10 mil, 120% acima)
+  $('#cd-cdi-ate').value = a.rendeFaixa ? centsToInput(a.rendeFaixa.ateCents) : '';
+  $('#cd-cdi-acima').value = a.rendeFaixa ? String(a.rendeFaixa.pctAcima).replace('.', ',') : '';
   // 2.5.9: conta em dólar/euro não rende CDI (o motor já zera); o campo some pra não confundir
   $('#cd-cdi').closest('.field').hidden = contaInternacional(a);
+  $('#cd-faixa').hidden = contaInternacional(a);
   $('#cd-piso').value = a.pisoCents ? centsToInput(a.pisoCents) : '';
   $('#cd-outro').checked = !!a.paraQuem;
   $('#cd-quem').value = a.paraQuem || '';
@@ -356,6 +360,15 @@ export async function salvarConta(ev) {
     }
     const cdiTxt = $('#cd-cdi').value.trim().replace(',', '.').replace('%', '');
     if (cdiTxt && !Number.isFinite(Number(cdiTxt))) throw new Error('Rendimento: só o número, ex.: 102.');
+    // 2.8.6.2: faixa opcional; os dois campos juntos ou nenhum
+    const ateTxt = $('#cd-cdi-ate').value.trim(), acimaTxt = $('#cd-cdi-acima').value.trim().replace(',', '.').replace('%', '');
+    let rendeFaixa = null;
+    if (ateTxt || acimaTxt) {
+      const ate = parseAmount(ateTxt);
+      if (!cdiTxt) throw new Error('Faixa: primeiro diga quanto rende (% do CDI) até esse valor.');
+      if (ate == null || ate <= 0 || !acimaTxt || !Number.isFinite(Number(acimaTxt))) throw new Error('Faixa: preencha até quanto (ex.: 10.000,00) e quanto rende acima (ex.: 120).');
+      rendeFaixa = { ateCents: ate, pctAcima: Number(acimaTxt) };
+    }
     if ($('#cd-outro').checked && !$('#cd-quem').value.trim()) throw new Error('De quem é esse dinheiro?');
     const pisoTxt = $('#cd-piso').value.trim();
     const piso = pisoTxt ? parseAmount(pisoTxt) : null;
@@ -369,7 +382,7 @@ export async function salvarConta(ev) {
     const novo = definirPapel(editarConta(a, {
       pisoCents: piso, guardaCompra,
       nickname: $('#cd-apelido').value, subtipo: $('#cd-tipo').value, reforcaCartaoId: $('#cd-reforca').value || null,
-      rendeCdiPct: cdiTxt ? Number(cdiTxt) : null, paraQuem: $('#cd-outro').checked ? $('#cd-quem').value : '',
+      rendeCdiPct: cdiTxt ? Number(cdiTxt) : null, rendeFaixa, paraQuem: $('#cd-outro').checked ? $('#cd-quem').value : '',
     }, { accounts: state.accounts }), papel, { categories: state.categories });
     await db.put(db.STORES.accounts, novo);
     state.accounts = state.accounts.map(x => (x.id === novo.id ? novo : x));

@@ -1562,6 +1562,9 @@ li.feito .passo-n { background: transparent; color: var(--ok); box-shadow: inset
 /* Criança: cartão de crédito fica escondido (a não ser que ela diga em Seu perfil que já tem um) */
 :root[data-idade="crianca"][data-cartao="nao"] #add-cartao-card,
 :root[data-idade="crianca"][data-cartao="nao"] .ajuda-menu [data-guia="cartao"] { display: none; }
+/* 2.8.6.1 (André, 10/12): quando o cartão some, uma linha diz por quê e onde mudar */
+#cartao-escondido-aviso { display: none; grid-column: 1 / -1; margin: 0; }
+:root[data-idade="crianca"][data-cartao="nao"] .painel-blocos:not(.focado) > #cartao-escondido-aviso { display: block; }
 /* 60+: botões maiores, nomes da barra maiores e o botão de ajuda com a palavra "Ajuda" escrita */
 :root[data-idade="senior"] .tabbar a { font-size: .82rem; }
 :root[data-idade="senior"] .tabbar a .ico { width: 1.45em; height: 1.45em; }
