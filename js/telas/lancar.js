@@ -6,7 +6,7 @@ import { lerPagamento } from '../caos/conversa.js'; // 3.2.5: forma e banco lido
 import { comentarioDaRotina } from '../caos/rotinas.js'; // 3.2.8: rotinas (a feira)
 import { printRecusado } from '../caos/recusa.js'; // 3.3.0: compra recusada
 import { $, catById, centsToInput, esc, state, renderizar } from '../estado.js';
-import { contaDoPapel, descricaoAutomatica, ritmoCredito, definirPapel, pedeSaldoDePartida, sugestaoDePapel, textoPapel, fontesDoEspaco, transferenciasNaDataDoGasto, FORMAS_PAGAMENTO, INCOME_SOURCES, accountBalance, accountLabel, comReforco, comValorOriginal, cotacaoDe, moedaDaConta, MOEDAS_CONTA, createExpense, createIncome, createTransferencia, guardarACadaCompra, depoisDoSaldo, detectExpenseEvents, previaDoGasto, dividirIgual, editarLancamento, faturaDoCartao, formatBRL, juntarNomes, parseAmount, toISODate, valorForaDoComum, valorProprio } from '../engine.js';
+import { contaDoPapel, descricaoAutomatica, ritmoCredito, definirPapel, pedeSaldoDePartida, sugestaoDePapel, textoPapel, fontesDoEspaco, transferenciasNaDataDoGasto, FORMAS_PAGAMENTO, INCOME_SOURCES, accountBalance, accountLabel, comReforco, comValorOriginal, cotacaoDe, moedaDaConta, MOEDAS_CONTA, createExpense, createIncome, createTransferencia, guardarACadaCompra, depoisDoSaldo, detectExpenseEvents, previaDoGasto, dividirIgual, editarLancamento, marcarEstorno, tirarEstorno, faturaDoCartao, formatBRL, juntarNomes, parseAmount, toISODate, valorForaDoComum, valorProprio } from '../engine.js';
 import * as conta from '../conta.js';
 import { corCategoria, corFonte, corForma } from '../cores.js';
 import * as db from '../db.js';
@@ -458,7 +458,11 @@ export async function editar(id, kind) {
   $('#ed-cat-rotulo').textContent = entrada ? 'De onde veio' : 'Categoria';
   $('#ed-cat').innerHTML = (entrada ? fontesDoEspaco(espacoAtual()) : state.categories).map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
   $('#ed-cat').value = entrada ? x.sourceId : x.categoryId;
+  // 2.9.9.1: marcar (ou desmarcar) o reembolso da compra
+  $('#ed-estorno-linha').hidden = entrada;
+  $('#ed-estorno').checked = !entrada && !!x.estorno;
   const avisos = [];
+  if (!entrada && x.estorno) avisos.push(`Reembolsado: ${formatBRL(x.estorno.valorCents)} voltaram em ${x.estorno.data.slice(8, 10)}/${x.estorno.data.slice(5, 7)}.`);
   if (rachada) avisos.push('Essa conta foi dividida com amigos: o valor fica travado (pra mudar, apague e lance de novo).');
   if (x.parcelas > 1) avisos.push(`Parcelado em ${x.parcelas}x: o valor é o total da compra.`);
   $('#ed-aviso').hidden = !avisos.length;
@@ -482,10 +486,17 @@ export async function salvarEdicao(ev) {
   if (!x) return dlg.close();
   try {
     const valor = $('#ed-valor').disabled ? x.amountCents : parseAmount($('#ed-valor').value);
-    const novo = editarLancamento(x, {
+    let novo = editarLancamento(x, {
       amountCents: valor ?? 0, note: $('#ed-nota').value, date: $('#ed-data').value,
       ...(kind === 'entrada' ? { sourceId: $('#ed-cat').value } : { categoryId: $('#ed-cat').value }),
     }, { kind, categories: state.categories });
+    // 2.9.9.1: o reembolso volta inteiro (a parte que era sua), no dia de hoje; desmarcar desfaz
+    if (kind === 'gasto') {
+      const quer = $('#ed-estorno').checked;
+      if (quer && !novo.estorno) novo = marcarEstorno(novo, novo.amountCents, toISODate() < novo.date ? novo.date : toISODate());
+      else if (!quer && novo.estorno) novo = tirarEstorno(novo);
+      else if (novo.estorno && novo.estorno.valorCents > novo.amountCents) novo = { ...novo, estorno: { ...novo.estorno, valorCents: novo.amountCents } };
+    }
     await db.put(kind === 'entrada' ? db.STORES.incomes : db.STORES.expenses, novo);
     if (tipo === 'prevista') state.previstas = state.previstas.map(i => (i.id === id ? novo : i));
     else if (kind === 'entrada') state.incomes = state.incomes.map(i => (i.id === id ? novo : i));

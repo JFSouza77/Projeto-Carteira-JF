@@ -258,7 +258,7 @@ export function renderUltimos() {
     return `<li class="${x.kind === 'entrada' ? 'entrada' : ''}">
       <span class="exp-emoji${x.kind === 'entrada' ? '' : ' cat'}" style="--cor-cat:${corCategoria(x.categoryId)}" aria-hidden="true">${ico}</span>
       <span class="exp-main"><span>${esc(nome)}</span><small>${d}/${m} · ${x.kind === 'entrada' ? 'entrada' : esc(catById(x.categoryId)?.name || '')}</small></span>
-      <span class="num">${x.kind === 'entrada' ? '+' : ''}${formatBRL(x.amountCents)}</span>
+      <span class="num">${x.kind === 'entrada' ? '+' : ''}${formatBRL(x.amountCents)}${x.estorno ? '<small class="racha-tag">↩️ reembolsado</small>' : ''}</span>
       <button class="icon-btn edit" data-edit="${esc(x.id)}" data-kind="${x.kind}" aria-label="Editar">${ic('i-editar')}</button>
       <button class="icon-btn del" data-del="${esc(x.id)}" data-kind="${x.kind}" aria-label="Apagar">×</button>
     </li>`;

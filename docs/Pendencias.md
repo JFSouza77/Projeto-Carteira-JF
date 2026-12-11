@@ -4,6 +4,13 @@ Um lugar só pra ver o que está aberto (sugestão do Code do Perfil, 12/11/2026
 Os detalhes continuam em `Pedidos_do_JF.md`, `Rascunhos_da_Semana.md` e `Ideias.md`; aqui fica só o resumo.
 Atualizada pelo Wally a cada rodada.
 
+## Estorno, cofrinho e PicPay (JF, 11/12 à tarde)
+
+- ✅ 2.9.9.1: estorno/reembolso e "Reserva programada" no print, "Foi reembolsado" no lápis, reembolsos na
+  Retrospectiva, glossário com os cofrinhos do PicPay. **Falta o JF publicar o servidor** (campos `estornos` e `cofrinho`).
+- Esperando: o JF vai olhar o Mercado Pago e o C6 atrás de mais coisa útil.
+- Ideia pra depois: rendimento do cofrinho que aparece no extrato ("Rendimentos +R$ 0,04") entrar sozinho no cofrinho.
+
 ## Janela de sexta 11/12: o que foi ao ar (2.9.1 a 2.9.9)
 
 - ✅ Exposição ao crédito (2.9.1), aviso antes de salvar (2.9.2), Retrospectiva do Mês (2.9.3), simulador com o limite

@@ -416,7 +416,8 @@ function renderRetrospectiva() {
   $('#retro-corpo').innerHTML = `<ul class="retro-grade">${itens.map(([n, t, c]) => `<li><b class="${c}">${n}</b><small>${t}</small></li>`).join('')}${
     r.caiu ? `<li class="largo"><b class="ok">${esc(r.caiu.nome)} caiu ${formatBRL(r.caiu.menosCents)}</b><small>foi a categoria que mais diminuiu em relação ao mês anterior</small></li>` : ''}${
     // 2.9.7: o "por que comprou", quando a pessoa marcou (sem julgar: só mostra)
-    Object.keys(r.motivos).length ? `<li class="largo"><b>${Object.entries(r.motivos).map(([k, v]) => `${MOTIVOS_GASTO[k].split(' ')[0]} ${formatBRL(v)}`).join(' · ')}</b><small>${Object.keys(r.motivos).map(k => MOTIVOS_GASTO[k].replace(/^\S+\s/, '').toLowerCase()).join(', ')}: o que você marcou em "Por que comprou?"</small></li>` : ''}</ul>`;
+    Object.keys(r.motivos).length ? `<li class="largo"><b>${Object.entries(r.motivos).map(([k, v]) => `${MOTIVOS_GASTO[k].split(' ')[0]} ${formatBRL(v)}`).join(' · ')}</b><small>${Object.keys(r.motivos).map(k => MOTIVOS_GASTO[k].replace(/^\S+\s/, '').toLowerCase()).join(', ')}: o que você marcou em "Por que comprou?"</small></li>` : ''}
+    ${r.estornos ? `<li class="largo"><b>↩️ ${formatBRL(r.estornos.cents)}</b><small>${r.estornos.qtd === 1 ? 'voltou de 1 reembolso ou estorno' : `voltou de ${r.estornos.qtd} reembolsos ou estornos`} (já tirado do que você gastou)</small></li>` : ''}</ul>`;
 }
 
 // 2.9.5 (repaginada do AI Studio, fase 3: "Olho no futuro"): os próximos 3 meses, com o que já está prometido

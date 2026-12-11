@@ -1528,7 +1528,9 @@ function entenderBase(texto, { categories = [], anterior = null, accounts = [] }
 export const ANOTADO_EM = '13 de novembro de 2026';
 export const AVISO_DATA = `Isso é o que eu tinha anotado até ${ANOTADO_EM}: não é verdade absoluta, valores mudam todo dia. Confere com o banco.`;
 const SELIC_ANOTADA = 'Selic em 13,75% ao ano (Copom de 4/11). '; // só quando não tem o dado ao vivo do servidor
-const RENDIMENTOS_ANOTADOS = 'Com condições (campanha, depósito mínimo ou assinatura), os cofrinhos do PicPay e do Mercado Pago chegam a uns 120% do CDI, e o Nubank a 120% pra alguns clientes. Sem condição, Nubank, Inter e C6 ficam perto de 100%.';
+const TERMOS_DE_COFRINHO = ['Reserva programada', 'Congelar saldo do cofrinho', 'Cofrinho do Cartão', 'Modo Turbo do cofrinho', 'Estorno e reembolso'];
+// 2.9.9.1 (JF, 11/12, prints do PicPay): o PicPay em detalhe, com a data em que foi visto
+const RENDIMENTOS_ANOTADOS = 'Com condições (campanha, depósito mínimo ou assinatura), os cofrinhos do PicPay e do Mercado Pago chegam a uns 120% do CDI, e o Nubank a 120% pra alguns clientes. Sem condição, Nubank, Inter e C6 ficam perto de 100%. No PicPay (visto em 11/12): a conta e os cofrinhos rendem 102% do CDI; o Cofrinho do Cartão rende 120% até o valor da fatura fechada; o Modo Turbo leva um cofrinho a 103%, 105% ou 110%, conforme as tarefas; e congelar o saldo (a partir de R$ 1.000) rende até 110%.';
 
 // ---------- Matemática básica (JF, 13/11 à noite) ----------
 // "quanto é 7 x 8?", "15 vezes 23", "1200 dividido por 12", "350 + 80". Ele faz a conta e ensina um atalho.
@@ -1667,6 +1669,12 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
   if (ANIMAL_SILVESTRE.test(t) && /\b(adotar|adoto|comprar|compro|ter um|ter uma|criar|quero)\b/.test(t)) return { ...r, categoria: null, intent: 'absurdo_animal' };
   if (!registra && TABACO.test(t) && /\b(quanto|preco|onde|mais barato|vale|compensa|qual)\b/.test(t)) return { ...r, categoria: null, intent: 'tabaco_pergunta' };
   if (!registra && BRINQUEDO.test(t) && /\b(quanto|preco|onde|mais barato|qual|quero comprar|pesquisa|recomenda|melhor)\b/.test(t)) return { ...r, categoria: null, intent: 'brinquedo' };
+  // 3.7.4 (JF, 11/12): "o que é reserva programada?", "como funciona o cofrinho do cartão?", "o que é congelar saldo?"
+  // pedem a explicação (antes caíam nos planos, no cartão e no saldo)
+  if (!r.valor && /^(o que (e|sao|significa)|me explica|explica|como funciona|que e|como e)\b/.test(t)) {
+    const g = GLOSSARIO.filter(x => TERMOS_DE_COFRINHO.includes(x.termo)).find(x => x.chaves.some(c => t.includes(c)));
+    if (g) return { ...r, categoria: null, intent: 'glossario', termo: g, quem: null };
+  }
   // 3.7.1 (Palavra do dia): "o que é nome sujo?" pede a explicação; "limpar o nome" continua indo pro plano de dívidas
   if (/^(o que (e|significa)|me explica|explica|que e) (o )?nome sujo[?!. ]*$/.test(t)) return { ...r, categoria: null, intent: 'glossario', termo: GLOSSARIO.find(g => g.termo === 'Nome sujo'), quem: null };
   // 2.3.4.2: "como saio das dívidas?" (era palpite do texto longo e caía no "não entendi")

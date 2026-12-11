@@ -222,9 +222,50 @@ export const RACHA_MAX_PESSOAS = 20;
 
 /** Quanto do gasto é meu de verdade (total menos a parte dos amigos). */
 export function valorProprio(e) {
-  if (!e || !Array.isArray(e.racha) || !e.racha.length) return e?.amountCents ?? 0;
+  // 2.9.9.1 (JF, 11/12, reembolso do Mercado Livre): compra reembolsada (estornada) deixa de pesar no que você gastou
+  const volta = estornoDe(e);
+  if (!e || !Array.isArray(e.racha) || !e.racha.length) return Math.max(0, (e?.amountCents ?? 0) - volta);
   const dos = e.racha.reduce((s, p) => s + (p.valorCents || 0), 0);
-  return Math.max(0, e.amountCents - dos);
+  return Math.max(0, e.amountCents - dos - volta);
+}
+
+/**
+ * 2.9.9.1 (JF, 11/12: "ele tem que entender estorno e reembolso, caso algo assim apareça no extrato do mês"): o
+ * estorno fica guardado na própria compra (`estorno: { valorCents, data }`), como a rachadinha. A compra continua
+ * na lista (com a marca), sai das contas do que você gastou, e o dinheiro volta pra conta na data do estorno.
+ */
+export function estornoDe(e) {
+  return e && e.estorno && Number.isInteger(e.estorno.valorCents) ? e.estorno.valorCents : 0;
+}
+
+/** Marca a compra como reembolsada (tudo ou uma parte). Devolve uma cópia nova. Pura. */
+export function marcarEstorno(e, valorCents, data) {
+  if (!e) throw new Error('Não achei a compra.');
+  if (!Number.isInteger(valorCents) || valorCents <= 0) throw new Error('Valor do estorno inválido.');
+  if (valorCents > e.amountCents) throw new Error('O estorno é maior que a compra. Confere o valor.');
+  if (!isValidISODate(data || '')) throw new Error('Data do estorno inválida.');
+  return { ...e, estorno: { valorCents, data: data < e.date ? e.date : data } };
+}
+
+/** Tira a marca de estorno (desfazer). Devolve uma cópia nova. */
+export function tirarEstorno(e) {
+  const { estorno, ...resto } = e || {};
+  return resto;
+}
+
+const normEst = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ');
+/**
+ * Qual compra anotada esse estorno devolve? Procura até 120 dias antes, sem estorno ainda, com valor igual (ou
+ * maior, se o nome bate: estorno de parte). O nome da loja ou do produto desempata. Devolve a compra ou null.
+ */
+export function compraDoEstorno(expenses = [], { valorCents, data, descricao = '' } = {}) {
+  if (!Number.isInteger(valorCents) || valorCents <= 0 || !isValidISODate(data || '')) return null;
+  const de = toISODate(new Date(new Date(`${data}T12:00:00`).getTime() - 120 * 86400000));
+  const palavras = normEst(descricao).split(/\s+/).filter(w => w.length >= 4);
+  const bate = e => { const n = normEst(e.note); return palavras.filter(w => n.includes(w)).length; };
+  const cands = expenses.filter(e => !e.estorno && e.date >= de && e.date <= data
+    && (e.amountCents === valorCents || (e.amountCents > valorCents && bate(e) > 0)));
+  return cands.sort((a, b) => (bate(b) - bate(a)) || ((b.amountCents === valorCents) - (a.amountCents === valorCents)) || b.date.localeCompare(a.date))[0] || null;
 }
 
 /**
@@ -406,7 +447,7 @@ export function retrospectivaDoMes({ expenses = [], incomes = [], categories = [
   const [campeaId, campeaCents] = [...porCat].sort((a, b) => b[1] - a[1])[0] || [null, 0];
   const maior = [...doMes].sort((a, b) => valorProprio(b) - valorProprio(a))[0] || null;
   const porDia = new Map();
-  for (const e of doMes) porDia.set(e.date, (porDia.get(e.date) || 0) + valorProprio(e));
+  for (const e of doMes) if (valorProprio(e) > 0) porDia.set(e.date, (porDia.get(e.date) || 0) + valorProprio(e)); // 2.9.9.1: compra toda reembolsada não conta como dia com gasto
   const [diaCaro, diaCaroCents] = [...porDia].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0] || [null, 0];
   const [ano, mes] = month.split('-').map(Number);
   const diasNoMes = new Date(ano, mes, 0).getDate();
@@ -427,6 +468,11 @@ export function retrospectivaDoMes({ expenses = [], incomes = [], categories = [
     caiu,
     // 2.9.7: quanto foi por impulso/vontade/cansaço (só dos gastos em que a pessoa marcou o motivo)
     motivos: Object.fromEntries(Object.keys(MOTIVOS_GASTO).map(k => [k, doMes.filter(e => e.motivo === k).reduce((t, e) => t + valorProprio(e), 0)]).filter(([, v]) => v > 0)),
+    // 2.9.9.1 (JF, 11/12: "bom que ele pode add isso ao resumo do mês"): o que voltou de reembolso/estorno neste mês
+    estornos: (() => {
+      const l = expenses.filter(e => e.estorno && monthKey(e.estorno.data) === month);
+      return l.length ? { cents: l.reduce((t, e) => t + e.estorno.valorCents, 0), qtd: l.length } : null;
+    })(),
   };
 }
 
@@ -1248,6 +1294,8 @@ export function accountBalance(account, expenses, incomes, transferencias = []) 
   for (const i of incomes) if (i.accountId === account.id && depoisDoSaldo(i, account)) v += doLanc(i);
   for (const e of expenses) {
     if (e.accountId === account.id && depoisDoSaldo(e, account)) v -= doLanc(e);
+    // 2.9.9.1: o reembolso voltou pra conta da compra (no dia do estorno)
+    if (e.estorno && e.accountId === account.id && depoisDoSaldo({ date: e.estorno.data, createdAt: Infinity }, account)) v += e.estorno.valorCents;
     // parte da rachadinha recebida depois do saldo informado: o dinheiro caiu na conta escolhida (ou na do gasto)
     if (Array.isArray(e.racha)) {
       for (const p of e.racha) {
@@ -2100,7 +2148,8 @@ export function validarBackup(bruto) {
       || !(e.compromissoId == null || compIds.has(e.compromissoId)) || !(e.imageId == null || ID_RE.test(e.imageId))
       || !rachaOk(e) || !(e.forma == null || FORMAS_PAGAMENTO[e.forma])
       || !(e.parcelas == null || (Number.isInteger(e.parcelas) && e.parcelas >= 1 && e.parcelas <= 24))
-      || !(e.limiteModo == null || MODOS_LIMITE[e.limiteModo]) || !moedaLancOk(e)) {
+      || !(e.limiteModo == null || MODOS_LIMITE[e.limiteModo]) || !moedaLancOk(e)
+      || !(e.estorno == null || (obj(e.estorno) && centavos(e.estorno.valorCents, 1) && e.estorno.valorCents <= e.amountCents && isValidISODate(e.estorno.data ?? '')))) {
       erro(`Gasto ${i + 1} do backup está com dado inválido (valor, data ou categoria).`);
     }
   });
@@ -2283,7 +2332,7 @@ export function createCartao({ bank, nickname = '', limiteCents, fechamentoDia, 
 }
 
 /** Data (YYYY-MM-DD) do dia `dia` no mês `month`, ajustando pro último dia (31 em fevereiro = 28/29). */
-function diaDoMes(month, dia) {
+export function diaDoMes(month, dia) {
   return `${month}-${String(Math.min(dia, daysInMonth(month))).padStart(2, '0')}`;
 }
 
@@ -2302,7 +2351,9 @@ export function faturaDoCartao(cartao, expenses, today = toISODate()) {
   const vencimento = vencNoMes > ultimoFech ? vencNoMes : diaDoMes(shiftMonth(ultimoFech.slice(0, 7), 1), cartao.vencimentoDia);
   // parcelado (P8): cada parcela cai na fatura do mês dela
   const doCartao = expenses.filter(e => e.accountId === cartao.id)
-    .flatMap(e => parcelasDe(e).map(p => ({ date: p.date, amountCents: p.valorCents, modo: e.limiteModo || 'total' })));
+    .flatMap(e => parcelasDe(e).map(p => ({ date: p.date, amountCents: p.valorCents, modo: e.limiteModo || 'total' })))
+    // 2.9.9.1: estorno no cartão vira crédito na fatura do dia em que voltou
+    .concat(expenses.filter(e => e.accountId === cartao.id && e.estorno).map(e => ({ date: e.estorno.data, amountCents: -e.estorno.valorCents, modo: 'total' })));
   const soma = (de, ate, lista = doCartao) => lista.filter(e => e.date > de && e.date <= ate).reduce((s, e) => s + e.amountCents, 0);
   const criadoEm = toISODate(new Date(cartao.balanceAt || cartao.createdAt || Date.now()));
   const inicial = cartao.usadoInicialCents || 0;
