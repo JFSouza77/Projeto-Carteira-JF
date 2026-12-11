@@ -40,7 +40,7 @@ forma de pagamento no extrato: feito em 20/11 (2.3.6.4), pela busca ("pix", "cr�
   **editar lançamento** + **Exportar CSV**.
 - ✅ **Simulador "E se eu comprar?"** na aba Mês (valor, parcelas, cartão → nova sobra, planos a adiar, limite antes/depois).
 - ✅ **Rachadinha: botão "Cobrar"** (copia mensagem pronta pro WhatsApp).
-- 🕒 **C.A.O.S. reage enquanto você preenche o lançamento** (antes de salvar: "isso estoura Delivery").
+- ✅ **C.A.O.S. reage enquanto você preenche o lançamento** (antes de salvar: "isso estoura Delivery"). Feito na 2.9.2 (11/12): aviso do limite da categoria em Lançar.
 - ✅ **Estúdio & Professor** dentro da aba C.A.O.S.: glossário pesquisável, calculadoras com controles, linha do tempo e
   as 3 leis.
 - ✅ **Calendário da ofensiva** (28 dias) com "dia sem gasto" em 1 toque.

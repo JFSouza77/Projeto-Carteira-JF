@@ -7,6 +7,19 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.9.2 Alfa',
+    data: '11/12/2026',
+    nome: 'Aviso Antes de Salvar',
+    t: 'Enquanto você preenche um gasto, o app mostra como fica o limite da categoria no mês.',
+    itens: [
+      '🚦 Limite na hora: em Lançar, escolha a categoria e digite o valor. Se ela tem limite, aparece quanto fica no mês.',
+      '⚠️ Passou do limite?: o aviso fica vermelho antes de salvar, com o valor e quantos % do limite.',
+    ],
+    qol: [
+      '🎯 Só com limite: categoria sem limite não mostra nada. O limite fica em Ajustes → Orçamentos.',
+    ],
+  },
+  {
     v: '2.9.1 Alfa',
     data: '11/12/2026',
     nome: 'Crédito na Balança',
