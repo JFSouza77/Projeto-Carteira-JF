@@ -62,3 +62,26 @@ test('2.9.2: previaDoGasto mostra como fica o limite da categoria antes de salva
   assert.equal(previaDoGasto({ categoryId: 'mercado', amountCents: 1000, date: '2026-12-10' }, cats, gastos), null); // sem limite
   assert.equal(previaDoGasto({ categoryId: 'delivery', amountCents: 0, date: '2026-12-10' }, cats, gastos), null);
 });
+
+test('2.9.3: retrospectivaDoMes resume o mês fechado', async () => {
+  const { retrospectivaDoMes } = await import('../js/engine.js');
+  const g = (v, cat, date, note = '') => createExpense({ amountCents: v, categoryId: cat, date, note }, { categories: DEFAULT_CATEGORIES, now });
+  const expenses = [
+    g(50000, 'mercado', '2026-10-10'), g(30000, 'delivery', '2026-10-12'),
+    g(40000, 'mercado', '2026-11-03'), g(5000, 'delivery', '2026-11-03'), g(25000, 'restaurante', '2026-11-20', 'Aniversário'),
+  ];
+  const incomes = [createIncome({ amountCents: 300000, sourceId: 'salario', date: '2026-11-05' }, { now }),
+    createIncome({ amountCents: 99999, sourceId: 'salario', date: '2026-11-28', prevista: true }, { now })];
+  const r = retrospectivaDoMes({ expenses, incomes, categories: DEFAULT_CATEGORIES }, '2026-11');
+  assert.equal(r.gastoCents, 70000);
+  assert.equal(r.gastoAntesCents, 80000);
+  assert.equal(r.variacaoPct, -12); // -12,5% arredonda pra -12
+  assert.equal(r.entradasCents, 300000); // a prevista não conta
+  assert.equal(r.sobraCents, 230000);
+  assert.equal(r.campea.categoryId, 'mercado');
+  assert.equal(r.maior.nome, 'Mercado'); assert.equal(r.maior.cents, 40000); // sem descrição, vale o nome da categoria
+  assert.equal(r.diaCaro.date, '2026-11-03'); // 400 + 50 no mesmo dia
+  assert.equal(r.diasSemGasto, 28);
+  assert.equal(r.caiu.categoryId, 'delivery'); // 300 → 50
+  assert.equal(retrospectivaDoMes({ expenses, incomes, categories: DEFAULT_CATEGORIES }, '2026-08'), null);
+});

@@ -2,7 +2,7 @@
 
 import { $, cap, catById, dados, esc, srcById, state, renderizar } from '../estado.js';
 import { SUGESTOES, conversar } from '../caos/index.js';
-import { TIPOS_COMPROMISSO, accountLabel, analisarPlanejamento, createCompromisso, createMeta, createPlano, formatBRL, guardarNaMeta, lerMesAlvo, monthKey, monthLabel, parseAmount, progressoMeta, shiftMonth, simularCompra, situacaoCompromissos, sugerirCategoria, summarizeMonth, toISODate, linhasPorFamilia } from '../engine.js';
+import { TIPOS_COMPROMISSO, accountLabel, analisarPlanejamento, createCompromisso, createMeta, createPlano, formatBRL, guardarNaMeta, lerMesAlvo, monthKey, monthLabel, parseAmount, progressoMeta, retrospectivaDoMes, shiftMonth, simularCompra, situacaoCompromissos, sugerirCategoria, summarizeMonth, toISODate, linhasPorFamilia } from '../engine.js';
 import { addMsg, renderChat } from './chat.js';
 import * as db from '../db.js';
 import { opcoesDeConta } from './contas.js';
@@ -151,6 +151,7 @@ export function textoStatus(c) {
 
 export function renderMes() {
   renderMetas();
+  renderRetrospectiva(); // 2.9.3
   const hoje = toISODate();
   const a = analisarPlanejamento(dados(), hoje);
   $('#mes-titulo').textContent = `Planejamento · ${nomeMes(a.month)}`;
@@ -362,4 +363,29 @@ export async function removerPlano(id) {
   await db.remove(db.STORES.planos, id);
   state.planos = state.planos.filter(x => x.id !== id);
   renderMes();
+}
+
+// 2.9.3 (repaginada do AI Studio, fase 3: "Retrospectiva do mês"): o mês passado em números. Só aparece com gasto ou
+// entrada no mês passado; o C.A.O.S. não entra aqui (é só conta, sem fala nova)
+function renderRetrospectiva() {
+  const mes = shiftMonth(monthKey(toISODate()), -1);
+  const r = retrospectivaDoMes({ expenses: state.expenses, incomes: state.incomes, categories: state.categories }, mes);
+  $('#retro-card').hidden = !r;
+  if (!r) return;
+  const nome = nomeMes(mes).split(' ')[0].toLowerCase();
+  const dm = iso => `${Number(iso.slice(8, 10))}/${iso.slice(5, 7)}`;
+  $('#retro-tit').textContent = `Retrospectiva de ${nome}`;
+  $('#res-retro').textContent = `${r.lancamentos} ${r.lancamentos === 1 ? 'gasto' : 'gastos'} · ${formatBRL(r.gastoCents)}`;
+  const varTxt = r.variacaoPct == null ? 'sem mês anterior pra comparar'
+    : r.variacaoPct === 0 ? 'igual ao mês anterior' : `${Math.abs(r.variacaoPct)}% ${r.variacaoPct > 0 ? 'a mais' : 'a menos'} que o mês anterior`;
+  const itens = [
+    [formatBRL(r.gastoCents), `gastou · ${varTxt}`, r.variacaoPct > 0 ? 'bad' : r.variacaoPct < 0 ? 'ok' : ''],
+    r.sobraCents == null ? ['—', 'sem entrada anotada no mês', ''] : [formatBRL(r.sobraCents), `${r.sobraCents >= 0 ? 'sobrou' : 'faltou'} de ${formatBRL(r.entradasCents)} que entrou`, r.sobraCents >= 0 ? 'ok' : 'bad'],
+    r.campea && [esc(r.campea.nome), `a campeã: ${formatBRL(r.campea.cents)} (${r.campea.pct}% do mês)`, ''],
+    r.maior && [formatBRL(r.maior.cents), `maior gasto: ${esc(r.maior.nome)}, dia ${dm(r.maior.date)}`, ''],
+    r.diaCaro && [dm(r.diaCaro.date), `dia mais caro: ${formatBRL(r.diaCaro.cents)}`, ''],
+    [String(r.diasSemGasto), r.diasSemGasto === 1 ? 'dia sem nenhum gasto' : 'dias sem nenhum gasto', r.diasSemGasto >= 10 ? 'ok' : ''],
+  ].filter(Boolean);
+  $('#retro-corpo').innerHTML = `<ul class="retro-grade">${itens.map(([n, t, c]) => `<li><b class="${c}">${n}</b><small>${t}</small></li>`).join('')}${
+    r.caiu ? `<li class="largo"><b class="ok">${esc(r.caiu.nome)} caiu ${formatBRL(r.caiu.menosCents)}</b><small>foi a categoria que mais diminuiu em relação ao mês anterior</small></li>` : ''}</ul>`;
 }

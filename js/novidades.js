@@ -7,6 +7,20 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.9.3 Alfa',
+    data: '11/12/2026',
+    nome: 'Retrospectiva do Mês',
+    t: 'O mês passado em números, na aba Mês: quanto gastou, quanto sobrou e o que mais pesou.',
+    itens: [
+      '🏆 Retrospectiva: na aba Mês, toque em "Retrospectiva de…" e veja o mês passado em números.',
+      '📉 Comparação: quanto gastou a mais ou a menos que o mês anterior e a categoria que mais caiu.',
+      '📅 Destaques: a categoria campeã, o maior gasto, o dia mais caro e os dias sem gasto.',
+    ],
+    qol: [
+      '🔒 No seu aparelho: a retrospectiva é calculada no celular, sem mandar nada pra fora.',
+    ],
+  },
+  {
     v: '2.9.2 Alfa',
     data: '11/12/2026',
     nome: 'Aviso Antes de Salvar',
