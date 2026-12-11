@@ -16,7 +16,7 @@ import {
 import { reagir, conversar, falaAvulsa, MOODS, DEFAULT_MOOD, CAOS_VERSAO, SUGESTOES, IDENTIDADE, memoriaInicial, emocaoDoMomento, rostoAvulso, rostoEspantado, nomeAlerta, diaEspecial , comoChamar } from './caos/index.js';
 import { dicaDasCompras, clubePagoSemUso, assuntoDoTextoDaDica } from './caos/economia.js'; // 3.2.4: dica de loja ao abrir
 import { avisoDeRotina } from './caos/rotinas.js'; // 3.2.8: rotinas (a feira)
-import { extrairNome, textoMeta, calcularJuros, categoriaPeloNome, contaCitada } from './caos/conversa.js';
+import { extrairNome, textoMeta, calcularJuros, categoriaPeloNome, contaCitada, avisoDoOleo } from './caos/conversa.js'; // 2.9.8
 import { nomeImproprio, AVISO_NOME_IMPROPRIO } from './caos/nome.js';
 import { GLOSSARIO, ATUALIZADO_EM, GLOS_TEMAS, temaDoTermo } from './caos/glossario.js';
 import { fraseDoPrint, resumoDoPrint } from './caos/ofertas.js';
@@ -409,11 +409,13 @@ export function render() {
   const p = state.perfil;
   const avisoTrabalho = isCurrent && p?.apelido && !p.pulou && !p.trabalho && !p.trabalhoDispensado
     && !(p.aniversario && faixaEtaria(idadeDe(p.aniversario, toISODate())) === 'crianca');
-  const totalAvisos = alertas.length + (avisoTrabalho ? 1 : 0);
+  const avisoOleo = isCurrent ? avisoDoOleo(p?.carro, state.expenses, toISODate()) : null; // 2.9.8
+  const totalAvisos = alertas.length + (avisoTrabalho ? 1 : 0) + (avisoOleo ? 1 : 0);
   $('#alerts-card').hidden = !totalAvisos;
   $('#alert-list').innerHTML = (avisoTrabalho ? `
     <li class="baixa novo-aviso">${ic('i-conversa')}<span><strong>Novidade:</strong> bora falar do seu trabalho? Me conta com o que você trabalha, que eu te conheço melhor e dou dicas do seu jeito.
       <span class="novo-aviso-botoes"><button type="button" class="ghost small" data-trabalho="sim">Contar pro C.A.O.S.</button><button type="button" class="link-btn" data-trabalho="nao">Agora não</button></span></span></li>` : '')
+    + (avisoOleo ? `<li class="${avisoOleo.severity}">${ic('c-veiculo')}<span>${esc(avisoOleo.texto)} <button type="button" class="link-btn" data-pergunta="quando troco o óleo?">Ver com o C.A.O.S.</button></span></li>` : '')
     + alertas.map(a => `
     <li class="${a.severity}">${ic(ICONE_ALERTA[a.type] || 'i-alerta')}<span>${esc(cap(nomeAlerta(a)))}${a.type === 'sem_conta' ? ' <button type="button" class="link-btn" data-pergunta="Tem lançamento sem banco?">Acertar com o C.A.O.S.</button>' : ''}${a.type === 'cofrinho_sem_rende' ? ` <button type="button" class="link-btn" data-editar-conta="${esc(a.accountId)}">Informar o rendimento</button>` : ''}</span></li>`).join(''); // 3.4.7: atalho pro chat
   // 2.3.2 (JF): os alertas recolhem com um toque; fechado, fica só o título com a quantidade

@@ -131,3 +131,15 @@ test('2.9.7: motivo do gasto é opcional, validado e entra na retrospectiva', as
   const r = retrospectivaDoMes({ expenses: [sem, imp], incomes: [], categories: DEFAULT_CATEGORIES }, '2026-11');
   assert.deepEqual(r.motivos, { impulso: 5000 });
 });
+
+test('2.9.8 / 3.7.2: aviso da troca de óleo nos Alertas', async () => {
+  const { avisoDoOleo } = await import('../js/caos/conversa.js');
+  const troca = createExpense({ amountCents: 28000, categoryId: 'veiculo', note: 'Troca de óleo', date: '2026-06-01' }, { categories: DEFAULT_CATEGORIES, now });
+  const carro = km => ({ oleo: { km: 50000, data: '2026-06-01' }, kmAtual: { km } });
+  assert.match(avisoDoOleo(carro(60800), [troca], '2026-12-11').texto, /atrasada: passou 800 km.*R\$\s?280,00/);
+  assert.equal(avisoDoOleo(carro(59700), [troca], '2026-12-11').severity, 'media');
+  assert.equal(avisoDoOleo(carro(52000), [troca], '2026-12-11'), null);
+  assert.match(avisoDoOleo({ oleo: { km: 50000, data: '2025-12-03' } }, [], '2026-12-11').texto, /vence este mês/);
+  assert.match(avisoDoOleo({ oleo: { km: 50000, data: '2025-10-03' } }, [], '2026-12-11').texto, /passou do prazo/);
+  assert.equal(avisoDoOleo(undefined, [], '2026-12-11'), null);
+});

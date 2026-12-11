@@ -7,6 +7,20 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.9.8 Alfa',
+    data: '11/12/2026',
+    nome: 'Óleo no Radar',
+    t: 'A troca de óleo do carro aparece nos Alertas do Início quando está chegando ou já passou.',
+    itens: [
+      '🛢️ Troca de óleo nos Alertas: no Início, o aviso aparece quando faltam 500 km ou menos, ou quando passou.',
+      '📅 Sem contar o km?: o aviso vem pela data também, no mês em que a troca vence.',
+      '💰 Já separa o dinheiro: o aviso mostra quanto saiu a última troca anotada.',
+    ],
+    qol: [
+      '🔧 Ver com o C.A.O.S.: o botão do aviso abre o Chat com a conta da próxima troca.',
+    ],
+  },
+  {
     v: '2.9.7 Alfa',
     data: '11/12/2026',
     nome: 'Por Que Comprei?',
