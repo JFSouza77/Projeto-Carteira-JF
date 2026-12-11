@@ -1739,3 +1739,10 @@ li.feito .passo-n { background: transparent; color: var(--ok); box-shadow: inset
 .retro-grade b { display: block; font-family: "Baloo 2", system-ui, sans-serif; font-size: 1.15rem; line-height: 1.2; color: var(--text); overflow-wrap: anywhere; }
 .retro-grade small { display: block; color: var(--muted); font-size: .8rem; line-height: 1.3; margin-top: 2px; }
 .retro-grade .ok { color: var(--ok); } .retro-grade .bad { color: var(--danger); }
+
+/* 2.9.5: Olho no futuro, um mês por linha com a barra do quanto da renda média já está prometido */
+.futuro-lista { list-style: none; margin: 6px 0 8px; padding: 0; display: grid; gap: 10px; }
+.futuro-lista li { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; }
+.futuro-lista .mes { font-weight: 700; }
+.futuro-lista small { grid-column: 1 / -1; color: var(--muted); font-size: .8rem; line-height: 1.3; }
+.futuro-lista .limite-bar { grid-column: 1 / -1; margin: 2px 0 0; }

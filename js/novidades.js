@@ -7,6 +7,19 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.9.5 Alfa',
+    data: '11/12/2026',
+    nome: 'Olho no Futuro',
+    t: 'Os próximos 3 meses na aba Mês: o que já está prometido em cartões e contas fixas, e quanto sobra livre.',
+    itens: [
+      '🔭 Olho no futuro: na aba Mês, veja mês a mês as faturas, parcelas e contas fixas que já vão cair.',
+      '🧮 Quanto sobra livre: o app tira o que já está prometido da sua renda média dos últimos 3 meses.',
+    ],
+    qol: [
+      '🧾 Sem contar duas vezes: o compromisso "Fatura de cartão" fica fora, porque a fatura já vem dos cartões.',
+    ],
+  },
+  {
     v: '2.9.4 Alfa',
     data: '11/12/2026',
     nome: 'Simulador Mais Esperto',

@@ -2341,6 +2341,42 @@ export function faturasFuturas(cartao, expenses, today = toISODate(), meses = 6)
   return out;
 }
 
+/**
+ * 2.9.5 (repaginada do AI Studio, fase 3: "Olho no futuro"): o que já está comprometido nos próximos meses, mês a mês.
+ * A fatura aberta e as parcelas que vão cair nas faturas dos cartões (pelo mês do vencimento) + contas fixas, assinaturas e planos que se
+ * repetem (compromisso "Fatura de cartão" fica fora, senão conta duas vezes; conta que outra pessoa paga também).
+ * Com a renda média dos últimos 3 meses (só entrada recebida), diz quanto sobraria livre. Só leitura.
+ */
+export function olhoNoFuturo({ accounts = [], expenses = [], incomes = [], compromissos = [] } = {}, today = toISODate(), meses = 3) {
+  const mes0 = monthKey(today);
+  const lista = Array.from({ length: meses }, (_, i) => ({ mes: shiftMonth(mes0, i + 1), parcelasCents: 0, fixosCents: 0, fixos: [] }));
+  for (const c of accounts.filter(a => a.tipo === 'cartao')) {
+    // a fatura aberta também já está comprometida: entra no mês em que vence
+    const fa = faturaDoCartao(c, expenses, today);
+    const mFech = fa.fechamento.slice(0, 7);
+    const venceAberta = Number(fa.fechamento.slice(8, 10)) < c.vencimentoDia ? mFech : shiftMonth(mFech, 1);
+    const ma = lista.find(x => x.mes === venceAberta);
+    if (ma && fa.abertaCents > 0) ma.parcelasCents += fa.abertaCents;
+    for (const f of faturasFuturas(c, expenses, today, meses + 2)) {
+      const m = lista.find(x => x.mes === f.mes);
+      if (m) m.parcelasCents += f.valorCents;
+    }
+  }
+  for (const c of compromissos) {
+    if (c.pagaQuem || c.tipo === 'fatura') continue;
+    for (const m of lista) if (ocorreNoMes(c, m.mes)) { m.fixosCents += c.valorCents; m.fixos.push(c.nome); }
+  }
+  const rendas = [1, 2, 3].map(k => shiftMonth(mes0, -k))
+    .map(m => incomes.filter(i => (i.month || monthKey(i.date)) === m && !i.prevista).reduce((t, i) => t + i.amountCents, 0))
+    .filter(v => v > 0);
+  const rendaMediaCents = rendas.length ? Math.round(rendas.reduce((a, b) => a + b, 0) / rendas.length) : null;
+  for (const m of lista) {
+    m.totalCents = m.parcelasCents + m.fixosCents;
+    m.livreCents = rendaMediaCents == null ? null : rendaMediaCents - m.totalCents;
+  }
+  return { meses: lista, rendaMediaCents, vazio: lista.every(m => !m.totalCents) };
+}
+
 // 2.5.9.2 (JF, 07/12): cartão de loja (Amazon, Riachuelo, Americanas, C&A…) e crediário/carnê não são cartão de banco
 // 2.7.2: e os cartões de mercado (Sam's Club, Passaí, Pão de Açúcar, Crediffato, Zaffari, Cencosud, Mateuscard…)
 const LOJA_CARTAO = /\b(amazon|magalu|magazine luiza|carrefour|atacadao|sam.?s club|passai|assai|pao de acucar|cartao extra|crediffato|muffato|zaffari|cencosud|gbarbosa|mateus|supermercados bh|renner|riachuelo|shopee|sparcelado|c ?& ?a|cea|havan|pernambucanas|americanas|submarino|casas bahia|mercado livre|mercado credito|marisa|leader|hering|centauro|netshoes|lojas? |carne|crediario|pagaleve|koin)/;
