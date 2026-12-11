@@ -2340,6 +2340,36 @@ export function resumoCartoes(accounts = [], expenses = [], incomes = [], transf
   };
 }
 
+/**
+ * 2.9.1 (auditoria do GPT, 10/12: "não há alerta de exposição total ao crédito"): quanto do crédito pesa na renda.
+ * Separa as duas coisas, pra não assustar à toa:
+ *  · potencial = soma dos limites dos cartões de banco (o que DÁ pra gastar) ÷ renda do mês;
+ *  · real = o que já deve em todos os cartões, de banco e de loja (fatura aberta + fechada sem pagar + parcelas que
+ *    ainda vão cair) ÷ renda do mês.
+ * Renda = entradas do mês; sem entrada ainda, a do mês passado. Sem renda nenhuma, devolve os valores sem o %.
+ * Nível pelo real: até 30% "tranquilo", até 60% "atencao", acima "alto". Só soma; não grava nada.
+ */
+export function exposicaoCredito(accounts = [], expenses = [], incomes = [], transferencias = [], today = toISODate()) {
+  const cartoes = accounts.filter(a => a.tipo === 'cartao');
+  if (!cartoes.length) return null;
+  const rc = resumoCartoes(accounts, expenses, incomes, transferencias, today);
+  let realCents = 0, parcelasCents = 0;
+  for (const c of cartoes) {
+    const f = faturaDoCartao(comReforco(c, accounts, expenses, incomes, transferencias), expenses, today);
+    realCents += Math.max(0, f.abertaCents) + Math.max(0, f.fechadaCents) + Math.max(0, f.futurasCents);
+    parcelasCents += Math.max(0, f.futurasCents);
+  }
+  const ent = resumoEntradas(incomes, expenses, monthKey(today));
+  const rendaCents = ent.totalCents || ent.passadoCents || 0;
+  const pct = v => (rendaCents ? Math.round((v / rendaCents) * 100) : null);
+  const pctReal = pct(realCents);
+  return {
+    limiteCents: rc.limiteCents, realCents, parcelasCents, rendaCents, rendaDoMesPassado: !ent.totalCents && !!ent.passadoCents,
+    pctPotencial: pct(rc.limiteCents), pctReal,
+    nivel: pctReal == null ? null : pctReal <= 30 ? 'tranquilo' : pctReal <= 60 ? 'atencao' : 'alto',
+  };
+}
+
 // ---------- Metas (06/11) ----------
 // Meta = pra quê, quanto custa, quanto já tem, até quando. Fica em meta/metas (só no aparelho).
 

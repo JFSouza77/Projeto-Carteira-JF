@@ -1,0 +1,51 @@
+// 2.9.1 (auditoria do GPT, 10/12: "não há alerta de exposição total ao crédito"): quanto o crédito pesa na renda,
+// separando o potencial (limite) do real (o que já deve). Dados inventados.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createCartao, createExpense, createIncome, exposicaoCredito, DEFAULT_CATEGORIES } from '../js/engine.js';
+import { entender } from '../js/caos/conversa.js';
+import { conversar } from '../js/caos/index.js';
+
+const now = new Date(2026, 11, 10, 12);
+const opc = { today: '2026-12-10', now: now.getTime() };
+const cartao = createCartao({ bank: 'Nubank', limiteCents: 500000, fechamentoDia: 25, vencimentoDia: 5 }, { now, id: 'c1' });
+const cat = DEFAULT_CATEGORIES[0].id;
+const compra = (v, parcelas = 1) => createExpense({ amountCents: v, categoryId: cat, date: '2026-12-08', accountId: 'c1', forma: 'credito', parcelas }, { categories: DEFAULT_CATEGORIES, now });
+const salario = v => createIncome({ amountCents: v, sourceId: 'salario', date: '2026-12-05' }, { now });
+
+test('exposicaoCredito: real (fatura + parcelas) e potencial (limite) contra a renda', () => {
+  const e = exposicaoCredito([cartao], [compra(60000), compra(90000, 3)], [salario(300000)], [], '2026-12-10');
+  assert.equal(e.realCents, 150000);
+  assert.equal(e.parcelasCents, 60000);
+  assert.equal(e.limiteCents, 500000);
+  assert.equal(e.pctReal, 50);
+  assert.equal(e.pctPotencial, 167);
+  assert.equal(e.nivel, 'atencao');
+});
+
+test('exposicaoCredito: sem cartão é null; sem renda não inventa %', () => {
+  assert.equal(exposicaoCredito([], [], [], [], '2026-12-10'), null);
+  const e = exposicaoCredito([cartao], [compra(10000)], [], [], '2026-12-10');
+  assert.equal(e.pctReal, null);
+  assert.equal(e.nivel, null);
+});
+
+test('C.A.O.S.: "quanto devo nos cartões" responde com o número e o % da renda', () => {
+  for (const t of ['quanto eu devo nos cartões?', 'exposição ao crédito', 'o cartão pesa na minha renda?']) {
+    const i = entender(t);
+    assert.equal(i.intent, 'cartao', t);
+    assert.equal(i.exposicao, true, t);
+  }
+  assert.ok(!entender('como está meu cartão?').exposicao);
+  assert.equal(entender('estou endividado?').intent, 'sair_dividas');
+  const dados = { accounts: [cartao], expenses: [compra(200000)], incomes: [salario(300000)], categories: DEFAULT_CATEGORIES, transferencias: [] };
+  const r = conversar('quanto devo nos cartões?', dados, opc);
+  assert.match(r.fala.texto, /R\$\s?2\.000,00/);
+  assert.match(r.fala.texto, /67%/);
+});
+
+test('3.7.0: pergunta ou pedido não vira apelido na pergunta "como te chamo?"', async () => {
+  const { pareceConversa } = await import('../js/caos/nome.js');
+  for (const t of ['quanto devo nos cartões?', 'gastei 30 no mercado', 'Como está meu cartão', 'me mostra o mês']) assert.equal(pareceConversa(t), true, t);
+  for (const t of ['Chefe', 'Mestre Supremo do Universo', 'Jota', 'Dona Maria', 'outro jeito']) assert.equal(pareceConversa(t), false, t);
+});

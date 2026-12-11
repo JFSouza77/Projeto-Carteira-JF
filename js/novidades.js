@@ -7,6 +7,20 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.9.1 Alfa',
+    data: '11/12/2026',
+    nome: 'Crédito na Balança',
+    t: 'Quanto o cartão pesa na sua renda: o que você já deve e o que daria se usasse todo o limite.',
+    itens: [
+      '⚖️ Crédito × renda: em Contas, embaixo dos cartões, aparece quanto você já deve e quantos % da renda do mês isso é.',
+      '💬 Quanto devo nos cartões?: pergunte no Chat. O C.A.O.S. soma faturas e parcelas e compara com a renda.',
+    ],
+    qol: [
+      '📏 Limite à parte: o app mostra também quanto seria se usasse todo o limite, separado do que você já deve.',
+      '🙋 Apelido certo: se o C.A.O.S. pergunta como te chamar e você manda uma pergunta, ele responde a pergunta.',
+    ],
+  },
+  {
     v: '2.9.0 Alfa',
     ate: '2.9.0.4',
     data: '10/12/2026',
