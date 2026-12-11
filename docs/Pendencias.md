@@ -53,7 +53,7 @@ Atualizada pelo Wally a cada rodada.
        serviço, óleo usado, filtros) e ele guarda como ponto de partida. Exemplo inventado: troca com 22.000 km, próximo
        serviço com 32.000; se o carro já está com 57.000, ele avisa com calma que passou bem do prazo e sugere levar a um
        mecânico de confiança, com o custo médio pra já pôr no planejamento.
-    7. **Noções básicas de carro (JF: "isso ajuda a entender quanto o carro gasta")**: entram no glossário e no Chat, curtas
+    7. ✅ (2.9.9, 11/12: 10 termos novos no glossário) **Noções básicas de carro (JF: "isso ajuda a entender quanto o carro gasta")**: entram no glossário e no Chat, curtas
        e sem jargão: completar × trocar óleo, o que é 5W30, filtro de óleo/ar/combustível, revisão, alinhamento ×
        balanceamento, calibragem, correia dentada, IPVA × licenciamento × seguro, e "quanto custa manter um carro por mês".
        Sempre puxando pro dinheiro (quanto custa, de quanto em quanto tempo, o que acontece se atrasar) e lembrando que o

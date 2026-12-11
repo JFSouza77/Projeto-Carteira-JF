@@ -7,6 +7,20 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.9.9 Alfa',
+    data: '11/12/2026',
+    nome: 'Noções de Carro',
+    t: 'O C.A.O.S. explica o básico do carro, sempre puxando pro dinheiro: quanto custa e de quanto em quanto tempo.',
+    itens: [
+      '🚗 Perguntas de carro: no Chat, pergunte "o que é calibragem?" ou "o que é correia dentada?".',
+      '🛢️ Trocar ou completar o óleo: pergunte a diferença no Chat; ele explica e diz quando cada um vale.',
+      '🔧 Revisão, filtros e freio: cada termo vem com o custo e o prazo de cada serviço.',
+    ],
+    qol: [
+      '📚 Glossário maior: são 10 termos novos de carro no glossário do Chat.',
+    ],
+  },
+  {
     v: '2.9.8 Alfa',
     data: '11/12/2026',
     nome: 'Óleo no Radar',
