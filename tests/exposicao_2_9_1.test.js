@@ -94,3 +94,22 @@ test('2.9.4: planosParaAdiar acha o que adiar pra compra caber', async () => {
   assert.equal(planosParaAdiar(planos, 60000), null); // nem adiando tudo (o feito não conta)
   assert.equal(planosParaAdiar([], 1000), null);
 });
+
+test('2.9.5: olhoNoFuturo soma parcelas e contas fixas dos próximos meses', async () => {
+  const { olhoNoFuturo, createCompromisso } = await import('../js/engine.js');
+  const compras = [createExpense({ amountCents: 90000, categoryId: cat, date: '2026-12-08', accountId: 'c1', forma: 'credito', parcelas: 3 }, { categories: DEFAULT_CATEGORIES, now })];
+  const comps = [
+    createCompromisso({ nome: 'Internet', valorCents: 10000, tipo: 'conta', dia: 10, inicioMes: '2026-12' }, { now }),
+    createCompromisso({ nome: 'Fatura Nubank', valorCents: 50000, tipo: 'fatura', dia: 5, inicioMes: '2026-12' }, { now }),
+    createCompromisso({ nome: 'IPVA', valorCents: 40000, tipo: 'conta', dia: 15, inicioMes: '2027-02', cadaMeses: 12 }, { now }),
+  ];
+  const incomes = ['2026-09-05', '2026-10-05', '2026-11-05'].map(d => createIncome({ amountCents: 300000, sourceId: 'salario', date: d }, { now }));
+  const o = olhoNoFuturo({ accounts: [cartao], expenses: compras, incomes, compromissos: comps }, '2026-12-10');
+  assert.deepEqual(o.meses.map(m => m.mes), ['2027-01', '2027-02', '2027-03']);
+  // compra de 08/12 em 3x, fecha dia 25 e vence dia 5: a aberta vence em janeiro, as outras em fevereiro e março
+  assert.deepEqual(o.meses.map(m => m.parcelasCents), [30000, 30000, 30000]);
+  assert.equal(o.meses[0].fixosCents, 10000); // a fatura (compromisso) fica fora
+  assert.equal(o.meses[1].fixosCents, 50000); // internet + IPVA
+  assert.equal(o.rendaMediaCents, 300000);
+  assert.equal(o.meses[0].livreCents, 300000 - o.meses[0].totalCents);
+});

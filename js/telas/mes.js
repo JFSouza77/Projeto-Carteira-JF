@@ -2,7 +2,7 @@
 
 import { $, cap, catById, dados, esc, srcById, state, renderizar } from '../estado.js';
 import { SUGESTOES, conversar } from '../caos/index.js';
-import { TIPOS_COMPROMISSO, accountLabel, analisarPlanejamento, createCompromisso, createMeta, createPlano, formatBRL, guardarNaMeta, lerMesAlvo, monthKey, monthLabel, parseAmount, progressoMeta, retrospectivaDoMes, planosParaAdiar, faturaDoCartao, comReforco, shiftMonth, simularCompra, situacaoCompromissos, sugerirCategoria, summarizeMonth, toISODate, linhasPorFamilia } from '../engine.js';
+import { TIPOS_COMPROMISSO, accountLabel, analisarPlanejamento, createCompromisso, createMeta, createPlano, formatBRL, guardarNaMeta, lerMesAlvo, monthKey, monthLabel, parseAmount, progressoMeta, retrospectivaDoMes, olhoNoFuturo, planosParaAdiar, faturaDoCartao, comReforco, shiftMonth, simularCompra, situacaoCompromissos, sugerirCategoria, summarizeMonth, toISODate, linhasPorFamilia } from '../engine.js';
 import { addMsg, renderChat } from './chat.js';
 import * as db from '../db.js';
 import { opcoesDeConta } from './contas.js';
@@ -152,6 +152,7 @@ export function textoStatus(c) {
 export function renderMes() {
   renderMetas();
   renderRetrospectiva(); // 2.9.3
+  renderFuturo(); // 2.9.5
   prepararSimCartao(); // 2.9.4
   const hoje = toISODate();
   const a = analisarPlanejamento(dados(), hoje);
@@ -414,4 +415,22 @@ function renderRetrospectiva() {
   ].filter(Boolean);
   $('#retro-corpo').innerHTML = `<ul class="retro-grade">${itens.map(([n, t, c]) => `<li><b class="${c}">${n}</b><small>${t}</small></li>`).join('')}${
     r.caiu ? `<li class="largo"><b class="ok">${esc(r.caiu.nome)} caiu ${formatBRL(r.caiu.menosCents)}</b><small>foi a categoria que mais diminuiu em relação ao mês anterior</small></li>` : ''}</ul>`;
+}
+
+// 2.9.5 (repaginada do AI Studio, fase 3: "Olho no futuro"): os próximos 3 meses, com o que já está prometido
+function renderFuturo() {
+  const o = olhoNoFuturo({ accounts: state.accounts, expenses: state.expenses, incomes: state.incomes, compromissos: state.compromissos }, toISODate());
+  $('#futuro-card').hidden = o.vazio;
+  if (o.vazio) return;
+  const total = o.meses.reduce((t, m) => t + m.totalCents, 0);
+  $('#res-futuro').textContent = `${formatBRL(total)} em 3 meses`;
+  $('#futuro-lista').innerHTML = o.meses.map(m => {
+    const pct = o.rendaMediaCents ? Math.round((m.totalCents / o.rendaMediaCents) * 100) : null;
+    const partes = [m.parcelasCents ? `cartões ${formatBRL(m.parcelasCents)}` : '', m.fixosCents ? `contas fixas ${formatBRL(m.fixosCents)} (${esc(m.fixos.slice(0, 3).join(', '))}${m.fixos.length > 3 ? '…' : ''})` : ''].filter(Boolean).join(' · ') || 'nada prometido ainda';
+    const cls = pct == null ? '' : pct >= 100 ? 'cheio' : pct >= 70 ? 'alto' : '';
+    return `<li><span class="mes">${esc(nomeMes(m.mes).split(' ')[0])}</span><span class="num">${formatBRL(m.totalCents)}</span>
+      <small>${partes}${m.livreCents != null ? `. ${m.livreCents >= 0 ? `Sobram ${formatBRL(m.livreCents)} livres` : `Passa ${formatBRL(-m.livreCents)} da renda`}` : ''}</small>
+      ${pct != null ? `<span class="limite-bar fina ${cls}" role="img" aria-label="${pct}% da renda média"><i style="width:${Math.min(100, pct)}%"></i></span>` : ''}</li>`;
+  }).join('');
+  $('#futuro-renda').textContent = o.rendaMediaCents ? `Livre = renda média dos últimos 3 meses (${formatBRL(o.rendaMediaCents)}) menos o que já está prometido. Gasto do dia a dia ainda não entra.` : 'Anote suas entradas que eu mostro quanto sobra livre em cada mês.';
 }
