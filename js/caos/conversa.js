@@ -1667,6 +1667,8 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
   if (ANIMAL_SILVESTRE.test(t) && /\b(adotar|adoto|comprar|compro|ter um|ter uma|criar|quero)\b/.test(t)) return { ...r, categoria: null, intent: 'absurdo_animal' };
   if (!registra && TABACO.test(t) && /\b(quanto|preco|onde|mais barato|vale|compensa|qual)\b/.test(t)) return { ...r, categoria: null, intent: 'tabaco_pergunta' };
   if (!registra && BRINQUEDO.test(t) && /\b(quanto|preco|onde|mais barato|qual|quero comprar|pesquisa|recomenda|melhor)\b/.test(t)) return { ...r, categoria: null, intent: 'brinquedo' };
+  // 3.7.1 (Palavra do dia): "o que é nome sujo?" pede a explicação; "limpar o nome" continua indo pro plano de dívidas
+  if (/^(o que (e|significa)|me explica|explica|que e) (o )?nome sujo[?!. ]*$/.test(t)) return { ...r, categoria: null, intent: 'glossario', termo: GLOSSARIO.find(g => g.termo === 'Nome sujo'), quem: null };
   // 2.3.4.2: "como saio das dívidas?" (era palpite do texto longo e caía no "não entendi")
   if (!r.valor && /((sair|saio|sai) d[ae]s? (minhas? )?dividas?|(sair|saio) do vermelho|quitar (minhas? |as )?dividas?|pagar (minhas? |as )?dividas?|tô endividad|to endividad|estou endividad|endividad[oa]|limpar (meu )?nome|nome sujo|negociar (a |minha |as |minhas )?dividas?|organizar (minhas |as )?dividas)/.test(t)) {
     return { ...r, categoria: null, intent: 'sair_dividas' };
@@ -1718,6 +1720,10 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
     const oQueE = /^(o que (e|sao|significa)|me explica|explica|que e)\b/.test(t);
     if (/((qual|quanto) (e |eh |ta |esta |vai ser |sera |fica )?(o )?(valor (do|de) )?salario minimo|salario minimo (atual|hoje|de hoje|agora|de 20\d\d|desse ano|deste ano|esse ano|este ano|ta|esta|e quanto))/.test(t)) {
       return { ...r, categoria: null, intent: 'glossario', termo: GLOSSARIO.find(g => g.termo === 'Salário mínimo'), quem: null };
+    }
+    // 3.7.1 (Palavra do dia, 2.9.6): "o que é saldo?" e "o que é nome sujo?" pedem a explicação, não o saldo nem o plano
+    if (oQueE && /^(o que (e|significa)|me explica|explica|que e) (o )?saldo$/.test(t.replace(/[?!.]+$/, '').trim())) {
+      return { ...r, categoria: null, intent: 'glossario', termo: GLOSSARIO.find(g => g.termo === 'Saldo'), quem: null };
     }
     // "piso" sozinho no app é o saldo mínimo do banco ("meu piso no Banestes"); "piso salarial" é do trabalho
     if (oQueE && /piso (salarial|da categoria|nacional|regional)/.test(t)) return { ...r, categoria: null, intent: 'glossario', termo: GLOSSARIO.find(g => g.termo === 'Piso salarial'), quem: null };
