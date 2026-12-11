@@ -75,6 +75,7 @@ export function renderLancar() {
   const sel = gasto ? state.selectedCategory : state.selectedSource;
   $('#category-chips').setAttribute('aria-label', gasto ? 'Categoria' : 'De onde veio');
   $('#racha-box').hidden = !gasto;
+  $('#motivo-box').hidden = !gasto; // 2.9.7
   $('#prevista-field').hidden = gasto;
   $('#category-chips').innerHTML = opcoes.map(c => `
     <button type="button" class="chip colorido" style="--cor-chip:${gasto ? corCategoria(c.id) : corFonte(c.id)}" role="radio" aria-checked="${c.id === sel}" data-cat="${esc(c.id)}">${gasto ? icCat(c) : icFonte(c)} ${esc(c.name)}</button>`).join('');
@@ -186,11 +187,11 @@ export async function limparFoto({ apagar }) {
   mostrarFoto();
 }
 
-export async function registrarGasto({ amountCents, categoryId, note, date, accountId, imageId, compromissoId, rachaNomes = null, forma = null, parcelas = 1, limiteModo = 'total', moeda = null, valorMoedaCents = null }) {
+export async function registrarGasto({ amountCents, categoryId, note, date, accountId, imageId, compromissoId, rachaNomes = null, forma = null, parcelas = 1, limiteModo = 'total', moeda = null, valorMoedaCents = null, motivo = null }) {
   const ofAntes = ofensivaAgora();
   // escolheu um cartão sem dizer a forma: é crédito
   if (!forma && accountId && state.accounts.find(a => a.id === accountId)?.tipo === 'cartao') forma = 'credito';
-  const expense = comValorOriginal(createExpense({ amountCents, categoryId, note, date, accountId, imageId, compromissoId, forma, parcelas, limiteModo }, { categories: state.categories }), moeda, valorMoedaCents); // 2.5.9
+  const expense = comValorOriginal(createExpense({ amountCents, categoryId, note, date, accountId, imageId, compromissoId, forma, parcelas, limiteModo, motivo }, { categories: state.categories }), moeda, valorMoedaCents); // 2.5.9; 2.9.7: motivo
   if (rachaNomes?.length) expense.racha = dividirIgual(amountCents, rachaNomes);
   const conta = accountId && state.accounts.find(a => a.id === accountId);
   const cartao = conta?.tipo === 'cartao';
@@ -360,12 +361,14 @@ export async function onSubmit(ev) {
       // 2.5.9.4 (ideia do JF): "Compra do mês", "Gasolina da semana" quando a descrição está vazia ou genérica
       const autoG = descricaoAutomatica({ tipo: 'gasto', amountCents: base.amountCents, categoryId: state.selectedCategory, note: base.note });
       if (autoG) { base.note = autoG; toast(`Descrição: "${autoG}" (dá pra trocar no lápis).`); }
-      events = await registrarGasto({ ...base, categoryId: state.selectedCategory, imageId: state.photo?.id, rachaNomes, forma, parcelas, limiteModo, compromissoId: state.compromissoPendente || undefined });
+      events = await registrarGasto({ ...base, categoryId: state.selectedCategory, imageId: state.photo?.id, rachaNomes, forma, parcelas, limiteModo, compromissoId: state.compromissoPendente || undefined, motivo: document.querySelector('input[name="motivo"]:checked')?.value || null }); // 2.9.7
       state.compromissoPendente = null; // 2.6.7: o "Paguei · lançar" do Mês fica ligado ao compromisso
       $('#parcelas-select').value = '1';
       await limparFoto({ apagar: false });
       $('#racha-nomes').value = '';
       $('#racha-box').open = false;
+      for (const r of document.querySelectorAll('input[name="motivo"]')) r.checked = false; // 2.9.7: o próximo começa sem motivo
+      $('#motivo-box').open = false;
       previaRacha();
     } else {
       if (!state.selectedSource) throw new Error('Escolha de onde veio o dinheiro.');

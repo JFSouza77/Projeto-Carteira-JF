@@ -7,6 +7,19 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.9.7 Alfa',
+    data: '11/12/2026',
+    nome: 'Por Que Comprei?',
+    t: 'Marque, se quiser, por que fez cada compra. No fim do mês, a retrospectiva mostra o que pesou mais.',
+    itens: [
+      '💭 Por que comprou?: em Lançar, abra "Por que comprou?" e toque: precisava, vontade, impulso, cansaço ou presente.',
+      '🏆 Na retrospectiva: no mês seguinte, a Retrospectiva mostra quanto foi por impulso, vontade ou cansaço.',
+    ],
+    qol: [
+      '🤝 Sem julgamento: é opcional e não tem certo nem errado. Serve só pra você se conhecer melhor.',
+    ],
+  },
+  {
     v: '2.9.6 Alfa',
     data: '11/12/2026',
     nome: 'Palavra do Dia',

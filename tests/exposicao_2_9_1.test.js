@@ -120,3 +120,14 @@ test('2.9.6 / 3.7.1: todo termo da Palavra do dia é explicado no Chat', async (
   assert.equal(entender('qual meu saldo?').intent, 'saldo');
   assert.equal(entender('como limpo meu nome sujo?').intent, 'sair_dividas');
 });
+
+test('2.9.7: motivo do gasto é opcional, validado e entra na retrospectiva', async () => {
+  const { retrospectivaDoMes } = await import('../js/engine.js');
+  const sem = createExpense({ amountCents: 1000, categoryId: cat, date: '2026-11-03' }, { categories: DEFAULT_CATEGORIES, now });
+  assert.equal('motivo' in sem, false);
+  const imp = createExpense({ amountCents: 5000, categoryId: cat, date: '2026-11-04', motivo: 'impulso' }, { categories: DEFAULT_CATEGORIES, now });
+  assert.equal(imp.motivo, 'impulso');
+  assert.throws(() => createExpense({ amountCents: 5000, categoryId: cat, date: '2026-11-04', motivo: 'bobeira' }, { categories: DEFAULT_CATEGORIES, now }));
+  const r = retrospectivaDoMes({ expenses: [sem, imp], incomes: [], categories: DEFAULT_CATEGORIES }, '2026-11');
+  assert.deepEqual(r.motivos, { impulso: 5000 });
+});

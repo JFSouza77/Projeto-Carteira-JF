@@ -52,7 +52,7 @@ forma de pagamento no extrato: feito em 20/11 (2.3.6.4), pela busca ("pix", "cr�
 | Missões e desafios semanais | ✅ depois (combina com a ofensiva) |
 | Sons sintetizados opcionais | 🕒 desligado por padrão, respeitando "menos movimento" |
 | "Olho no futuro" (parcelas e assinaturas dos próximos meses) | ✅ feito na 2.9.5 (11/12), na aba Mês |
-| Gasto emocional (necessidade, impulso, cansaço…) | ✅ com cuidado: 1 toque, opcional, nunca julga |
+| Gasto emocional (necessidade, impulso, cansaço…) | ✅ feito na 2.9.7 (11/12): "Por que comprou?" em Lançar e a soma na Retrospectiva |
 | Personalidade que evolui com a confiança | 🕒 vai pro núcleo (regra de ouro: precisa do ok do JF e do Code) |
 | Dica do Dia por humor | ✅ feito na 2.9.6 (11/12) como "Palavra do dia" (glossário) no Início; o tom por humor fica pra uma rodada de falas |
 | Metas com anel de progresso em D3 | ✅ o anel, ❌ o D3 (biblioteca pesada; o anel é SVG simples) |

@@ -422,6 +422,18 @@
               <p class="muted" id="parcelas-previa"></p>
             </fieldset>
           </div>
+          <!-- 2.9.7 (repaginada, fase 3): por que comprou, 1 toque, opcional e sem julgamento -->
+          <details class="racha motivo-box" id="motivo-box">
+            <summary>💭 Por que comprou? <small class="muted">(opcional)</small></summary>
+            <div class="chips motivo-chips" role="radiogroup" aria-label="Por que comprou">
+              <label class="chip"><input type="radio" name="motivo" value="precisava"> ✅ Precisava</label>
+              <label class="chip"><input type="radio" name="motivo" value="vontade"> 😋 Vontade</label>
+              <label class="chip"><input type="radio" name="motivo" value="impulso"> ⚡ Impulso</label>
+              <label class="chip"><input type="radio" name="motivo" value="cansaco"> 😮‍💨 Cansaço ou estresse</label>
+              <label class="chip"><input type="radio" name="motivo" value="presente"> 🎁 Presente</label>
+            </div>
+            <p class="muted small">Sem certo nem errado: serve só pra você ver, no fim do mês, o que pesou mais.</p>
+          </details>
           <details class="racha" id="racha-box">
             <summary><svg class="ico" aria-hidden="true"><use href="#i-dividir"/></svg> Dividir com amigos</summary>
             <label class="field"><span>Quem vai te pagar a parte dele? (separe os nomes por vírgula)</span>

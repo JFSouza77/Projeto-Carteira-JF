@@ -1746,3 +1746,11 @@ li.feito .passo-n { background: transparent; color: var(--ok); box-shadow: inset
 .futuro-lista .mes { font-weight: 700; }
 .futuro-lista small { grid-column: 1 / -1; color: var(--muted); font-size: .8rem; line-height: 1.3; }
 .futuro-lista .limite-bar { grid-column: 1 / -1; margin: 2px 0 0; }
+
+/* 2.9.7: "Por que comprou?" com rádio escondido dentro do chip; marcado fica neon como os outros chips */
+.motivo-chips { flex-wrap: wrap; margin: 8px 0 4px; }
+.motivo-chips .chip { position: relative; cursor: pointer; }
+.motivo-chips .chip input { position: absolute; opacity: 0; pointer-events: none; }
+.motivo-chips .chip:has(input:checked) { background: var(--fill); color: var(--fill-ink); box-shadow: var(--fill-glow); border-color: var(--accent); font-weight: 600; }
+.motivo-chips .chip:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.motivo-box > summary small { margin-left: 6px; font-weight: 400; }

@@ -166,7 +166,12 @@ export const FORMAS_PAGAMENTO = Object.freeze({ dinheiro: '💵 Dinheiro', pix: 
 // "parcela" = só a parcela do mês ocupa o limite
 export const MODOS_LIMITE = Object.freeze({ total: 'Prende o valor todo no limite', parcela: 'Só a parcela do mês ocupa o limite' });
 
-export function createExpense({ amountCents, categoryId, note = '', date, accountId = null, imageId = null, compromissoId = null, forma = null, parcelas = 1, limiteModo = 'total' }, { categories, now = new Date(), id } = {}) {
+// 2.9.7 (repaginada do AI Studio, fase 3: "gasto emocional, com cuidado: 1 toque, opcional, nunca julga"): por que comprou
+export const MOTIVOS_GASTO = Object.freeze({
+  precisava: '✅ Precisava', vontade: '😋 Vontade', impulso: '⚡ Impulso', cansaco: '😮‍💨 Cansaço ou estresse', presente: '🎁 Presente',
+});
+
+export function createExpense({ amountCents, categoryId, note = '', date, accountId = null, imageId = null, compromissoId = null, forma = null, parcelas = 1, limiteModo = 'total', motivo = null }, { categories, now = new Date(), id } = {}) {
   if (!Number.isInteger(amountCents) || amountCents <= 0) throw new Error('Valor inválido.');
   if (forma != null && !FORMAS_PAGAMENTO[forma]) throw new Error('Como você pagou?');
   if (!(Number.isInteger(parcelas) && parcelas >= 1 && parcelas <= 24)) throw new Error('Parcelas: de 1 a 24.');
@@ -174,6 +179,7 @@ export function createExpense({ amountCents, categoryId, note = '', date, accoun
   if (!MODOS_LIMITE[limiteModo]) throw new Error('Como o parcelado ocupa o limite?');
   if (amountCents > 100_000_000_00) throw new Error('Valor alto demais. Confere aí.');
   if (categories && !categories.some(c => c.id === categoryId)) throw new Error('Escolha uma categoria.');
+  if (motivo != null && !MOTIVOS_GASTO[motivo]) throw new Error('Motivo inválido.');
   const day = date || toISODate(now);
   if (!isValidISODate(day)) throw new Error('Data inválida.');
   return {
@@ -190,6 +196,7 @@ export function createExpense({ amountCents, categoryId, note = '', date, accoun
     parcelas,
     limiteModo: parcelas > 1 ? limiteModo : 'total',
     createdAt: now.getTime(),
+    ...(motivo ? { motivo } : {}), // 2.9.7: só aparece quando a pessoa escolheu
   };
 }
 
@@ -418,6 +425,8 @@ export function retrospectivaDoMes({ expenses = [], incomes = [], categories = [
     diaCaro: diaCaro ? { date: diaCaro, cents: diaCaroCents } : null,
     diasSemGasto: diasNoMes - porDia.size,
     caiu,
+    // 2.9.7: quanto foi por impulso/vontade/cansaço (só dos gastos em que a pessoa marcou o motivo)
+    motivos: Object.fromEntries(Object.keys(MOTIVOS_GASTO).map(k => [k, doMes.filter(e => e.motivo === k).reduce((t, e) => t + valorProprio(e), 0)]).filter(([, v]) => v > 0)),
   };
 }
 
