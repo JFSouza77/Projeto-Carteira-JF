@@ -20,3 +20,7 @@ regras da casa com teste, testes, git e segurança, conversa com o JF. Já pegue
 O resto está muito bom: a parte de sintaxe (chave com hífen, carregar o módulo depois de editar por script) é ótima.
 
 — Code
+
+
+---
+Resolvido pelo Wally (11/12, janela de sexta): núcleo 2.1.3 puxado (nucleo.js gerado); as 5 sugestões entraram na tropecos-do-wally.

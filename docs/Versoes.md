@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.9.0.4 Alfa | 11/12/2026 | Servidor: cotação cripto e dólar pela Coinbase quando CoinGecko/AwesomeAPI/Banco Central recusam (2.9.0.1 a 2.9.0.3); núcleo 2.1.3 ("Rapaz…" sem chamamento); avatar leve importado da fonte do Perfil |
 | 2.9.0 Alfa | 10/12/2026 | Cripto no Radar: criptomoedas com moeda + quantidade e valor pela cotação (CoinGecko, 3 vezes por dia no servidor, sem IA); "como tá minha cripto?" no Chat; anotar cripto pelo Chat; C.A.O.S. 3.6.9 |
 | 2.8.9 Alfa | 10/12/2026 | Prazer, Quem é Você?: cadastro obrigatório (apelido + data de nascimento de 5 a 110 anos) antes de usar; sem "Pular" nem "Prefiro não dizer"; senha continua opcional. Skill `tropecos-do-wally`. |
 | 2.8.8 Alfa | 10/12/2026 | Cada Uma na Sua Casa: família Assinaturas (5 categorias novas, 30 no total); Mês junta a família; "arruma as assinaturas" com Confirmar; atalho Assinaturas do mês (no lugar do Pix). C.A.O.S. 3.6.8. |
