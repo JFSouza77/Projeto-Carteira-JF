@@ -2576,6 +2576,24 @@ export function simularCompra({ valorCents, parcelas = 1 }, { sobraCents, baseCe
   return { situacao, parcelaCents, parcelas: n, sobraDepoisCents, faltaCents: Math.max(0, -sobraDepoisCents), parcelasQueCabem };
 }
 
+/**
+ * 2.9.4 (repaginada, fase 2: "planos a adiar"): a compra não cabe ou aperta → quais planos do mês, se ficarem pro mês que
+ * vem, abrem o espaço que falta. Primeiro tenta um plano só (o menor que resolve); senão junta do maior pro menor.
+ * Devolve { planos: [...], liberaCents } ou null quando nem adiando tudo resolve (ou não há plano pendente).
+ */
+export function planosParaAdiar(planos = [], faltaCents) {
+  const pend = planos.filter(p => !p.feito && p.valorCents > 0);
+  if (!(faltaCents > 0) || !pend.length) return null;
+  const um = pend.filter(p => p.valorCents >= faltaCents).sort((a, b) => a.valorCents - b.valorCents)[0];
+  if (um) return { planos: [um], liberaCents: um.valorCents };
+  const escolhidos = []; let soma = 0;
+  for (const p of [...pend].sort((a, b) => b.valorCents - a.valorCents)) {
+    escolhidos.push(p); soma += p.valorCents;
+    if (soma >= faltaCents) return { planos: escolhidos, liberaCents: soma };
+  }
+  return null;
+}
+
 // ---------- Editar lançamento (fase 2 da repaginada, 13/11) ----------
 /**
  * Devolve uma cópia do gasto ou da entrada com as mudanças (valor, descrição, data, categoria ou fonte). Só leitura.

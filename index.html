@@ -556,6 +556,8 @@
           <label class="field"><span>Valor (R$)</span><input id="sim-valor" type="text" inputmode="decimal" placeholder="0,00"></label>
           <label class="field"><span>Parcelas</span><select id="sim-parcelas"></select></label>
           <button type="submit" class="ghost">Simular</button>
+          <!-- 2.9.4 (repaginada, fase 2): escolhendo o cartão, mostra o limite livre antes e depois -->
+          <label class="field sim-cartao-field" id="sim-cartao-field" hidden><span>Vai passar em qual cartão? (opcional)</span><select id="sim-cartao"></select></label>
         </form>
         <p class="sim-resultado" id="sim-resultado" aria-live="polite" hidden></p>
       </details>

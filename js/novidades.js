@@ -7,6 +7,19 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.9.4 Alfa',
+    data: '11/12/2026',
+    nome: 'Simulador Mais Esperto',
+    t: 'O "E se eu comprar?" agora diz o que adiar pra caber e como fica o limite do cartão.',
+    itens: [
+      '🗓️ O que adiar: na aba Mês, em "E se eu comprar?", se não couber, o app diz qual plano deixar pro mês que vem.',
+      '💳 Limite do cartão: escolha o cartão no simulador e veja o limite livre antes e depois da compra.',
+    ],
+    qol: [
+      '✏️ Parcela no singular: "1 parcela" em vez de "1 parcelas" no resultado do simulador.',
+    ],
+  },
+  {
     v: '2.9.3 Alfa',
     data: '11/12/2026',
     nome: 'Retrospectiva do Mês',
