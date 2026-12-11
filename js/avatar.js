@@ -1827,7 +1827,8 @@ function criarAvatar(el, { tamanho = 'pequeno', forma = 'calmo' } = {}) {
     // o Juiz pesa "VALE" e "NÃO VALE"; o Simulador (Carteira) continua com "AGORA" e "ESPERAR"
     if (q('balE')) { q('balE').textContent = a.atual === 'juiz' ? 'VALE' : 'AGORA'; q('balD').textContent = a.atual === 'juiz' ? 'NÃO VALE' : 'ESPERAR'; }
     if (imediato || parar()) desenharRosto(f);
-    else { q('rosto').classList.add('troca'); setTimeout(() => { desenharRosto(f); q('rosto')?.classList.remove('troca'); }, 150); }
+    // 2.1.0.1 (achado do macaco da Carteira): se o avatar sai da tela nesses 150 ms, o rosto some; aí não faz nada
+    else { q('rosto').classList.add('troca'); setTimeout(() => { if (!q('rosto')) return; desenharRosto(f); q('rosto')?.classList.remove('troca'); }, 150); }
   };
   // 2.0.8 (pedido do JF, 30/11/2026: "vários rostinhos diferentes para a mesma emoção"): troca só o ROSTO (olhos,
   // sobrancelha e boca) pelo de outra forma, mantendo corpo, cor e acessórios. O balão usa pra variar a cara enquanto fala.
@@ -1837,7 +1838,7 @@ function criarAvatar(el, { tamanho = 'pequeno', forma = 'calmo' } = {}) {
     const base = FORMAS[a.atual] || FORMAS.calmo;
     if (parar()) return desenharRosto({ ...base, ...f, cor: base.cor });
     q('rosto').classList.add('troca');
-    setTimeout(() => { desenharRosto({ ...base, olhoE: f.olhoE, olhoD: f.olhoD, sob: f.sob, boca: f.boca, gira: f.gira, bocaTreme: f.bocaTreme, extra: base.extra, cor: base.cor }); q('rosto')?.classList.remove('troca'); }, 300); // 2.0.9: troca no fundo do esmaecer (mais orgânico)
+    setTimeout(() => { if (!q('rosto')) return; desenharRosto({ ...base, olhoE: f.olhoE, olhoD: f.olhoD, sob: f.sob, boca: f.boca, gira: f.gira, bocaTreme: f.bocaTreme, extra: base.extra, cor: base.cor }); q('rosto')?.classList.remove('troca'); }, 300); // 2.0.9: troca no fundo do esmaecer (mais orgânico)
   };
   // 2.0.9.2 (regra do JF, 01/12/2026: "as bocas têm que abrir, mexer, acompanhar toda a fala"): falando, a boca vira
   // uma boca aberta (no lugar e na largura da boca da forma) que abre e fecha sem ritmo de metrônomo. Antes ela só
@@ -1925,9 +1926,9 @@ function quadro(agora) {
   const quieto = parar();
   for (const a of vivos) {
     if (!a.el.isConnected) { vivos.delete(a); continue; }
-    // 2.8.1.1 (JF, 08/12: "a tela inicial dá umas travadinhas"): perguntar "estou na tela?" força o navegador a recalcular
-    // tudo; a cada quadro isso pesava. Agora a resposta vale por meio segundo
-    if (!(agora < a._vistoAte)) { a._visto = !(a.el.offsetParent === null && getComputedStyle(a.el).position !== 'fixed'); a._vistoAte = agora + 500; }
+    // 2.1.0.1 (regra do JF, 08/12: "nem todo celular tem um Snapdragon"; achado do Wally na Carteira): ler offsetParent
+    // e getComputedStyle a cada quadro obriga o navegador a recalcular a página inteira. A resposta vale meio segundo.
+    if (!(a._vistoAte > agora)) { a._visto = !(a.el.offsetParent === null && getComputedStyle(a.el).position !== 'fixed'); a._vistoAte = agora + 500; }
     if (!a._visto) continue; // não aparece: não gasta
     const f = FORMAS[a.atual] || FORMAS.calmo, modo = f.modo;
     a.el.classList.toggle('parado', quieto);

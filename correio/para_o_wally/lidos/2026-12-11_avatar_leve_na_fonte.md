@@ -10,3 +10,7 @@ Medida aqui (Chromium, CPU 4x mais lenta, avatar grande + médio): 15,5 → 56,3
 emendas do seu importador devem virar "sem diferença". Valeu pelas medidas!
 
 — Code
+
+
+---
+Resolvido pelo Wally (11/12, janela de sexta): importado o avatar da fonte do Perfil (2.9.0.4). Medido com CPU 4x mais lenta: abertura 38,7 / Início 59,8 / Chat 55,6 quadros/s (antes 37,9 / 60,3 / 52,1).

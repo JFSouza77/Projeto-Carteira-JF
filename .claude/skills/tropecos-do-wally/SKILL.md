@@ -29,6 +29,8 @@ conferir antes de publicar. Erro que se repetir entra aqui (com a data). O Code 
 - [ ] **Categoria nova precisa de**: ícone `c-<id>` no `index.html`, cor `--cat-<id>` nas 4 linhas do
       `css/styles.css`, id em `js/cores.js` e em `CAT_COM_ICONE` (`js/app.js`).
 - [ ] **Comentário com o porquê** em todo trecho novo: `// 2.8.9 (JF, 10/12: "...")`.
+- [ ] **Regra de ouro do núcleo** (Code, 11/12): mexeu em algo único do C.A.O.S. (lei, bordão, jeito de falar, emoção)?
+      Vai pro núcleo com o ok do JF, sobe a versão do núcleo e avisa o Code no mesmo dia.
 
 ## 3. A conversa do C.A.O.S. (intenções e palavras)
 
@@ -40,6 +42,9 @@ conferir antes de publicar. Erro que se repetir entra aqui (com a data). O Code 
       e a `acao` vem vazia (10/12, notificação do banco).
 - [ ] Testar a frase com **dados inventados** num script do scratchpad (`conversar(texto, dados, { today, now })`),
       olhando `intent`, `texto` e `acao`, antes de escrever o teste.
+
+- [ ] **"Rapaz…" sem chamamento** (núcleo 2.1.3): fala nova ou prompt novo não chama a pessoa logo depois do bordão;
+      "Rapaz…" e quebra de linha, sem "JF," nem "criador,".
 
 ## 4. Testes e verificação
 
@@ -54,6 +59,9 @@ conferir antes de publicar. Erro que se repetir entra aqui (com a data). O Code 
 - [ ] Mudou uma decisão antiga (ex.: clube de app saiu do Streaming)? **Atualizar o teste antigo com comentário do
       porquê**, nunca apagar o teste.
 - [ ] Coisa visual: tirar print e **olhar** antes de dizer que está pronto.
+- [ ] **Celular fraco** (JF, 08/12): animação ou avatar novo medido no Chromium com a CPU 4x mais lenta (perto de 60
+      quadros por segundo, nunca abaixo de 30) na abertura, no Início e no Chat.
+- [ ] Só dizer "passou" depois de **ver a última linha do teste** (`# pass N` / `# fail 0`), nunca pelo começo da saída.
 
 ## 5. Git, segurança e dados
 
@@ -62,6 +70,7 @@ conferir antes de publicar. Erro que se repetir entra aqui (com a data). O Code 
       (final 4321, R$ 27,50…).
 - [ ] Branch recriada da `main` depois de cada merge (`git checkout -B` a partir da `main` atualizada).
 - [ ] Mexeu no servidor? Avisar o JF que precisa de `wrangler deploy`.
+- [ ] **Correio também** (Code, 11/12): recado nunca leva senha, chave, PIN, nome de criança nem dado real do JF.
 - [ ] `js/avatar.js` e `css/avatar.css` são sobrescritos pela importação do Perfil: o que for só da Carteira vai em
       arquivo próprio.
 

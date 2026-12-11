@@ -8,6 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.9.0 Alfa',
+    ate: '2.9.0.4',
     data: '10/12/2026',
     nome: 'Cripto no Radar',
     t: 'Criptomoedas com a cotação do dia: o app mostra quanto vale e se está rendendo.',
@@ -21,6 +22,7 @@ export const NOVIDADES = Object.freeze([
     qol: [
       '🔢 Aporte com quantidade: em "Coloquei mais", o app pergunta também quantas moedas vieram.',
       '🛡️ Sem palpite: o C.A.O.S. mostra como está, mas não diz compra nem vende.',
+      '💵 Dólar com valor: se a fonte de sempre falhar, o C.A.O.S. busca em outra e mostra o valor do dia.',
     ],
   },
   {
