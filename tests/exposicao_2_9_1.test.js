@@ -85,3 +85,12 @@ test('2.9.3: retrospectivaDoMes resume o mês fechado', async () => {
   assert.equal(r.caiu.categoryId, 'delivery'); // 300 → 50
   assert.equal(retrospectivaDoMes({ expenses, incomes, categories: DEFAULT_CATEGORIES }, '2026-08'), null);
 });
+
+test('2.9.4: planosParaAdiar acha o que adiar pra compra caber', async () => {
+  const { planosParaAdiar } = await import('../js/engine.js');
+  const planos = [{ nome: 'Tênis', valorCents: 30000 }, { nome: 'Show', valorCents: 12000 }, { nome: 'Livro', valorCents: 5000 }, { nome: 'Feito', valorCents: 99999, feito: true }];
+  assert.deepEqual(planosParaAdiar(planos, 10000).planos.map(p => p.nome), ['Show']); // o menor que resolve sozinho
+  assert.deepEqual(planosParaAdiar(planos, 40000).planos.map(p => p.nome), ['Tênis', 'Show']); // junta do maior pro menor
+  assert.equal(planosParaAdiar(planos, 60000), null); // nem adiando tudo (o feito não conta)
+  assert.equal(planosParaAdiar([], 1000), null);
+});

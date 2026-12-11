@@ -421,6 +421,7 @@ select { appearance: none; -webkit-appearance: none; }
 /* Simulador "E se eu comprar?" (13/11) */
 .sim-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; margin-top: 8px; }
 .sim-form input, .sim-form select, .sim-form button { font: inherit; height: 48px; min-height: 48px; box-sizing: border-box; margin: 0; }
+.sim-form .sim-cartao-field { grid-column: 1 / -1; } /* 2.9.4 */
 .sim-resultado { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--card-2); border-left: 4px solid var(--line); }
 .sim-resultado.folga { border-left-color: var(--ok); }
 .sim-resultado.aperta { border-left-color: var(--warn, #f5a524); }

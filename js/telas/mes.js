@@ -2,7 +2,7 @@
 
 import { $, cap, catById, dados, esc, srcById, state, renderizar } from '../estado.js';
 import { SUGESTOES, conversar } from '../caos/index.js';
-import { TIPOS_COMPROMISSO, accountLabel, analisarPlanejamento, createCompromisso, createMeta, createPlano, formatBRL, guardarNaMeta, lerMesAlvo, monthKey, monthLabel, parseAmount, progressoMeta, retrospectivaDoMes, shiftMonth, simularCompra, situacaoCompromissos, sugerirCategoria, summarizeMonth, toISODate, linhasPorFamilia } from '../engine.js';
+import { TIPOS_COMPROMISSO, accountLabel, analisarPlanejamento, createCompromisso, createMeta, createPlano, formatBRL, guardarNaMeta, lerMesAlvo, monthKey, monthLabel, parseAmount, progressoMeta, retrospectivaDoMes, planosParaAdiar, faturaDoCartao, comReforco, shiftMonth, simularCompra, situacaoCompromissos, sugerirCategoria, summarizeMonth, toISODate, linhasPorFamilia } from '../engine.js';
 import { addMsg, renderChat } from './chat.js';
 import * as db from '../db.js';
 import { opcoesDeConta } from './contas.js';
@@ -152,6 +152,7 @@ export function textoStatus(c) {
 export function renderMes() {
   renderMetas();
   renderRetrospectiva(); // 2.9.3
+  prepararSimCartao(); // 2.9.4
   const hoje = toISODate();
   const a = analisarPlanejamento(dados(), hoje);
   $('#mes-titulo').textContent = `Planejamento · ${nomeMes(a.month)}`;
@@ -231,16 +232,41 @@ export function onSimular(ev) {
   if (!valor) { out.hidden = false; out.className = 'sim-resultado'; out.textContent = 'Digite o valor da compra.'; return; }
   const a = analisarPlanejamento(dados(), toISODate());
   const r = simularCompra({ valorCents: valor, parcelas: Number($('#sim-parcelas').value) }, a);
-  const resto = r.parcelas > 1 ? ` Depois ainda vêm ${r.parcelas - 1} parcelas de ${formatBRL(r.parcelaCents)} nos próximos meses.` : '';
+  const resto = r.parcelas > 1 ? (r.parcelas === 2 ? ` Depois ainda vem 1 parcela de ${formatBRL(r.parcelaCents)} no mês que vem.` : ` Depois ainda vêm ${r.parcelas - 1} parcelas de ${formatBRL(r.parcelaCents)} nos próximos meses.`) : ''; // 2.9.4: "1 parcelas" virou "1 parcela"
   const textos = {
     sem_base: 'Lance sua entrada do mês (ou um orçamento) pra eu comparar com a sobra.',
     folga: `Cabe com folga. A sobra prevista vai de ${formatBRL(a.sobraCents)} pra ${formatBRL(r.sobraDepoisCents)}.${resto}`,
     aperta: `Cabe, mas aperta: a sobra prevista fica em ${formatBRL(r.sobraDepoisCents)}. Qualquer imprevisto passa do limite.${resto}`,
     nao_cabe: `Não cabe este mês: falta ${formatBRL(r.faltaCents)}.${r.parcelasQueCabem ? ` Em ${r.parcelasQueCabem} vezes a parcela caberia, mas pense se vale prender os próximos meses.` : ' Que tal esperar o mês que vem?'}`,
   };
+  // 2.9.4 (repaginada, fase 2): não cabe ou aperta → quais planos do mês, adiados, abrem o espaço
+  let extra = '';
+  if (r.situacao === 'nao_cabe' || r.situacao === 'aperta') {
+    const precisa = r.situacao === 'nao_cabe' ? r.faltaCents : Math.max(1, Math.round((a.baseCents || 0) * 0.1) - r.sobraDepoisCents);
+    const ad = planosParaAdiar(a.planos, precisa);
+    if (ad) extra += ` Se deixar ${ad.planos.map(p => `"${p.nome}" (${formatBRL(p.valorCents)})`).join(' e ')} pro mês que vem, ${r.situacao === 'nao_cabe' ? 'cabe' : 'fica com folga'}.`;
+  }
+  // e o limite do cartão escolhido, antes e depois (o banco prende o valor todo da compra parcelada)
+  const cartao = state.accounts.find(c => c.id === $('#sim-cartao').value);
+  if (cartao) {
+    const f = faturaDoCartao(comReforco(cartao, state.accounts, state.expenses, state.incomes, state.transferencias), state.expenses, toISODate());
+    const depois = f.disponivelCents - valor;
+    extra += depois >= 0
+      ? ` No ${accountLabel(cartao)}, o limite livre vai de ${formatBRL(f.disponivelCents)} pra ${formatBRL(depois)}.`
+      : ` No ${accountLabel(cartao)} não passa: o limite livre é ${formatBRL(f.disponivelCents)}, faltam ${formatBRL(-depois)}.`;
+  }
   out.hidden = false;
   out.className = `sim-resultado ${r.situacao}`;
-  out.textContent = textos[r.situacao];
+  out.textContent = textos[r.situacao] + extra;
+}
+
+// 2.9.4: a lista de cartões do simulador (some quando não há cartão)
+export function prepararSimCartao() {
+  const cartoes = state.accounts.filter(c => c.tipo === 'cartao');
+  $('#sim-cartao-field').hidden = !cartoes.length;
+  const atual = $('#sim-cartao').value;
+  $('#sim-cartao').innerHTML = '<option value="">Não quero ver o limite</option>' + cartoes.map(c => `<option value="${esc(c.id)}">${esc(accountLabel(c))}</option>`).join('');
+  if (cartoes.some(c => c.id === atual)) $('#sim-cartao').value = atual;
 }
 
 export async function onAddCompromisso(ev) {
