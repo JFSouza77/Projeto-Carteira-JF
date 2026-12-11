@@ -55,7 +55,7 @@ async function extratosNoChat(lista) {
   }
 }
 import { contaPeloPapel, editar, lerFotoComIA, limparFoto, mostrarFoto, onDelete, onFoto, onSubmit, perguntarContaDoPix, previaParcelas, previaRacha, previaGasto, atualizarMoedaLancar, renderLancar, salvarEdicao, verFoto } from './telas/lancar.js';
-import { lembrarDoDAS, renderCaixa, abrirLimiteDiario, atalho, fecharGuia, guiar, hojeNaoGastei, mostrarEntradas, recebi, renderAReceber, renderComece, renderHoje, renderOfensiva, renderPainel, renderPodeGastar, renderResumoEntradas, renderUltimos, salvarLimiteDiario } from './telas/inicio.js';
+import { lembrarDoDAS, renderCaixa, abrirLimiteDiario, atalho, fecharGuia, guiar, hojeNaoGastei, mostrarEntradas, recebi, renderAReceber, renderComece, renderHoje, renderOfensiva, renderPainel, renderPalavra, renderPodeGastar, renderResumoEntradas, renderUltimos, salvarLimiteDiario } from './telas/inicio.js';
 import { ESTILO_DESC, FOCO_DESC, abrirNovidades, alternarAntigas, alternarEstudio, comecarDoZero, exportBackup, importBackup, montarInfoCaos, onBudgetChange, onRemindTime, onRemindToggle, renderAvisoNovidade, renderBudgets, renderCalculadora, renderGlossario, renderSettings, zerarSaldosELancamentos } from './telas/ajustes.js';
 
 definirRender(render);
@@ -391,6 +391,7 @@ export function render() {
   }
 
   renderPodeGastar(isCurrent);
+  renderPalavra(); // 2.9.6
   renderResumoEntradas();
   renderCaixa();
   const inc = incomeIn(state.incomes, state.viewMonth);
@@ -1099,6 +1100,12 @@ const TRABALHOS = [
 // ordem de reconhecimento: "funcionária pública" é servidora, "dona de casa" não é dona de empresa
 const DO_LAR = ['Do lar', /\b(dona de casa|do lar|cuido da casa|cuido dos filhos)\b/i, 'Cuidar da casa é trabalho, e dos grandes! Se tiver um dinheiro que entra (pensão, ajuda, um extra), me fala que eu te ajudo a organizar.'];
 const ORDEM_TRABALHO = [DO_LAR, TRABALHOS[3], TRABALHOS[4], TRABALHOS[0], TRABALHOS[1], TRABALHOS[2], TRABALHOS[5]];
+// 2.9.6 (achado no print da Palavra do dia): "o que é média?" logo depois do "você trabalha com quê?" virava a profissão.
+// Resposta que não diz trabalho nenhum e tem cara de pergunta ou pedido fecha a pergunta e segue a conversa (chat.js)
+export function respostaDeTrabalho(t) {
+  const semAcento = String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return ORDEM_TRABALHO.some(([, rx]) => rx.test(semAcento)) || /^(trabalho|sou|fa[cç]o|atuo|vendo|prefiro|pular)\b/i.test(semAcento.trim());
+}
 async function perguntarTrabalhoUmaVez({ pedido = false } = {}) {
   const p = state.perfil;
   if (!p || p.pulou || !p.apelido || (p.trabalhoPerguntado && !pedido) || state.onboarding) return false;
@@ -1638,6 +1645,8 @@ function bind() {
     const b = e.target.closest('[data-sug]');
     if (b) enviarPergunta(b.dataset.sug);
   });
+  // 2.9.6: Palavra do dia → abre o Chat perguntando o termo
+  $('#palavra-perguntar').addEventListener('click', e => { location.hash = '#conversa'; enviarPergunta(e.currentTarget.dataset.pergunta); });
   $('#painel-perguntas').addEventListener('click', e => {
     const b = e.target.closest('[data-pergunta]');
     if (b) { location.hash = '#conversa'; enviarPergunta(b.dataset.pergunta); }

@@ -23,7 +23,7 @@ import { agendadosDaLeitura, perguntaDoAgendado } from '../caos/agendados.js'; /
 import { PERGUNTA_SALDO, falaDoRendimento, pedeSaldo, propostaDeSaldos, propostaDosPontos, rendimentoNovo, saldosDaLeitura, saldosDoTexto } from '../caos/saldo_foto.js'; // 3.4.8: print de saldo
 import * as ia from '../ia.js';
 import * as imagens from '../imagens.js';
-import { garantirCadastro, MENOS_MOVIMENTO, avatarFala, avatares, formaDaMsg, guardarMemoria, ic, narrate, nomeForma, onboardingResposta, pintarRosto, renderPerfil, rostoAtual, setRosto } from '../app.js';
+import { garantirCadastro, MENOS_MOVIMENTO, avatarFala, avatares, formaDaMsg, guardarMemoria, ic, narrate, respostaDeTrabalho, nomeForma, onboardingResposta, pintarRosto, renderPerfil, rostoAtual, setRosto } from '../app.js';
 import { onDelete, registrarEntrada, registrarGasto } from './lancar.js';
 import { guardarEmMeta, iniciarMeta, metaResposta, renderMes, salvarMetas } from './mes.js';
 import { renderContas } from './contas.js';
@@ -200,6 +200,8 @@ export async function enviarPergunta(texto, { doPrint = false } = {}) {
   if (!t) return;
   // 3.7.0: na pergunta única "como te chamo?", uma pergunta ou pedido não vira apelido; fecha a pergunta e segue a conversa
   if (state.onboarding?.unico && state.onboarding.passo === 'chamar' && pareceConversa(t)) state.onboarding = null;
+  // 2.9.6: o mesmo na pergunta "você trabalha com quê?" (a não ser que a resposta diga um trabalho)
+  if (state.onboarding?.unico && state.onboarding.passo === 'trabalho' && pareceConversa(t) && !respostaDeTrabalho(t)) state.onboarding = null;
   if (state.onboarding) return onboardingResposta(t);
   if (state.metaFlow) return metaResposta(t);
   if (!doPrint) addMsg({ de: 'eu', texto: t });

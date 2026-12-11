@@ -113,3 +113,10 @@ test('2.9.5: olhoNoFuturo soma parcelas e contas fixas dos próximos meses', asy
   assert.equal(o.rendaMediaCents, 300000);
   assert.equal(o.meses[0].livreCents, 300000 - o.meses[0].totalCents);
 });
+
+test('2.9.6 / 3.7.1: todo termo da Palavra do dia é explicado no Chat', async () => {
+  const { GLOSSARIO } = await import('../js/caos/glossario.js');
+  for (const g of GLOSSARIO) assert.equal(entender(`o que é ${g.termo.toLowerCase()}?`).intent, 'glossario', g.termo);
+  assert.equal(entender('qual meu saldo?').intent, 'saldo');
+  assert.equal(entender('como limpo meu nome sujo?').intent, 'sair_dividas');
+});

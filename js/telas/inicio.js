@@ -2,13 +2,14 @@
 // orçamento do dia, últimos lançamentos, a receber, ofensiva e o passo a passo. Mudou só de arquivo.
 
 import { $, cap, catById, centsToInput, dados, esc, srcById, state, renderizar } from '../estado.js';
-import { createCompromisso, fluxoDeCaixa, monthLabel, parseAmount, MARCOS_OFENSIVA, aReceber, accountLabel, analyze, calendarioOfensiva, formatBRL, marcarRecebido, mensagemCobranca, monthKey, ofensiva, podeGastar, progressoOrcamentoDiario, resumoEntradas, toISODate, totalBalance } from '../engine.js';
+import { idadeDe, faixaEtaria, createCompromisso, fluxoDeCaixa, monthLabel, parseAmount, MARCOS_OFENSIVA, aReceber, accountLabel, analyze, calendarioOfensiva, formatBRL, marcarRecebido, mensagemCobranca, monthKey, ofensiva, podeGastar, progressoOrcamentoDiario, resumoEntradas, toISODate, totalBalance } from '../engine.js';
 import * as conta from '../conta.js';
 import { corCategoria } from '../cores.js';
 import * as db from '../db.js';
 import { emocaoDoMomento, nomeAlerta } from '../caos/index.js';
 import { formaPara, rostoDaForma } from '../avatar.js';
 import { intensidade } from '../caos/emocoes.js';
+import { GLOSSARIO } from '../caos/glossario.js'; // 2.9.6
 import { espacoAtual } from '../espaco.js';
 import { perguntarContaDoPix, renderLancar } from './lancar.js';
 import { MENOS_MOVIMENTO, barStyle, ic, icCat, icFonte, narrate, nomeForma, saldoTxt, setRosto, toast } from '../app.js';
@@ -462,4 +463,24 @@ function ligarCancelarTransf() {
     toast('Transferência agendada cancelada.');
     renderizar();
   });
+}
+
+// 2.9.6 (repaginada do AI Studio, fase 3: "Dica do Dia"): um termo do glossário por dia (o mesmo pra todo mundo naquele
+// dia, girando pelos 150). Criança vê o "bem simples". Só leitura; o botão abre o Chat perguntando o termo
+export function palavraDoDia(today = toISODate()) {
+  const [a, m, d] = today.split('-').map(Number);
+  const dias = Math.floor(Date.UTC(a, m - 1, d) / 86400000);
+  return GLOSSARIO[((dias % GLOSSARIO.length) + GLOSSARIO.length) % GLOSSARIO.length];
+}
+
+export function renderPalavra() {
+  const g = palavraDoDia();
+  if (!g) { $('#palavra-card').hidden = true; return; }
+  const idade = idadeDe(state.perfil?.aniversario);
+  const crianca = idade != null && faixaEtaria(idade) === 'crianca';
+  $('#res-palavra').textContent = g.termo;
+  $('#palavra-txt').innerHTML = `<b>${esc(g.termo)}:</b> ${esc(crianca && g.crianca ? g.crianca : g.adulto)}`;
+  $('#palavra-mais').textContent = !crianca && g.mais ? g.mais : '';
+  $('#palavra-mais').hidden = !$('#palavra-mais').textContent;
+  $('#palavra-perguntar').dataset.pergunta = `o que é ${g.termo.toLowerCase()}?`;
 }

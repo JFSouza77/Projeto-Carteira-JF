@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.9.6 Alfa | 11/12/2026 | Palavra do Dia: um termo do glossário por dia no Início, com "Perguntar ao C.A.O.S." (repaginada, fase 3: Dica do Dia); pergunta não vira profissão; C.A.O.S. 3.7.1 ("o que é saldo/nome sujo?") |
 | 2.9.5 Alfa | 11/12/2026 | Olho no Futuro: próximos 3 meses na aba Mês (fatura aberta, parcelas e contas fixas) e o que sobra livre pela renda média — repaginada, fase 3 |
 | 2.9.4 Alfa | 11/12/2026 | Simulador Mais Esperto: "E se eu comprar?" sugere planos a adiar e mostra o limite livre do cartão antes e depois (repaginada, fase 2) |
 | 2.9.3 Alfa | 11/12/2026 | Retrospectiva do Mês: o mês passado em números na aba Mês (gasto × mês anterior, sobra, campeã, maior gasto, dia mais caro, dias sem gasto, categoria que mais caiu) — repaginada, fase 3 |

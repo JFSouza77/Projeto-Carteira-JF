@@ -7,6 +7,20 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.9.6 Alfa',
+    data: '11/12/2026',
+    nome: 'Palavra do Dia',
+    t: 'Todo dia uma palavra de dinheiro explicada simples, no Início, pra aprender sem esforço.',
+    itens: [
+      '📚 Palavra do dia: no Início, toque em "Palavra do dia" e leia a explicação curta de um termo.',
+      '💬 Quer saber mais?: o botão "Perguntar ao C.A.O.S." abre o Chat já perguntando a palavra.',
+    ],
+    qol: [
+      '🙋 Pergunta primeiro: se o C.A.O.S. pergunta do seu trabalho e você manda uma pergunta, ele responde ela.',
+      '📖 Saldo e nome sujo: "o que é saldo?" e "o que é nome sujo?" agora explicam a palavra.',
+    ],
+  },
+  {
     v: '2.9.5 Alfa',
     data: '11/12/2026',
     nome: 'Olho no Futuro',
