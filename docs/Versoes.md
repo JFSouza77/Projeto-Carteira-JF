@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.9.3 Alfa | 11/12/2026 | Retrospectiva do Mês: o mês passado em números na aba Mês (gasto × mês anterior, sobra, campeã, maior gasto, dia mais caro, dias sem gasto, categoria que mais caiu) — repaginada, fase 3 |
 | 2.9.2 Alfa | 11/12/2026 | Aviso Antes de Salvar: em Lançar, como fica o limite da categoria com o gasto que está sendo preenchido (repaginada do AI Studio, fase 2) |
 | 2.9.1 Alfa | 11/12/2026 | Crédito na Balança: quanto já deve nos cartões (faturas + parcelas) e o limite total, cada um em % da renda do mês, em Contas e no Chat ("quanto devo nos cartões?"); C.A.O.S. 3.7.0 (auditoria do GPT) |
 | 2.9.0.4 Alfa | 11/12/2026 | Servidor: cotação cripto e dólar pela Coinbase quando CoinGecko/AwesomeAPI/Banco Central recusam (2.9.0.1 a 2.9.0.3); núcleo 2.1.3 ("Rapaz…" sem chamamento); avatar leve importado da fonte do Perfil |

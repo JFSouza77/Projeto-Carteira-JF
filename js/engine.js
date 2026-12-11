@@ -381,6 +381,47 @@ export function previaDoGasto({ categoryId, amountCents, date }, categories = []
 }
 
 /**
+ * 2.9.3 (repaginada do AI Studio, fase 3: "Retrospectiva do mês"): o mês fechado em números, tudo calculado no aparelho.
+ * Gasto e entradas (comparando com o mês anterior), a sobra, a categoria campeã, o maior gasto, o dia mais caro, dias
+ * sem gasto e a categoria que mais caiu. Entrada "ainda vou receber" não conta. Sem gasto nem entrada no mês, null.
+ */
+export function retrospectivaDoMes({ expenses = [], incomes = [], categories = [] } = {}, month) {
+  const doMes = expenses.filter(e => e.month === month);
+  const entradas = incomes.filter(i => (i.month || monthKey(i.date)) === month && !i.prevista);
+  if (!doMes.length && !entradas.length) return null;
+  const anterior = shiftMonth(month, -1);
+  const gastoCents = doMes.reduce((t, e) => t + valorProprio(e), 0);
+  const gastoAntesCents = spentIn(expenses, anterior);
+  const entradasCents = entradas.reduce((t, i) => t + i.amountCents, 0);
+  const nomeCat = id => categories.find(c => c.id === id)?.name || 'Outros';
+  const porCat = new Map();
+  for (const e of doMes) porCat.set(e.categoryId, (porCat.get(e.categoryId) || 0) + valorProprio(e));
+  const [campeaId, campeaCents] = [...porCat].sort((a, b) => b[1] - a[1])[0] || [null, 0];
+  const maior = [...doMes].sort((a, b) => valorProprio(b) - valorProprio(a))[0] || null;
+  const porDia = new Map();
+  for (const e of doMes) porDia.set(e.date, (porDia.get(e.date) || 0) + valorProprio(e));
+  const [diaCaro, diaCaroCents] = [...porDia].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0] || [null, 0];
+  const [ano, mes] = month.split('-').map(Number);
+  const diasNoMes = new Date(ano, mes, 0).getDate();
+  // a categoria que mais caiu em relação ao mês anterior (só se caiu de verdade)
+  let caiu = null;
+  for (const c of new Set(expenses.filter(e => e.month === anterior).map(e => e.categoryId))) {
+    const antes = spentIn(expenses, anterior, c), agora = porCat.get(c) || 0;
+    if (antes - agora > 0 && (!caiu || antes - agora > caiu.menosCents)) caiu = { categoryId: c, nome: nomeCat(c), menosCents: antes - agora };
+  }
+  return {
+    month, gastoCents, gastoAntesCents, entradasCents, sobraCents: entradas.length ? entradasCents - gastoCents : null,
+    variacaoPct: gastoAntesCents ? Math.round(((gastoCents - gastoAntesCents) / gastoAntesCents) * 100) : null,
+    lancamentos: doMes.length,
+    campea: campeaId ? { categoryId: campeaId, nome: nomeCat(campeaId), cents: campeaCents, pct: gastoCents ? Math.round((campeaCents / gastoCents) * 100) : 0 } : null,
+    maior: maior ? { cents: valorProprio(maior), nome: maior.note || nomeCat(maior.categoryId), date: maior.date } : null,
+    diaCaro: diaCaro ? { date: diaCaro, cents: diaCaroCents } : null,
+    diasSemGasto: diasNoMes - porDia.size,
+    caiu,
+  };
+}
+
+/**
  * Resumo do mês: total, orçamento total e linha por categoria.
  * ratio = gasto/orçamento (null quando a categoria não tem orçamento).
  */

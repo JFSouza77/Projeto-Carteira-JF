@@ -48,7 +48,7 @@ forma de pagamento no extrato: feito em 20/11 (2.3.6.4), pela busca ("pix", "cr�
 ### Fase 3 — Ideias do relatório do AI Studio
 | Ideia | Veredito |
 | --- | --- |
-| Retrospectiva do mês ("Wrapped") | ✅ depois da fase 2 (tudo calculado no aparelho) |
+| Retrospectiva do mês ("Wrapped") | ✅ feito na 2.9.3 (11/12), na aba Mês, tudo calculado no aparelho |
 | Missões e desafios semanais | ✅ depois (combina com a ofensiva) |
 | Sons sintetizados opcionais | 🕒 desligado por padrão, respeitando "menos movimento" |
 | "Olho no futuro" (parcelas e assinaturas dos próximos meses) | ✅ (a base já existe: parcelas por fatura) |
