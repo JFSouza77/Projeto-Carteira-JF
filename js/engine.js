@@ -362,6 +362,25 @@ export function spentIn(expenses, month, categoryId) {
 }
 
 /**
+ * 2.9.2 (repaginada do AI Studio, fase 2: "o C.A.O.S. reage enquanto você preenche"): antes de salvar, como fica a
+ * categoria com o limite do mês se esse gasto entrar. Só categoria com limite; sem limite ou sem valor, null.
+ * nivel: 'estoura' (passa do limite), 'perto' (chega a 80%) ou 'ok'. Não grava nada.
+ */
+export function previaDoGasto({ categoryId, amountCents, date }, categories = [], expenses = [], { excluirId = null } = {}) {
+  const cat = categories.find(c => c.id === categoryId);
+  const limite = cat?.budgetCents || 0;
+  if (!limite || !(amountCents > 0) || !date) return null;
+  const mes = String(date).slice(0, 7);
+  const antes = spentIn(expenses.filter(e => e.id !== excluirId), mes, categoryId);
+  const depois = antes + amountCents;
+  const pct = Math.round((depois / limite) * 100);
+  return {
+    nome: cat.name, emoji: cat.emoji || '', antesCents: antes, depoisCents: depois, limiteCents: limite, pct,
+    sobraCents: limite - depois, nivel: depois > limite ? 'estoura' : depois >= limite * ALERT_RATIO ? 'perto' : 'ok',
+  };
+}
+
+/**
  * Resumo do mês: total, orçamento total e linha por categoria.
  * ratio = gasto/orçamento (null quando a categoria não tem orçamento).
  */

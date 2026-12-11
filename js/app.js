@@ -54,7 +54,7 @@ async function extratosNoChat(lista) {
     }
   }
 }
-import { contaPeloPapel, editar, lerFotoComIA, limparFoto, mostrarFoto, onDelete, onFoto, onSubmit, perguntarContaDoPix, previaParcelas, previaRacha, atualizarMoedaLancar, renderLancar, salvarEdicao, verFoto } from './telas/lancar.js';
+import { contaPeloPapel, editar, lerFotoComIA, limparFoto, mostrarFoto, onDelete, onFoto, onSubmit, perguntarContaDoPix, previaParcelas, previaRacha, previaGasto, atualizarMoedaLancar, renderLancar, salvarEdicao, verFoto } from './telas/lancar.js';
 import { lembrarDoDAS, renderCaixa, abrirLimiteDiario, atalho, fecharGuia, guiar, hojeNaoGastei, mostrarEntradas, recebi, renderAReceber, renderComece, renderHoje, renderOfensiva, renderPainel, renderPodeGastar, renderResumoEntradas, renderUltimos, salvarLimiteDiario } from './telas/inicio.js';
 import { ESTILO_DESC, FOCO_DESC, abrirNovidades, alternarAntigas, alternarEstudio, comecarDoZero, exportBackup, importBackup, montarInfoCaos, onBudgetChange, onRemindTime, onRemindToggle, renderAvisoNovidade, renderBudgets, renderCalculadora, renderGlossario, renderSettings, zerarSaldosELancamentos } from './telas/ajustes.js';
 
@@ -1540,6 +1540,9 @@ function bind() {
   $('#entry-form').addEventListener('submit', onSubmit);
   $('#racha-nomes').addEventListener('input', previaRacha);
   $('#amount').addEventListener('input', previaRacha);
+  // 2.9.2: o aviso do limite da categoria acompanha o valor, a data, o valor em reais e a divisão com amigos
+  for (const id of ['#amount', '#valor-reais', '#racha-nomes']) $(id).addEventListener('input', () => previaGasto());
+  $('#date').addEventListener('change', () => previaGasto());
   for (const r of document.querySelectorAll('input[name="kind"]')) {
     r.addEventListener('change', e => { state.kind = e.target.value; renderLancar(); });
   }

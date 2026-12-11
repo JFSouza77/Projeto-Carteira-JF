@@ -49,3 +49,16 @@ test('3.7.0: pergunta ou pedido não vira apelido na pergunta "como te chamo?"',
   for (const t of ['quanto devo nos cartões?', 'gastei 30 no mercado', 'Como está meu cartão', 'me mostra o mês']) assert.equal(pareceConversa(t), true, t);
   for (const t of ['Chefe', 'Mestre Supremo do Universo', 'Jota', 'Dona Maria', 'outro jeito']) assert.equal(pareceConversa(t), false, t);
 });
+
+test('2.9.2: previaDoGasto mostra como fica o limite da categoria antes de salvar', async () => {
+  const { previaDoGasto } = await import('../js/engine.js');
+  const cats = DEFAULT_CATEGORIES.map(c => (c.id === 'delivery' ? { ...c, budgetCents: 30000 } : c));
+  const ped = v => createExpense({ amountCents: v, categoryId: 'delivery', date: '2026-12-05' }, { categories: cats, now });
+  const gastos = [ped(15000), ped(9000)];
+  const p1 = previaDoGasto({ categoryId: 'delivery', amountCents: 10000, date: '2026-12-10' }, cats, gastos);
+  assert.equal(p1.nivel, 'estoura'); assert.equal(p1.depoisCents, 34000); assert.equal(p1.pct, 113);
+  assert.equal(previaDoGasto({ categoryId: 'delivery', amountCents: 1000, date: '2026-12-10' }, cats, gastos).nivel, 'perto');
+  assert.equal(previaDoGasto({ categoryId: 'delivery', amountCents: 1000, date: '2027-01-02' }, cats, gastos).nivel, 'ok'); // mês novo zera
+  assert.equal(previaDoGasto({ categoryId: 'mercado', amountCents: 1000, date: '2026-12-10' }, cats, gastos), null); // sem limite
+  assert.equal(previaDoGasto({ categoryId: 'delivery', amountCents: 0, date: '2026-12-10' }, cats, gastos), null);
+});

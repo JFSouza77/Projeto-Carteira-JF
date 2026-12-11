@@ -6,7 +6,7 @@ import { lerPagamento } from '../caos/conversa.js'; // 3.2.5: forma e banco lido
 import { comentarioDaRotina } from '../caos/rotinas.js'; // 3.2.8: rotinas (a feira)
 import { printRecusado } from '../caos/recusa.js'; // 3.3.0: compra recusada
 import { $, catById, centsToInput, esc, state, renderizar } from '../estado.js';
-import { contaDoPapel, descricaoAutomatica, ritmoCredito, definirPapel, pedeSaldoDePartida, sugestaoDePapel, textoPapel, fontesDoEspaco, transferenciasNaDataDoGasto, FORMAS_PAGAMENTO, INCOME_SOURCES, accountBalance, accountLabel, comReforco, comValorOriginal, cotacaoDe, moedaDaConta, MOEDAS_CONTA, createExpense, createIncome, createTransferencia, guardarACadaCompra, depoisDoSaldo, detectExpenseEvents, dividirIgual, editarLancamento, faturaDoCartao, formatBRL, juntarNomes, parseAmount, toISODate, valorForaDoComum, valorProprio } from '../engine.js';
+import { contaDoPapel, descricaoAutomatica, ritmoCredito, definirPapel, pedeSaldoDePartida, sugestaoDePapel, textoPapel, fontesDoEspaco, transferenciasNaDataDoGasto, FORMAS_PAGAMENTO, INCOME_SOURCES, accountBalance, accountLabel, comReforco, comValorOriginal, cotacaoDe, moedaDaConta, MOEDAS_CONTA, createExpense, createIncome, createTransferencia, guardarACadaCompra, depoisDoSaldo, detectExpenseEvents, previaDoGasto, dividirIgual, editarLancamento, faturaDoCartao, formatBRL, juntarNomes, parseAmount, toISODate, valorForaDoComum, valorProprio } from '../engine.js';
 import * as conta from '../conta.js';
 import { corCategoria, corFonte, corForma } from '../cores.js';
 import * as db from '../db.js';
@@ -115,6 +115,7 @@ export function renderLancar() {
   }
   previaParcelas();
   atualizarMoedaLancar();
+  previaGasto(); // 2.9.2
   $('#photo-ai').hidden = !(state.photo && state.settings.aiOn);
 }
 
@@ -134,6 +135,26 @@ export function atualizarMoedaLancar({ digitouReais = false } = {}) {
   $('#moeda-dica').textContent = `${accountLabel(conta)} é em ${MOEDAS_CONTA[moeda].nome.toLowerCase()}: digite lá em cima o valor em ${MOEDAS_CONTA[moeda].simbolo}.`
     + (cot ? ` Pela cotação de hoje, 1 ${MOEDAS_CONTA[moeda].simbolo} = ${formatBRL(Math.round(cot * 100))}.` : ' Sem a cotação de hoje: me diga quanto deu em reais.');
   if (cot && v && !$('#valor-reais').dataset.mexeu) $('#valor-reais').value = centsToInput(Math.round(v * cot));
+}
+
+// 2.9.2 (repaginada do AI Studio, fase 2: "isso estoura Delivery"): enquanto preenche, mostra como fica o limite da
+// categoria se esse gasto entrar. Só categoria com limite; com "Dividir com amigos" preenchido, fica quieto (a parte é outra)
+export function previaGasto() {
+  const el = $('#gasto-previa');
+  if (!el) return;
+  const moedaFora = !$('#moeda-box').hidden;
+  const valor = parseAmount((moedaFora ? $('#valor-reais') : $('#amount')).value);
+  const p = state.kind === 'gasto' && !$('#racha-nomes').value.trim()
+    ? previaDoGasto({ categoryId: state.selectedCategory, amountCents: valor, date: $('#date').value || toISODate() }, state.categories, state.expenses)
+    : null;
+  el.hidden = !p;
+  if (!p) return;
+  el.classList.toggle('bad', p.nivel === 'estoura');
+  el.textContent = p.nivel === 'estoura'
+    ? `⚠️ Com esse, ${p.nome} passa do limite do mês: ${formatBRL(p.depoisCents)} de ${formatBRL(p.limiteCents)} (${p.pct}%).`
+    : p.nivel === 'perto'
+      ? `Com esse, ${p.nome} chega a ${p.pct}% do limite: sobram ${formatBRL(p.sobraCents)} no mês.`
+      : `${p.nome} no mês, com esse: ${formatBRL(p.depoisCents)} de ${formatBRL(p.limiteCents)} (${p.pct}%).`;
 }
 
 export function previaParcelas() {
