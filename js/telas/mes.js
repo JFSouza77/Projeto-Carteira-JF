@@ -2,7 +2,7 @@
 
 import { $, cap, catById, dados, esc, srcById, state, renderizar } from '../estado.js';
 import { SUGESTOES, conversar } from '../caos/index.js';
-import { TIPOS_COMPROMISSO, accountLabel, analisarPlanejamento, createCompromisso, createMeta, createPlano, formatBRL, guardarNaMeta, lerMesAlvo, monthKey, monthLabel, parseAmount, progressoMeta, retrospectivaDoMes, olhoNoFuturo, planosParaAdiar, faturaDoCartao, comReforco, shiftMonth, simularCompra, situacaoCompromissos, sugerirCategoria, summarizeMonth, toISODate, linhasPorFamilia } from '../engine.js';
+import { TIPOS_COMPROMISSO, accountLabel, analisarPlanejamento, createCompromisso, createMeta, createPlano, formatBRL, guardarNaMeta, lerMesAlvo, monthKey, monthLabel, parseAmount, progressoMeta, retrospectivaDoMes, MOTIVOS_GASTO, olhoNoFuturo, planosParaAdiar, faturaDoCartao, comReforco, shiftMonth, simularCompra, situacaoCompromissos, sugerirCategoria, summarizeMonth, toISODate, linhasPorFamilia } from '../engine.js';
 import { addMsg, renderChat } from './chat.js';
 import * as db from '../db.js';
 import { opcoesDeConta } from './contas.js';
@@ -414,7 +414,9 @@ function renderRetrospectiva() {
     [String(r.diasSemGasto), r.diasSemGasto === 1 ? 'dia sem nenhum gasto' : 'dias sem nenhum gasto', r.diasSemGasto >= 10 ? 'ok' : ''],
   ].filter(Boolean);
   $('#retro-corpo').innerHTML = `<ul class="retro-grade">${itens.map(([n, t, c]) => `<li><b class="${c}">${n}</b><small>${t}</small></li>`).join('')}${
-    r.caiu ? `<li class="largo"><b class="ok">${esc(r.caiu.nome)} caiu ${formatBRL(r.caiu.menosCents)}</b><small>foi a categoria que mais diminuiu em relação ao mês anterior</small></li>` : ''}</ul>`;
+    r.caiu ? `<li class="largo"><b class="ok">${esc(r.caiu.nome)} caiu ${formatBRL(r.caiu.menosCents)}</b><small>foi a categoria que mais diminuiu em relação ao mês anterior</small></li>` : ''}${
+    // 2.9.7: o "por que comprou", quando a pessoa marcou (sem julgar: só mostra)
+    Object.keys(r.motivos).length ? `<li class="largo"><b>${Object.entries(r.motivos).map(([k, v]) => `${MOTIVOS_GASTO[k].split(' ')[0]} ${formatBRL(v)}`).join(' · ')}</b><small>${Object.keys(r.motivos).map(k => MOTIVOS_GASTO[k].replace(/^\S+\s/, '').toLowerCase()).join(', ')}: o que você marcou em "Por que comprou?"</small></li>` : ''}</ul>`;
 }
 
 // 2.9.5 (repaginada do AI Studio, fase 3: "Olho no futuro"): os próximos 3 meses, com o que já está prometido
