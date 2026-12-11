@@ -6,7 +6,7 @@ import {
   formatBRL, parseAmount, periodRange, ofensiva, aReceber, comReforco, sumInRange, topCategories, summarizeMonth, forecastMonth,
   incomeIn, monthKey, shiftMonth, monthLabel, accountBalance, accountLabel, totalBalance, analyze, folgaDoPiso, dividirEntrePisos, resumoPisos, sugerirTransferencias,
   fluxoDeCaixa, spentIn, toISODate, faturasFuturas, parcelasDe, INCOME_SOURCES, idadeDe, faixaEtaria, situacaoCompromissos, analisarPlanejamento, cabeNoMes, sugerirCategoria, palavrasDe, faturaDoCartao, progressoMeta, resumoInvestimentos,
-  formiguinhas, FORMIGA_LIMITE_CENTS, resumoCartoes, distribuicaoDosSaldos, usoDasContas, textoPapel, sugestaoDePapel,
+  formiguinhas, FORMIGA_LIMITE_CENTS, resumoCartoes, exposicaoCredito, distribuicaoDosSaldos, usoDasContas, textoPapel, sugestaoDePapel,
   palpitePelaHora, cdiEmUso, rendeuDesde, pctCdiDoSaldo, textoRendeCdi, moedaDaConta, cotacaoDe, lancamentoNaConta, formatMoeda, contaEmReais, contaInternacional, resumoInternacional, MOEDAS_CONTA,
   cartaoDeLoja, estimativaAtraso, GRUPOS_CATEGORIA,
   ehContaBeneficio, BANKS, lancamentosSemConta,
@@ -2003,6 +2003,10 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
   if (!r.valor && CONTA_FORA.test(t)) return { ...r, intent: 'internacional' };
   // 2.3.5.9 (André): "o que tenho parcelado?", "quanto tenho de limite?"
   if (!perguntaDeSignificado && /\b(o que (eu )?tenho parcelado|minhas parcelas|quais (sao )?(as |minhas )?parcelas|compras parceladas|quanto falta (pagar )?(das|de) parcelas|parcelas (que faltam|pra pagar|futuras))\b/.test(t)) return { ...r, intent: 'parcelados' };
+  // 3.7.0 (auditoria do GPT): "quanto devo nos cartões", "exposição ao crédito", "o cartão pesa na renda?" → o cartão
+  // com a conta de quanto o crédito pesa na renda na frente (o que já deve e o que daria se usasse todo o limite)
+  if (!perguntaDeSignificado && (/\bexposicao (total )?(ao|do|de) credito\b|\bcredito (pesa|compromete)\b/.test(t)
+    || (/\bcart(ao|oes)\b/.test(t) && /\b(devo|deve|devendo|divida|dividas|pesa|peso|renda|salario|comprometid\w*|compromete)\b/.test(t)))) return { ...r, intent: 'cartao', exposicao: true };
   if (!perguntaDeSignificado && /\b(quanto (eu )?(tenho|resta|sobra|ainda tenho) de limite|meu limite|limite disponivel|limite livre)\b/.test(t)) return { ...r, intent: 'cartao' };
   if (!perguntaDeSignificado && /(cartao|fatura|limite (do|no) cartao)/.test(t) && !/\b(como|onde|quero|preciso|queria)\b.*\b(cadastr|adicion|registr|coloc|ponho|crio|criar)/.test(t)) return { ...r, intent: 'cartao' };
   // 3.2.8 (JF, 08/12): "o que você aprendeu de mim?", "minhas rotinas"
@@ -3885,7 +3889,21 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       // 2.5.9.2 (JF, 07/12): a soma é só dos cartões de banco; os de loja e o crediário ficam de fora
       const foraLoja = rc.lojas.length ? ` (fora ${rc.lojas.length === 1 ? 'o de loja' : `os ${rc.lojas.length} de loja e crediário`})` : '';
       const topo = rc.itens.length > 1 ? `Somando os ${rc.itens.length} cartões de banco${foraLoja}: você usou ${formatBRL(rc.usadoCents)} de ${formatBRL(rc.limiteCents)} (${rc.pct}%), ${rc.bancos === 1 ? 'num banco só' : `em ${rc.bancos} bancos`}; sobram ${formatBRL(rc.disponivelCents)}. ` : '';
-      return { fato: topo + partes.join(' '), sugestoes: ['O que tenho parcelado?', 'O que tenho pra pagar?', 'Cabe no mês?'] };
+      // 3.7.0 (auditoria do GPT): perguntou quanto deve ou quanto pesa → a conta com a renda vem antes de cada cartão
+      let expo = '';
+      if (intencao.exposicao && !doNome.length) {
+        const e = exposicaoCredito(accounts, expenses, incomes, dados.transferencias || [], today);
+        if (e) {
+          const parc = e.parcelasCents ? ` (${formatBRL(e.parcelasCents)} disso são parcelas que ainda vão cair)` : '';
+          expo = e.pctReal == null
+            ? `Somando tudo, você deve ${formatBRL(e.realCents)} nos cartões${parc}. Sem entrada anotada eu não consigo dizer quanto isso pesa na renda. `
+            : `Somando tudo, você deve ${formatBRL(e.realCents)} nos cartões${parc}: ${e.pctReal}% da ${e.rendaDoMesPassado ? 'renda do mês passado' : 'renda do mês'} (${formatBRL(e.rendaCents)}). ${
+              e.nivel === 'alto' ? 'Isso é pesado: mais da metade da renda já está comprometida. Segura compra nova no crédito até baixar. '
+                : e.nivel === 'atencao' ? 'Dá pra levar, mas fica de olho: passou de 30% da renda. '
+                  : 'Está numa faixa tranquila (até 30% da renda). '}${e.limiteCents ? `Se usasse todo o limite dos cartões de banco (${formatBRL(e.limiteCents)}), seriam ${e.pctPotencial}% da renda. ` : ''}`;
+        }
+      }
+      return { fato: expo + topo + partes.join(' '), sugestoes: ['O que tenho parcelado?', 'O que tenho pra pagar?', 'Cabe no mês?'] };
     }
     case 'parcelados': { // 2.3.5.9 (André): cada compra parcelada, quantas faltam e até quando
       const hoje = today;

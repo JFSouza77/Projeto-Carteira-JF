@@ -4,7 +4,7 @@
 import { descreverInvestimento } from '../caos/investimento.js'; // 2.8.5
 import { CRIPTOS, comCotacoes, criptoPorSimbolo, lerQuantidade, textoQuantidade, textoVar } from '../criptomoedas.js'; // 2.9.0
 import { $, catById, centsToInput, esc, state, renderizar } from '../estado.js';
-import { distribuicaoDosSaldos, PAPEIS_CONTA, definirPapel, saldoDePartida, textoPapel, ajustarCartao, resumoCartoes, faturasFuturas, monthLabel, BANKS, GRUPOS_BANCO, TIPOS_CONTA, TIPOS_INVESTIMENTO, accountBalance, accountLabel, agruparPorBanco, atualizarInvestimento, comReforco, createAccount, createCartao, createExpense, createIncome, createInvestimento, createTransferencia, diferencaDoSaldo, editarConta, faturaDoCartao, folgaDoPiso, formatBRL, parseAmount, parseSignedAmount, raioXCartao, gastosDoBanco, monthKey, rendimentoEstimado, rendeuDesde, pctCdiDoSaldo, textoRendeCdi, cdiEmUso, contaInternacional, moedaDaConta, formatMoeda, MOEDAS_CONTA, resumoInternacional, QUANDO_GUARDA, resumoInvestimentos, toISODate, totalBalance } from '../engine.js';
+import { distribuicaoDosSaldos, PAPEIS_CONTA, definirPapel, saldoDePartida, textoPapel, ajustarCartao, resumoCartoes, exposicaoCredito, faturasFuturas, monthLabel, BANKS, GRUPOS_BANCO, TIPOS_CONTA, TIPOS_INVESTIMENTO, accountBalance, accountLabel, agruparPorBanco, atualizarInvestimento, comReforco, createAccount, createCartao, createExpense, createIncome, createInvestimento, createTransferencia, diferencaDoSaldo, editarConta, faturaDoCartao, folgaDoPiso, formatBRL, parseAmount, parseSignedAmount, raioXCartao, gastosDoBanco, monthKey, rendimentoEstimado, rendeuDesde, pctCdiDoSaldo, textoRendeCdi, cdiEmUso, contaInternacional, moedaDaConta, formatMoeda, MOEDAS_CONTA, resumoInternacional, QUANDO_GUARDA, resumoInvestimentos, toISODate, totalBalance } from '../engine.js';
 import * as db from '../db.js';
 import { corCategoria, temaBanco } from '../cores.js';
 import { ic, icCat, narrate, pintarOlhos, saldoTxt, saldoVisivel, toast } from '../app.js';
@@ -483,9 +483,18 @@ function renderResumoCartoes() {
     <p class="cartoes-titulo">Você usou <b>${saldoTxt(r.usadoCents)}</b> do limite ${r.itens.length === 1 ? 'do cartão' : `dos cartões${r.bancos > 1 ? ` em ${r.bancos} bancos` : ''}`}</p>
     <div class="limite-bar ${cls(r.pct)}" role="img" aria-label="${r.pct}% do limite total usado"><i style="width:${Math.min(100, r.pct)}%"></i></div>
     <p class="muted cartoes-total">Limite total de ${saldoTxt(r.limiteCents)} · sobram ${saldoTxt(r.disponivelCents)}${r.lojas.length ? ' (só cartões de banco)' : ''}</p>
-    <ul class="cartoes-lista">${r.itens.map(linha).join('')}</ul>` : ''}${r.lojas.length ? `
+    <ul class="cartoes-lista">${r.itens.map(linha).join('')}</ul>` : ''}${linhaExposicao()}${r.lojas.length ? `
     <p class="cartoes-titulo cartoes-loja">Cartões de loja e crediário <small class="muted">(fora do total)</small></p>
     <ul class="cartoes-lista">${r.lojas.map(linha).join('')}</ul>` : ''}`;
+}
+
+// 2.9.1 (auditoria do GPT): quanto o crédito pesa na renda, separando o que dá pra gastar (limite) do que já deve
+function linhaExposicao() {
+  const e = exposicaoCredito(state.accounts, state.expenses, state.incomes, state.transferencias, toISODate());
+  if (!e || (!e.realCents && !e.limiteCents)) return '';
+  const renda = e.rendaCents ? ` (${e.rendaDoMesPassado ? 'renda do mês passado' : 'renda do mês'}: ${saldoTxt(e.rendaCents)})` : '';
+  const real = e.pctReal != null ? `<b class="${e.nivel === 'alto' ? 'bad' : ''}">${e.pctReal}% da renda</b>` : '<span class="muted">anote uma entrada pra ver o %</span>';
+  return `<p class="muted small exposicao-credito" data-nivel="${e.nivel || ''}">Já deve nos cartões: <b>${saldoTxt(e.realCents)}</b> (${real})${e.parcelasCents ? `, ${saldoTxt(e.parcelasCents)} disso em parcelas futuras` : ''}.${e.pctPotencial != null && e.limiteCents ? ` Se usasse todo o limite, seriam ${e.pctPotencial}% da renda.` : ''}${renda}</p>`;
 }
 
 // 2.6.1 (JF, 07/12, ideia do PicPay): a barra dividida com a cor de cada banco e a lista com quanto e quantos %

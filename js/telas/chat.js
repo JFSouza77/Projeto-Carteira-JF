@@ -8,6 +8,7 @@ import { aplicarVariante, expressaoNaFala, pararExpressao, varianteDaMsg } from 
 import { IDENTIDADE, SUGESTOES, ajeitarRapaz, comoChamar, conversar, curiosidadeDoGasto, humorParaIA, emocaoDoMomento, rostoAvulso, LEVA_MS } from '../caos/index.js';
 import { cadastroCompleto, accountBalance, createAccount, createCartao, lancamentoNaConta, formatMoeda, moedaDaConta, saldoDePartida, contaDoPapel, textoPapel, createCompromisso, createIncome, createInvestimento, ajustarCartao, transferenciasNaDataDoGasto, accountLabel, createTransferencia, depoisDoSaldo, marcarRecebido, editarConta, editarLancamento, formatBRL, textoRendeCdi, sugerirCategoria, toISODate, palpitePelaHora } from '../engine.js';
 import * as conta from '../conta.js';
+import { pareceConversa } from '../caos/nome.js'; // 3.7.0
 import { assuntoDeDinheiro, contaCitada, cartaoDaFatura, categoriaPeloNome, lerPagamento, perguntaDePesquisaGeral, MEDIA_ESGOTADA, MEDIA_POR_DIA, PESADA_ESGOTADA, PESADA_USADA, respostaAcordando, respostaTextoLongo, textoLongoDemais, respostaForaDoFoco, respostaPapoLivre, seguirPagamento } from '../caos/conversa.js';
 import * as db from '../db.js';
 import { nomeDoPrint, separarRepetidos, lugarDoLancamento } from '../extrato.js';
@@ -197,6 +198,8 @@ export function focoAtual() {
 export async function enviarPergunta(texto, { doPrint = false } = {}) {
   const t = String(texto || '').trim();
   if (!t) return;
+  // 3.7.0: na pergunta única "como te chamo?", uma pergunta ou pedido não vira apelido; fecha a pergunta e segue a conversa
+  if (state.onboarding?.unico && state.onboarding.passo === 'chamar' && pareceConversa(t)) state.onboarding = null;
   if (state.onboarding) return onboardingResposta(t);
   if (state.metaFlow) return metaResposta(t);
   if (!doPrint) addMsg({ de: 'eu', texto: t });

@@ -46,3 +46,13 @@ export function nomeImproprio(n) {
 
 // Aviso neutro (igual ao Perfil: sem zoeira e sem repetir o nome), pra quem escolheu um nome que não passa.
 export const AVISO_NOME_IMPROPRIO = 'Esse nome eu não vou usar. Me diz outro jeito de te chamar?';
+
+// 3.7.0 (achado no teste da 2.9.1): na pergunta única "como quer que eu te chame?", quem responde com uma pergunta ou
+// um pedido ("quanto devo nos cartões?", "gastei 30 no mercado") virava o apelido. Pergunta, número ou verbo de pedido
+// no começo não é jeito de chamar: a conversa segue normal e o apelido fica como estava.
+export function pareceConversa(t) {
+  const s = String(t || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  if (!s) return false;
+  if (/\?/.test(s) || /\d/.test(s)) return true;
+  return /^(quanto|quantos|quantas|como|qual|quais|onde|quando|o que|oque|por que|porque|cade|me (mostra|diz|fala|ajuda)|mostra|gastei|paguei|recebi|comprei|anota|anote|lanca|lance|tenho|devo|quero|preciso|posso|ajuda)\b/.test(s);
+}
