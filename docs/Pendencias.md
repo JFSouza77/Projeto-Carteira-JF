@@ -4,11 +4,15 @@ Um lugar só pra ver o que está aberto (sugestão do Code do Perfil, 12/11/2026
 Os detalhes continuam em `Pedidos_do_JF.md`, `Rascunhos_da_Semana.md` e `Ideias.md`; aqui fica só o resumo.
 Atualizada pelo Wally a cada rodada.
 
-## Exposição total ao crédito (auditoria do GPT, 11/12)
+## Janela de sexta 11/12: o que foi ao ar (2.9.1 a 2.9.9)
 
-- Alerta/indicador novo: **potencial** (soma dos limites dos cartões × renda do mês) e **real** (faturas, parcelas
-  futuras e compras processando × renda). Mostrar os dois separados, com o número. Detalhes em
-  `docs/revisoes/2026-12-11_gpt_auditoria_vereditos.md`. Pra próxima rodada grande.
+- ✅ Exposição ao crédito (2.9.1), aviso antes de salvar (2.9.2), Retrospectiva do Mês (2.9.3), simulador com o limite
+  do cartão (2.9.4), Olho no Futuro (2.9.5), Palavra do Dia (2.9.6), Por Que Comprei? (2.9.7), Óleo no Radar (2.9.8),
+  Noções de Carro (2.9.9). Achados do GPT de 11/12: todos resolvidos.
+- Repaginada: o que sobra está travado (missões e toque no dia da ofensiva: `OFENSIVA_DESLIGADA`, decisão da Anne;
+  sons ficam desligados de fábrica; personalidade nova precisa do núcleo e do ok do JF).
+- **Selic/CDI no app:** precisa de uma fonte que aceite chamada do Cloudflare (o BCB recusa); por enquanto o glossário
+  manda conferir no site do Banco Central.
 
 ## Avatar mais vivo e fluido (JF, 08/12: "mais pra frente")
 
@@ -53,7 +57,7 @@ Atualizada pelo Wally a cada rodada.
        serviço, óleo usado, filtros) e ele guarda como ponto de partida. Exemplo inventado: troca com 22.000 km, próximo
        serviço com 32.000; se o carro já está com 57.000, ele avisa com calma que passou bem do prazo e sugere levar a um
        mecânico de confiança, com o custo médio pra já pôr no planejamento.
-    7. **Noções básicas de carro (JF: "isso ajuda a entender quanto o carro gasta")**: entram no glossário e no Chat, curtas
+    7. ✅ (2.9.9, 11/12: 10 termos novos no glossário) **Noções básicas de carro (JF: "isso ajuda a entender quanto o carro gasta")**: entram no glossário e no Chat, curtas
        e sem jargão: completar × trocar óleo, o que é 5W30, filtro de óleo/ar/combustível, revisão, alinhamento ×
        balanceamento, calibragem, correia dentada, IPVA × licenciamento × seguro, e "quanto custa manter um carro por mês".
        Sempre puxando pro dinheiro (quanto custa, de quanto em quanto tempo, o que acontece se atrasar) e lembrando que o
@@ -330,8 +334,7 @@ aparecem na próxima atualização do mercado (dia útil, depois das 10h05). Dep
 **Repaginada do AI Studio** (plano em `docs/Repaginada_AI_Studio.md`): fase 1 no computador feita (1.25); fase 2 feita na
 madrugada de 13/11 (1.26 e 1.27: transferência, ritmo, barras, filtros, CSV, Cobrar, simulador, Estúdio, calendário da
 ofensiva, editar lançamento). V2 do AI Studio (13/11 de manhã): 1.28 e 2.0 Alfa no ar (orçamento de hoje, gráficos
-vivos, rosca neon, metas com anel, bancos com cores reais, exportar o mês, teste do macaco). Falta: Dica do Dia
-(C.A.O.S., versão nova), rodada de falas/emoções/rostinhos (com o Code; núcleo só com ok do JF), toque no dia da
+vivos, rosca neon, metas com anel, bancos com cores reais, exportar o mês, teste do macaco). Falta (11/12: Dica do Dia saiu como Palavra do Dia, 2.9.6; simulador melhorado na 2.9.4): rodada de falas/emoções/rostinhos (com o Code; núcleo só com ok do JF), toque no dia da
 ofensiva, C.A.O.S. reagindo enquanto preenche, fase 1 no celular (cabeçalho com rostinho e 4 cartões), melhorias do
 simulador e a fase 3. Hoje: GPT faz debug às 9h, 11h e 13h; servidor com o JF no almoço.
 

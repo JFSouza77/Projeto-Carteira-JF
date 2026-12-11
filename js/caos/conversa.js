@@ -2066,7 +2066,8 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
   // 2.3.4 (JF): "como faço um Pix?" e "como cadastro chave Pix?" ganham o passo a passo do glossário
   if (/como (eu )?(faco|fazer|faz|mando|mandar|envio|enviar|transfiro) (um |o )?pix|como (eu )?(cadastro|cadastrar|crio|criar) (uma |a |minha )?chave( pix)?/.test(t)) return { ...r, intent: 'glossario', termo: acharTermo(/chave/.test(t) ? 'chave pix' : 'pix'), quem: null, comMais: true };
   const contexto = t.match(/\b(meu|minha) (pai|mae|chefe|amigo|amiga|irmao|irma|avo|tio|tia|namorad[oa]|esposa|marido|professor[a]?|colega)\b.*\b(falou|disse|comentou|mencionou|falaram)\b/);
-  if (termo && (contexto || /(o que (e|sao|significa|quer dizer)|\bque (e|sao)\b|me explica|explica|me ensina|como funciona|ouvi falar|vi falar|nunca entendi|nao entendo|nao sei o que)/.test(t))) {
+  // 3.7.3: "qual a diferença de trocar e completar o óleo?" também pede a explicação
+  if (termo && (contexto || /(o que (e|sao|significa|quer dizer)|\bque (e|sao)\b|me explica|explica|me ensina|como funciona|ouvi falar|vi falar|nunca entendi|nao entendo|nao sei o que|(qual|que) (e )?a diferenca)/.test(t))) {
     return { ...r, intent: 'glossario', termo, quem: contexto ? contexto[2] : null };
   }
   // 2.3.0 (JF): iene, dólar canadense, franco suíço, yuan e rublo ("rubra" também, do jeito que o JF escreveu)
