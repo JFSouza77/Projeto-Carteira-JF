@@ -6,7 +6,7 @@ import {
   formatBRL, parseAmount, periodRange, ofensiva, aReceber, comReforco, sumInRange, topCategories, summarizeMonth, forecastMonth,
   incomeIn, monthKey, shiftMonth, monthLabel, accountBalance, accountLabel, totalBalance, analyze, folgaDoPiso, dividirEntrePisos, resumoPisos, sugerirTransferencias,
   fluxoDeCaixa, spentIn, toISODate, faturasFuturas, parcelasDe, INCOME_SOURCES, idadeDe, faixaEtaria, situacaoCompromissos, analisarPlanejamento, cabeNoMes, sugerirCategoria, palavrasDe, faturaDoCartao, progressoMeta, resumoInvestimentos,
-  formiguinhas, FORMIGA_LIMITE_CENTS, resumoCartoes, exposicaoCredito, distribuicaoDosSaldos, usoDasContas, textoPapel, sugestaoDePapel,
+  formiguinhas, FORMIGA_LIMITE_CENTS, resumoCartoes, exposicaoCredito, valorProprio, distribuicaoDosSaldos, usoDasContas, textoPapel, sugestaoDePapel,
   palpitePelaHora, cdiEmUso, rendeuDesde, pctCdiDoSaldo, textoRendeCdi, moedaDaConta, cotacaoDe, lancamentoNaConta, formatMoeda, contaEmReais, contaInternacional, resumoInternacional, MOEDAS_CONTA,
   cartaoDeLoja, estimativaAtraso, GRUPOS_CATEGORIA,
   ehContaBeneficio, BANKS, lancamentosSemConta,
@@ -2418,6 +2418,24 @@ export function textoProximaOleo(carro, today, { recemGuardado = false } = {}) {
   if (p.faltaKm != null) return `${base} Com ${kmTxt(p.kmAtual)} agora, faltam uns ${kmTxt(p.faltaKm)}.${p.faltaKm <= 500 ? ' Tá chegando: já dá pra separar o dinheiro da troca.' : ''}`;
   return `${base} Quando quiser, me conta o km de hoje (tipo "o carro está com 60.000 km") que eu digo quanto falta.`;
 }
+// 2.9.8 (caderno do carro, itens 2 e 4 das Pendências): a troca de óleo aparece nos Alertas quando passou do prazo (pela
+// data ou pelo km) ou quando faltam 500 km ou menos, com o valor da última troca pra já separar o dinheiro.
+// Pela data, avisa também no mês em que vence (quem não conta o km não fica sem lembrete)
+export function avisoDoOleo(carro, expenses = [], today) {
+  const pr = proximaTrocaOleo(carro, today);
+  if (!pr) return null;
+  const mesHoje = today.slice(0, 7);
+  const atrasada = (pr.faltaKm != null && pr.faltaKm <= 0) || pr.venceuData;
+  const perto = !atrasada && ((pr.faltaKm != null && pr.faltaKm <= 500) || pr.mesLimite === mesHoje);
+  if (!atrasada && !perto) return null;
+  // sem acento: o \b do JS não enxerga o "ó"
+  const ultima = expenses.filter(e => e.categoryId === 'veiculo' && /\boleo\b/i.test(String(e.note || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')))
+    .sort((a, b) => b.date.localeCompare(a.date))[0];
+  const custo = ultima ? ` Da última vez saiu ${formatBRL(valorProprio(ultima))}: já dá pra separar.` : '';
+  const por = pr.faltaKm != null && pr.faltaKm <= 0 ? (pr.faltaKm < 0 ? `passou ${(-pr.faltaKm).toLocaleString('pt-BR')} km do ponto` : 'chegou no km da troca') : pr.venceuData ? 'passou do prazo pela data' : pr.faltaKm != null && pr.faltaKm <= 500 ? `faltam uns ${pr.faltaKm.toLocaleString('pt-BR')} km` : 'o prazo vence este mês';
+  return { severity: atrasada ? 'alta' : 'media', texto: `Troca de óleo ${atrasada ? 'atrasada' : 'chegando'}: ${por}.${custo}` };
+}
+
 const TROCA_OLEO = /\b(tro[cq]\w* (o |de )?oleo|troca de oleo|trocar oleo)\b/;
 const COMPLETA_OLEO = /\b(complet\w* (o )?oleo|coloquei oleo|botei oleo|poe oleo|pus oleo|oleo no carro)\b/;
 

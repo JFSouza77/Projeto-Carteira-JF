@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.9.8 Alfa | 11/12/2026 | Óleo no Radar: troca de óleo nos Alertas do Início (atrasada pelo km ou pela data, ou chegando: 500 km ou o mês do prazo), com o valor da última troca; C.A.O.S. 3.7.2 (caderno do carro, itens 2 e 4) |
 | 2.9.7 Alfa | 11/12/2026 | Por Que Comprei?: motivo opcional do gasto em Lançar (precisava, vontade, impulso, cansaço, presente) e a soma na Retrospectiva (repaginada, fase 3: gasto emocional) |
 | 2.9.6 Alfa | 11/12/2026 | Palavra do Dia: um termo do glossário por dia no Início, com "Perguntar ao C.A.O.S." (repaginada, fase 3: Dica do Dia); pergunta não vira profissão; C.A.O.S. 3.7.1 ("o que é saldo/nome sujo?") |
 | 2.9.5 Alfa | 11/12/2026 | Olho no Futuro: próximos 3 meses na aba Mês (fatura aberta, parcelas e contas fixas) e o que sobra livre pela renda média — repaginada, fase 3 |
