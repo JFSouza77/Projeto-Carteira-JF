@@ -8,7 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.9.9 Alfa',
-    ate: '2.9.9.1',
+    ate: '2.9.9.2',
     data: '11/12/2026',
     nome: 'Estorno, Cofrinho e Carro',
     t: 'Reembolso e cofrinho no print entram no lugar certo, e o C.A.O.S. explica o básico do carro.',
@@ -22,7 +22,8 @@ export const NOVIDADES = Object.freeze([
       '🔧 Revisão, filtros e freio: cada termo vem com o custo e o prazo de cada serviço.',
     ],
     qol: [
-      '📚 Glossário maior: 15 termos novos no Chat, de carro e dos cofrinhos do PicPay.',
+      '📚 Glossário maior: 20 termos novos no Chat, de carro e dos cofrinhos do PicPay e do Mercado Pago.',
+      '🛒 Meli+ vale a pena?: pergunte no Chat; ele faz a conta do cashback com as suas compras.',
       '🏆 Retrospectiva: mostra quanto voltou de reembolso no mês.',
     ],
   },

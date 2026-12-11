@@ -69,3 +69,18 @@ test('servidor limpa estornos e cofrinho', () => {
   assert.deepEqual(limparEstornos([{ descricao: 'x', valor_centavos: 100, data: '2026-12-11' }, { valor_centavos: -1, data: '2026-12-11' }]), [{ descricao: 'x', valor_centavos: 100, data: '2026-12-11' }]);
   assert.equal(limparCofrinho([{ descricao: 'c', valor_centavos: 100, data: '2026-12-10', sentido: 'ida', programada: true }])[0].programada, true);
 });
+
+// 2.9.9.2 (JF, 11/12, documento do Mercado Pago): termos novos, "cashback tem limite?" e o Meli+ entendido com o "+"
+test('2.9.9.2: Mercado Pago no glossário e na conta do Meli+', async () => {
+  const { entender } = await import('../js/caos/conversa.js');
+  for (const f of ['o que é reserva por gasto?', 'o que é rendimento preso?', 'o que é taxa promocional?', 'me explica pagar com o cofrinho', 'cashback tem limite?']) {
+    assert.equal(entender(f).intent, 'glossario', f);
+  }
+  assert.equal(entender('cashback tem limite?').termo.termo, 'Teto do cashback');
+  assert.equal(entender('meli+ vale a pena?').intent, 'dica_clube');
+  assert.notEqual(entender('meli dolar vale a pena?').intent, 'dica_clube');
+  const { textoClubeDoApp, redeDoTexto } = await import('../js/caos/economia.js');
+  const txt = textoClubeDoApp(redeDoTexto('meli+'), { vezes: 2, totalCents: 12185 });
+  assert.match(txt, /até R\$ 3,66/);
+  assert.match(textoClubeDoApp(redeDoTexto('meli+'), { vezes: 9, totalCents: 90000 }), /até R\$ 15,00/); // teto de R$ 15 por mês
+});

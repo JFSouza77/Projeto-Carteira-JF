@@ -9,6 +9,13 @@ Atualizada pelo Wally a cada rodada.
 - ✅ 2.9.9.1: estorno/reembolso e "Reserva programada" no print, "Foi reembolsado" no lápis, reembolsos na
   Retrospectiva, glossário com os cofrinhos do PicPay. **Falta o JF publicar o servidor** (campos `estornos` e `cofrinho`).
 - Esperando: o JF vai olhar o Mercado Pago e o C6 atrás de mais coisa útil.
+- ✅ 2.9.9.2 (documento do Mercado Pago): 5 termos no glossário, "cashback tem limite?", conta do Meli+.
+- Do Mercado Pago, pra dezembro (decisão do Wally, em ordem):
+  1. Repetição **semanal e quinzenal** (hoje só mensal): a reserva por frequência do MP é diária/semanal/quinzenal/mensal.
+  2. **Reserva por gasto**: a pessoa diz "guardo R$ 5 a cada gasto" e o C.A.O.S. mostra quanto isso deu no mês e propõe a
+     transferência pro cofrinho (proposta, nunca automático).
+  3. **Retirada com rendimento descontado** (Cofrinho Mercado Livre): no print, "Rendimento descontado" não é gasto.
+  - Não entra: score de crédito (a Carteira não tem dado pra calcular nota) e vitrine de ofertas (não é o papel do C.A.O.S.).
 - Ideia pra depois: rendimento do cofrinho que aparece no extrato ("Rendimentos +R$ 0,04") entrar sozinho no cofrinho.
 
 ## Janela de sexta 11/12: o que foi ao ar (2.9.1 a 2.9.9)
