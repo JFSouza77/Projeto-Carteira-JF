@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.9.9.1 Alfa | 11/12/2026 | (JF, 11/12, prints do Mercado Pago, Mercado Livre e PicPay) Estorno e cofrinho no print: o servidor separa `estornos` e `cofrinho` (fora de `pagamentos`); estorno marca a compra (`estorno: { valorCents, data }`, sai do gasto pelo `valorProprio`, volta pra conta ou vira crédito na fatura), achada por `compraDoEstorno`; cofrinho vira transferência (cria o cofrinho se faltar) e "programada" agenda a próxima todo mês; "Foi reembolsado" no lápis; reembolsos na Retrospectiva; glossário +5 (165); PicPay nos rendimentos anotados. C.A.O.S. 3.7.4. **Servidor: precisa do deploy do JF** pros campos novos. |
 | 2.9.9 Alfa | 11/12/2026 | Noções de Carro: 10 termos de carro no glossário (troca × completar óleo, 5W30, filtros, revisão, alinhamento × balanceamento, calibragem, correia dentada, seguro, pneu careca, freio), sempre com quanto custa e quando; "qual a diferença…?" puxa o glossário; C.A.O.S. 3.7.3 (caderno do carro, item 7) |
 | 2.9.8 Alfa | 11/12/2026 | Óleo no Radar: troca de óleo nos Alertas do Início (atrasada pelo km ou pela data, ou chegando: 500 km ou o mês do prazo), com o valor da última troca; C.A.O.S. 3.7.2 (caderno do carro, itens 2 e 4) |
 | 2.9.7 Alfa | 11/12/2026 | Por Que Comprei?: motivo opcional do gasto em Lançar (precisava, vontade, impulso, cansaço, presente) e a soma na Retrospectiva (repaginada, fase 3: gasto emocional) |

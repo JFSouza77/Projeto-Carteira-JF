@@ -387,7 +387,7 @@ export function esquemaImagem(ids) {
       // 3.5.0 (JF, 08/12, Pix "Agendado para 5/jan/2027" no Mercado Pago): o que está AGENDADO pra frente
       agendados: {
         type: 'array',
-        description: 'Cada pagamento ou transferência AGENDADO para uma data futura que aparece no print ("Agendado para…", "Programado"). Não entra em "pagamentos". Vazio se não tiver.',
+        description: 'Cada pagamento ou transferência AGENDADO para uma data futura que aparece no print ("Agendado para…", "Programado"). Reserva de cofrinho que já aconteceu vai em "cofrinho". Não entra em "pagamentos". Vazio se não tiver.',
         items: {
           type: 'object',
           properties: {
@@ -397,6 +397,38 @@ export function esquemaImagem(ids) {
             sentido: { type: 'string', enum: ['saida', 'entrada'] },
           },
           required: ['descricao', 'valor_centavos', 'data', 'sentido'],
+          additionalProperties: false,
+        },
+      },
+      // 2.9.9.1 (JF, 11/12, extrato do Mercado Pago com "Cofrinho Mercado Livre · Reserva programada" e o reembolso
+      // de uma compra do Mercado Livre): dinheiro indo pro cofrinho não é gasto, e reembolso não é renda
+      cofrinho: {
+        type: 'array',
+        description: 'Cada movimento de dinheiro entre a conta e um cofrinho, caixinha, porquinho ou reserva do mesmo app ("Cofrinho …", "Reserva programada", "Reserva por gasto", "Guardado na caixinha", "Resgate do cofrinho"). Não entra em "pagamentos" (o dinheiro só mudou de lugar). Vazio se não tiver.',
+        items: {
+          type: 'object',
+          properties: {
+            descricao: { type: 'string', description: 'Nome do cofrinho, como está escrito.' },
+            valor_centavos: { type: 'integer' },
+            data: { type: 'string', description: 'AAAA-MM-DD.' },
+            sentido: { type: 'string', enum: ['ida', 'volta'], description: 'ida = da conta pro cofrinho; volta = do cofrinho pra conta.' },
+            programada: { type: 'boolean', description: 'true se o print diz que é automática ou programada (ex.: "Reserva programada").' },
+          },
+          required: ['descricao', 'valor_centavos', 'data', 'sentido', 'programada'],
+          additionalProperties: false,
+        },
+      },
+      estornos: {
+        type: 'array',
+        description: 'Cada ESTORNO, REEMBOLSO ou DEVOLUÇÃO de compra que aparece no print ("Reembolsamos…", "Estorno", "Reembolso aprovado", "Devolução"). Não entra em "pagamentos" nem conta como renda. Vazio se não tiver.',
+        items: {
+          type: 'object',
+          properties: {
+            descricao: { type: 'string', description: 'O produto ou a loja da compra devolvida, curto.' },
+            valor_centavos: { type: 'integer' },
+            data: { type: 'string', description: 'Data do reembolso AAAA-MM-DD.' },
+          },
+          required: ['descricao', 'valor_centavos', 'data'],
           additionalProperties: false,
         },
       },
@@ -464,7 +496,7 @@ export function esquemaImagem(ids) {
         },
       },
     },
-    required: ['tipo', 'valor_centavos', 'data', 'hora', 'estabelecimento', 'categoria', 'pagamento', 'forma', 'app', 'desconto_centavos', 'recusado', 'resumo', 'confianca', 'pagamentos', 'saldos', 'agendados', 'banco', 'rendimento_centavos', 'rendimento_texto', 'investimento', 'cartao', 'pontos'],
+    required: ['tipo', 'valor_centavos', 'data', 'hora', 'estabelecimento', 'categoria', 'pagamento', 'forma', 'app', 'desconto_centavos', 'recusado', 'resumo', 'confianca', 'pagamentos', 'saldos', 'agendados', 'cofrinho', 'estornos', 'banco', 'rendimento_centavos', 'rendimento_texto', 'investimento', 'cartao', 'pontos'],
     additionalProperties: false,
   };
 }
@@ -549,7 +581,7 @@ async function iaImagem(req, env) {
     model: modelo(env),
     max_tokens: 16000,
     output_config: { effort: 'medium', format: { type: 'json_schema', schema: esquemaImagem(cats.map(c => c.id)) } },
-    system: 'Você lê fotos de comprovantes, notas fiscais, faturas e extratos para um app pessoal de controle de gastos no Brasil. Extraia só o que estiver visível. Não invente: se não tiver certeza, use 0, vazio e confiança baixa. Se a imagem tiver VÁRIOS pagamentos (extrato, lista de Pix, fatura), coloque CADA um em "pagamentos" (só saídas de dinheiro, não entradas nem saldo); valor_centavos fica com a soma. A legenda da pessoa, se vier, é uma pista (ex.: qual categoria ou forma de pagamento). Em fatura ou extrato: se o banco mostrar a categoria do gasto (Supermercado, Restaurantes, Drogaria…), use ela pra escolher a categoria; a data de cada gasto é a do título do dia logo acima dele; estabelecimento é só o nome da loja, sem a cidade e sem "BRA"; deixe de fora pagamento de fatura, estorno, débito automático parcial e crédito (valor positivo/verde); compra parcelada ("Parcela 1 de 2") vale o valor da parcela mostrada; transação recusada, negada ou não autorizada fica de fora de "pagamentos" (não saiu dinheiro). Se o print inteiro for de compra recusada, marque recusado = true e diga isso no resumo. Print de app (iFood, 99, Uber, Rappi, app do mercado): o valor é o total pago (depois do desconto), estabelecimento é a loja ou o restaurante (numa corrida, "Corrida 99"/"Corrida Uber"), e leia LITERALMENTE a forma de pagamento e o desconto que estiverem escritos; não deduza o que não está na imagem. Tela inicial do app do banco mostrando o SALDO (conta corrente, poupança): tipo = "saldo", cada saldo em "saldos", valor_centavos 0 e "pagamentos" vazio (atalhos, transações favoritas e favorecidos não são pagamentos). Pagamento ou transferência AGENDADO pra uma data futura vai em "agendados" (nunca em "pagamentos": ainda não saiu dinheiro). Comprovante ou tela de APLICAÇÃO/investimento (CDB, LCI, LCA, Tesouro, fundo, ações, cripto): tipo = "investimento", preencha "investimento", valor_centavos 0 e "pagamentos" vazio (investir não é gasto). Tela do CARTÃO DE CRÉDITO no app do banco mostrando limite (total, usado/consumido, disponível): tipo = "cartao", preencha "cartao", valor_centavos 0 e "pagamentos" vazio (limite usado não é compra nova). Print da CENTRAL DE NOTIFICAÇÕES do celular (resumo do iPhone, barra do Android, tela de bloqueio): cada notificação de compra APROVADA ou Pix ENVIADO vira um item de "pagamentos" (valor, data e hora escritos nela; estabelecimento como está escrito; pagamento do jeito que ela diz, ex.: "Crédito final 1234"); ignore notificações que não são de dinheiro, compra recusada e Pix recebido. Lista de transações da fatura (ex.: tela "Transações" do app do banco): cada compra é um item; "Inclusão de Pagamento" e valor negativo ficam de fora; "IOF Compra Internacional" é um item à parte; compra em dólar vale o valor em reais mostrado.', // 2.5.7.4 / 2.8.7 (JF, 10/12: notificação do banco e lista da fatura) / 3.4.8 / 3.5.0 / 3.2.5 (JF, 07/12: prints da fatura do Inter)
+    system: 'Você lê fotos de comprovantes, notas fiscais, faturas e extratos para um app pessoal de controle de gastos no Brasil. Extraia só o que estiver visível. Não invente: se não tiver certeza, use 0, vazio e confiança baixa. Se a imagem tiver VÁRIOS pagamentos (extrato, lista de Pix, fatura), coloque CADA um em "pagamentos" (só saídas de dinheiro, não entradas nem saldo); valor_centavos fica com a soma. A legenda da pessoa, se vier, é uma pista (ex.: qual categoria ou forma de pagamento). Em fatura ou extrato: se o banco mostrar a categoria do gasto (Supermercado, Restaurantes, Drogaria…), use ela pra escolher a categoria; a data de cada gasto é a do título do dia logo acima dele; estabelecimento é só o nome da loja, sem a cidade e sem "BRA"; deixe de fora pagamento de fatura, estorno, débito automático parcial e crédito (valor positivo/verde); estorno, reembolso ou devolução de compra vai em "estornos"; dinheiro indo pro cofrinho/caixinha/reserva (ou voltando dele) vai em "cofrinho", nunca em "pagamentos"; compra parcelada ("Parcela 1 de 2") vale o valor da parcela mostrada; transação recusada, negada ou não autorizada fica de fora de "pagamentos" (não saiu dinheiro). Se o print inteiro for de compra recusada, marque recusado = true e diga isso no resumo. Print de app (iFood, 99, Uber, Rappi, app do mercado): o valor é o total pago (depois do desconto), estabelecimento é a loja ou o restaurante (numa corrida, "Corrida 99"/"Corrida Uber"), e leia LITERALMENTE a forma de pagamento e o desconto que estiverem escritos; não deduza o que não está na imagem. Tela inicial do app do banco mostrando o SALDO (conta corrente, poupança): tipo = "saldo", cada saldo em "saldos", valor_centavos 0 e "pagamentos" vazio (atalhos, transações favoritas e favorecidos não são pagamentos). Pagamento ou transferência AGENDADO pra uma data futura vai em "agendados" (nunca em "pagamentos": ainda não saiu dinheiro). Comprovante ou tela de APLICAÇÃO/investimento (CDB, LCI, LCA, Tesouro, fundo, ações, cripto): tipo = "investimento", preencha "investimento", valor_centavos 0 e "pagamentos" vazio (investir não é gasto). Tela do CARTÃO DE CRÉDITO no app do banco mostrando limite (total, usado/consumido, disponível): tipo = "cartao", preencha "cartao", valor_centavos 0 e "pagamentos" vazio (limite usado não é compra nova). Print da CENTRAL DE NOTIFICAÇÕES do celular (resumo do iPhone, barra do Android, tela de bloqueio): cada notificação de compra APROVADA ou Pix ENVIADO vira um item de "pagamentos" (valor, data e hora escritos nela; estabelecimento como está escrito; pagamento do jeito que ela diz, ex.: "Crédito final 1234"); ignore notificações que não são de dinheiro, compra recusada e Pix recebido. Lista de transações da fatura (ex.: tela "Transações" do app do banco): cada compra é um item; "Inclusão de Pagamento" e valor negativo ficam de fora; "IOF Compra Internacional" é um item à parte; compra em dólar vale o valor em reais mostrado.', // 2.5.7.4 / 2.8.7 (JF, 10/12: notificação do banco e lista da fatura) / 3.4.8 / 3.5.0 / 3.2.5 (JF, 07/12: prints da fatura do Inter)
     messages: [{
       role: 'user',
       content: [
@@ -584,6 +616,8 @@ async function iaImagem(req, env) {
     itens: limparPagamentos(dados.pagamentos, cats),
     saldos: limparSaldos(dados.saldos), // 3.4.8
     agendados: limparAgendados(dados.agendados), // 3.5.0
+    cofrinho: limparCofrinho(dados.cofrinho), // 2.9.9.1
+    estornos: limparEstornos(dados.estornos), // 2.9.9.1
     banco: String(dados.banco || '').slice(0, 40),
     investimento: limparInvestimento(dados.investimento), // 2.8.5
     cartao: limparCartao(dados.cartao), // 2.8.5.1
@@ -591,6 +625,20 @@ async function iaImagem(req, env) {
     rendimento_centavos: Number.isInteger(dados.rendimento_centavos) && dados.rendimento_centavos > 0 && dados.rendimento_centavos < 1e12 ? dados.rendimento_centavos : 0, // 3.5.1
     rendimento_texto: String(dados.rendimento_texto || '').replace(/[<>]/g, '').slice(0, 80),
   };
+}
+
+const dataOk = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
+const valorOk = v => Number.isInteger(v) && v > 0 && v < 1e12;
+/** 2.9.9.1: limpa os movimentos de cofrinho (no máximo 10). Pura. */
+export function limparCofrinho(lista) {
+  return (Array.isArray(lista) ? lista : []).filter(x => x && valorOk(x.valor_centavos) && dataOk(x.data)).slice(0, 10)
+    .map(x => ({ descricao: String(x.descricao || '').slice(0, 60), valor_centavos: x.valor_centavos, data: x.data, sentido: x.sentido === 'volta' ? 'volta' : 'ida', programada: x.programada === true }));
+}
+
+/** 2.9.9.1: limpa os estornos/reembolsos (no máximo 10). Pura. */
+export function limparEstornos(lista) {
+  return (Array.isArray(lista) ? lista : []).filter(x => x && valorOk(x.valor_centavos) && dataOk(x.data)).slice(0, 10)
+    .map(x => ({ descricao: String(x.descricao || '').slice(0, 60), valor_centavos: x.valor_centavos, data: x.data }));
 }
 
 /** 3.5.0: limpa os agendamentos que a IA leu (no máximo 5, valor positivo, data válida). Pura. */

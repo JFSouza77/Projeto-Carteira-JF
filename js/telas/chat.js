@@ -6,7 +6,7 @@ import { $, catById, dados, esc, renderizar, state } from '../estado.js';
 import { FORMAS, criarAvatar, formaPara, rostoDaForma } from '../avatar.js';
 import { aplicarVariante, expressaoNaFala, pararExpressao, varianteDaMsg } from '../avatar_variantes.js'; // 2.6.2 (JF, 07/12): 4 caras extras por emoção
 import { IDENTIDADE, SUGESTOES, ajeitarRapaz, comoChamar, conversar, curiosidadeDoGasto, humorParaIA, emocaoDoMomento, rostoAvulso, LEVA_MS } from '../caos/index.js';
-import { cadastroCompleto, accountBalance, createAccount, createCartao, lancamentoNaConta, formatMoeda, moedaDaConta, saldoDePartida, contaDoPapel, textoPapel, createCompromisso, createIncome, createInvestimento, ajustarCartao, transferenciasNaDataDoGasto, accountLabel, createTransferencia, depoisDoSaldo, marcarRecebido, editarConta, editarLancamento, formatBRL, textoRendeCdi, sugerirCategoria, toISODate, palpitePelaHora } from '../engine.js';
+import { cadastroCompleto, accountBalance, createAccount, createCartao, lancamentoNaConta, formatMoeda, moedaDaConta, saldoDePartida, contaDoPapel, textoPapel, createCompromisso, createIncome, createInvestimento, ajustarCartao, transferenciasNaDataDoGasto, accountLabel, createTransferencia, marcarEstorno, diaDoMes, shiftMonth, depoisDoSaldo, marcarRecebido, editarConta, editarLancamento, formatBRL, textoRendeCdi, sugerirCategoria, toISODate, palpitePelaHora } from '../engine.js';
 import * as conta from '../conta.js';
 import { pareceConversa } from '../caos/nome.js'; // 3.7.0
 import { assuntoDeDinheiro, contaCitada, cartaoDaFatura, categoriaPeloNome, lerPagamento, perguntaDePesquisaGeral, MEDIA_ESGOTADA, MEDIA_POR_DIA, PESADA_ESGOTADA, PESADA_USADA, respostaAcordando, respostaTextoLongo, textoLongoDemais, respostaForaDoFoco, respostaPapoLivre, seguirPagamento } from '../caos/conversa.js';
@@ -20,6 +20,7 @@ import { ehInvestimentoFeito } from '../caos/investimento.js'; // 2.8.5
 import { propostaDoCartao } from '../caos/cartao_print.js'; // 2.8.5.1
 import { ATALHOS_CHAT } from '../caos/atalhos.js'; // 2.8.7: atalhos do Chat (jeito C6 Assistant)
 import { agendadosDaLeitura, perguntaDoAgendado } from '../caos/agendados.js'; // 3.5.0: agendamento no print
+import { cofrinhoDaLeitura, estornosDaLeitura, propostasDeCofrinho, propostasDeEstorno } from '../caos/estornos.js'; // 2.9.9.1: estorno e cofrinho no print
 import { PERGUNTA_SALDO, falaDoRendimento, pedeSaldo, propostaDeSaldos, propostaDosPontos, rendimentoNovo, saldosDaLeitura, saldosDoTexto } from '../caos/saldo_foto.js'; // 3.4.8: print de saldo
 import * as ia from '../ia.js';
 import * as imagens from '../imagens.js';
@@ -727,6 +728,42 @@ export async function confirmarAcao(i, ok) {
       addMsg({ de: 'caos', texto: `Anotado: ${a.nome} te pagou ${formatBRL(a.valorCents)}.` });
       return;
     }
+    if (a.tipo === 'estornar') { // 2.9.9.1: compra reembolsada (o print mostrou o estorno)
+      const x = state.expenses.find(e => e.id === a.expenseId);
+      if (!x) { addMsg({ de: 'caos', texto: 'Não achei mais essa compra. Ela foi apagada?' }); return; }
+      let novo;
+      try { novo = marcarEstorno(x, a.valorCents, a.data); } catch (e) { return addMsg({ de: 'caos', texto: e.message }); }
+      await db.put(db.STORES.expenses, novo);
+      state.expenses = state.expenses.map(e => (e.id === x.id ? novo : e));
+      renderizar(); renderContas();
+      addMsg({ de: 'caos', texto: `Pronto: "${x.note || 'a compra'}" marcada como reembolsada (${formatBRL(a.valorCents)}). Saiu do que você gastou e o dinheiro voltou pra conta. Pra desfazer, abre o gasto no lápis.` });
+      return;
+    }
+    if (a.tipo === 'cofrinho_mov') { // 2.9.9.1: dinheiro indo pro cofrinho (ou voltando), e a reserva programada
+      let { deId, paraId } = a;
+      if (!deId || !paraId) { // não tinha cofrinho desse banco: cria (como no extrato, 2.8.4.3)
+        const c = createAccount({ bank: a.bank, nickname: 'Cofrinho', subtipo: 'cofrinho', balanceCents: 0 }, { now: new Date(new Date(`${a.date}T00:00:00`).getTime() - 1) });
+        await db.put(db.STORES.accounts, c);
+        state.accounts = [...state.accounts, c];
+        if (!deId) deId = c.id; else paraId = c.id;
+      }
+      let novas;
+      try {
+        novas = [createTransferencia({ deId, paraId, amountCents: a.amountCents, date: a.date, note: a.note || 'Cofrinho' }, { accounts: state.accounts })];
+        // programada: a próxima, no mesmo dia do mês que vem, fica agendada todo mês (se ainda não tem uma igual)
+        const jaTem = state.transferencias.some(t => t.agendada && t.repete && t.deId === deId && t.paraId === paraId && t.amountCents === a.amountCents);
+        if (a.programada && !jaTem) {
+          const prox = diaDoMes(shiftMonth(a.date.slice(0, 7), 1), Number(a.date.slice(8, 10)));
+          novas.push(createTransferencia({ deId, paraId, amountCents: a.amountCents, date: prox > toISODate() ? prox : diaDoMes(shiftMonth(toISODate().slice(0, 7), 1), Number(a.date.slice(8, 10))), note: a.note || 'Cofrinho', repete: 'mensal' }, { accounts: state.accounts }));
+        }
+      } catch (e) { return addMsg({ de: 'caos', texto: e.message }); }
+      state.transferencias = [...state.transferencias, ...novas];
+      await db.setMeta('transferencias', state.transferencias);
+      renderizar(); renderContas();
+      const ag = novas[1];
+      addMsg({ de: 'caos', texto: `Anotado: ${formatBRL(a.amountCents)} ${a.deId ? 'pro cofrinho' : 'de volta pra conta'}. Não conta como gasto.${ag ? ` E a próxima já está agendada pra ${ag.date.slice(8, 10)}/${ag.date.slice(5, 7)}, todo mês.` : ''}` });
+      return;
+    }
     if (a.tipo === 'transferir') {
       // "transferi 200 do Inter pro C6" (revisão do Gemini, 16/11): mesma gravação da tela de Contas
       const t = createTransferencia({ deId: a.deId, paraId: a.paraId, amountCents: a.amountCents, date: a.date, note: a.note || '', recebidoCents: a.recebidoCents ?? null, repete: a.repete || null }, { accounts: state.accounts }); // 3.5.0: agendada e recorrente // 2.5.9: entre moedas
@@ -1102,6 +1139,14 @@ function proporVarios(itens, { legenda = '', fatura = false, baixa = false, imag
 
 // 3.5.0 (JF, 08/12, print do Mercado Pago com "Agendado para 5/jan/2027"): o C.A.O.S. vê o agendamento e pergunta se é
 // conta (vira compromisso) ou transferência entre as contas (fica agendada). A conta do print vem da legenda ou do app lido.
+// 2.9.9.1: o que o print mostrou de estorno e de cofrinho vira proposta (uma mensagem com Confirmar cada). Devolve quantas.
+function proporEstornosECofrinho(leituras) {
+  const ps = [...propostasDeEstorno(estornosDaLeitura(leituras), { expenses: state.expenses }),
+    ...propostasDeCofrinho(cofrinhoDaLeitura(leituras), { accounts: state.accounts, transferencias: state.transferencias })];
+  for (const p of ps) addMsg({ de: 'caos', ia: true, texto: p.texto, acao: p.acao || undefined });
+  return ps.length;
+}
+
 function perguntarAgendados(leituras, legenda) {
   const vistos = new Set();
   const fila = leituras.filter(Boolean).flatMap(r => agendadosDaLeitura(r, toISODate()))
@@ -1207,14 +1252,15 @@ export async function fotosNoChat(arquivos, legenda = '') {
       resto = resto.filter(k => !daSaldo.includes(k));
       if (!resto.some(k => porFoto[k].length)) return; // o resto não tinha gasto: o saldo já respondeu
     }
-    if (usados.size && !resto.some(k => porFoto[k].length || agendadosDaLeitura(leituras[k] || {}, toISODate()).length)) return;
+    if (usados.size && !resto.some(k => porFoto[k].length || agendadosDaLeitura(leituras[k] || {}, toISODate()).length || estornosDaLeitura([leituras[k]]).length || cofrinhoDaLeitura([leituras[k]]).length)) return;
     const lidas = resto.map(k => leituras[k]);
     const itens = resto.flatMap(k => porFoto[k]);
     const fatura = lidas.some(r => r?.tipo === 'fatura'), baixa = lidas.some(r => r?.confianca === 'baixa');
     const vazias = resto.filter(k => leituras[k] && !porFoto[k].length).length;
     const aviso = [falhou ? ` ${falhou === 1 ? '1 foto eu não consegui ler' : `${falhou} fotos eu não consegui ler`}, manda de novo se quiser.` : '',
       vazias ? ` ${vazias === 1 ? 'Em 1 foto' : `Em ${vazias} fotos`} não achei valor.` : ''].join('');
-    if (!itens.length && lidas.some(r => agendadosDaLeitura(r || {}, toISODate()).length)) { perguntarAgendados(lidas, legenda); return; } // 3.5.0
+    const extras = proporEstornosECofrinho(lidas); // 2.9.9.1
+    if (!itens.length && (extras || lidas.some(r => agendadosDaLeitura(r || {}, toISODate()).length))) { perguntarAgendados(lidas, legenda); return; } // 3.5.0
     if (!itens.length) { addMsg({ de: 'caos', ia: true, texto: `Não achei valor nessas fotos.${aviso} Se for foto do que você comprou, manda com a legenda contando o gasto, tipo "comprei esse tênis por 250". Se for o saldo do banco, escreve na legenda "meu saldo no" e o banco.` }); return; }
     proporVarios(naLeva(itens), { legenda, fatura, baixa, imageId: imgs[resto[0]].id, aviso });
     perguntarAgendados(lidas, legenda); // 3.5.0
@@ -1275,8 +1321,10 @@ export async function fotoNoChat(arquivo, legenda = '') {
     // 2.8.5: comprovante de investimento (aplicação) não é gasto: vira a proposta de anotar o investimento
     const txtInv = textoDoInvestimentoLido(r, legenda);
     if (txtInv && (r.tipo === 'investimento' || ehInvestimentoFeito(legenda))) return proporInvestimento(txtInv);
+    // 2.9.9.1: estorno e cofrinho no print (não são gasto nem renda): cada um com a sua proposta
+    const extras = proporEstornosECofrinho([r]);
     // 3.5.0: print só com agendamento (sem gasto): pergunta do agendamento direto
-    if (!(r.valor_centavos > 0) && agendadosDaLeitura(r, toISODate()).length) return perguntarAgendados([r], legenda);
+    if (!(r.valor_centavos > 0) && (extras || agendadosDaLeitura(r, toISODate()).length)) return perguntarAgendados([r], legenda);
     // 2.3.5.10 (JF: "gastou R$ 500 na C&A, é loja de roupa"): a IA não soube a categoria? o nome da loja decide
     const peloNome = id => (id && id !== 'outros' ? id : null);
     let cat = catById(peloNome(r.categoria)) || catById(peloNome(categoriaPeloNome(r.estabelecimento || '', state.categories))) || catById(r.categoria) || catById('outros');

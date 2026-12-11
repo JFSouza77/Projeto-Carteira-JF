@@ -970,6 +970,8 @@
         </div>
         <label class="field"><span>Descrição</span><input id="ed-nota" type="text" maxlength="120"></label>
         <label class="field"><span id="ed-cat-rotulo">Categoria</span><select id="ed-cat"></select></label>
+        <!-- 2.9.9.1 (JF, 11/12): compra reembolsada/estornada -->
+        <label class="check" id="ed-estorno-linha" hidden><input type="checkbox" id="ed-estorno"> ↩️ Foi reembolsado (estorno): o dinheiro voltou</label>
         <p class="muted small" id="ed-aviso" hidden></p>
         <p class="erro" id="ed-erro" role="alert" hidden></p>
         <menu class="pix-botoes"><button value="" class="ghost" formnovalidate>Cancelar</button><button value="ok" class="primary" id="ed-salvar">Salvar</button></menu>
