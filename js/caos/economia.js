@@ -213,7 +213,10 @@ export function textoClubeDoApp(rede, uso) {
   const u = uso || { vezes: 0, totalCents: 0 };
   const base = `${maiuscula(rede.clube)} é assinatura${rede.beneficio ? ` (${rede.beneficio})` : ''}: você paga todo mês, usando ou não. A conta é simples: se o que ele te devolve passa da mensalidade, compensa.`;
   if (!u.vezes) return `${base} Não vi gasto ${rede.nome === 'Shopee' ? 'na' : 'no'} ${rede.nome} nos últimos 30 dias aqui, então hoje não compensaria.`;
-  return `${base} Nos últimos 30 dias você usou ${oNome(rede)} ${u.vezes} ${u.vezes === 1 ? 'vez' : 'vezes'} (${reais(u.totalCents)}). ${u.vezes >= 4 ? 'Com essa frequência, pode valer: compara a mensalidade com o quanto você paga de entrega.' : 'Com esse uso, provavelmente não compensa: cupom do app costuma dar conta.'}`;
+  // 2.9.9.2 (JF, 11/12, documento do Mercado Pago): no Meli+ dá pra fazer a conta do cashback com os tetos vistos no app
+  // (até 3% no Mercado Livre, no máximo R$ 15 por mês; R$ 9,90 por mês depois do período grátis).
+  const meli = rede.nome === 'Mercado Livre' ? ` Pelo que o app mostrava em 11/12: o Meli+ custa R$ 9,90 por mês depois do período grátis e devolve até 3% no Mercado Livre (no máximo R$ 15 por mês), só pagando com o cartão de crédito do Mercado Pago. Nessas compras, o cashback daria até ${reais(Math.min(Math.round(u.totalCents * 0.03), 1500))}, sem contar o frete.` : '';
+  return `${base} Nos últimos 30 dias você usou ${oNome(rede)} ${u.vezes} ${u.vezes === 1 ? 'vez' : 'vezes'} (${reais(u.totalCents)}). ${u.vezes >= 4 ? 'Com essa frequência, pode valer: compara a mensalidade com o quanto você paga de entrega.' : 'Com esse uso, provavelmente não compensa: cupom do app costuma dar conta.'}${meli}`;
 }
 
 /** Resposta pra "vale a pena fazer cartão da loja?" / "clube de desconto compensa?". */

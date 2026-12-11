@@ -1528,9 +1528,10 @@ function entenderBase(texto, { categories = [], anterior = null, accounts = [] }
 export const ANOTADO_EM = '13 de novembro de 2026';
 export const AVISO_DATA = `Isso é o que eu tinha anotado até ${ANOTADO_EM}: não é verdade absoluta, valores mudam todo dia. Confere com o banco.`;
 const SELIC_ANOTADA = 'Selic em 13,75% ao ano (Copom de 4/11). '; // só quando não tem o dado ao vivo do servidor
-const TERMOS_DE_COFRINHO = ['Reserva programada', 'Congelar saldo do cofrinho', 'Cofrinho do Cartão', 'Modo Turbo do cofrinho', 'Estorno e reembolso'];
+// 2.9.9.2: + os termos vistos no Mercado Pago
+const TERMOS_DE_COFRINHO = ['Reserva programada', 'Congelar saldo do cofrinho', 'Cofrinho do Cartão', 'Modo Turbo do cofrinho', 'Estorno e reembolso', 'Reserva por gasto', 'Rendimento preso na loja', 'Taxa promocional do cofrinho', 'Pagar com o cofrinho', 'Teto do cashback'];
 // 2.9.9.1 (JF, 11/12, prints do PicPay): o PicPay em detalhe, com a data em que foi visto
-const RENDIMENTOS_ANOTADOS = 'Com condições (campanha, depósito mínimo ou assinatura), os cofrinhos do PicPay e do Mercado Pago chegam a uns 120% do CDI, e o Nubank a 120% pra alguns clientes. Sem condição, Nubank, Inter e C6 ficam perto de 100%. No PicPay (visto em 11/12): a conta e os cofrinhos rendem 102% do CDI; o Cofrinho do Cartão rende 120% até o valor da fatura fechada; o Modo Turbo leva um cofrinho a 103%, 105% ou 110%, conforme as tarefas; e congelar o saldo (a partir de R$ 1.000) rende até 110%.';
+const RENDIMENTOS_ANOTADOS = 'Com condições (campanha, depósito mínimo ou assinatura), os cofrinhos do PicPay e do Mercado Pago chegam a uns 120% do CDI, e o Nubank a 120% pra alguns clientes. Sem condição, Nubank, Inter e C6 ficam perto de 100%. No PicPay (visto em 11/12): a conta e os cofrinhos rendem 102% do CDI; o Cofrinho do Cartão rende 120% até o valor da fatura fechada; o Modo Turbo leva um cofrinho a 103%, 105% ou 110%, conforme as tarefas; e congelar o saldo (a partir de R$ 1.000) rende até 110%. No Mercado Pago (visto em 11/12): os cofrinhos rendem 120% do CDI, às vezes com promoção de 130% a 140% por alguns dias; no Cofrinho Mercado Livre o rendimento só vale pra comprar lá.';
 
 // ---------- Matemática básica (JF, 13/11 à noite) ----------
 // "quanto é 7 x 8?", "15 vezes 23", "1200 dividido por 12", "350 + 80". Ele faz a conta e ensina um atalho.
@@ -1675,6 +1676,8 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
     const g = GLOSSARIO.filter(x => TERMOS_DE_COFRINHO.includes(x.termo)).find(x => x.chaves.some(c => t.includes(c)));
     if (g) return { ...r, categoria: null, intent: 'glossario', termo: g, quem: null };
   }
+  // 2.9.9.2 (documento do Mercado Pago): "cashback tem limite?" é o teto do cashback, não o orçamento
+  if (!r.valor && /\bcashback\b/.test(t) && /\b(limite|teto|maximo)\b/.test(t)) return { ...r, categoria: null, intent: 'glossario', termo: GLOSSARIO.find(g => g.termo === 'Teto do cashback'), quem: null };
   // 3.7.1 (Palavra do dia): "o que é nome sujo?" pede a explicação; "limpar o nome" continua indo pro plano de dívidas
   if (/^(o que (e|significa)|me explica|explica|que e) (o )?nome sujo[?!. ]*$/.test(t)) return { ...r, categoria: null, intent: 'glossario', termo: GLOSSARIO.find(g => g.termo === 'Nome sujo'), quem: null };
   // 2.3.4.2: "como saio das dívidas?" (era palpite do texto longo e caía no "não entendi")
@@ -1990,7 +1993,8 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
   if (!r.valor && /\bcartao (da|de|do) (loja|mercado|supermercado|atacadao|carrefour|assai|extra)\b/.test(t) && /(vale|compensa|devo|fazer|aceitar|faco|presta|bom)/.test(t)) return { ...r, categoria: null, intent: 'dica_cartao_loja' };
   if (!r.valor && /\bclube\b/.test(t) && /(desconto|vale|compensa|extra|extrabom|carrefour|carone|fidelidade|entrar|participar|ifood|assinar|assinatura)/.test(t)) return { ...r, categoria: null, intent: 'dica_clube' };
   // 3.2.5 (JF, 07/12): "Uber One vale a pena?", "Rappi Prime compensa?", "Meli+ vale?"
-  if (!r.valor && /\b(uber one|rappi prime|meli ?(\+|mais)|clube (do )?i ?food)\b/.test(t) && /(vale|compensa|devo|assinar|bom|presta)/.test(t)) return { ...r, categoria: null, intent: 'dica_clube' };
+  // 2.9.9.2 (achado testando o Meli+): o "+" some quando o texto é limpo, então "meli+" chega como "meli"
+  if (!r.valor && /\b(uber one|rappi prime|meli( ?(\+|mais|plus))?(?! ?dolar)|clube (do )?i ?food)\b/.test(t) && /(vale|compensa|devo|assinar|bom|presta)/.test(t)) return { ...r, categoria: null, intent: 'dica_clube' };
   const apelido = t.match(/(?:me chama|pode me chamar|me chame) de ([a-z0-9 ]{2,30})$/);
   if (apelido) return { ...r, intent: 'mudar_apelido', apelido: apelido[1].trim() };
   // "quanto sobra do orçamento de mercado?" é orçamento, não "cabe no mês" (achado do Gemini, 06/11)
