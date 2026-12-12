@@ -15,6 +15,15 @@ Atualizada pelo Wally a cada rodada.
   2. **Reserva por gasto**: a pessoa diz "guardo R$ 5 a cada gasto" e o C.A.O.S. mostra quanto isso deu no mês e propõe a
      transferência pro cofrinho (proposta, nunca automático).
   3. **Retirada com rendimento descontado** (Cofrinho Mercado Livre): no print, "Rendimento descontado" não é gasto.
+  4. (C6 e Inter, 12/12) **Dinheiro em garantia**: marcar numa conta ou cofrinho "está preso como garantia do cartão"
+     (C6 Limite Garantido, Inter Poupança Mais Limite, PicPay Cofrinho do Cartão); o C.A.O.S. não conta como reserva livre.
+  5. (C6 e Inter) **Prazo de resgate do investimento** (D+0, D+1, D+30) na ficha do investimento, pra dizer o que dá
+     pra usar numa emergência.
+  6. (C6) **Busca geral** no app (gasto, conta, compromisso pelo nome).
+  - Já existia: pagamento de fatura e "Inclusão de Pagamento" fora dos gastos, IOF à parte, compra em dólar pelo valor em
+    reais, olhinho que esconde os valores no Início.
+  - Não entra: vitrine de empréstimo, seguro e consórcio (oferta não é dívida e não é papel do C.A.O.S.); fazer Pix de verdade
+    (precisa de integração com banco); extrato de carbono como função (fica só a explicação no glossário).
   - Não entra: score de crédito (a Carteira não tem dado pra calcular nota) e vitrine de ofertas (não é o papel do C.A.O.S.).
 - Ideia pra depois: rendimento do cofrinho que aparece no extrato ("Rendimentos +R$ 0,04") entrar sozinho no cofrinho.
 

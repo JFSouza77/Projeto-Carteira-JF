@@ -1529,9 +1529,9 @@ export const ANOTADO_EM = '13 de novembro de 2026';
 export const AVISO_DATA = `Isso é o que eu tinha anotado até ${ANOTADO_EM}: não é verdade absoluta, valores mudam todo dia. Confere com o banco.`;
 const SELIC_ANOTADA = 'Selic em 13,75% ao ano (Copom de 4/11). '; // só quando não tem o dado ao vivo do servidor
 // 2.9.9.2: + os termos vistos no Mercado Pago
-const TERMOS_DE_COFRINHO = ['Reserva programada', 'Congelar saldo do cofrinho', 'Cofrinho do Cartão', 'Modo Turbo do cofrinho', 'Estorno e reembolso', 'Reserva por gasto', 'Rendimento preso na loja', 'Taxa promocional do cofrinho', 'Pagar com o cofrinho', 'Teto do cashback'];
+const TERMOS_DE_COFRINHO = ['Reserva programada', 'Congelar saldo do cofrinho', 'Cofrinho do Cartão', 'Modo Turbo do cofrinho', 'Estorno e reembolso', 'Reserva por gasto', 'Rendimento preso na loja', 'Taxa promocional do cofrinho', 'Pagar com o cofrinho', 'Teto do cashback', 'VET (câmbio)', 'Spread do câmbio', 'D+0 (cotização e resgate)', 'Come-cotas', 'Extrato de carbono']; // 2.9.9.3: + C6 e Inter
 // 2.9.9.1 (JF, 11/12, prints do PicPay): o PicPay em detalhe, com a data em que foi visto
-const RENDIMENTOS_ANOTADOS = 'Com condições (campanha, depósito mínimo ou assinatura), os cofrinhos do PicPay e do Mercado Pago chegam a uns 120% do CDI, e o Nubank a 120% pra alguns clientes. Sem condição, Nubank, Inter e C6 ficam perto de 100%. No PicPay (visto em 11/12): a conta e os cofrinhos rendem 102% do CDI; o Cofrinho do Cartão rende 120% até o valor da fatura fechada; o Modo Turbo leva um cofrinho a 103%, 105% ou 110%, conforme as tarefas; e congelar o saldo (a partir de R$ 1.000) rende até 110%. No Mercado Pago (visto em 11/12): os cofrinhos rendem 120% do CDI, às vezes com promoção de 130% a 140% por alguns dias; no Cofrinho Mercado Livre o rendimento só vale pra comprar lá.';
+const RENDIMENTOS_ANOTADOS = 'Com condições (campanha, depósito mínimo ou assinatura), os cofrinhos do PicPay e do Mercado Pago chegam a uns 120% do CDI, e o Nubank a 120% pra alguns clientes. Sem condição, Nubank, Inter e C6 ficam perto de 100%. No PicPay (visto em 11/12): a conta e os cofrinhos rendem 102% do CDI; o Cofrinho do Cartão rende 120% até o valor da fatura fechada; o Modo Turbo leva um cofrinho a 103%, 105% ou 110%, conforme as tarefas; e congelar o saldo (a partir de R$ 1.000) rende até 110%. No Mercado Pago (visto em 11/12): os cofrinhos rendem 120% do CDI, às vezes com promoção de 130% a 140% por alguns dias; no Cofrinho Mercado Livre o rendimento só vale pra comprar lá. No C6 (visto em 11/12): CDBs de 100% a 102% do CDI (o de liquidez diária a 101,5%, a partir de R$ 20). No Inter: o fundo Inter Simples rendeu uns 99,6% do CDI em 12 meses (até setembro), mas fundo não tem FGC e tem come-cotas.';
 
 // ---------- Matemática básica (JF, 13/11 à noite) ----------
 // "quanto é 7 x 8?", "15 vezes 23", "1200 dividido por 12", "350 + 80". Ele faz a conta e ensina um atalho.
@@ -1673,7 +1673,10 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
   // 3.7.4 (JF, 11/12): "o que é reserva programada?", "como funciona o cofrinho do cartão?", "o que é congelar saldo?"
   // pedem a explicação (antes caíam nos planos, no cartão e no saldo)
   if (!r.valor && /^(o que (e|sao|significa)|me explica|explica|como funciona|que e|como e)\b/.test(t)) {
-    const g = GLOSSARIO.filter(x => TERMOS_DE_COFRINHO.includes(x.termo)).find(x => x.chaves.some(c => t.includes(c)));
+    // 2.9.9.3: palavra inteira ("vet" não pode pegar "o que é o veterinário?")
+    const limpa = (x) => ` ${x.replace(/[^a-z0-9+ ]/g, ' ').replace(/\s+/g, ' ').trim()} `;
+    const tt = limpa(t);
+    const g = GLOSSARIO.filter(x => TERMOS_DE_COFRINHO.includes(x.termo)).find(x => x.chaves.some(c => tt.includes(limpa(c))));
     if (g) return { ...r, categoria: null, intent: 'glossario', termo: g, quem: null };
   }
   // 2.9.9.2 (documento do Mercado Pago): "cashback tem limite?" é o teto do cashback, não o orçamento
