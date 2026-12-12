@@ -84,3 +84,12 @@ test('2.9.9.2: Mercado Pago no glossário e na conta do Meli+', async () => {
   assert.match(txt, /até R\$ 3,66/);
   assert.match(textoClubeDoApp(redeDoTexto('meli+'), { vezes: 9, totalCents: 90000 }), /até R\$ 15,00/); // teto de R$ 15 por mês
 });
+
+// 2.9.9.3 (JF, 12/12, documentos do C6 e do Inter): termos de câmbio e fundo; "vet" é palavra inteira
+test('2.9.9.3: C6 e Inter no glossário, sem roubar o veterinário', async () => {
+  const { entender } = await import('../js/caos/conversa.js');
+  const casos = { 'o que é vet?': 'VET (câmbio)', 'o que é spread?': 'Spread do câmbio', 'o que é d+0?': 'D+0 (cotização e resgate)', 'o que é come-cotas?': 'Come-cotas', 'como funciona o extrato de carbono?': 'Extrato de carbono', 'o que é poupança mais limite?': 'Limite garantido' };
+  for (const [f, termo] of Object.entries(casos)) assert.equal(entender(f).termo?.termo, termo, f);
+  assert.notEqual(entender('o que é o veterinário?').termo?.termo, 'VET (câmbio)');
+  assert.equal(entender('gastei 120 no veterinario').intent, 'registrar_gasto');
+});
