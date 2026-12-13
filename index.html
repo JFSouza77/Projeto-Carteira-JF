@@ -640,7 +640,7 @@
         <form id="account-form" autocomplete="off" novalidate>
           <label class="field"><span>Banco</span><select id="bank-select" aria-label="Banco"></select></label>
           <label class="field"><span>O que é?</span><select id="bank-subtipo" aria-label="Tipo de conta">
-            <option value="corrente">Conta corrente</option><option value="poupanca">Poupança</option><option value="cofrinho">Cofrinho / caixinha</option>
+            <option value="corrente">Conta corrente</option><option value="poupanca">Poupança</option><option value="cofrinho">Cofrinho / caixinha</option><option value="app">Saldo em app / vale-presente</option>
           </select></label>
           <!-- 2.5.9 (JF, 07/12): conta em dólar ou euro fica separada, no bloco Contas internacionais -->
           <label class="field"><span>Moeda da conta</span><select id="bank-moeda" aria-label="Moeda da conta">
@@ -1021,7 +1021,7 @@
           <label class="field"><span>Detalhe (opcional)</span><input id="cd-papel-nota" type="text" maxlength="60" placeholder="ex.: compras do Mercado Livre"></label>
         </fieldset>
         <div id="cd-so-conta">
-        <label class="field"><span>O que é?</span><select id="cd-tipo"><option value="corrente">Conta corrente</option><option value="poupanca">Poupança</option><option value="cofrinho">Cofrinho / caixinha</option></select></label>
+        <label class="field"><span>O que é?</span><select id="cd-tipo"><option value="corrente">Conta corrente</option><option value="poupanca">Poupança</option><option value="cofrinho">Cofrinho / caixinha</option><option value="app">Saldo em app / vale-presente</option></select></label>
         <label class="field" id="cd-reforca-campo"><span>Esse cofrinho aumenta o limite de qual cartão?</span><select id="cd-reforca"></select></label>
         <!-- 16/11 (JF): guardar a cada compra, como no Mercado Pago -->
         <fieldset class="guarda-campo" id="cd-guarda-campo" hidden>

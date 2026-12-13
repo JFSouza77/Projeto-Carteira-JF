@@ -4,7 +4,7 @@
 import { descreverInvestimento } from '../caos/investimento.js'; // 2.8.5
 import { CRIPTOS, comCotacoes, criptoPorSimbolo, lerQuantidade, textoQuantidade, textoVar } from '../criptomoedas.js'; // 2.9.0
 import { $, catById, centsToInput, esc, state, renderizar } from '../estado.js';
-import { distribuicaoDosSaldos, PAPEIS_CONTA, definirPapel, saldoDePartida, textoPapel, ajustarCartao, resumoCartoes, exposicaoCredito, faturasFuturas, monthLabel, BANKS, GRUPOS_BANCO, TIPOS_CONTA, TIPOS_INVESTIMENTO, accountBalance, accountLabel, agruparPorBanco, atualizarInvestimento, comReforco, createAccount, createCartao, createExpense, createIncome, createInvestimento, createTransferencia, diferencaDoSaldo, editarConta, faturaDoCartao, folgaDoPiso, formatBRL, parseAmount, parseSignedAmount, raioXCartao, gastosDoBanco, monthKey, rendimentoEstimado, rendeuDesde, pctCdiDoSaldo, textoRendeCdi, cdiEmUso, contaInternacional, moedaDaConta, formatMoeda, MOEDAS_CONTA, resumoInternacional, QUANDO_GUARDA, resumoInvestimentos, toISODate, totalBalance } from '../engine.js';
+import { distribuicaoDosSaldos, PAPEIS_CONTA, definirPapel, saldoDePartida, textoPapel, ajustarCartao, resumoCartoes, exposicaoCredito, faturasFuturas, monthLabel, BANKS, GRUPOS_BANCO, GRUPO_APP, TIPOS_CONTA, TIPOS_INVESTIMENTO, accountBalance, accountLabel, agruparPorBanco, atualizarInvestimento, comReforco, createAccount, createCartao, createExpense, createIncome, createInvestimento, createTransferencia, diferencaDoSaldo, editarConta, faturaDoCartao, folgaDoPiso, formatBRL, parseAmount, parseSignedAmount, raioXCartao, gastosDoBanco, monthKey, rendimentoEstimado, rendeuDesde, pctCdiDoSaldo, textoRendeCdi, cdiEmUso, contaInternacional, moedaDaConta, formatMoeda, MOEDAS_CONTA, resumoInternacional, QUANDO_GUARDA, resumoInvestimentos, toISODate, totalBalance } from '../engine.js';
 import * as db from '../db.js';
 import { corCategoria, temaBanco } from '../cores.js';
 import { ic, icCat, narrate, pintarOlhos, saldoTxt, saldoVisivel, toast } from '../app.js';
@@ -82,7 +82,9 @@ export function renderContas() {
     const opts = l => l.map(b => `<option>${esc(b)}</option>`).join('');
     const grupos = GRUPOS_BANCO.map(g => `<optgroup label="${esc(g.nome)}">${opts(g.itens)}</optgroup>`).join('');
     $('#bank-select').innerHTML = grupos + `<optgroup label="Outros">${opts(['Carteira (dinheiro vivo)', 'Outro'])}</optgroup>`;
-    $('#card-bank').innerHTML = grupos + `<optgroup label="Outros">${opts(['Outro'])}</optgroup>`;
+    // 2.9.9.4: saldo em app não é cartão: o grupo dele fica fora da lista de cartões
+    const gruposCartao = GRUPOS_BANCO.filter(g => !g.itens.every(b => GRUPO_APP.includes(b))).map(g => `<optgroup label="${esc(g.nome)}">${opts(g.itens)}</optgroup>`).join('');
+    $('#card-bank').innerHTML = gruposCartao + `<optgroup label="Outros">${opts(['Outro'])}</optgroup>`;
   }
   renderFormConta();
 }
@@ -614,7 +616,8 @@ export async function onAddCartao(ev) {
   }
 }
 
-export const ICONE_CONTA = { corrente: 'i-contas', poupanca: 'a-poupanca', cofrinho: 'e-outros', cartao: 'a-cartao' };
+// 2.9.9.4: saldo em app (iFood, Uber, pedágio, vale-presente) usa o ícone do celular de recibo
+export const ICONE_CONTA = { corrente: 'i-contas', poupanca: 'a-poupanca', cofrinho: 'e-outros', app: 'i-recibo', cartao: 'a-cartao' };
 
 export const iconeConta = a => ic(ICONE_CONTA[a.tipo === 'cartao' ? 'cartao' : a.subtipo || 'corrente']);
 
@@ -628,6 +631,10 @@ export function renderFormConta() {
   const moeda = $('#bank-moeda')?.value || 'BRL';
   if ($('#bank-balance-simbolo')) $('#bank-balance-simbolo').textContent = MOEDAS_CONTA[moeda]?.simbolo || 'R$';
   if ($('#bank-moeda-dica')) $('#bank-moeda-dica').hidden = moeda === 'BRL';
+  // 2.9.9.4 (JF, 13/12): escolheu iFood, Uber, Sem Parar…: o tipo já vira "Saldo em app" (e volta se trocar o banco)
+  const ehApp = GRUPO_APP.includes($('#bank-select').value);
+  if (ehApp && $('#bank-subtipo').value === 'corrente') $('#bank-subtipo').value = 'app';
+  else if (!ehApp && $('#bank-subtipo').value === 'app') $('#bank-subtipo').value = 'corrente';
   const cofrinho = $('#bank-subtipo').value === 'cofrinho' && moeda === 'BRL';
   const cartoes = state.accounts.filter(a => a.tipo === 'cartao');
   $('#bank-reforco-field').hidden = !cofrinho || !cartoes.length;

@@ -187,11 +187,11 @@ export async function limparFoto({ apagar }) {
   mostrarFoto();
 }
 
-export async function registrarGasto({ amountCents, categoryId, note, date, accountId, imageId, compromissoId, rachaNomes = null, forma = null, parcelas = 1, limiteModo = 'total', moeda = null, valorMoedaCents = null, motivo = null }) {
+export async function registrarGasto({ amountCents, categoryId, note, date, accountId, imageId, compromissoId, rachaNomes = null, forma = null, parcelas = 1, limiteModo = 'total', moeda = null, valorMoedaCents = null, motivo = null, grupoPagamento = null }) {
   const ofAntes = ofensivaAgora();
   // escolheu um cartão sem dizer a forma: é crédito
   if (!forma && accountId && state.accounts.find(a => a.id === accountId)?.tipo === 'cartao') forma = 'credito';
-  const expense = comValorOriginal(createExpense({ amountCents, categoryId, note, date, accountId, imageId, compromissoId, forma, parcelas, limiteModo, motivo }, { categories: state.categories }), moeda, valorMoedaCents); // 2.5.9; 2.9.7: motivo
+  const expense = comValorOriginal(createExpense({ amountCents, categoryId, note, date, accountId, imageId, compromissoId, forma, parcelas, limiteModo, motivo, grupoPagamento }, { categories: state.categories }), moeda, valorMoedaCents); // 2.5.9; 2.9.7: motivo; 2.9.9.4: pagamento em partes
   if (rachaNomes?.length) expense.racha = dividirIgual(amountCents, rachaNomes);
   const conta = accountId && state.accounts.find(a => a.id === accountId);
   const cartao = conta?.tipo === 'cartao';

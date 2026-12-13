@@ -171,7 +171,7 @@ export const MOTIVOS_GASTO = Object.freeze({
   precisava: '✅ Precisava', vontade: '😋 Vontade', impulso: '⚡ Impulso', cansaco: '😮‍💨 Cansaço ou estresse', presente: '🎁 Presente',
 });
 
-export function createExpense({ amountCents, categoryId, note = '', date, accountId = null, imageId = null, compromissoId = null, forma = null, parcelas = 1, limiteModo = 'total', motivo = null }, { categories, now = new Date(), id } = {}) {
+export function createExpense({ amountCents, categoryId, note = '', date, accountId = null, imageId = null, compromissoId = null, forma = null, parcelas = 1, limiteModo = 'total', motivo = null, grupoPagamento = null }, { categories, now = new Date(), id } = {}) {
   if (!Number.isInteger(amountCents) || amountCents <= 0) throw new Error('Valor inválido.');
   if (forma != null && !FORMAS_PAGAMENTO[forma]) throw new Error('Como você pagou?');
   if (!(Number.isInteger(parcelas) && parcelas >= 1 && parcelas <= 24)) throw new Error('Parcelas: de 1 a 24.');
@@ -180,6 +180,7 @@ export function createExpense({ amountCents, categoryId, note = '', date, accoun
   if (amountCents > 100_000_000_00) throw new Error('Valor alto demais. Confere aí.');
   if (categories && !categories.some(c => c.id === categoryId)) throw new Error('Escolha uma categoria.');
   if (motivo != null && !MOTIVOS_GASTO[motivo]) throw new Error('Motivo inválido.');
+  if (grupoPagamento != null && !/^[A-Za-z0-9_-]{1,64}$/.test(grupoPagamento)) throw new Error('Pagamento dividido inválido.');
   const day = date || toISODate(now);
   if (!isValidISODate(day)) throw new Error('Data inválida.');
   return {
@@ -197,6 +198,9 @@ export function createExpense({ amountCents, categoryId, note = '', date, accoun
     limiteModo: parcelas > 1 ? limiteModo : 'total',
     createdAt: now.getTime(),
     ...(motivo ? { motivo } : {}), // 2.9.7: só aparece quando a pessoa escolheu
+    // 2.9.9.4 (JF, 13/12: "paguei 19 no Pix do Inter e 1 do saldo do iFood"): as partes de UM gasto pago de dois jeitos
+    // dividem o mesmo id de grupo. Cada parte é um lançamento com o seu valor; a soma das partes é o gasto (nunca o dobro).
+    ...(grupoPagamento ? { grupoPagamento } : {}),
   };
 }
 
@@ -717,7 +721,7 @@ const GRUPO_BANCOS = [
   // 07/11 (lista de bancos e cartões da Carteira da Apple, trazida pelo JF): só os nomes que a pessoa conhece
   'Banco BMG', 'Banco Genial', 'HSBC', 'Porto Bank', 'RappiBank', 'RecargaPay', 'NG Cash', 'Creditas', 'Conta Simples',
   'Hotmart', 'Revolut', 'Wise', 'DollarApp', 'Ailos', 'Cresol', 'Unicred', 'Sisprime', 'Woop (Sicredi)', 'Credsystem',
-  'VerdeCard', 'Sem Parar', 'ByBit', 'Crypto.com', 'Foxbit',
+  'VerdeCard', 'ByBit', 'Crypto.com', 'Foxbit',
   // 2.7.9.2: contas do dia a dia que faltavam (a lista fecha em múltiplo de 5 com o Cartão Americanas)
   'Caixa Tem', 'Stone', 'InfinitePay', 'Ton',
 ];
@@ -742,6 +746,12 @@ const GRUPO_BENEFICIO = ['Alelo', 'VR Benefícios', 'Sodexo (Pluxee)', 'Ticket (
 // internet): contas de criança e adolescente, abertas pelo responsável. Cartão de débito, usa o saldo da conta.
 export const GRUPO_MENOR = ['C6 Yellow', 'NextJoy (Bradesco)', 'Inter Kids', 'Inter You', 'BB Cash', 'Santander (conta para menores)',
   'Itaú Conta Filhos', "Player's Bank (Itaú)", 'Nubank (conta de menor)', 'Mercado Pago (conta de menor)'];
+// 2.9.9.4 (JF, 13/12: "o iFood tem saldo… serve como uma reserva dentro do app… vale pra Uber, pedágio, gift card"):
+// saldo que fica guardado dentro de um app ou vale-presente. Vira conta do tipo "Saldo em app" (não conta como reserva).
+export const GRUPO_APP = ['iFood', 'Uber', '99', 'Rappi', 'Sem Parar', 'Veloe', 'ConectCar', 'C6 Tag', 'Shopee (saldo)',
+  'Amazon (vale-presente)', 'Google Play', 'App Store (Apple)', 'Steam', 'PlayStation Store', 'Xbox (vale-presente)',
+  'Roblox (vale-presente)']; // Sem Parar saiu dos bancos e veio pra cá (é saldo de pedágio); a lista toda fecha em 125
+const APP_SET = new Set(GRUPO_APP);
 const BENEFICIO_SET = new Set(GRUPO_BENEFICIO);
 /** 2.7.7: a conta é um cartão de benefício (vale-refeição/alimentação)? Pelo banco da lista ou pelo apelido ("VR", "VA"). */
 export function ehContaBeneficio(conta) {
@@ -757,8 +767,9 @@ export const GRUPOS_BANCO = Object.freeze([
   { nome: 'Cartões de mercado', itens: az(GRUPO_MERCADO) },
   { nome: 'Vale-refeição e alimentação', itens: az(GRUPO_BENEFICIO) },
   { nome: 'Contas de criança e adolescente', itens: az(GRUPO_MENOR) },
+  { nome: 'Saldo em apps e vale-presente', itens: az(GRUPO_APP) },
 ]);
-const BANCOS_AZ = az([...GRUPO_BANCOS, ...GRUPO_LOJA, ...GRUPO_MERCADO, ...GRUPO_BENEFICIO, ...GRUPO_MENOR]);
+const BANCOS_AZ = az([...GRUPO_BANCOS, ...GRUPO_LOJA, ...GRUPO_MERCADO, ...GRUPO_BENEFICIO, ...GRUPO_MENOR, ...GRUPO_APP]);
 // Em ordem alfabética (pedido do JF, 06/11) pra achar fácil; "dinheiro vivo" e "Outro" sempre no fim.
 export const BANKS = Object.freeze([...BANCOS_AZ, 'Carteira (dinheiro vivo)', 'Outro']);
 
@@ -806,7 +817,8 @@ export function lancamentoNaConta(acao, conta, mercado) {
 
 /** Valida e monta uma conta. O saldo informado vale a partir de `balanceAt`. */
 // Tipos de conta (12/11, vistoria do JF): o que mora dentro de um banco. Cartão de crédito é `tipo: 'cartao'`.
-export const TIPOS_CONTA = Object.freeze({ corrente: 'Conta corrente', poupanca: 'Poupança', cofrinho: 'Cofrinho' });
+// 2.9.9.4 (JF, 13/12): `app` = saldo guardado num app (iFood, Uber, pedágio) ou vale-presente. Não é reserva.
+export const TIPOS_CONTA = Object.freeze({ corrente: 'Conta corrente', poupanca: 'Poupança', cofrinho: 'Cofrinho', app: 'Saldo em app' });
 
 // Rendimento em % do CDI (JF, 13/11: "meu cofrinho do PicPay é 102% do CDI") e dinheiro guardado pra outra pessoa.
 const pctCdiOk = v => v == null || (typeof v === 'number' && Number.isFinite(v) && v > 0 && v <= 300);
@@ -871,6 +883,8 @@ export function createAccount({ bank, nickname = '', balanceCents, subtipo = 'co
   if (!b) throw new Error('Escolha o banco.');
   if (!Number.isInteger(balanceCents)) throw new Error('Saldo inválido.');
   if (!TIPOS_CONTA[subtipo]) throw new Error('Escolha o tipo da conta.');
+  // 2.9.9.4: escolheu iFood, Uber, Sem Parar… e deixou "conta corrente"? É saldo dentro do app.
+  if (APP_SET.has(b) && subtipo === 'corrente') subtipo = 'app';
   if (!MOEDAS_CONTA[moeda || 'BRL']) throw new Error('Escolha a moeda da conta.');
   const fora = (moeda || 'BRL') !== 'BRL';
   const pct = fora ? null : limparPctCdi(rendeCdiPct); // CDI é coisa do Brasil: conta lá fora não rende "% do CDI"
@@ -1116,7 +1130,7 @@ export function accountLabel(a) {
   return [a.bank, tipo, apelido].filter(Boolean).join(' · ');
 }
 
-const ORDEM_TIPO = { corrente: 0, poupanca: 1, cofrinho: 2, cartao: 3 };
+const ORDEM_TIPO = { corrente: 0, poupanca: 1, cofrinho: 2, app: 3, cartao: 4 }; // 2.9.9.4: saldo em app antes do cartão
 /**
  * Contas agrupadas por banco, em ordem alfabética (12/11): [{ bank, contas }]. Dentro do banco: conta corrente,
  * poupança, cofrinho e cartão. "Carteira (dinheiro vivo)" e "Outro" ficam no fim.
@@ -2149,6 +2163,7 @@ export function validarBackup(bruto) {
       || !rachaOk(e) || !(e.forma == null || FORMAS_PAGAMENTO[e.forma])
       || !(e.parcelas == null || (Number.isInteger(e.parcelas) && e.parcelas >= 1 && e.parcelas <= 24))
       || !(e.limiteModo == null || MODOS_LIMITE[e.limiteModo]) || !moedaLancOk(e)
+      || !(e.grupoPagamento == null || ID_RE.test(e.grupoPagamento)) // 2.9.9.4: pagamento em partes
       || !(e.estorno == null || (obj(e.estorno) && centavos(e.estorno.valorCents, 1) && e.estorno.valorCents <= e.amountCents && isValidISODate(e.estorno.data ?? '')))) {
       erro(`Gasto ${i + 1} do backup está com dado inválido (valor, data ou categoria).`);
     }
