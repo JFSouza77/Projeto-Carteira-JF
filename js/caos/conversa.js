@@ -2261,10 +2261,13 @@ function limparPagamento(desc, accounts = []) {
   // 3.3.2 (JF, 08/12): "no vr", "com o vale", "vale-refeição" é o cartão do vale, não a descrição do gasto
   desc = desc.replace(/\b(no|na|com o|com a|pelo|pela)?\s*(vale[ -]?(refei[cç][aã]o|alimenta[cç][aã]o)|cart[aã]o (de )?(refei[cç][aã]o|alimenta[cç][aã]o|benef[ií]cios?))\b/gi, ' ')
     .replace(/\b(no|na|com o|com a|pelo|pela)\s+(vale|vr|va)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+  // 2.9.9.4: "com o saldo do iFood" é de onde saiu, não o que foi
+  desc = desc.replace(/\b(usando|com|do|da|no|na|pelo|pela)?\s*(o|a|meu|minha)?\s*saldo( (do|da|no|na))? \S+/gi, ' ').replace(/\s+/g, ' ').trim();
   // 2.8.4.6: "com o cofrinho", "usando a caixinha" é de onde saiu, não o que foi
   desc = desc.replace(/\b(usando|com|do|da|no|na|pelo|pela)?\s*(o|a|meu|minha)?\s*(cofrinho|caixinha|porquinho)\b/gi, ' ').replace(/\s+/g, ' ').trim();
   if (!desc) return null;
-  const bancos = new Set(accounts.flatMap(a => [a.bank, a.nickname]).filter(Boolean).map(norm));
+  // 2.9.9.4: conta "Saldo em app" (iFood, Uber) não sai da descrição: "gastei 20 no iFood" é onde gastou
+  const bancos = new Set(accounts.filter(a => a.subtipo !== 'app').flatMap(a => [a.bank, a.nickname]).filter(Boolean).map(norm));
   const LIGA = /^(no|na|de|do|da|em|a|com|pelo|pela|e)$/;
   const palavras = desc.split(/\s+/);
   // nome do banco com mais de uma palavra ("Banco Teste"): marca a sequência toda
@@ -2306,7 +2309,11 @@ export function pagamentoDividido(texto, accounts = []) {
   const segB = corte > 0 ? depois.slice(0, corte) : depois;
   const segA = `${t.slice(0, m.index)} ${corte > 0 ? depois.slice(corte) : ''}`;
   if (!/\b(pix|debito|saldo|dinheiro|especie|a vista|avista|entrada)\b/.test(segA)) return null;
-  const vista = acharValor(segA);
+  let vista = acharValor(segA);
+  // 2.9.9.4 (JF, 13/12: "cuidado pra não entender 30 em vez de 20"): "gastei 300 na geladeira, 100 no pix e 4x de 50"
+  // virava 300 à vista + 200 = 500. Se o 1º número é o total (bate com o resto + o parcelado), a parte à vista é o resto.
+  const nums = (segA.match(/\d+(?:[.,]\d{1,2})?/g) || []).map(parseAmount).filter(x => x > 0);
+  if (nums.length >= 2 && nums[0] === nums.slice(1).reduce((x, y) => x + y, 0) + n * parcela) vista = nums.slice(1).reduce((x, y) => x + y, 0);
   if (!vista || vista === n * parcela) return null;
   const pagA = lerPagamento(segA, accounts);
   if (pagA.forma === 'credito' || pagA.forma === 'cartao') delete pagA.forma;
@@ -2317,6 +2324,56 @@ export function pagamentoDividido(texto, accounts = []) {
     parcelado: { amountCents: n * parcela, forma: 'credito', parcelas: n, parcelaCents: parcela, accountId: pagB.forma === 'credito' || !pagB.forma ? pagB.accountId || null : null, limiteModo: 'total' },
   };
 }
+
+/**
+ * 2.9.9.4 (JF, 13/12: "gastei 20 no iFood, 19 no Pix do Inter e 1 do saldo do iFood… cuidado pra ele não entender que
+ * gastei 30 em vez de 20"): UM gasto pago de mais de um jeito. Parte = número + de onde saiu ("19 no pix do inter",
+ * "1 do saldo do ifood", "5 em dinheiro"); "20 no ifood" é onde gastou, não parte. O total é o número que sobra fora das
+ * partes (ou a soma delas, se não tem). Nunca soma o total com as partes. Devolve null (não é pagamento em partes),
+ * { erro: 'soma', totalCents, somaCents } (as contas não batem: pergunta) ou { principal, totalCents, partes, faltaConta }.
+ * Cada parte: { amountCents, forma, accountId }. Pura.
+ */
+const PARTE_PAG = /^(?:sendo |paguei |pagos? |foi |foram |e )?(?:r\$ ?)?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?: ?(?:reais|real|conto|contos|pila))?(?: (?:foi|foram|saiu|sairam|paguei))? (no|na|pelo|pela|do|da|de|com|em|via|usando)(?: (?:o|a|meu|minha))? (.+)$/;
+const MEIO_PAG = /^(pix|debito|credito|cartao|dinheiro|especie|saldo|vale|cofrinho|caixinha|gift ?card|vale presente|credito)\b/;
+export function pagamentoEmPartes(texto, accounts = []) {
+  const t = norm(texto);
+  if (/\b\d{1,2} ?x\b|\bem \d{1,2} ?(vezes|parcelas)\b/.test(t)) return null; // parcelado: é do pagamentoDividido
+  // a frase chega sem vírgula ("gastei 20 no ifood 19 no pix do inter e 1 do saldo do ifood"): corta antes de cada número
+  // e tira os "e", "mais", "sendo" que sobram na ponta de cada pedaço
+  const PONTA = /\s+(e|mais|sendo|paguei|pago|foi|foram|com|,)$/;
+  const segs = t.replace(/[;:+]/g, ' ').split(/\s+(?=(?:r\$ ?)?\d)/).map(x => { x = x.trim(); while (PONTA.test(x)) x = x.replace(PONTA, ''); return x.replace(/,$/, ''); }).filter(Boolean);
+  const nomeConta = r => accounts.some(a => a.tipo !== 'cartao' && nomesDaConta(a).some(n => new RegExp(`^${esc(n)}\\b`).test(r)));
+  const partes = [], principal = [];
+  for (const seg of segs) {
+    const m = seg.match(PARTE_PAG);
+    const ehParte = m && (MEIO_PAG.test(m[3]) || (!['no', 'na', 'em', 'de'].includes(m[2]) && nomeConta(m[3])));
+    if (ehParte) partes.push({ seg, valor: parseAmount(m[1]), resto: `${m[2]} ${m[3]}` });
+    else principal.push(seg);
+  }
+  if (partes.length < 2 || partes.some(p => !(p.valor > 0))) return null;
+  const somaCents = partes.reduce((x, p) => x + p.valor, 0);
+  const princ = principal.join(' ');
+  const dito = princ ? acharValor(princ) : null;
+  // "comprei 2 pizzas por 40, 20 no pix e 20 no débito": o 2 é quantidade; vale o número que bate com a soma
+  const bate = (princ.match(/\d+(?:[.,]\d{1,2})?/g) || []).some(x => parseAmount(x) === somaCents);
+  if (dito && dito !== somaCents && !bate) return { erro: 'soma', totalCents: dito, somaCents };
+  let faltaConta = null;
+  const itens = partes.map(p => {
+    const pg = lerPagamento(p.resto, accounts);
+    const conta = pg.accountId && accounts.find(a => a.id === pg.accountId);
+    let forma = pg.forma === 'cartao' ? 'credito' : pg.forma || null;
+    if (!forma && conta) forma = conta.tipo === 'cartao' ? 'credito' : 'debito';
+    if (!conta && /\b(saldo|vale presente|gift ?card|cofrinho|caixinha)\b/.test(p.resto) && !faltaConta) {
+      faltaConta = p.resto.replace(/^(no|na|pelo|pela|do|da|de|com|em|via|usando)\s+(o |a |meu |minha )?/, '').trim();
+    }
+    if (!forma && /\bsaldo\b/.test(p.resto)) forma = 'debito';
+    return { amountCents: p.valor, forma, accountId: conta?.id || null };
+  });
+  return { principal: princ, totalCents: somaCents, partes: itens, faltaConta };
+}
+const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** 2.9.9.4: nomes pelos quais a frase pode citar a conta (banco sem o "(saldo)", apelido). */
+const nomesDaConta = a => [a.bank, String(a.bank || '').replace(/\s*\(.*\)$/, ''), a.nickname].filter(Boolean).map(norm).filter(n => n.length >= 2);
 
 /** 2.3.6.12: "dia 30", "30", "30/11", "dia 5 de dezembro" → { dia, inicioMes } da 1ª parcela (mês que vem se o dia já passou). */
 export function lerVencimento(texto, today) {
@@ -2504,8 +2561,12 @@ export function lerPagamento(texto, accounts = []) {
   if (/\b(limite todo|valor todo|no limite|prende tudo|tudo no limite|prende o limite)\b/.test(t)) r.limiteModo = 'total';
   else if (/\b(dividido|so a parcela|a parcela|parcela do mes|por mes)\b/.test(t)) r.limiteModo = 'parcela';
   const filtro = CONTA_DE[r.forma] || (() => true);
+  // 2.9.9.4 (JF, 13/12): conta "Saldo em app" (iFood, Uber…) só paga quando a frase fala do saldo ("1 do saldo do
+  // iFood"); "gastei 30 no iFood" é onde gastou, não de onde saiu o dinheiro
+  const falaSaldo = /\b(saldo|gift ?card|vale presente|creditos? (do|da|no|na))\b/.test(t);
   const achou0 = accounts.filter(filtro).filter(a => {
-    const nomes = [a.bank, a.nickname].filter(Boolean).map(norm);
+    if (a.subtipo === 'app' && a.tipo !== 'cartao' && !falaSaldo) return false;
+    const nomes = a.subtipo === 'app' ? nomesDaConta(a) : [a.bank, a.nickname].filter(Boolean).map(norm);
     return nomes.some(n => n.length >= 2 && new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(t));
   });
   // 2.5.9.2 (JF, 07/12: "Cartão de crédito Inter" numa fatura caiu na conta do Inter): o mesmo banco costuma ter conta e
@@ -2541,6 +2602,8 @@ export function lerPagamento(texto, accounts = []) {
   if (achou.length > 1 && (r.forma === 'cartao' || r.forma === 'credito')) { const c = achou.filter(a => a.tipo === 'cartao'); if (c.length) achou = c; }
   if (achou.length > 1 && achou.every(a => a.tipo === 'cartao')) { const comum = achou.filter(a => a.modalidade !== 'parcelado'); if (comum.length === 1) achou = comum; }
   if (achou.length === 1) { r.accountId = achou[0].id; if ((!r.forma || r.forma === 'cartao') && achou[0].tipo === 'cartao') r.forma = 'credito'; }
+  // 2.9.9.4: "com o saldo do iFood": sai do saldo do app, sem perguntar crédito/débito
+  if (achou.length === 1 && achou[0].subtipo === 'app' && achou[0].tipo !== 'cartao' && (!r.forma || r.forma === 'cartao')) r.forma = 'debito';
   // 2.3.6.13: "no Mercado Parcelado", "no SParcelado", "no crediário", "no carnê": vai pro crediário cadastrado (se só tem um
   // desse jeito, ou um do banco/loja citado)
   if (/\b(mercado parcelado|mercado credito|sparcelado|shopee parcelado|crediario|carne|parcelado da loja|parcelado do banco)\b/.test(t)) {
@@ -3115,6 +3178,28 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       return { fato: `${oi} ${status} ${convite}`, cru: true, sugestoes: ['Gastei 30 no mercado', 'Como está meu mês?', 'Algum alerta?'] };
     }
     case 'registrar_gasto': {
+      // 2.9.9.4 (JF, 13/12: "gastei 20 no iFood, 19 no Pix do Inter e 1 do saldo do iFood"): um gasto, várias partes.
+      // A frase principal fica só com "gastei 20 no ifood" e o valor é o total (nunca total + partes).
+      const emPartes = pagamentoEmPartes(intencao.t, dados.accounts || []);
+      if (emPartes?.erro === 'soma') {
+        return { fato: `Opa, as contas não batem: você disse ${formatBRL(emPartes.totalCents)} no total, mas as partes somam ${formatBRL(emPartes.somaCents)}. Qual é o certo? Me manda de novo, tipo "gastei 20 no iFood, 19 no Pix do Inter e 1 do saldo do iFood".`,
+          cru: true, sugestoes: [] };
+      }
+      if (emPartes?.faltaConta) {
+        return { fato: `Não achei a conta "${emPartes.faltaConta}" aqui. Cadastra ela em 🏦 Contas (banco da lista "Saldo em apps e vale-presente", tipo Saldo em app, com o saldo que tem lá) e me manda de novo, que eu divido o gasto certinho.`,
+          cru: true, sugestoes: [] };
+      }
+      // "paguei com pix do inter e saldo do ifood", sem dizer quanto de cada: pergunta, em vez de jogar tudo num lugar só
+      const MEIOS = '(pix|debito|credito|cartao|dinheiro|saldo)';
+      if (!emPartes && (intencao.t.match(/\d+(?:[.,]\d{1,2})?/g) || []).length === 1
+        && new RegExp(`\\b${MEIOS}\\b[^0-9]*?\\s(e|mais)\\s+(?:(?:no|na|o|a|com|do|da|pelo|pela|um|uma|parte)\\s+)*${MEIOS}\\b`).test(intencao.t)) {
+        return { fato: `Pagou de dois jeitos? Me diz quanto foi em cada um, que eu anoto como um gasto só de ${formatBRL(intencao.valor)}. Tipo: "gastei 20 no iFood, 19 no Pix do Inter e 1 do saldo do iFood".`,
+          cru: true, sugestoes: [] };
+      }
+      if (emPartes) {
+        intencao = { ...intencao, t: emPartes.principal || intencao.t, valor: emPartes.totalCents,
+          categoria: acharCategoria(emPartes.principal, categories) || intencao.categoria };
+      }
       // descrição: o que vem depois de "no/na/de/em/com" ("gastei 30 no uber" → "Uber")
       // descrição sem o jeito de pagar ("no pix no mercado" → "mercado")
       // corta o jeito de pagar antes de achar a descrição ("5,50 numa casquinha no mcdonalds pelo débito do inter")
@@ -3192,6 +3277,28 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       const textoPlano = planoFeito ? `Isso estava nos seus planos! 🎉 ${intencao.valor <= planoFeito.valorCents
         ? `Ficou ${intencao.valor < planoFeito.valorCents ? `${formatBRL(planoFeito.valorCents - intencao.valor)} abaixo do teto` : 'no teto certinho'} de ${formatBRL(planoFeito.valorCents)}. Mandou bem!`
         : `Passou ${formatBRL(intencao.valor - planoFeito.valorCents)} do teto de ${formatBRL(planoFeito.valorCents)}, mas tá conquistado.`}${planoFeito.fonte === 'plano' ? ' Ao confirmar, marco o plano como feito.' : ''}` : null;
+      // 2.9.9.4: pagamento em partes → um lançamento por parte, com o mesmo grupo (um Confirmar só). A soma é o gasto.
+      if (emPartes) {
+        // o nome do app como está na lista ("iFood", não "Ifood")
+        const doApp = desc && (dados.accounts || []).find(a => a.subtipo === 'app' && nomesDaConta(a).includes(norm(desc)));
+        const nota = planoFeito?.nome || (doApp ? doApp.nickname || doApp.bank.replace(/\s*\(.*\)$/, '') : desc ? desc[0].toUpperCase() + desc.slice(1) : '');
+        const catId = (planoFeito?.categoryId && !intencao.categoria ? planoFeito.categoryId : cat?.id) ?? 'outros';
+        const data = dataDoTexto(intencao.t, today);
+        const n = emPartes.partes.length;
+        const grupoPagamento = `pg-${new Date(now).getTime()}-${emPartes.totalCents}`;
+        const deOnde = p => {
+          const c = p.accountId && (dados.accounts || []).find(a => a.id === p.accountId);
+          const jeito = { pix: 'no Pix', debito: c?.subtipo === 'app' ? 'do saldo' : 'no débito', credito: 'no crédito', dinheiro: 'em dinheiro' }[p.forma] || 'sem forma dita';
+          return c ? (c.subtipo === 'app' ? `do saldo do ${c.nickname || c.bank.replace(/\s*\(.*\)$/, '')}` : `${jeito} do ${accountLabel(c)}`) : jeito;
+        };
+        return {
+          fato: `Entendi: um gasto de ${formatBRL(emPartes.totalCents)}${nota ? ` (${nota})` : ''}, pago em ${n} partes: ${emPartes.partes.map(p => `${formatBRL(p.amountCents)} ${deOnde(p)}`).join(' e ')}. Conta como um gasto só de ${formatBRL(emPartes.totalCents)}, não ${formatBRL(emPartes.totalCents * 2)}. Anoto?${textoPlano ? ` ${textoPlano}` : ''}`,
+          cru: true, sugestoes: [], avatar: cuidados.assunto || null,
+          acao: { tipo: 'registrar_varios', ...(planoFeito?.fonte === 'plano' ? { planoId: planoFeito.id } : {}),
+            itens: emPartes.partes.map((p, i) => ({ amountCents: p.amountCents, categoryId: catId, note: `${nota || 'Gasto'} (parte ${i + 1} de ${n})`,
+              date: data, forma: p.forma, accountId: p.accountId, parcelas: 1, grupoPagamento })) },
+        };
+      }
       // 2.3.6.8: parte à vista + parte parcelada → dois lançamentos (um Confirmar só)
       const div = pagamentoDividido(intencao.t, dados.accounts);
       if (div) {
