@@ -422,6 +422,17 @@
               <p class="muted" id="parcelas-previa"></p>
             </fieldset>
           </div>
+          <!-- 2.9.9.5 (JF, 13/12: "paguei 19 no Pix do Inter e 1 do saldo do iFood"): um gasto, duas formas de pagar -->
+          <details class="racha" id="parte2-box">
+            <summary>➗ Pagou de dois jeitos? <small class="muted">(opcional)</small></summary>
+            <p class="muted small">O valor lá de cima é o total. Aqui vai a outra parte; a primeira fica com o resto. Conta como um gasto só.</p>
+            <label class="field"><span>Quanto foi na outra forma?</span>
+              <span class="amount small"><span>R$</span><input id="parte2-valor" type="text" inputmode="decimal" placeholder="0,00" aria-label="Valor da outra parte"></span></label>
+            <label class="field"><span>Pagou como?</span><select id="parte2-forma" aria-label="Como pagou a outra parte">
+              <option value="pix">Pix</option><option value="debito" selected>Débito ou saldo do app</option><option value="credito">Crédito</option><option value="dinheiro">Dinheiro</option></select></label>
+            <label class="field" id="parte2-conta-field"><span>De onde saiu?</span><select id="parte2-conta" aria-label="De onde saiu a outra parte"></select></label>
+            <p class="muted small" id="parte2-previa" aria-live="polite"></p>
+          </details>
           <!-- 2.9.7 (repaginada, fase 3): por que comprou, 1 toque, opcional e sem julgamento -->
           <details class="racha motivo-box" id="motivo-box">
             <summary>💭 Por que comprou? <small class="muted">(opcional)</small></summary>
@@ -972,6 +983,8 @@
         <label class="field"><span id="ed-cat-rotulo">Categoria</span><select id="ed-cat"></select></label>
         <!-- 2.9.9.1 (JF, 11/12): compra reembolsada/estornada -->
         <label class="check" id="ed-estorno-linha" hidden><input type="checkbox" id="ed-estorno"> ↩️ Foi reembolsado (estorno): o dinheiro voltou</label>
+        <!-- 2.9.9.5 (JF, 13/12): o estorno do iFood às vezes vira saldo no app, não volta pro banco -->
+        <label class="field" id="ed-estorno-conta-linha" hidden><span>Voltou pra onde?</span><select id="ed-estorno-conta"></select></label>
         <p class="muted small" id="ed-aviso" hidden></p>
         <p class="erro" id="ed-erro" role="alert" hidden></p>
         <menu class="pix-botoes"><button value="" class="ghost" formnovalidate>Cancelar</button><button value="ok" class="primary" id="ed-salvar">Salvar</button></menu>

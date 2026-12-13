@@ -1610,7 +1610,7 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
     return { ...r, categoria: null, intent: 'importar_extrato' };
   // 3.3.1 (JF, 08/12: "falar: meu saldo no banco X é Y, anota pra mim. Não é lançamento nem entrada, é literal saldo;
   // ele ajusta o saldo pra você não fazer isso manualmente"): saldo dito no chat vira proposta de atualizar o saldo
-  if (r.valor && /\bsaldo\b/.test(t) && !/\b(gastei|paguei|comprei|recebi|caiu|ganhei|transferi|pix|ja tinha|ja estava|saldo de partida|saldo inicial|quanto|qual|sera|se|minimo|piso)\b|\?/.test(t))
+  if (r.valor && /\bsaldo\b/.test(t) && !/\b(gastei|paguei|comprei|recebi|caiu|ganhei|transferi|coloquei|botei|adicionei|pus|depositei|recarreguei|carreguei|pix|ja tinha|ja estava|saldo de partida|saldo inicial|quanto|qual|sera|se|minimo|piso)\b|\?/.test(t))
     return { ...r, categoria: null, intent: 'atualizar_saldo' };
   // 3.5.3 (JF, 08/12: "sabe o saldo do meu cofrinho? O saldo atual dele é esse. Não é gasto nem entrada, é um saldo"):
   // "meu cofrinho tem 150", "a caixinha do Nubank tá com 300" também acertam o saldo
@@ -1872,6 +1872,14 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
   if (/\b(me pagou|me pagaram|pagou a parte|pagou o que devia|devolveu|devolveram|acertou comigo|acertaram comigo|me mandou o pix|me fez o pix|me passou o pix|me pagou o pix|pagou)\b/.test(t)
     && !/\b(eu|paguei|gastei|comprei)\b/.test(t) && !pergunta) {
     return { ...r, categoria: null, intent: 'racha_pago' };
+  }
+  // 2.9.9.5 (JF, 13/12: "gift card comprado = transferência pro app"): pôr saldo num app cadastrado como "Saldo em app"
+  // ("comprei gift card de 50 do iFood", "recarreguei 100 no Sem Parar", "coloquei 30 de saldo na Uber") não é gasto:
+  // o dinheiro só muda de lugar. Gift card de presente pra alguém continua gasto; pagar COM o saldo fica no lerPagamento.
+  if (r.valor && CARREGA_APP.test(t) && !/\b(de presente|presentear|presenteei|pra (minha|meu|o|a) [a-z]+ de presente)\b/.test(t)
+    && !/\b(do|com o|com|usando o|usando|pelo) saldo\b|\b(com|usando|pelo) (o |um )?(gift ?card|vale presente)\b/.test(t)) {
+    const app = contaAppDoTexto(t, accounts);
+    if (app) return { ...r, categoria: null, intent: 'carregar_app', appId: app.id };
   }
   // 2.8.4.6 (JF, 08/12): "guardei 50 no cofrinho" é dinheiro saindo da conta e indo pro cofrinho (transferência, não
   // gasto nem meta); "tirei 50 do cofrinho" é o caminho de volta. Pagar COM o cofrinho é gasto (fica no lerPagamento).
@@ -2371,6 +2379,12 @@ export function pagamentoEmPartes(texto, accounts = []) {
   });
   return { principal: princ, totalCents: somaCents, partes: itens, faltaConta };
 }
+const CARREGA_APP = /\b(gift ?cards?|vale presente|cartao presente|recarga|recarreguei|carreguei|recarregar|carregar)\b|\b(coloquei|botei|adicionei|pus|depositei|mandei)\b.*\bsaldo\b/;
+/** 2.9.9.5: a conta "Saldo em app" citada na frase (pelo nome do app ou apelido), ou null. */
+function contaAppDoTexto(t, accounts = []) {
+  const apps = accounts.filter(a => a.subtipo === 'app' && a.tipo !== 'cartao' && nomesDaConta(a).some(n => new RegExp(`\\b${esc(n)}\\b`).test(t)));
+  return apps.length === 1 ? apps[0] : null;
+}
 const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** 2.9.9.4: nomes pelos quais a frase pode citar a conta (banco sem o "(saldo)", apelido). */
 const nomesDaConta = a => [a.bank, String(a.bank || '').replace(/\s*\(.*\)$/, ''), a.nickname].filter(Boolean).map(norm).filter(n => n.length >= 2);
@@ -2563,7 +2577,7 @@ export function lerPagamento(texto, accounts = []) {
   const filtro = CONTA_DE[r.forma] || (() => true);
   // 2.9.9.4 (JF, 13/12): conta "Saldo em app" (iFood, Uber…) só paga quando a frase fala do saldo ("1 do saldo do
   // iFood"); "gastei 30 no iFood" é onde gastou, não de onde saiu o dinheiro
-  const falaSaldo = /\b(saldo|gift ?card|vale presente|creditos? (do|da|no|na))\b/.test(t);
+  const falaSaldo = /\b(saldo|creditos? (do|da|no|na))\b|\b(com|usando|pelo) (o |um )?(gift ?card|vale presente)\b/.test(t);
   const achou0 = accounts.filter(filtro).filter(a => {
     if (a.subtipo === 'app' && a.tipo !== 'cartao' && !falaSaldo) return false;
     const nomes = a.subtipo === 'app' ? nomesDaConta(a) : [a.bank, a.nickname].filter(Boolean).map(norm);
@@ -3627,6 +3641,29 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
         ? `Guardar ${formatBRL(intencao.valor)} no ${accountLabel(cof)}, saindo de ${accountLabel(conta)}? Não é gasto: o dinheiro só muda de lugar, e o saldo do cofrinho sobe.`
         : `Tirar ${formatBRL(intencao.valor)} do ${accountLabel(cof)} pra ${accountLabel(conta)}? Não é entrada: o dinheiro só volta pra conta.`, cru: true, sugestoes: [],
         acao: { tipo: 'transferir', deId: de.id, paraId: para.id, amountCents: intencao.valor, date: dataDoTexto(intencao.t, today) } };
+    }
+    case 'carregar_app': {
+      // 2.9.9.5 (JF, 13/12): gift card / recarga do app = transferência do banco pro "Saldo em app"
+      const app = (dados.accounts || []).find(a => a.id === intencao.appId);
+      if (!app) return { fato: 'Não achei mais essa conta do app. Confere em 🏦 Contas?', cru: true, sugestoes: [] };
+      const nomeApp = app.nickname || app.bank.replace(/\s*\(.*\)$/, '');
+      const pag = lerPagamento(intencao.t.replace(new RegExp(`\\b(${nomesDaConta(app).map(esc).join('|')})\\b`, 'g'), ' '), dados.accounts);
+      const cartao = pag.accountId && (dados.accounts || []).find(a => a.id === pag.accountId && a.tipo === 'cartao');
+      // no crédito não dá pra transferir: vira gasto no cartão, e aí o que for usado do saldo não se anota de novo
+      if (cartao || pag.forma === 'credito') {
+        const cat = acharCategoria(norm(nomeApp), categories) || categories.find(c => c.id === 'outros') || categories[0];
+        return { fato: `Gift card de ${formatBRL(intencao.valor)} do ${nomeApp} no crédito: anoto como gasto${cartao ? ` no ${accountLabel(cartao)}` : ''}, que é a fatura que vai pesar. Aí, quando usar esse saldo no app, não precisa anotar de novo (senão conta duas vezes).`, cru: true, sugestoes: [],
+          acao: { tipo: 'registrar_gasto', amountCents: intencao.valor, categoryId: cat?.id ?? 'outros', date: dataDoTexto(intencao.t, today), note: `Gift card ${nomeApp}`, forma: 'credito', accountId: cartao?.id || null, parcelas: 1, limiteModo: 'total' } };
+      }
+      const outras = (dados.accounts || []).filter(a => a.tipo !== 'cartao' && a.id !== app.id && a.subtipo !== 'app' && !ehContaBeneficio(a) && !a.paraQuem);
+      const de = (pag.accountId && outras.find(a => a.id === pag.accountId)) || (outras.length === 1 ? outras[0] : null);
+      if (!de) {
+        return { fato: `Pôr ${formatBRL(intencao.valor)} no saldo do ${nomeApp}: saiu de qual conta? Não é gasto: o dinheiro só muda de lugar e o gasto entra quando você usar no app.`, cru: true,
+          sugestoes: outras.slice(0, 4).map(a => a.bank || accountLabel(a)),
+          aguardar: { tipo: 'refazer', intents: ['carregar_app'], modelo: `coloquei ${reaisTxt(intencao.valor)} de saldo no ${nomesDaConta(app)[1] || nomesDaConta(app)[0]} pelo {r}` } };
+      }
+      return { fato: `Pôr ${formatBRL(intencao.valor)} no saldo do ${nomeApp}, saindo de ${accountLabel(de)}? Não é gasto: o dinheiro só muda de lugar. O gasto entra quando você usar o saldo no app (tipo "gastei 30 no iFood com o saldo do iFood").`, cru: true, sugestoes: [],
+        acao: { tipo: 'transferir', deId: de.id, paraId: app.id, amountCents: intencao.valor, date: dataDoTexto(intencao.t, today) } };
     }
     case 'registrar_transferencia': {
       const contas = (dados.accounts || []).filter(a => a.tipo !== 'cartao');

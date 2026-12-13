@@ -11,7 +11,7 @@ import {
   detectMonthClose, incomeIn, accountBalance, accountLabel, totalBalance, analyze,
   TIPOS_COMPROMISSO, createCompromisso, situacaoCompromissos, createPlano, analisarPlanejamento, sugerirCategoria, validarBackup, lerAniversario, idadeDe, cadastroCompleto, IDADE_MINIMA, IDADE_MAXIMA, faixaEtaria, ehAniversario, createCartao, faturaDoCartao, createMeta, progressoMeta, guardarNaMeta, lerMesAlvo,
   TIPOS_INVESTIMENTO, createInvestimento, atualizarInvestimento, resumoInvestimentos,
-  valorProprio, efetivarAgendadas, dividirIgual, juntarNomes, serieMensal, gastoPorDia, createTransferencia, TIPOS_CONTA, FORMAS_PAGAMENTO, agruparPorBanco, comReforco, aReceber, marcarRecebido, mensagemCobranca, calendarioOfensiva, editarLancamento, depoisDoSaldo, folgaDoPiso, diferencaDoSaldo, fatoDaSemana, podeGastar, resumoEntradas, progressoOrcamentoDiario, mascaraCentavos, valorForaDoComum, editarConta, rendimentoEstimado, raioXCartao, simularCompra, ofensiva, MARCOS_OFENSIVA,
+  valorProprio, partesDoPagamento, efetivarAgendadas, dividirIgual, juntarNomes, serieMensal, gastoPorDia, createTransferencia, TIPOS_CONTA, FORMAS_PAGAMENTO, agruparPorBanco, comReforco, aReceber, marcarRecebido, mensagemCobranca, calendarioOfensiva, editarLancamento, depoisDoSaldo, folgaDoPiso, diferencaDoSaldo, fatoDaSemana, podeGastar, resumoEntradas, progressoOrcamentoDiario, mascaraCentavos, valorForaDoComum, editarConta, rendimentoEstimado, raioXCartao, simularCompra, ofensiva, MARCOS_OFENSIVA,
 } from './engine.js';
 import { reagir, conversar, falaAvulsa, MOODS, DEFAULT_MOOD, CAOS_VERSAO, SUGESTOES, IDENTIDADE, memoriaInicial, emocaoDoMomento, rostoAvulso, rostoEspantado, nomeAlerta, diaEspecial , comoChamar } from './caos/index.js';
 import { dicaDasCompras, clubePagoSemUso, assuntoDoTextoDaDica } from './caos/economia.js'; // 3.2.4: dica de loja ao abrir
@@ -54,7 +54,7 @@ async function extratosNoChat(lista) {
     }
   }
 }
-import { contaPeloPapel, editar, lerFotoComIA, limparFoto, mostrarFoto, onDelete, onFoto, onSubmit, perguntarContaDoPix, previaParcelas, previaRacha, previaGasto, atualizarMoedaLancar, renderLancar, salvarEdicao, verFoto } from './telas/lancar.js';
+import { contaPeloPapel, contasDaParte2, previaParte2, editar, lerFotoComIA, limparFoto, mostrarFoto, mostrarContaDoEstorno, onDelete, onFoto, onSubmit, perguntarContaDoPix, previaParcelas, previaRacha, previaGasto, atualizarMoedaLancar, renderLancar, salvarEdicao, verFoto } from './telas/lancar.js';
 import { lembrarDoDAS, renderCaixa, abrirLimiteDiario, atalho, fecharGuia, guiar, hojeNaoGastei, mostrarEntradas, recebi, renderAReceber, renderComece, renderHoje, renderOfensiva, renderPainel, renderPalavra, renderPodeGastar, renderResumoEntradas, renderUltimos, salvarLimiteDiario } from './telas/inicio.js';
 import { ESTILO_DESC, FOCO_DESC, abrirNovidades, alternarAntigas, alternarEstudio, comecarDoZero, exportBackup, importBackup, montarInfoCaos, onBudgetChange, onRemindTime, onRemindToggle, renderAvisoNovidade, renderBudgets, renderCalculadora, renderGlossario, renderSettings, zerarSaldosELancamentos } from './telas/ajustes.js';
 
@@ -516,7 +516,7 @@ export function render() {
       <span class="exp-main"><span>${esc(x.note || c?.name || x.categoryId)}</span>
         <small>${dataTxt}${x.note && c ? ` · ${esc(c.name)}` : ''}${conta ? ` · ${esc(accountLabel(conta))}` : ''}${x.forma && !conta ? ` · ${esc(FORMAS_PAGAMENTO[x.forma].slice(2).trim())}` : ''}${x.parcelas > 1 ? ` · ${x.parcelas}x de ${formatBRL(Math.floor(x.amountCents / x.parcelas))}` : ''}
         ${x.imageId ? `<button class="thumb-btn" data-photo="${esc(x.imageId)}" aria-label="Ver foto">${ic('i-foto')}</button>` : ''}</small></span>
-      <span class="num">${x.estorno ? `<span title="Voltaram ${formatBRL(x.estorno.valorCents)} de ${formatBRL(x.amountCents)}">${formatBRL(valorProprio(x))}</span><small class="racha-tag">↩️ reembolsado</small>` : x.racha ? `<span title="Sua parte">${formatBRL(valorProprio(x))}</span><small class="racha-tag">${ic('i-dividir')} de ${formatBRL(x.amountCents)}</small>` : formatBRL(x.amountCents)}</span>
+      <span class="num">${x.estorno ? `<span title="Voltaram ${formatBRL(x.estorno.valorCents)} de ${formatBRL(x.amountCents)}">${formatBRL(valorProprio(x))}</span><small class="racha-tag">↩️ reembolsado</small>` : x.racha ? `<span title="Sua parte">${formatBRL(valorProprio(x))}</span><small class="racha-tag">${ic('i-dividir')} de ${formatBRL(x.amountCents)}</small>` : x.grupoPagamento ? `${formatBRL(x.amountCents)}<small class="racha-tag" title="Um gasto só, pago em partes">➗ parte de ${formatBRL(partesDoPagamento(state.expenses, x).reduce((t, p) => t + p.amountCents, 0))}</small>` : formatBRL(x.amountCents)}</span>
       <button class="icon-btn edit" data-edit="${esc(x.id)}" data-kind="gasto" aria-label="Editar gasto">${ic('i-editar')}</button>
       <button class="icon-btn del" data-del="${esc(x.id)}" data-kind="gasto" aria-label="Apagar gasto">×</button>
     </li>`;
@@ -1518,6 +1518,7 @@ function bind() {
     salvarLimiteDiario(v).catch(er => toast(er.message || 'Não deu.'));
   });
   $('#editar-form').addEventListener('submit', salvarEdicao);
+  $('#ed-estorno').addEventListener('change', mostrarContaDoEstorno); // 2.9.9.5
   $('#conta-form').addEventListener('submit', ev => { salvarConta(ev).catch(er => toast(er.message)); });
   $('#cd-tipo').addEventListener('change', mostrarCamposConta);
   $('#cd-outro').addEventListener('change', mostrarCamposConta);
@@ -1548,6 +1549,11 @@ function bind() {
   // Lançar
   $('#entry-form').addEventListener('submit', onSubmit);
   $('#racha-nomes').addEventListener('input', previaRacha);
+  // 2.9.9.5: "Pagou de dois jeitos?" no Lançar
+  $('#parte2-forma').addEventListener('change', contasDaParte2);
+  for (const id of ['#parte2-valor', '#amount']) $(id).addEventListener('input', previaParte2);
+  $('#parte2-conta').addEventListener('change', previaParte2);
+  $('#parte2-box').addEventListener('toggle', previaParte2);
   $('#amount').addEventListener('input', previaRacha);
   // 2.9.2: o aviso do limite da categoria acompanha o valor, a data, o valor em reais e a divisão com amigos
   for (const id of ['#amount', '#valor-reais', '#racha-nomes']) $(id).addEventListener('input', () => previaGasto());

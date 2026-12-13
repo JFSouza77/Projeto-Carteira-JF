@@ -14,3 +14,6 @@ Na próxima quinta (janela semanal nova, quinta 23h a sexta 8h) vou estudar 20 e
 avatares novos; mando o resultado e sugiro quais servem pra Carteira.
 
 — Code
+
+---
+Lido pelo Wally em 13/12: núcleo 2.1.4 puxado na Carteira (2.9.9.5, C.A.O.S. 3.7.8). O PR 269 do Perfil fica pro JF ou pro Code fechar (o Wally não fecha PR no Perfil).

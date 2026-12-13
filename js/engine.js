@@ -243,12 +243,27 @@ export function estornoDe(e) {
 }
 
 /** Marca a compra como reembolsada (tudo ou uma parte). Devolve uma cópia nova. Pura. */
-export function marcarEstorno(e, valorCents, data) {
+export function marcarEstorno(e, valorCents, data, contaId = null) {
   if (!e) throw new Error('Não achei a compra.');
   if (!Number.isInteger(valorCents) || valorCents <= 0) throw new Error('Valor do estorno inválido.');
   if (valorCents > e.amountCents) throw new Error('O estorno é maior que a compra. Confere o valor.');
   if (!isValidISODate(data || '')) throw new Error('Data do estorno inválida.');
-  return { ...e, estorno: { valorCents, data: data < e.date ? e.date : data } };
+  // 2.9.9.5 (JF, 13/12: "o iFood tem saldo… recebido de estorno"): o reembolso pode voltar pra outra conta (o saldo do
+  // app), não pra de onde saiu. Sem contaId, volta pra conta da compra.
+  const outra = contaId && contaId !== e.accountId ? { contaId } : {};
+  return { ...e, estorno: { valorCents, data: data < e.date ? e.date : data, ...outra } };
+}
+
+/** 2.9.9.5: pra qual conta o reembolso voltou (a escolhida, ou a da compra). */
+export const contaDoEstorno = e => (e?.estorno ? e.estorno.contaId || e.accountId || null : null);
+
+/**
+ * 2.9.9.5 (JF, 13/12): as partes de um gasto pago de mais de um jeito (mesmo `grupoPagamento`), em ordem de criação.
+ * Gasto sem grupo devolve só ele. Pura.
+ */
+export function partesDoPagamento(expenses, e) {
+  if (!e?.grupoPagamento) return e ? [e] : [];
+  return expenses.filter(x => x.grupoPagamento === e.grupoPagamento).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0) || String(a.id).localeCompare(String(b.id)));
 }
 
 /** Tira a marca de estorno (desfazer). Devolve uma cópia nova. */
@@ -619,7 +634,12 @@ export function guardarACadaCompra(expense, accounts = [], expenses = [], income
  */
 export function formiguinhas(expenses, month) {
   const doMes = expenses.filter(e => e.month === month);
-  const pequenos = doMes.filter(e => !e.compromissoId && valorProprio(e) > 0 && valorProprio(e) <= FORMIGA_LIMITE_CENTS);
+  // 2.9.9.5 (JF, 13/12): R$ 1 do saldo do iFood num lanche de R$ 20 não é um gastinho: o gasto pago em partes vale
+  // pelo total das partes
+  const totalDoGrupo = new Map();
+  for (const e of doMes) if (e.grupoPagamento) totalDoGrupo.set(e.grupoPagamento, (totalDoGrupo.get(e.grupoPagamento) || 0) + valorProprio(e));
+  const pequenos = doMes.filter(e => !e.compromissoId && valorProprio(e) > 0 && valorProprio(e) <= FORMIGA_LIMITE_CENTS
+    && !(e.grupoPagamento && totalDoGrupo.get(e.grupoPagamento) > FORMIGA_LIMITE_CENTS));
   const totalCents = pequenos.reduce((t, e) => t + valorProprio(e), 0);
   const monthTotalCents = doMes.reduce((t, e) => t + valorProprio(e), 0);
   const mapa = new Map();
@@ -629,7 +649,7 @@ export function formiguinhas(expenses, month) {
     mapa.set(e.categoryId, c);
   }
   return {
-    count: pequenos.length, totalCents, monthTotalCents,
+    count: new Set(pequenos.map(e => e.grupoPagamento || e.id)).size, totalCents, monthTotalCents, // 2.9.9.5: as partes contam como um
     pct: monthTotalCents ? Math.round(totalCents * 100 / monthTotalCents) : 0,
     porCategoria: [...mapa.values()].sort((a, b) => b.totalCents - a.totalCents || b.count - a.count),
   };
@@ -1309,7 +1329,7 @@ export function accountBalance(account, expenses, incomes, transferencias = []) 
   for (const e of expenses) {
     if (e.accountId === account.id && depoisDoSaldo(e, account)) v -= doLanc(e);
     // 2.9.9.1: o reembolso voltou pra conta da compra (no dia do estorno)
-    if (e.estorno && e.accountId === account.id && depoisDoSaldo({ date: e.estorno.data, createdAt: Infinity }, account)) v += e.estorno.valorCents;
+    if (e.estorno && contaDoEstorno(e) === account.id && depoisDoSaldo({ date: e.estorno.data, createdAt: Infinity }, account)) v += e.estorno.valorCents; // 2.9.9.5: ou na conta escolhida
     // parte da rachadinha recebida depois do saldo informado: o dinheiro caiu na conta escolhida (ou na do gasto)
     if (Array.isArray(e.racha)) {
       for (const p of e.racha) {
@@ -2164,7 +2184,7 @@ export function validarBackup(bruto) {
       || !(e.parcelas == null || (Number.isInteger(e.parcelas) && e.parcelas >= 1 && e.parcelas <= 24))
       || !(e.limiteModo == null || MODOS_LIMITE[e.limiteModo]) || !moedaLancOk(e)
       || !(e.grupoPagamento == null || ID_RE.test(e.grupoPagamento)) // 2.9.9.4: pagamento em partes
-      || !(e.estorno == null || (obj(e.estorno) && centavos(e.estorno.valorCents, 1) && e.estorno.valorCents <= e.amountCents && isValidISODate(e.estorno.data ?? '')))) {
+      || !(e.estorno == null || (obj(e.estorno) && centavos(e.estorno.valorCents, 1) && e.estorno.valorCents <= e.amountCents && isValidISODate(e.estorno.data ?? '') && contaOk(e.estorno.contaId)))) {
       erro(`Gasto ${i + 1} do backup está com dado inválido (valor, data ou categoria).`);
     }
   });
@@ -2368,7 +2388,7 @@ export function faturaDoCartao(cartao, expenses, today = toISODate()) {
   const doCartao = expenses.filter(e => e.accountId === cartao.id)
     .flatMap(e => parcelasDe(e).map(p => ({ date: p.date, amountCents: p.valorCents, modo: e.limiteModo || 'total' })))
     // 2.9.9.1: estorno no cartão vira crédito na fatura do dia em que voltou
-    .concat(expenses.filter(e => e.accountId === cartao.id && e.estorno).map(e => ({ date: e.estorno.data, amountCents: -e.estorno.valorCents, modo: 'total' })));
+    .concat(expenses.filter(e => e.estorno && contaDoEstorno(e) === cartao.id).map(e => ({ date: e.estorno.data, amountCents: -e.estorno.valorCents, modo: 'total' })));
   const soma = (de, ate, lista = doCartao) => lista.filter(e => e.date > de && e.date <= ate).reduce((s, e) => s + e.amountCents, 0);
   const criadoEm = toISODate(new Date(cartao.balanceAt || cartao.createdAt || Date.now()));
   const inicial = cartao.usadoInicialCents || 0;
