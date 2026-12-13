@@ -6,7 +6,7 @@ import { lerPagamento } from '../caos/conversa.js'; // 3.2.5: forma e banco lido
 import { comentarioDaRotina } from '../caos/rotinas.js'; // 3.2.8: rotinas (a feira)
 import { printRecusado } from '../caos/recusa.js'; // 3.3.0: compra recusada
 import { $, catById, centsToInput, esc, state, renderizar } from '../estado.js';
-import { contaDoPapel, descricaoAutomatica, ritmoCredito, definirPapel, pedeSaldoDePartida, sugestaoDePapel, textoPapel, fontesDoEspaco, transferenciasNaDataDoGasto, FORMAS_PAGAMENTO, INCOME_SOURCES, accountBalance, accountLabel, comReforco, comValorOriginal, cotacaoDe, moedaDaConta, MOEDAS_CONTA, createExpense, createIncome, createTransferencia, guardarACadaCompra, depoisDoSaldo, detectExpenseEvents, previaDoGasto, dividirIgual, editarLancamento, marcarEstorno, tirarEstorno, faturaDoCartao, formatBRL, juntarNomes, parseAmount, toISODate, valorForaDoComum, valorProprio } from '../engine.js';
+import { partesDoPagamento, contaDoPapel, descricaoAutomatica, ritmoCredito, definirPapel, pedeSaldoDePartida, sugestaoDePapel, textoPapel, fontesDoEspaco, transferenciasNaDataDoGasto, FORMAS_PAGAMENTO, INCOME_SOURCES, accountBalance, accountLabel, comReforco, comValorOriginal, cotacaoDe, moedaDaConta, MOEDAS_CONTA, createExpense, createIncome, createTransferencia, guardarACadaCompra, depoisDoSaldo, detectExpenseEvents, previaDoGasto, dividirIgual, editarLancamento, marcarEstorno, tirarEstorno, faturaDoCartao, formatBRL, juntarNomes, parseAmount, toISODate, valorForaDoComum, valorProprio } from '../engine.js';
 import * as conta from '../conta.js';
 import { corCategoria, corFonte, corForma } from '../cores.js';
 import * as db from '../db.js';
@@ -76,6 +76,8 @@ export function renderLancar() {
   $('#category-chips').setAttribute('aria-label', gasto ? 'Categoria' : 'De onde veio');
   $('#racha-box').hidden = !gasto;
   $('#motivo-box').hidden = !gasto; // 2.9.7
+  $('#parte2-box').hidden = !gasto; // 2.9.9.5
+  if (gasto) contasDaParte2();
   $('#prevista-field').hidden = gasto;
   $('#category-chips').innerHTML = opcoes.map(c => `
     <button type="button" class="chip colorido" style="--cor-chip:${gasto ? corCategoria(c.id) : corFonte(c.id)}" role="radio" aria-checked="${c.id === sel}" data-cat="${esc(c.id)}">${gasto ? icCat(c) : icFonte(c)} ${esc(c.name)}</button>`).join('');
@@ -118,6 +120,39 @@ export function renderLancar() {
   atualizarMoedaLancar();
   previaGasto(); // 2.9.2
   $('#photo-ai').hidden = !(state.photo && state.settings.aiOn);
+}
+
+// 2.9.9.5 (JF, 13/12): a outra forma de pagar do mesmo gasto. As contas seguem a forma (crédito → cartões).
+export function contasDaParte2() {
+  const forma = $('#parte2-forma').value;
+  const filtro = forma === 'credito' ? a => a.tipo === 'cartao' : a => a.tipo !== 'cartao';
+  const atual = $('#parte2-conta').value;
+  $('#parte2-conta-field').hidden = forma === 'dinheiro' || !state.accounts.some(filtro);
+  $('#parte2-conta').innerHTML = opcoesDeConta(filtro);
+  if ([...$('#parte2-conta').options].some(o => o.value === atual)) $('#parte2-conta').value = atual;
+  previaParte2();
+}
+
+/** 2.9.9.5: as duas partes do gasto (ou null se o "Pagou de dois jeitos?" está fechado/vazio). Lança erro se não fecha. */
+function partesDoForm(totalCents) {
+  if (!$('#parte2-box').open || !$('#parte2-valor').value.trim()) return null;
+  const v2 = parseAmount($('#parte2-valor').value);
+  if (!v2) throw new Error('Quanto foi na outra forma de pagar? Digite tipo 1,00.');
+  if (v2 >= totalCents) throw new Error(`A outra parte (${formatBRL(v2)}) tem que ser menor que o total (${formatBRL(totalCents)}). Lá em cima vai o total do gasto.`);
+  const forma = $('#parte2-forma').value;
+  return { v1: totalCents - v2, v2, forma, accountId: forma === 'dinheiro' ? null : $('#parte2-conta').value || null };
+}
+
+export function previaParte2() {
+  const el = $('#parte2-previa');
+  if (!el) return;
+  try {
+    const total = parseAmount($('#amount').value);
+    const p = total ? partesDoForm(total) : null;
+    if (!p) { el.textContent = ''; return; }
+    const conta = p.accountId && state.accounts.find(a => a.id === p.accountId);
+    el.textContent = `Fica: ${formatBRL(p.v1)} na forma lá de cima + ${formatBRL(p.v2)} ${conta ? `em ${accountLabel(conta)}` : FORMAS_PAGAMENTO[p.forma].replace(/^\S+\s/, '').toLowerCase()} = um gasto de ${formatBRL(total)}.`;
+  } catch (e) { el.textContent = e.message; }
 }
 
 // 2.5.9 (JF, 07/12): conta internacional. O valor de cima vira o da moeda da conta (US$, €…); o "em reais" vem da
@@ -361,7 +396,24 @@ export async function onSubmit(ev) {
       // 2.5.9.4 (ideia do JF): "Compra do mês", "Gasolina da semana" quando a descrição está vazia ou genérica
       const autoG = descricaoAutomatica({ tipo: 'gasto', amountCents: base.amountCents, categoryId: state.selectedCategory, note: base.note });
       if (autoG) { base.note = autoG; toast(`Descrição: "${autoG}" (dá pra trocar no lápis).`); }
-      events = await registrarGasto({ ...base, categoryId: state.selectedCategory, imageId: state.photo?.id, rachaNomes, forma, parcelas, limiteModo, compromissoId: state.compromissoPendente || undefined, motivo: document.querySelector('input[name="motivo"]:checked')?.value || null }); // 2.9.7
+      const motivo = document.querySelector('input[name="motivo"]:checked')?.value || null; // 2.9.7
+      // 2.9.9.5 (JF, 13/12): pagou de dois jeitos → duas partes com o mesmo grupo; a soma é o valor de cima (nunca o dobro)
+      const duas = partesDoForm(base.amountCents);
+      if (duas && rachaNomes) throw new Error('Gasto pago de dois jeitos e dividido com amigos ao mesmo tempo eu ainda não sei fazer: feche um dos dois.');
+      if (duas && base.moeda) throw new Error('Conta em outra moeda não divide o pagamento: lance cada parte separada.');
+      if (duas && duas.forma === 'credito' && !duas.accountId && state.accounts.some(a => a.tipo === 'cartao')) throw new Error('A outra parte foi no crédito: qual cartão?');
+      if (duas && (duas.forma === 'pix' || duas.forma === 'debito') && !duas.accountId && state.accounts.some(a => a.tipo !== 'cartao')) throw new Error('A outra parte saiu de qual conta?');
+      if (duas) {
+        const grupoPagamento = `pg-${Date.now()}-${base.amountCents}`;
+        const nota = base.note || catById(state.selectedCategory)?.name || 'Gasto';
+        events = [
+          ...(await registrarGasto({ ...base, amountCents: duas.v1, note: `${nota} (parte 1 de 2)`, categoryId: state.selectedCategory, imageId: state.photo?.id, forma, parcelas, limiteModo, compromissoId: state.compromissoPendente || undefined, motivo, grupoPagamento })),
+          ...(await registrarGasto({ ...base, amountCents: duas.v2, note: `${nota} (parte 2 de 2)`, accountId: duas.accountId, categoryId: state.selectedCategory, imageId: state.photo?.id, forma: duas.forma, parcelas: 1, motivo, grupoPagamento })),
+        ];
+        $('#parte2-valor').value = ''; $('#parte2-box').open = false; previaParte2();
+      } else {
+        events = await registrarGasto({ ...base, categoryId: state.selectedCategory, imageId: state.photo?.id, rachaNomes, forma, parcelas, limiteModo, compromissoId: state.compromissoPendente || undefined, motivo });
+      }
       state.compromissoPendente = null; // 2.6.7: o "Paguei · lançar" do Mês fica ligado ao compromisso
       $('#parcelas-select').value = '1';
       await limparFoto({ apagar: false });
@@ -461,7 +513,16 @@ export async function editar(id, kind) {
   // 2.9.9.1: marcar (ou desmarcar) o reembolso da compra
   $('#ed-estorno-linha').hidden = entrada;
   $('#ed-estorno').checked = !entrada && !!x.estorno;
+  // 2.9.9.5: pra onde o reembolso voltou (a conta da compra, ou outra: o saldo do iFood, por exemplo)
+  const contasVolta = state.accounts.filter(a => a.tipo !== 'cartao' && a.id !== x.accountId);
+  $('#ed-estorno-conta').innerHTML = `<option value="">${x.accountId ? 'Pra mesma conta da compra' : 'Não sei / não mexe em conta'}</option>`
+    + contasVolta.map(a => `<option value="${esc(a.id)}">${esc(accountLabel(a))}</option>`).join('');
+  $('#ed-estorno-conta').value = (!entrada && x.estorno?.contaId) || '';
+  mostrarContaDoEstorno();
   const avisos = [];
+  // 2.9.9.5: parte de um gasto pago de mais de um jeito
+  const partes = entrada ? [] : partesDoPagamento(state.expenses, x);
+  if (partes.length > 1) avisos.push(`Parte ${partes.indexOf(x) + 1} de ${partes.length} de um gasto de ${formatBRL(partes.reduce((t, p) => t + p.amountCents, 0))}: aqui você muda só esta parte.`);
   if (!entrada && x.estorno) avisos.push(`Reembolsado: ${formatBRL(x.estorno.valorCents)} voltaram em ${x.estorno.data.slice(8, 10)}/${x.estorno.data.slice(5, 7)}.`);
   if (rachada) avisos.push('Essa conta foi dividida com amigos: o valor fica travado (pra mudar, apague e lance de novo).');
   if (x.parcelas > 1) avisos.push(`Parcelado em ${x.parcelas}x: o valor é o total da compra.`);
@@ -472,6 +533,11 @@ export async function editar(id, kind) {
   dlg.dataset.kind = kind;
   dlg.returnValue = '';
   dlg.showModal();
+}
+
+/** 2.9.9.5: "Voltou pra onde?" só aparece com o reembolso marcado. */
+export function mostrarContaDoEstorno() {
+  $('#ed-estorno-conta-linha').hidden = $('#ed-estorno-linha').hidden || !$('#ed-estorno').checked;
 }
 
 export async function salvarEdicao(ev) {
@@ -493,7 +559,8 @@ export async function salvarEdicao(ev) {
     // 2.9.9.1: o reembolso volta inteiro (a parte que era sua), no dia de hoje; desmarcar desfaz
     if (kind === 'gasto') {
       const quer = $('#ed-estorno').checked;
-      if (quer && !novo.estorno) novo = marcarEstorno(novo, novo.amountCents, toISODate() < novo.date ? novo.date : toISODate());
+      const volta = $('#ed-estorno-conta').value || null; // 2.9.9.5
+      if (quer && (!novo.estorno || (novo.estorno.contaId || null) !== volta)) novo = marcarEstorno(novo, novo.estorno?.valorCents || novo.amountCents, novo.estorno?.data || (toISODate() < novo.date ? novo.date : toISODate()), volta);
       else if (!quer && novo.estorno) novo = tirarEstorno(novo);
       else if (novo.estorno && novo.estorno.valorCents > novo.amountCents) novo = { ...novo, estorno: { ...novo.estorno, valorCents: novo.amountCents } };
     }
@@ -528,17 +595,25 @@ export async function onDelete(id, kind, { jaConfirmou = false } = {}) {
   const lista = kind === 'entrada' ? state.incomes : state.expenses;
   const x = lista.find(i => i.id === id);
   if (!x || (!jaConfirmou && !confirm(`Apagar ${formatBRL(x.amountCents)}${x.note ? ` (${x.note})` : ''}?`))) return false;
-  await db.remove(kind === 'entrada' ? db.STORES.incomes : db.STORES.expenses, id);
-  if (x.imageId) await imagens.apagar(x.imageId).catch(() => {});
+  // 2.9.9.5 (JF, 13/12): gasto pago em partes: pergunta se as outras partes vão junto (senão o gasto fica pela metade)
+  const irmas = kind === 'entrada' ? [] : partesDoPagamento(state.expenses, x).filter(p => p.id !== x.id);
+  const todas = irmas.length && confirm(`Esse gasto foi pago em ${irmas.length + 1} partes (total de ${formatBRL([x, ...irmas].reduce((t, p) => t + p.amountCents, 0))}). Apagar ${irmas.length === 1 ? 'a outra parte' : `as outras ${irmas.length} partes`} também?\n\nOK apaga tudo. Cancelar apaga só esta.`)
+    ? [x, ...irmas] : [x];
+  const ids = new Set(todas.map(g => g.id));
+  for (const g of todas) {
+    await db.remove(kind === 'entrada' ? db.STORES.incomes : db.STORES.expenses, g.id);
+    // a foto é a mesma nas partes: só apaga se nenhum lançamento que fica usa ela
+    if (g.imageId && !lista.some(o => !ids.has(o.id) && o.imageId === g.imageId)) await imagens.apagar(g.imageId).catch(() => {});
+  }
   // o que foi guardado no cofrinho por causa deste gasto sai junto (16/11)
-  if (kind !== 'entrada' && state.transferencias.some(t => t.autoDe === id)) {
-    state.transferencias = state.transferencias.filter(t => t.autoDe !== id);
+  if (kind !== 'entrada' && state.transferencias.some(t => ids.has(t.autoDe))) {
+    state.transferencias = state.transferencias.filter(t => !ids.has(t.autoDe));
     await db.setMeta('transferencias', state.transferencias);
   }
   if (kind === 'entrada') state.incomes = state.incomes.filter(i => i.id !== id);
-  else state.expenses = state.expenses.filter(i => i.id !== id);
+  else state.expenses = state.expenses.filter(i => !ids.has(i.id));
   renderizar();
-  toast(kind === 'entrada' ? 'Entrada apagada.' : 'Gasto apagado.');
+  toast(kind === 'entrada' ? 'Entrada apagada.' : todas.length > 1 ? `Gasto apagado (as ${todas.length} partes).` : 'Gasto apagado.');
   return true;
 }
 

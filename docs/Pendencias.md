@@ -4,12 +4,13 @@ Um lugar só pra ver o que está aberto (sugestão do Code do Perfil, 12/11/2026
 Os detalhes continuam em `Pedidos_do_JF.md`, `Rascunhos_da_Semana.md` e `Ideias.md`; aqui fica só o resumo.
 Atualizada pelo Wally a cada rodada.
 
-## Saldo em app e pagamento em duas partes (JF, 13/12) — ✅ feito no mesmo dia (2.9.9.4), falta o resto abaixo
+## Saldo em app e pagamento em duas partes (JF, 13/12) — ✅ tudo feito no mesmo dia (2.9.9.4 e 2.9.9.5)
 
 - ✅ 2.9.9.4: tipo "Saldo em app", grupo de apps na lista de bancos, pagamento em partes pelo Chat (com o mesmo
   `grupoPagamento`), pergunta quando as contas não batem ou faltam os valores.
-- ⏳ Falta: "+ outra forma de pagamento" no ➕ Lançar; apagar uma parte perguntar se apaga as outras; etiqueta
-  "dividido" na lista; estorno que vira saldo no app entrar nele; gift card comprado = transferência pro app.
+- ✅ 2.9.9.5: "Pagou de dois jeitos?" no ➕ Lançar, apagar uma parte pergunta das outras, etiqueta "➗ parte de" na
+  lista, reembolso com "Voltou pra onde?" (o saldo do app), gift card/recarga = transferência pro app, formiguinha.
+- Ideia pra depois (não pedida): o print do estorno do iFood já sugerir o saldo do app como destino.
 
 
 Ideia do JF: o iFood tem saldo (estorno, gift card) e ele pagou um lanche com Pix do Inter + R$ 1 do saldo do iFood.

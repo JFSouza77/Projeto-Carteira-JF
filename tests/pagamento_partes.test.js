@@ -2,7 +2,7 @@
 // ("gastei 20 no iFood, 19 no Pix do Inter e 1 do saldo do iFood"), sem nunca contar o gasto duas vezes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_CATEGORIES, GRUPOS_BANCO, TIPOS_CONTA, accountBalance, accountLabel, createAccount, createExpense, validarBackup } from '../js/engine.js';
+import { DEFAULT_CATEGORIES, GRUPOS_BANCO, TIPOS_CONTA, accountBalance, accountLabel, createAccount, createExpense, validarBackup, marcarEstorno, contaDoEstorno, partesDoPagamento, formiguinhas } from '../js/engine.js';
 import { conversar } from '../js/caos/index.js';
 import { lerPagamento, pagamentoEmPartes } from '../js/caos/conversa.js';
 
@@ -89,4 +89,47 @@ test('"paguei com pix do inter e saldo do ifood" sem os valores: pergunta quanto
   assert.ok(!r.fala.acao);
   assert.match(r.fala.texto, /quanto foi em cada/);
   assert.equal(conversar('gastei 20 no ifood no pix do inter', dados, opc).fala.acao.accountId, 'inter');
+});
+
+// 2.9.9.5 (JF, 13/12: "pode fazer tudinho"): o resto da lista
+test('estorno pode voltar pra outra conta (o saldo do app), não pra de onde saiu', () => {
+  const compra = createExpense({ amountCents: 3000, categoryId: 'delivery', date: '2026-12-13', accountId: 'inter', forma: 'pix' }, { categories: cats, id: 'c1', now: new Date(2026, 11, 13, 12) });
+  const volta = marcarEstorno(compra, 3000, '2026-12-14', 'ifood');
+  assert.equal(contaDoEstorno(volta), 'ifood');
+  assert.equal(accountBalance(ifood, [volta], [], []), 100 + 3000);
+  assert.equal(accountBalance(inter, [volta], [], []), 50000 - 3000);
+  assert.equal(contaDoEstorno(marcarEstorno(compra, 3000, '2026-12-14')), 'inter'); // sem escolher: volta pra conta da compra
+  assert.equal(marcarEstorno(compra, 3000, '2026-12-14', 'inter').estorno.contaId, undefined);
+  const b = { app: 'carteira-jf', categories: cats, expenses: [volta], accounts };
+  assert.equal(validarBackup(b).ok, true);
+  assert.equal(validarBackup({ ...b, expenses: [{ ...volta, estorno: { ...volta.estorno, contaId: '<x>' } }] }).ok, false);
+});
+
+test('partes do pagamento e formiguinha: R$ 1 do saldo num lanche de R$ 40 não é gastinho', () => {
+  const mk = (id, v, g, h) => createExpense({ amountCents: v, categoryId: 'delivery', date: '2026-12-13', grupoPagamento: g }, { categories: cats, id, now: new Date(2026, 11, 13, h) });
+  const a = mk('a', 3900, 'pg-1', 10), b = mk('b', 100, 'pg-1', 11), sozinho = mk('s', 500, null, 12);
+  assert.deepEqual(partesDoPagamento([sozinho, b, a], b).map(x => x.id), ['a', 'b']);
+  assert.deepEqual(partesDoPagamento([sozinho], sozinho).map(x => x.id), ['s']);
+  const f = formiguinhas([a, b, sozinho], '2026-12');
+  assert.equal(f.count, 1);
+  assert.equal(f.totalCents, 500);
+  // as duas partes pequenas de um gasto pequeno contam como 1 gastinho
+  assert.equal(formiguinhas([mk('x', 1000, 'pg-2', 1), mk('y', 500, 'pg-2', 2)], '2026-12').count, 1);
+});
+
+test('gift card e recarga do app cadastrado: transferência pro saldo do app, não gasto', () => {
+  const so = { ...dados, accounts: [inter, ifood] };
+  const r = conversar('comprei um gift card de 50 do ifood no pix do inter', so, opc);
+  assert.deepEqual(r.fala.acao, { tipo: 'transferir', deId: 'inter', paraId: 'ifood', amountCents: 5000, date: '2026-12-13' });
+  assert.equal(conversar('coloquei 30 de saldo no ifood', so, opc).fala.acao.tipo, 'transferir');
+  // duas contas e nenhuma citada: pergunta de onde saiu
+  const q = conversar('recarreguei 100 no ifood', dados, opc);
+  assert.ok(!q.fala.acao);
+  assert.match(q.fala.texto, /qual conta/);
+  // no crédito vira gasto (a fatura é que pesa); de presente continua gasto; "com o gift card" paga com o saldo
+  assert.equal(conversar('comprei gift card de 50 do ifood no credito', so, opc).fala.acao.tipo, 'registrar_gasto');
+  assert.notEqual(conversar('comprei gift card de 50 do ifood de presente pra minha irma', so, opc).fala.acao?.tipo, 'transferir');
+  assert.equal(conversar('paguei 30 no ifood com o gift card do ifood', so, opc).fala.acao.accountId, 'ifood');
+  // "meu saldo do ifood é 5" continua acertando o saldo
+  assert.equal(conversar('meu saldo do ifood é 5', so, opc).fala.acao.tipo, 'atualizar_saldo');
 });
