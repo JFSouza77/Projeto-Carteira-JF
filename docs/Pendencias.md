@@ -4,6 +4,21 @@ Um lugar só pra ver o que está aberto (sugestão do Code do Perfil, 12/11/2026
 Os detalhes continuam em `Pedidos_do_JF.md`, `Rascunhos_da_Semana.md` e `Ideias.md`; aqui fica só o resumo.
 Atualizada pelo Wally a cada rodada.
 
+## Saldo em app e pagamento em duas partes (JF, 13/12) — pra quinta 17/12, 18h
+
+Ideia do JF: o iFood tem saldo (estorno, gift card) e ele pagou um lanche com Pix do Inter + R$ 1 do saldo do iFood.
+Vale pra Uber, tag de pedágio (Sem Parar, Veloe, C6 Tag), Mercado Pago, gift card etc.
+
+1. **Saldo em app** (tipo de conta novo, ao lado de corrente, poupança e cofrinho): "Saldo do iFood", "Saldo da Uber",
+   "Tag do pedágio". Conta no patrimônio, mas o C.A.O.S. não chama de reserva (só dá pra gastar naquele app).
+   Estorno que vira saldo no app entra nele (não na conta do banco). Gift card comprado = transferência do banco pro app.
+2. **Pagamento em duas partes**: um gasto só, com até 3 partes (cada uma com a sua conta ou cartão e o valor). No chat:
+   "gastei 20 no iFood, 19 no Pix do Inter e 1 do saldo do iFood" → uma proposta com as duas partes; se a pessoa só disser
+   "paguei com Inter e saldo do iFood" sem os valores, ele pergunta quanto foi de cada. No Lançar: "+ outra forma de
+   pagamento". Cada parte mexe só no saldo (ou na fatura) dela; a categoria e os gráficos contam o gasto uma vez.
+   Modelo: gastos-irmãos ligados por `grupoPagamento` (menos risco que mudar o gasto inteiro); apagar um pergunta se apaga
+   as outras partes.
+
 ## Estorno, cofrinho e PicPay (JF, 11/12 à tarde)
 
 - ✅ 2.9.9.1: estorno/reembolso e "Reserva programada" no print, "Foi reembolsado" no lápis, reembolsos na
