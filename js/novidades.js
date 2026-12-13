@@ -8,7 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.9.9 Alfa',
-    ate: '2.9.9.5',
+    ate: '2.9.9.6',
     data: '13/12/2026',
     nome: 'Estorno, Cofrinho e Carro',
     t: 'Saldo de app, gasto pago de dois jeitos, reembolso e cofrinho no print, e o básico do carro.',
@@ -23,7 +23,7 @@ export const NOVIDADES = Object.freeze([
     ],
     qol: [
       '✏️ Marcar no lápis: abra o gasto, marque "Foi reembolsado" e escolha pra onde o dinheiro voltou.',
-      '🎁 Gift card do app: "comprei gift card de 50 do iFood" põe no saldo do app, sem virar gasto.',
+      '🎁 Gift card é gasto: comprar gift card ou recarga de app conta na hora; ao usar o saldo, não anote de novo.',
       '🗑️ Apagar uma parte: num gasto pago de dois jeitos, ele pergunta se as outras partes vão junto.',
       '🔧 Revisão, filtros e freio: cada termo vem com o custo e o prazo de cada serviço.',
       '📚 Glossário maior: 25 termos novos no Chat, de carro, cofrinhos, câmbio e fundos.',
