@@ -117,17 +117,28 @@ test('partes do pagamento e formiguinha: R$ 1 do saldo num lanche de R$ 40 não 
   assert.equal(formiguinhas([mk('x', 1000, 'pg-2', 1), mk('y', 500, 'pg-2', 2)], '2026-12').count, 1);
 });
 
-test('gift card e recarga do app cadastrado: transferência pro saldo do app, não gasto', () => {
+// 2.9.9.5 tratava como transferência pro saldo do app. 2.9.9.6 (JF, 13/12: "comprar gift card ainda é um gasto… o
+// dinheiro que gastei ali n volta mais"): vira gasto na hora, saindo do banco/cartão, e o saldo do app não sobe.
+test('gift card e recarga do app cadastrado: gasto na compra, saldo do app não sobe', () => {
   const so = { ...dados, accounts: [inter, ifood] };
   const r = conversar('comprei um gift card de 50 do ifood no pix do inter', so, opc);
-  assert.deepEqual(r.fala.acao, { tipo: 'transferir', deId: 'inter', paraId: 'ifood', amountCents: 5000, date: '2026-12-13' });
-  assert.equal(conversar('coloquei 30 de saldo no ifood', so, opc).fala.acao.tipo, 'transferir');
-  // duas contas e nenhuma citada: pergunta de onde saiu
+  assert.equal(r.fala.acao.tipo, 'registrar_gasto');
+  assert.equal(r.fala.acao.accountId, 'inter');
+  assert.equal(r.fala.acao.amountCents, 5000);
+  assert.equal(r.fala.acao.parcelas, 1);
+  assert.match(r.fala.acao.note, /Gift card iFood/);
+  assert.match(r.fala.texto, /não anota de novo/);
+  const c = conversar('coloquei 30 de saldo no ifood', so, opc).fala.acao;
+  assert.equal(c.tipo, 'registrar_gasto');
+  assert.equal(c.accountId, 'inter'); // nunca a conta do app
+  // duas contas e nenhuma citada: pergunta com qual pagou
   const q = conversar('recarreguei 100 no ifood', dados, opc);
   assert.ok(!q.fala.acao);
   assert.match(q.fala.texto, /qual conta/);
-  // no crédito vira gasto (a fatura é que pesa); de presente continua gasto; "com o gift card" paga com o saldo
-  assert.equal(conversar('comprei gift card de 50 do ifood no credito', so, opc).fala.acao.tipo, 'registrar_gasto');
+  // no crédito também é gasto; de presente continua gasto; "com o gift card" paga com o saldo
+  const cr = conversar('comprei gift card de 50 do ifood no credito', so, opc).fala.acao;
+  assert.equal(cr.tipo, 'registrar_gasto');
+  assert.equal(cr.forma, 'credito');
   assert.notEqual(conversar('comprei gift card de 50 do ifood de presente pra minha irma', so, opc).fala.acao?.tipo, 'transferir');
   assert.equal(conversar('paguei 30 no ifood com o gift card do ifood', so, opc).fala.acao.accountId, 'ifood');
   // "meu saldo do ifood é 5" continua acertando o saldo
