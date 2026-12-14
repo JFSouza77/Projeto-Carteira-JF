@@ -42,7 +42,9 @@ const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLow
 
 // Palavras que levam a cada categoria (além do próprio nome dela)
 const SINONIMOS = {
-  mercado: ['vale alimentacao', // 3.4.4: "no va" continua dizendo a categoria
+  mercado: [
+    // 2.9.9.8 (JF, 14/12: "varredura pesada nos prints… como é que ele tá separando cada categoria"): nomes como vêm no print
+    'mart minas', 'atacarejo', 'supermercados', 'hipermercado', 'hiper', 'mercadinho', 'minimercado', 'mini mercado', 'atacadista', 'super mercado', 'comper', 'savegnago', 'guanabara', 'prezunic', 'zona sul', 'angeloni', 'condor', 'bretas', 'gbarbosa', 'nordestao', 'tenda atacado', 'spani', 'roldao', 'fort atacadista', 'atacadao dia a dia', 'st marche', 'hirota', 'sonda', 'tauste', 'covabra', 'vale alimentacao', // 3.4.4: "no va" continua dizendo a categoria
     'pao', 'paes', 'leite', 'ovos', 'arroz', 'feijao', 'acucar', // 3.4.5 (JF, 08/12: "3 de pão e 2 de leite"): comida de casa é Mercado
     'oleo de soja', 'oleo de cozinha', 'azeite', 'peixe', 'peixaria', 'carne', 'frango', // 2.3.6.16: óleo de cozinha não é do carro // 2.3.5.2
     'mercado', 'supermercado', 'feira', 'acougue', 'padaria', 'hortifruti', 'atacadao', 'compras do mes', 'cerveja', 'cervejas', 'refrigerante', 'refrigerantes', 'refri', 'coca', 'coca cola', 'bebida', 'bebidas',
@@ -62,7 +64,9 @@ const SINONIMOS = {
     // 3.4.0 (JF, 08/12): fast food como a gente fala
     'restaurante', 'almoco', 'jantar', 'lanche', 'lanchonete', 'bar', 'cafe', 'pizza', 'pizzaria', 'hamburguer', 'sorvete', 'casquinha', 'acai', 'picole', 'sorveteria', 'milkshake', 'milk shake', 'gelato', 'acaiteria', 'cacau show', 'kopenhagen', 'chocolate', 'doceria', 'confeitaria', 'cafeteria', 'starbucks', 'habibs', 'giraffas', 'spoleto', 'outback', 'pastel', 'salgado', 'coxinha', 'mcdonalds', 'mcdonald s', 'mc donalds', 'burger king', 'subway', 'bobs'],
   // 2.5.8: "abasteci 100" ficava sem categoria
-  transporte: ['posto atlantica', 'petrobras', 'posto br', 'shell box', 'abastece ai', // 3.3.3 (JF, 08/12): postos com app de desconto
+  transporte: [
+    // 2.9.9.8 (JF, 14/12: "varredura pesada nos prints… como é que ele tá separando cada categoria"): nomes como vêm no print
+    'estapar', 'zona azul', 'zul digital', 'bilhete unico', 'recarga do bilhete', 'cartao de transporte', 'top transporte', 'riocard', 'transcol', 'vlt', 'trem', 'cptm', 'supervia', 'brt', 'indriver', 'in driver', 'cabify', 'buser', 'rodoviaria', 'passagem de onibus', 'auto posto', 'autoposto', 'posto atlantica', 'petrobras', 'posto br', 'shell box', 'abastece ai', // 3.3.3 (JF, 08/12): postos com app de desconto
     'transporte', 'uber', '99', 'onibus', 'metro', 'gasolina', 'combustivel', 'abasteci', 'abastecer', 'abastecimento', 'estacionamento', 'pedagio', 'taxi', 'carro', 'posto', 'etanol', 'alcool', 'diesel',
     'gnv', 'gas natural',
     'ipiranga', 'shell', 'posto br', 'posto ale', 'sem parar', 'conectcar', 'veloe', 'moto', 'motoboy'],
@@ -72,7 +76,8 @@ const SINONIMOS = {
   banco: ['banco e taxas', 'casa de cambio', 'cambio', 'comprei dolar', 'comprei euro', 'compra de dolar', 'compra de euro', 'dolar', 'euro', 'tarifa do banco',
     'tarifa bancaria', 'pacote de servicos', 'anuidade', 'anuidade do cartao', 'iof', 'juros', 'juros do cartao', 'cheque especial', 'taxa de saque',
     'taxa do banco', 'multa do cartao', 'juros de atraso', 'cesta de servicos', 'manutencao de conta', 'taxa de manutencao'],
-  veiculo: ['veiculo', 'troquei o oleo', 'trocar o oleo', 'troca do oleo', 'troquei oleo', 'seguro do carro', 'seguro da moto', 'seguro auto', 'seguro do veiculo', 'manutencao do carro', 'manutencao da moto',
+  veiculo: ['auto center', 'autocenter', 'centro automotivo', 'auto pecas', 'autopecas', 'veiculo', // 2.9.9.8: oficina pelo nome do print
+    'troquei o oleo', 'trocar o oleo', 'troca do oleo', 'troquei oleo', 'seguro do carro', 'seguro da moto', 'seguro auto', 'seguro do veiculo', 'manutencao do carro', 'manutencao da moto',
     'troca de oleo', 'oleo do carro', 'oleo da moto', 'lavagem', 'lavagem do carro', 'lava jato', 'lavajato', 'lava rapido', 'lava car',
     // 2.3.6.16 (JF, 30/11: "higienização do carro: lavagem, aspiração, lava-jato")
     'lava-jato', 'lava-rapido', 'aspiracao', 'aspiracao do carro', 'higienizacao', 'higienizacao do carro', 'polimento', 'cristalizacao', 'estetica automotiva',
@@ -83,7 +88,8 @@ const SINONIMOS = {
     'completar oleo', 'completei o oleo', 'completar o oleo', 'coloquei oleo', 'oleo no carro', 'oleo 5w30', 'higienizacao',
     'pneu', 'pneus', 'borracharia', 'alinhamento', 'balanceamento', 'mecanico', 'oficina', 'revisao do carro', 'revisao da moto', 'freio', 'pastilha de freio', 'bateria do carro', 'filtro de oleo',
     'revisao', 'mecanica', 'funilaria', 'lanternagem', 'vidro do carro', 'troca de pneu', 'calibragem', 'correia dentada', 'filtro de ar', 'filtro de combustivel'],
-  impostos: ['impostos', 'imposto', 'ipva', 'iptu', 'imposto de renda', 'irpf', 'darf', 'das do mei', 'guia do mei', 'licenciamento', 'taxa do detran',
+  impostos: ['detran', 'licenciamento anual', // 2.9.9.8: pagamento no Detran é taxa/imposto do carro
+    'impostos', 'imposto', 'ipva', 'iptu', 'imposto de renda', 'irpf', 'darf', 'das do mei', 'guia do mei', 'licenciamento', 'taxa do detran',
     'multa de transito', 'multa', 'itbi', 'iss', 'inss autonomo', 'carne do inss', 'gps do inss', 'taxa do lixo', 'taxa de lixo'],
   doacoes: ['doacao', 'doacoes', 'doei', 'dizimo', 'oferta da igreja', 'oferta na igreja', 'ofertas', 'igreja', 'caridade', 'ong', 'vaquinha solidaria',
     'esmola', 'contribuicao', 'campanha solidaria', 'cesta basica pra doar', 'ajuda humanitaria', 'teleton', 'crianca esperanca'],
@@ -91,18 +97,24 @@ const SINONIMOS = {
     'brinquedo', 'brinquedos', 'roupa de bebe', 'enxoval', 'leite em po', 'formula infantil', 'pediatra', 'material escolar do filho', 'lanche da escola',
     'festa infantil', 'aniversario do filho', 'aniversario da filha', 'pensao alimenticia', 'pensao do filho'],
   moradia: ['moradia', 'aluguel', 'condominio', 'casa', 'armario', 'guarda roupa', 'sofa', 'colchao', 'estante', 'rack', 'movel', 'moveis', 'cortina', 'geladeira', 'fogao', 'maquina de lavar', 'micro ondas', 'tok stok', 'mobly', 'madeiramadeira'], // 2.3.4.9: móvel e eletrodoméstico são da casa
-  contas: ['contas', 'conta de luz', 'luz', 'agua', 'internet', 'celular', 'telefone', 'gas', 'energia', 'boleto', 'pensao', 'tv a cabo', 'sky', 'claro tv', 'recarga', 'recarga de celular', 'conta do celular',
+  contas: [
+    // 2.9.9.8 (JF, 14/12: "varredura pesada nos prints… como é que ele tá separando cada categoria"): nomes como vêm no print: concessionárias de luz, água e gás (nome único, não confunde com conversa)
+    'enel', 'cemig', 'edp', 'escelsa', 'edp escelsa', 'copel', 'celesc', 'coelba', 'cosern', 'celpe', 'cpfl', 'equatorial', 'neoenergia', 'energisa', 'eletropaulo', 'light sa', 'amazonas energia', 'sabesp', 'cesan', 'copasa', 'cedae', 'sanepar', 'embasa', 'compesa', 'caesb', 'casan', 'corsan', 'cagece', 'saneago', 'aegea', 'aguas do rio', 'comgas', 'naturgy', 'ultragaz', 'liquigas', 'supergasbras', 'copagaz', 'nacional gas', 'vivo fibra', 'claro net', 'net claro', 'oi fibra', 'tim live', 'vivo controle', 'claro controle', 'tim controle', 'claro movel', 'vivo movel', 'tim celular', 'desktop fibra', 'brisanet', 'algar', 'contas', 'conta de luz', 'luz', 'agua', 'internet', 'celular', 'telefone', 'gas', 'energia', 'boleto', 'pensao', 'tv a cabo', 'sky', 'claro tv', 'recarga', 'recarga de celular', 'conta do celular',
     // 2.3.6.11 (JF, 25/11: "seguro de vida, plano funerário, crediário, carnê… envolve dinheiro e a segurança da pessoa"):
     // proteção e prestação de loja são contas do mês ("carne" sem acento era carne de açougue e caía em Mercado)
     'seguro', 'seguro de vida', 'seguro residencial', 'seguro do celular', 'seguro celular', 'plano funerario', 'funeral', 'funeraria', 'assistencia funeral',
     'parcela do carne', 'carne da loja', 'carne das lojas', 'carne digital', 'boleto do carne', 'pagar o carne', 'paguei o carne', 'prestacao do carne', 'crediario', 'prestacao da loja', 'prestacao'], // 2.3.5.7: pensão paga é conta do mês
   // 2.3.5.5 (Dona Débora): nome de farmácia também é Saúde
-  saude: ['saude', 'farmacia', 'drogaria', 'drogasil', 'raia', 'drogaraia', 'pague menos', 'panvel', 'pacheco', 'farmacias', 'drogarias', 'drogazil', 'droga raia', 'droga lider', 'drogalider', 'drogamais', 'droga mais', 'drogasaopaulo', 'drogamil', 'efarma', 'e farma', 'farmic', 'farmacia de manipulacao', 'manipulacao', 'remedio manipulado', 'remedio controlado', 'manipulado', 'droganossa', 'drogaleste', 'drogabem', 'drogavida', 'drogapopular', 'drogacenter', 'drogamax', 'drogafuji', 'rede farma', 'redefarma', 'farmes', 'extrafarma', 'drogaria sao paulo', 'venancio', 'nissei', 'araujo', 'drogal', 'sao joao farmacias', 'farmacia popular', 'oculos de grau', 'otica', 'lente de contato', 'remedio', 'medico', 'consulta', 'exame', 'dentista', 'plano de saude', 'academia',
+  saude: [
+    // 2.9.9.8 (JF, 14/12: "varredura pesada nos prints… como é que ele tá separando cada categoria"): nomes como vêm no print
+    'laboratorio', 'exame', 'exames', 'sabin', 'fleury', 'dasa', 'hermes pardini', 'lavoisier', 'a+ medicina', 'delboni', 'odonto', 'odontologia', 'dentista', 'clinica', 'clinica medica', 'consultorio', 'hospital', 'pronto socorro', 'fisioterapia', 'psicologo', 'psicologa', 'terapia', 'otica', 'oticas carol', 'oculos de grau', 'saude', 'farmacia', 'drogaria', 'drogasil', 'raia', 'drogaraia', 'pague menos', 'panvel', 'pacheco', 'farmacias', 'drogarias', 'drogazil', 'droga raia', 'droga lider', 'drogalider', 'drogamais', 'droga mais', 'drogasaopaulo', 'drogamil', 'efarma', 'e farma', 'farmic', 'farmacia de manipulacao', 'manipulacao', 'remedio manipulado', 'remedio controlado', 'manipulado', 'droganossa', 'drogaleste', 'drogabem', 'drogavida', 'drogapopular', 'drogacenter', 'drogamax', 'drogafuji', 'rede farma', 'redefarma', 'farmes', 'extrafarma', 'drogaria sao paulo', 'venancio', 'nissei', 'araujo', 'drogal', 'sao joao farmacias', 'farmacia popular', 'oculos de grau', 'otica', 'lente de contato', 'remedio', 'medico', 'consulta', 'exame', 'dentista', 'plano de saude', 'academia',
     // 2.3.6.11 (JF): planos de saúde e odontológicos pelo nome
     'unimed', 'unimed senior', 'hapvida', 'notredame', 'notre dame', 'intermedica', 'amil', 'bradesco saude', 'sulamerica', 'sul america saude', 'prevent senior', 'golden cross', 'porto saude', 'banescaixa', 'cassi', 'geap', 'odontoprev', 'plano odontologico', 'plano dental', 'convenio medico', 'convenio',
     // 2.3.6.16 (JF, 30/11: "vacinação é saúde, e saúde é finanças")
     'vacina', 'vacinas', 'vacinacao', 'vacinei', 'dose de reforco'],
-  lazer: ['roda gigante', 'lazer', 'cinema', 'show', 'festa', 'viagem', 'passeio',
+  lazer: [
+    // 2.9.9.8 (JF, 14/12: "varredura pesada nos prints… como é que ele tá separando cada categoria"): nomes como vêm no print
+    'cinemark', 'kinoplex', 'cinepolis', 'uci', 'cinesystem', 'moviecom', 'ingresso com', 'ingressocom', 'ingresso.com', 'ingresso rapido', 'sympla', 'eventim', 'ticketmaster', 'ticket 360', 'bilheteria', 'beto carrero', 'hopi hari', 'beach park', 'wet n wild', 'parque', 'zoologico', 'aquario', 'roda gigante', 'lazer', 'cinema', 'show', 'festa', 'viagem', 'passeio',
     // 2.3.0.1 (JF): as fezinhas (loteria) contam como Lazer
     'boliche', 'patinacao', 'pista de patinacao', 'patinacao no gelo', 'rinque', 'beisebol', 'jogo de beisebol', 'kart', 'paintball', 'fliperama', 'teatro', 'museu', // 2.3.4.7
     'airsoft', 'tiro esportivo', 'stand de tiro', 'clube de tiro', 'circo', 'parque de diversao', 'parque de diversoes', 'show', 'ingresso', 'estadio', // 2.3.4.8
@@ -149,7 +161,8 @@ const SINONIMOS = {
   // 2.3.5.12: presente pra alguém (o quem e o lembrete vêm na leva "Vida e datas")
   presentes: ['presente', 'presentes', 'presentinho', 'lembrancinha', 'lembrancinhas', 'amigo secreto', 'amigo oculto', 'cesta de natal', 'flores', 'floricultura', 'buque', 'cartao de presente', 'vale presente'],
   // 2.3.5.12 (JF: "loja de construção, lojinha de 1,99, ferramenta, papelaria, chaveiro"): as coisas úteis do dia a dia
-  utilidades: ['correio', 'correios', 'agencia dos correios', 'sedex', // 3.3.7 (JF, 08/12): "fui no correio e paguei"
+  utilidades: ['ferragista', 'ferreteria', 'casa do construtor', 'c&c', // 2.9.9.8
+    'correio', 'correios', 'agencia dos correios', 'sedex', // 3.3.7 (JF, 08/12): "fui no correio e paguei"
     'loja do thor', 'utilidades', 'utilidade', // 3.3.6 (JF, 08/12): Loja do Thor, atacado de coisas pro lar
     'material de construcao', 'loja de construcao', 'casa de construcao', 'construcao', 'cimento', 'tinta', 'tijolo', 'ferragem', 'ferragens',
     'ferramenta', 'ferramentas', 'parafuso', 'parafusos', 'prego', 'pregos', 'furadeira', 'chave de fenda', 'martelo', 'lampada', 'pilha', 'pilhas', 'extensao', 'tomada', 'cadeado',
@@ -161,7 +174,9 @@ const SINONIMOS = {
     'pet shop', 'racao', 'petisco', 'areia de gato', 'areia do gato', 'tapete higienico', 'banho e tosa', 'tosa', 'veterinario', 'veterinaria', 'vet', 'vermifugo', 'antipulgas', 'antipulga', 'coleira', 'cobasi', 'petz', 'petlove', 'cachorro', 'cachorra', 'gato', 'gata', 'cao', 'filhote', 'remedio do cachorro', 'remedio do gato', 'remedio pro cachorro', 'remedio pro gato'],
   // 2.3.4 (JF): aposta de verdade (bet, cassino, poker, bicho, cavalos). A fezinha de loteria continua em Lazer.
   apostas: ['apostas', 'aposta', 'aposta esportiva', 'bet', 'bets', 'bet365', 'betano', 'sportingbet', 'betfair', 'pixbet', 'estrela bet', 'superbet', 'blaze', 'tigrinho', 'fortune tiger', 'aviator', 'cassino', 'casino', 'caca niquel', 'cacaniquel', 'roleta', 'poker', 'pocker', 'jogo do bicho', 'no bicho', 'corrida de cavalo', 'corrida de cavalos', 'turfe', 'jockey', 'joquei', 'bingo'],
-  educacao: ['educacao', 'faculdade', 'mensalidade', 'curso', 'escola', 'colegio', 'material escolar', 'livro', 'apostila', 'matricula', 'pos graduacao', 'pos', 'ingles', 'idiomas', 'cursinho', 'universidade', 'fies'],
+  educacao: [
+    // 2.9.9.8 (JF, 14/12: "varredura pesada nos prints… como é que ele tá separando cada categoria"): nomes como vêm no print
+    'udemy', 'alura', 'coursera', 'domestika', 'rocketseat', 'descomplica', 'estrategia concursos', 'gran cursos', 'wizard', 'ccaa', 'fisk', 'cna', 'open english', 'livraria', 'saraiva', 'livraria cultura', 'leitura livraria', 'educacao', 'faculdade', 'mensalidade', 'curso', 'escola', 'colegio', 'material escolar', 'livro', 'apostila', 'matricula', 'pos graduacao', 'pos', 'ingles', 'idiomas', 'cursinho', 'universidade', 'fies'],
   outros: ['outros', 'outro', 'diversos'],
 };
 
@@ -224,7 +239,13 @@ export function categoriaPeloNome(texto, categorias) {
   // 2.9.9.7 (JF, 14/12, print do Mercado Pago "Você pagou Postoleme"): nome de posto grudado ("Postoleme",
   // "Postoipiranga") ganha o espaço pra cair em Transporte, como "Posto Leme"
   const t = norm(texto).replace(/\bposto(?=[a-z]{3,})/g, 'posto ');
-  return t ? acharCategoria(t, categorias)?.id || null : null;
+  if (!t) return null;
+  const achou = acharCategoria(t, categorias)?.id;
+  if (achou) return achou;
+  // 2.9.9.8: operadora que vem sozinha no print ("VIVO", "CLARO S.A.") é conta do mês. Só com o nome inteiro: "claro" e
+  // "vivo" no meio de uma frase são palavras comuns
+  if (/^(vivo|claro|tim|oi|net|sky|light)( (s ?a|sa|brasil|telefonica|celular|movel|internet|fibra|tv|pos|pre|servicos))*$/.test(t) && categorias.some(c => c.id === 'contas')) return 'contas';
+  return null;
 }
 
 function acharCategoria(t, categorias) {
@@ -1967,7 +1988,8 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
     // (o "quanto vou receber?" é pergunta, sem valor: fica mais abaixo)
     // "vou receber 500 dia 20" (JF, 15/11): entrada prevista, ainda não entrou
     if (/\b(vou receber|vou ganhar|vai cair|vai entrar|tenho (a|pra|para) receber|vao me pagar|vai me pagar|vou ser pago)\b/.test(t)) return { ...r, intent: 'registrar_entrada', prevista: true };
-    if (/\b(recebi|recebo|ganhei|ganho|entrou|caiu|recebemos|me pagaram)\b/.test(t)) return { ...r, intent: 'registrar_entrada' };
+    // 2.9.9.8: "depositei um cheque de 100" é dinheiro entrando (quem paga com cheque é quem gasta)
+    if (/\b(recebi|recebo|ganhei|ganho|entrou|caiu|recebemos|me pagaram)\b|\bdepositei (um |o |uns |os )?cheques?\b|\bcompensou o cheque\b/.test(t)) return { ...r, intent: 'registrar_entrada' };
     if (/\b(gastei|paguei|comprei|torrei|saiu|pedi|abasteci|gasto de|gastamos|passei|deixei|foram|foi|consertei|arrumei|troquei|mandei arrumar|mandei consertar)\b/.test(t)) return { ...r, intent: 'registrar_gasto' }; // 2.3.6.17: conserto também é gasto
     // 2.3.0.1 (JF): "joguei 10 no bolão da mega", "fiz uma fezinha de 20 na quina" (aposta é gasto, em Lazer)
     if (LOTERIA.test(t) && /\b(joguei|apostei|jogamos|apostamos|fiz|fizemos|entrei)\b/.test(t)) return { ...r, intent: 'registrar_gasto' };
@@ -2014,6 +2036,8 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
   if (/(orcamento|limite)/.test(t) && /(sobra|resta|falta|quanto (ainda )?posso)/.test(t) && !/cabe no/.test(t)) return { ...r, intent: 'orcamento' };
   // Pesquisa de compra e viagem (JF, 16/11): "quanto custaria uma viagem pros EUA?", "me ajuda a achar uma geladeira".
   // 2.3.5: "o que você pode pesquisar?" / "quantas pesquisas você faz?"
+  // 2.9.9.8 (JF, 14/12: "quantas fotos eles podem enviar por dia?"): o uso da IA do dia (fotos e conversa juntas)
+  if (/\bquant[ao]s? (fotos?|prints?|imagens?|usos?|perguntas?)\b.{0,30}\b(posso|da pra|consigo|ainda|tenho|faltam|restam|por dia|hoje)\b|\b(limite|cota) (de |da |das )?(ia|fotos?|prints?|imagens?)\b|\b(meu|o) uso da ia\b|\bquanto (de |da )?ia (eu )?(ainda )?(tenho|posso|resta|falta)/.test(t)) return { ...r, valor: null, categoria: null, intent: 'uso_ia' };
   if (/((o que|quais coisas|que tipo de coisa|que coisas) (voce|vc|tu) (pode|consegue|sabe) (pesquisar|buscar|procurar)|limites? de pesquisa|quantas pesquisas|pesquisa pesada|pesquisa media|o que (voce|vc) (nao )?pesquisa)/.test(t)) return { ...r, categoria: null, intent: 'limites_pesquisa' };
   // 2.3.4.8 (JF: "quero ir no shopping, o que eu posso comprar lá?" → "é um shopping, né"): resposta curta, sem IA
   if (/\bshopping\b/.test(t) && /(o que (eu )?(posso|da pra|consigo|devo|vou) comprar|o que (tem|vende|comprar)|o que fazer)/.test(t)) return { ...r, categoria: null, intent: 'shopping_vago' };
@@ -2072,7 +2096,8 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
   // 3.1.1 (JF, 07/12, ideia do PicPay): "onde está meu dinheiro?", "como está distribuído meu saldo?"
   if (/(onde (esta|ta|fica|estao|tao) (o |todo o |os )?(meu|meus) (dinheiro|saldos?)|(meu|o) dinheiro (esta|ta) onde|distribui\w* (do |dos |de )?(meu |meus |o |os )?(saldos?|dinheiro)|como (esta|ta) (distribuido|dividido|espalhado) (o |meu )?(dinheiro|saldo)|em (qual|que) banco (esta|ta|tenho) mais)/.test(t)) return { ...r, intent: 'distribuicao' };
   // Saldo (06/11): "quanto eu tenho guardado no total?", "quanto tem nas contas?", "quanto poupei?"
-  if (!/(pra|para) (pagar|gastar)/.test(t) && /(\bsaldo\b|quanto (eu )?(tenho|tem|ainda tenho|sobrou)\b(?! (pra|para|de) )|tenho guardado|guardad[oa]s?\b|poupad[oa]s?\b|quanto (eu )?(guardei|poupei|juntei)|dinheiro (no|na|nos|nas) (banco|conta)|tenho no banco|nas contas|no total)/.test(t)
+  // 2.9.9.8: "o que é saldo bloqueado/saldo em app?" é glossário, não o saldo da pessoa
+  if (!perguntaDeSignificado && !/(pra|para) (pagar|gastar)/.test(t) && /(\bsaldo\b|quanto (eu )?(tenho|tem|ainda tenho|sobrou)\b(?! (pra|para|de) )|tenho guardado|guardad[oa]s?\b|poupad[oa]s?\b|quanto (eu )?(guardei|poupei|juntei)|dinheiro (no|na|nos|nas) (banco|conta)|tenho no banco|nas contas|no total)/.test(t)
     && !/(gast|entrada|recebi|rendimento|planej)/.test(t)) return { ...r, intent: 'saldo' };
   // Mercado (1.3.0): moedas, bolsa, juros e "vale investir?"
   // Professor de finanças (13/11): calculadoras e glossário offline (70 termos), antes de "entradas" (que pega "juros")
@@ -2158,7 +2183,7 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
   if (/\b(estou|to|fiquei|ficou|ta|esta) (no )?(vermelho|negativo|azul)\b/.test(t)) return { ...r, intent: 'saldo' };
   if (/\b(alerta|alertas|problema|como estou|como to|como esta (minha|a) (situacao|carteira)|situacao|resumo|radar|(estou|to) devendo)\b/.test(t)) return { ...r, intent: 'alertas' };
   if (/(rendimento|recebi|entrada|entradas|salario|ganhei|renda|entrou|receita|dividendo|juros)/.test(t)) return { ...r, intent: 'entradas' };
-  if (/\b(saldo|quanto tenho|dinheiro na conta|na conta|nas contas|tenho no banco)\b/.test(t)) return { ...r, intent: 'saldo' };
+  if (!perguntaDeSignificado && /\b(saldo|quanto tenho|dinheiro na conta|na conta|nas contas|tenho no banco)\b/.test(t)) return { ...r, intent: 'saldo' };
   if (/(maior gasto|mais gastei|gastei mais|com o que (mais )?gast|onde (mais )?gast|categoria que mais|top|ranking|principal gasto)/.test(t)) return { ...r, intent: 'maior_gasto' };
   if (/(previsao|vai dar|fim do mes|ritmo|vou conseguir|chegar ao fim|projecao|aguenta|(vai|vou) fechar|fechar o mes|como (o mes|vou) (fechar|terminar)|como (esta|anda|vai) (o |meu |esse |este )?mes\b)/.test(t)) return { ...r, intent: 'previsao' };
   if (/(compar|mes passado.*(gast|mais|menos)|melhor que|pior que|em relacao)/.test(t) && !/quanto gastei/.test(t)) return { ...r, intent: 'comparar' };
@@ -2579,7 +2604,8 @@ export function lerPagamento(texto, accounts = []) {
   const filtro = CONTA_DE[r.forma] || (() => true);
   // 2.9.9.4 (JF, 13/12): conta "Saldo em app" (iFood, Uber…) só paga quando a frase fala do saldo ("1 do saldo do
   // iFood"); "gastei 30 no iFood" é onde gastou, não de onde saiu o dinheiro
-  const falaSaldo = /\b(saldo|creditos? (do|da|no|na))\b|\b(com|usando|pelo) (o |um )?(gift ?card|vale presente)\b/.test(t);
+  // 2.9.9.8 (JF, 14/12: "Uber tem saldo de aplicativo"): "Uber Cash" também é o saldo do app
+  const falaSaldo = /\b(saldo|cash|creditos? (do|da|no|na))\b|\b(com|usando|pelo) (o |um )?(gift ?card|vale presente)\b/.test(t);
   const achou0 = accounts.filter(filtro).filter(a => {
     if (a.subtipo === 'app' && a.tipo !== 'cartao' && !falaSaldo) return false;
     const nomes = a.subtipo === 'app' ? nomesDaConta(a) : [a.bank, a.nickname].filter(Boolean).map(norm);
@@ -4786,6 +4812,17 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       return { fato: 'Preço e lugar disso eu não pesquiso: não é comigo. O máximo que eu faço é anotar quando você comprar e te lembrar de cuidar da saúde (um maço por dia passa de R$ 300 por mês, e vape tem venda proibida no Brasil). Se quiser parar, o SUS tem programa gratuito contra o tabagismo.', cru: true, sugestoes: ['Quanto gastei este mês?', 'Me dá uma dica'] };
     case 'brinquedo':
       return { fato: 'Brinquedo eu não pesquiso: escolher é com você e com a loja. 😄 Mas eu anoto o gasto quando comprar e te ajudo a programar a compra: me fala quanto custa que eu vejo se cabe no mês ou monto uma meta pra juntar.', cru: true, sugestoes: ['Quero juntar dinheiro pra um presente', 'Dá pra gastar quanto até o salário?'] };
+    case 'uso_ia': {
+      // 2.9.9.8: o app passa o último uso que o servidor contou (dados.usoIA); sem ele, explica a regra
+      const u = dados.usoIA;
+      const regra = 'A IA online lê foto e responde o que eu não sei sozinho, e cada uso gasta um pouco de crédito. Por isso tem um limite por dia: 20 usos, somando fotos e conversa. Renova à meia-noite (horário de Brasília). Anotar gasto escrevendo, saldo, metas, glossário e contas não gastam nada.';
+      if (u?.criador) return { fato: 'Pra você não tem limite de IA: conta de criador. 😎 Pros outros são 20 usos por dia, fotos e conversa juntas.', cru: true, sugestoes: [] };
+      if (u && u.limite > 0) {
+        const falta = Math.max(0, u.limite - u.usados);
+        return { fato: `Hoje já foram ${u.usados} de ${u.limite} usos da IA${u.fotos ? ` (${u.fotos} de foto)` : ''}: ${falta ? `faltam ${falta}` : 'acabou por hoje'}. ${regra} Dica: um print com várias compras gasta 1 uso só.`, cru: true, sugestoes: [] };
+      }
+      return { fato: `${regra} Dica: um print com várias compras gasta 1 uso só. O número de hoje aparece em ⚙️ Ajustes → IA online.`, cru: true, sugestoes: [] };
+    }
     case 'limites_pesquisa':
       return { fato: TEXTO_LIMITES_PESQUISA, cru: true, sugestoes: ['O que você pode fazer?', 'Quanto gastei este mês?'] };
     case 'shopping_vago':

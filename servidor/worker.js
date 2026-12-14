@@ -126,26 +126,44 @@ function contasCriador(env) {
   return String(env.CRIADOR_CONTAS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
 }
 
-/** Confere (e conta) o uso da IA. Devolve { criador } pra rota saber se é o JF. */
-async function conferirLimite(req, env) {
+// 2.9.9.8 (JF, 14/12: "quantas fotos eles podem enviar por dia? o próprio aplicativo poderia informar… seu timer reseta
+// amanhã no horário tal"): o dia do limite é o de Brasília (antes virava às 21h, na meia-noite UTC), e cada resposta da IA
+// devolve o uso do dia ({ usados, limite, fotos }) pro app mostrar. Fotos contam no mesmo total da conversa.
+const hojeBR = () => new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
+const USO = new WeakMap(); // req → uso do dia, que o roteador junta na resposta
+const limiteDia = env => Number(env.IA_LIMITE_DIA || 20);
+async function chavesUso(req) {
+  const ip = await sha256(req.headers.get('cf-connecting-ip') || 'sem-ip');
+  const dia = hojeBR();
+  return { kIp: `lim:${dia}:${ip}`, kFotos: `lim:${dia}:${ip}:fotos`, kTot: `lim:${dia}:total`, kMes: `lim:mes:${dia.slice(0, 7)}` };
+}
+/** 2.9.9.8: GET /ia/uso — quanto a pessoa já usou hoje (não conta como uso). */
+async function iaUso(req, env) {
+  if (await criadorDaSessao(req, env)) return { criador: true, usados: 0, limite: null, fotos: 0, renova: '00:00' };
+  if (!env.CARTEIRA_KV) return { criador: false, usados: 0, limite: limiteDia(env), fotos: 0, renova: '00:00' };
+  const { kIp, kFotos } = await chavesUso(req);
+  const [n, f] = await Promise.all([env.CARTEIRA_KV.get(kIp), env.CARTEIRA_KV.get(kFotos)]);
+  return { criador: false, usados: Number(n || 0), limite: limiteDia(env), fotos: Number(f || 0), renova: '00:00' };
+}
+
+/** Confere (e conta) o uso da IA. Devolve { criador } pra rota saber se é o JF. `foto`: a chamada leu uma imagem. */
+async function conferirLimite(req, env, { foto = false } = {}) {
   // Sem KV não há como contar: as rotas pagas falham fechado em vez de rodar sem limite (revisão 06/11).
   if (!env.CARTEIRA_KV) throw new ErroHttp(503, 'Servidor sem o armazenamento de limites (CARTEIRA_KV). A IA fica desligada até configurar.');
-  const ip = req.headers.get('cf-connecting-ip') || 'sem-ip';
-  const dia = hojeUTC();
-  const kIp = `lim:${dia}:${await sha256(ip)}`;
-  const kTot = `lim:${dia}:total`;
   // 15/11 (JF: "IA de bolso, sem abusar dos créditos"): além do limite por pessoa e do teto do dia, um teto do mês
-  const kMes = `lim:mes:${dia.slice(0, 7)}`;
-  if (await criadorDaSessao(req, env)) return { criador: true };
-  const [nIp, nTot, nMes] = await Promise.all([env.CARTEIRA_KV.get(kIp), env.CARTEIRA_KV.get(kTot), env.CARTEIRA_KV.get(kMes)]);
-  if (Number(nIp || 0) >= Number(env.IA_LIMITE_DIA || 20)) throw new ErroHttp(429, 'Limite diário da IA atingido. Amanhã tem mais.');
+  const { kIp, kFotos, kTot, kMes } = await chavesUso(req);
+  if (await criadorDaSessao(req, env)) { USO.set(req, { criador: true }); return { criador: true }; }
+  const [nIp, nTot, nMes, nFotos] = await Promise.all([env.CARTEIRA_KV.get(kIp), env.CARTEIRA_KV.get(kTot), env.CARTEIRA_KV.get(kMes), env.CARTEIRA_KV.get(kFotos)]);
+  if (Number(nIp || 0) >= limiteDia(env)) throw new ErroHttp(429, `Hoje você já usou os ${limiteDia(env)} usos da IA (conversa e fotos juntas). Renova à meia-noite, horário de Brasília. Até lá, o que eu sei sozinho continua funcionando, e dá pra anotar o gasto escrevendo.`);
   if (Number(nTot || 0) >= Number(env.IA_TETO_DIA || 120)) throw new ErroHttp(429, 'A IA descansou por hoje (teto do dia).');
   if (Number(nMes || 0) >= Number(env.IA_TETO_MES || 1500)) throw new ErroHttp(429, 'A IA descansou por este mês (teto do mês).');
   await Promise.all([
     env.CARTEIRA_KV.put(kIp, String(Number(nIp || 0) + 1), { expirationTtl: 172800 }),
     env.CARTEIRA_KV.put(kTot, String(Number(nTot || 0) + 1), { expirationTtl: 172800 }),
     env.CARTEIRA_KV.put(kMes, String(Number(nMes || 0) + 1), { expirationTtl: 40 * 86400 }),
+    ...(foto ? [env.CARTEIRA_KV.put(kFotos, String(Number(nFotos || 0) + 1), { expirationTtl: 172800 })] : []),
   ]);
+  USO.set(req, { criador: false, usados: Number(nIp || 0) + 1, limite: limiteDia(env), fotos: Number(nFotos || 0) + (foto ? 1 : 0), renova: '00:00' });
   return { criador: false };
 }
 
@@ -331,7 +349,7 @@ async function iaExplicar(req, env) {
   const humor = HUMORES[corpo.humor] ? corpo.humor : 'suave';
   const duvida = String(corpo.duvida || '').trim().slice(0, 300);
   const client = clienteIA(env);
-  await conferirLimite(req, env);
+  await conferirLimite(req, env, { foto: true });
   const r = await client.beta.messages.create({
     model: modelo(env),
     max_tokens: 16000,
@@ -363,11 +381,12 @@ export function esquemaImagem(ids) {
       // 3.2.5 (JF, 07/12: "o C.A.O.S. tem que ler o print pagando com esses apps; não só interpretar, ler"): o que está
       // ESCRITO no print sobre como pagou, em qual app, e o desconto. Copiado do print, nunca deduzido.
       pagamento: { type: 'string', description: 'Como pagou, copiado do jeito que está escrito no print (ex.: "Pix", "Crédito Nubank •••• 1234", "Saldo 99Pay", "Cartão Atacadão", "Vale-refeição Alelo"). Vazio se o print não mostrar.' },
-      forma: { type: 'string', enum: ['pix', 'debito', 'credito', 'dinheiro', 'vale', 'saldo_app', ''], description: 'A forma de pagamento que está escrita no print. Vazio se não estiver escrita.' },
+      // 2.9.9.8 (JF, 14/12: "cartão, Pix, crédito, débito, cheque especial, cheque… saldo de aplicativo"): boleto, cheque e cheque especial
+      forma: { type: 'string', enum: ['pix', 'debito', 'credito', 'dinheiro', 'vale', 'saldo_app', 'boleto', 'cheque', 'cheque_especial', ''], description: 'A forma de pagamento que está escrita no print. "Debitamos/debitado da sua conta" = debito. Saldo guardado num app ou loja (Uber Cash, saldo 99Pay, saldo Mercado Pago, saldo da conta Amazon, saldo iFood, gift card) = saldo_app. Vale-refeição/alimentação = vale. Conta paga com boleto = boleto. Saldo ficou negativo ou usou "limite da conta"/"cheque especial" = cheque_especial. Vazio se não estiver escrita.' },
       app: { type: 'string', description: 'App ou plataforma onde a compra foi feita, se o print for de um app (iFood, 99, Uber, Rappi, Mercado Livre, app do mercado). Vazio se não for print de app.' },
       desconto_centavos: { type: 'integer', description: 'Desconto que aparece escrito no print (cupom, clube, oferta do app), em centavos. 0 se não aparecer.' },
       // 3.3.0 (JF, 08/12: "meu cartão foi recusado; se eu mando o print, ele anota mesmo recusado"): o print diz se a compra passou
-      recusado: { type: 'boolean', description: 'true se o print mostra que a compra ou o pagamento NÃO passou (recusado, negado, não autorizado, não aprovado, cancelado, saldo ou limite insuficiente). false se foi pago.' },
+      recusado: { type: 'boolean', description: 'true se o print mostra que a compra ou o pagamento NÃO passou (recusado, negado, não autorizado, não aprovado, cancelado, saldo ou limite insuficiente, cheque devolvido/sem fundos). false se foi pago.' },
       resumo: { type: 'string', description: 'Uma frase curta, em português, dizendo o que é a imagem.' },
       confianca: { type: 'string', enum: ['alta', 'media', 'baixa'] },
       // 3.4.8 (JF, 08/12: print do saldo do Banestes virou "Não achei valor"): a tela do banco com o SALDO
@@ -536,7 +555,7 @@ async function iaOfertas(req, env) {
   if (!imagem || !tipo) throw new ErroHttp(400, 'Mande a imagem (base64) e o tipo.');
   if (imagem.length > MAX_IMAGEM_B64 || !/^[A-Za-z0-9+/=]+$/.test(imagem)) throw new ErroHttp(400, 'Imagem inválida ou grande demais.');
   const client = clienteIA(env);
-  await conferirLimite(req, env);
+  await conferirLimite(req, env, { foto: true });
   const r = await client.beta.messages.create({
     model: modelo(env),
     max_tokens: 4000,
@@ -576,7 +595,7 @@ async function iaImagem(req, env) {
     .filter(c => c && /^[a-z_]{1,20}$/.test(c.id)).slice(0, 30)
     .map(c => ({ id: c.id, nome: String(c.nome || c.id).slice(0, 30) }));
   const client = clienteIA(env);
-  await conferirLimite(req, env);
+  await conferirLimite(req, env, { foto: true });
   const r = await client.beta.messages.create({
     model: modelo(env),
     max_tokens: 16000,
@@ -1249,6 +1268,7 @@ export default {
       // voz natural do C.A.O.S. (Azure, 17/11): estado e a fala em MP3 (o app cai na voz do aparelho se falhar)
       if (req.method === 'GET' && url.pathname === '/voz/estado') return json(vozEstado(env), 200, h);
       if (req.method === 'POST' && url.pathname === '/voz') return await vozFalar(req, env, h);
+      if (req.method === 'GET' && url.pathname === '/ia/uso') return json(await iaUso(req, env), 200, h); // 2.9.9.8
       if (req.method === 'GET' && url.pathname === '/mercado') return json(await mercadoRota(env), 200, h);
       if (req.method === 'GET' && url.pathname === '/noticias') return json(await noticiasRota(env), 200, h);
       if (req.method === 'GET' && url.pathname === '/push/chave') {
@@ -1259,7 +1279,12 @@ export default {
         const rotas = { '/ia/perguntar': iaPerguntar, '/ia/imagem': iaImagem, '/ia/ofertas': iaOfertas, '/ia/explicar': iaExplicar, '/ia/bancos': iaBancos, '/push/inscrever': pushInscrever, '/push/sair': pushSair,
           '/conta/criar': contaCriar, '/conta/entrar': contaEntrar, '/conta/sair': contaSair, '/conta/apagar': contaApagar, '/sync': sincronizar, '/sync/empresa': sincronizarEmpresa, '/feedback': feedback, '/feedback/relatorio': feedbackRelatorio };
         const rota = rotas[url.pathname];
-        if (rota) return json(await rota(req, env), 200, h);
+        if (rota) {
+          const r = await rota(req, env);
+          // 2.9.9.8: a resposta da IA leva o uso do dia (o app mostra "faltam X hoje")
+          const uso = USO.get(req);
+          return json(uso && r && typeof r === 'object' && !Array.isArray(r) ? { ...r, uso } : r, 200, h);
+        }
       }
       throw new ErroHttp(404, 'Rota não encontrada.');
     } catch (e) {

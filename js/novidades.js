@@ -7,6 +7,25 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    v: '2.9.9.8 Alfa',
+    data: '14/12/2026',
+    nome: 'Leitor de Prints',
+    t: 'O C.A.O.S. lê melhor os prints: mais lojas, mais jeitos de pagar, e mostra quanto da IA já foi hoje.',
+    itens: [
+      '📸 Uso da IA de hoje: em Ajustes → IA online aparece quantos dos 20 usos do dia já foram (fotos e conversa).',
+      '⏰ Aviso antes de acabar: quando faltam 5 usos da IA, ele avisa no Chat; renova à meia-noite.',
+      '❓ Quantas fotos posso mandar?: pergunte no Chat; ele diz quantas faltam hoje.',
+      '🏪 Mais lojas no print: posto, mercado, farmácia, luz, água e operadora caem na categoria certa.',
+      '💳 Uber Cash e saldo de app: pago com o saldo do app, o gasto sai da conta "Saldo em app" certa.',
+      '🧾 Boleto, cheque e vale: no print, viram débito da conta certa; cheque especial ganha aviso dos juros.',
+    ],
+    qol: [
+      '📚 Glossário de pagamento: 10 termos novos no Chat, como cheque, gift card, TED e pontos e milhas.',
+      '💰 Cheque depositado: "depositei um cheque de 100" no Chat vira entrada, não gasto.',
+      '🏦 Cartão pelo logo: no print do crédito, o banco do app escolhe o cartão certo.',
+    ],
+  },
+  {
     v: '2.9.9 Alfa',
     ate: '2.9.9.7',
     data: '13/12/2026',

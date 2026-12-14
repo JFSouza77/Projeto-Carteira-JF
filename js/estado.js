@@ -6,6 +6,7 @@ import { INCOME_SOURCES, monthKey, toISODate } from './engine.js';
 import { espacoAtual } from './espaco.js';
 import { comCotacoes } from './criptomoedas.js'; // 2.9.0: o C.A.O.S. vê a cripto com a cotação do dia
 import { DEFAULT_MOOD, memoriaInicial } from './caos/index.js';
+import { usoAtual } from './ia.js'; // 2.9.9.8: o C.A.O.S. sabe quanto da IA já foi hoje (só lê)
 
 export const $ = sel => document.querySelector(sel);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -48,6 +49,7 @@ export const dados = () => ({
   diasSemGasto: state.perfil?.diasSemGasto || [], mesesSemEntrada: state.perfil?.mesesSemEntrada || [],
   compromissos: state.compromissos, planos: state.planos, mercado: state.mercado, metas: state.metas, investimentos: comCotacoes(state.investimentos, state.mercado), transferencias: state.transferencias,
   espaco: espacoAtual(), // 2.5.0 (etapa 3 da Empresa): o C.A.O.S. sabe em que espaço está (só lê)
+  usoIA: usoAtual(), // 2.9.9.8 (JF, 14/12): "quantas fotos posso mandar hoje?"
 });
 export const catById = id => state.categories.find(c => c.id === id);
 export const srcById = id => INCOME_SOURCES.find(s => s.id === id);

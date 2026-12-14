@@ -12,7 +12,7 @@ import { ditadoDisponivel, ritmoDaVoz, vozDisponivel } from '../voz.js';
 import { formatBRL, parseAmount, toISODate, validarBackup, zerarSaldos, quitarVencidos } from '../engine.js';
 import * as lembretes from '../notificacoes.js';
 import { focoAtual } from './chat.js';
-import { descreverUsoIA } from '../ia.js';
+import { descreverUsoIA, textoUsoDia, usoAtual, usoDoDia } from '../ia.js';
 import { prepararFormCompromisso, renderMetas } from './mes.js';
 import { renderInvestimentos } from './contas.js';
 import { renderLancar } from './lancar.js';
@@ -141,6 +141,9 @@ export async function renderSettings() {
   $('#ai-url').value = state.settings.aiUrl;
   const usoMes = await db.getMeta('iaMes', null).catch(() => null);
   $('#ai-uso').textContent = descreverUsoIA(usoMes, toISODate().slice(0, 7));
+  // 2.9.9.8: quanto da IA já foi hoje (olhar não gasta); sem servidor, fica a regra
+  $('#ai-uso-dia').textContent = textoUsoDia(usoAtual()) || 'Limite da IA: 20 usos por dia, fotos e conversa juntas. Renova à meia-noite (horário de Brasília).';
+  if (state.settings.aiOn && state.settings.aiUrl) usoDoDia(state.settings.aiUrl).then(u => { $('#ai-uso-dia').textContent = textoUsoDia(u); }).catch(() => {});
   $('#chat-mic').hidden = !ditadoDisponivel();
   const lem = await lembretes.config().catch(() => ({}));
   $('#remind-toggle').checked = !!lem.ativo;
