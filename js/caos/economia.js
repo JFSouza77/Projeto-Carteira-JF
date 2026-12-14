@@ -312,3 +312,28 @@ export function resumoClubes(expenses = [], compromissos = [], today) {
   if (!linhas.length) return 'Não achei clube pago anotado aqui (Clube iFood, Meli+, Shopee VIP, Amazon Prime, Uber One, Rappi Prime). Se você assina algum, cadastra a mensalidade em 📅 Mês → Compromissos com o nome do clube, que eu fico de olho se você está usando.';
   return `Seus clubes: ${linhas.join(' ')} Regra de bolso: clube pago só compensa se o que ele devolve (frete, desconto, streaming que você usaria de qualquer jeito) passa da mensalidade.`;
 }
+
+// 2.9.9.8.1 / C.A.O.S. 3.8.2 (JF, 14/12, notificação do C6 com o Microsoft 365: "um gasto que vem no meio do mês e eu
+// sempre esqueço, porque não está na minha listagem de gastos do mês, previstos ou controlados"): assinatura lida no
+// print que ainda não é compromisso ganha a proposta de virar compromisso (todo mês, no mesmo dia, a partir do mês que
+// vem, porque o deste mês já foi anotado). Pura: devolve { texto, acao } ou null.
+const CAT_ASSINATURA = new Set(['streaming', 'assin-jogos', 'servicos-online', 'clubes-apps', 'criadores', 'leitura']);
+const palavrasDoNome = t => norm(t).replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length >= 4);
+export function propostaDeAssinatura(gasto, { compromissos = [], formatar = v => `R$ ${(v / 100).toFixed(2).replace('.', ',')}` } = {}) {
+  const nome = String(gasto?.note || '').split(' · ').pop().trim();
+  if (!nome || !(gasto.amountCents > 0) || (gasto.parcelas || 1) > 1 || !/^\d{4}-\d{2}-\d{2}$/.test(gasto.date || '')) return null;
+  if (!CAT_ASSINATURA.has(gasto.categoryId) && !/\b(assinatura|mensalidade)\b/.test(norm(nome))) return null;
+  // já é compromisso? (o mesmo nome, ou o mesmo valor na mesma categoria)
+  const minhas = new Set(palavrasDoNome(nome));
+  const jaTem = compromissos.some(c => palavrasDoNome(c.nome).some(w => minhas.has(w))
+    || (c.categoryId === gasto.categoryId && c.valorCents === gasto.amountCents));
+  if (jaTem) return null;
+  const dia = Number(gasto.date.slice(8, 10));
+  const [a, m] = gasto.date.slice(0, 7).split('-').map(Number);
+  const prox = m === 12 ? `${a + 1}-01` : `${a}-${String(m + 1).padStart(2, '0')}`;
+  const meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  return {
+    texto: `${nome} tem cara de assinatura, e assinatura que cai no meio do mês é a que a gente esquece. Quer que eu ponha em 📅 Mês → Compromissos, ${formatar(gasto.amountCents)} todo dia ${dia}? Aí ela entra na previsão do mês e eu te lembro antes de cobrar. Começa em ${meses[Number(prox.slice(5)) - 1]}, porque a deste mês já está anotada.`,
+    acao: { tipo: 'criar_compromisso', nome: nome.slice(0, 60), valorCents: gasto.amountCents, dia, inicioMes: prox, categoryId: gasto.categoryId, accountId: gasto.accountId || null, vezes: null },
+  };
+}

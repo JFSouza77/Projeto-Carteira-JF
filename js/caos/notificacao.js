@@ -8,7 +8,7 @@ const MARCAS = [
   [/apple\.?com|itunes/, 'Apple'], [/amazon ?prime|amazonprime|primevideo/, 'Amazon Prime'], [/amazon|amzn/, 'Amazon'],
   [/patreon/, 'Patreon'], [/netflix/, 'Netflix'], [/spotify/, 'Spotify'], [/deviantart/, 'DeviantArt'],
   [/roblox/, 'Roblox'], [/hbo ?max|helphbomax|max\.com/, 'HBO Max'], [/disney/, 'Disney+'], [/youtube/, 'YouTube'],
-  [/google ?play|googleplay/, 'Google Play'], [/google ?one|googleone/, 'Google One'], [/google/, 'Google'], [/microsoft ?365|office ?365|ms ?365/, 'Microsoft 365'], [/microsoft|xbox/, 'Microsoft/Xbox'], [/icloud/, 'iCloud'],
+  [/google ?play|googleplay/, 'Google Play'], [/google ?one|googleone/, 'Google One'], [/google/, 'Google'], [/microsoft ?365|office ?365|ms ?365|microsoft ?36\b|microsoft\W+microsoft/, 'Microsoft 365'] /* 2.9.9.8.1 (JF, 14/12, notificação do C6: o banco corta o nome em "Microsoft*Microsoft 36") */, [/microsoft|xbox/, 'Microsoft/Xbox'], [/icloud/, 'iCloud'],
   [/playstation|sony ?interactive|psn/, 'PlayStation'], [/steam(games|powered)?\b/, 'Steam'], [/nintendo/, 'Nintendo'],
   [/epic ?games/, 'Epic Games'], [/ifood|ifd\*/, 'iFood'], [/uber ?eats/, 'Uber Eats'], [/uber/, 'Uber'],
   [/\b99 ?(app|pop|taxi|food)?\b|99app/, '99'], [/rappi/, 'Rappi'], [/shopee/, 'Shopee'],
@@ -46,7 +46,11 @@ export function limparNomeLoja(bruto) {
   // "SHOPEE *SHOPEEVIP", "UBER *TRIP": o que vem antes do * é a marca
   if (!via && /^[\w.\s]{2,20}\*/.test(loja)) {
     const antes = loja.slice(0, loja.indexOf('*')).trim();
-    if (MARCAS.some(([re]) => re.test(sem(antes)))) loja = antes; else loja = loja.slice(loja.indexOf('*') + 1).trim() || antes;
+    // 2.9.9.8.1 (JF, 14/12, C6: "Microsoft*Microsoft 36"): quando o nome inteiro já é uma marca mais certa (Microsoft 365),
+    // fica inteiro; só o pedaço antes do * dava "Microsoft/Xbox"
+    const inteira = MARCAS.find(([re]) => re.test(sem(loja).replace(/\*/g, ' ')));
+    if (inteira && inteira !== MARCAS.find(([re]) => re.test(sem(antes)))) loja = loja.replace(/\*/g, ' ');
+    else if (MARCAS.some(([re]) => re.test(sem(antes)))) loja = antes; else loja = loja.slice(loja.indexOf('*') + 1).trim() || antes;
   }
   // sem os espaços duplos (texto de notificação ou do print), o país e a cidade ficam grudados no fim
   let palavras = loja.split(/\s+/);

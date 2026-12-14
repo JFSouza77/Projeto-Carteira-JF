@@ -14,7 +14,7 @@ import * as db from '../db.js';
 import { nomeDoPrint, separarRepetidos, lugarDoLancamento } from '../extrato.js';
 import { falar, falaTerminou } from '../voz.js';
 import { fraseDoPrint, resumoDoPrint } from '../caos/ofertas.js';
-import { avisoDoPagamento, dicaDaCompra, notaDoPrint, pagamentoDoPrint } from '../caos/economia.js'; // 3.2.5: print de app
+import { avisoDoPagamento, dicaDaCompra, notaDoPrint, pagamentoDoPrint, propostaDeAssinatura } from '../caos/economia.js'; // 3.2.5: print de app
 import { ehRecusa, fatoDaRecusa, printRecusado } from '../caos/recusa.js'; // 3.3.0: compra recusada
 import { ehInvestimentoFeito } from '../caos/investimento.js'; // 2.8.5
 import { propostaDoCartao } from '../caos/cartao_print.js'; // 2.8.5.1
@@ -1147,6 +1147,10 @@ function proporVarios(itens, { legenda = '', fatura = false, baixa = false, imag
     texto: `Achei ${lista.length} ${lista.length === 1 ? 'gasto' : 'gastos'}${contaNome}, total ${formatBRL(total)}:\n${linhas}\n${jaTinha.trim() ? `${jaTinha.trim()}\n` : ''}Anoto ${lista.length === 1 ? 'esse' : 'todos'}?${baixa ? ' Li com pouca certeza, confere os valores.' : ''}${aviso}${semCartao} Se algum sair errado, dá pra corrigir no lápis depois.`,
     acao: { tipo: 'registrar_varios', itens: lista, imageId },
   });
+  // 2.9.9.8.1: assinatura no meio da lista também ganha a proposta de virar compromisso (no máximo 2, pra não encher)
+  for (const p of lista.map(x => propostaDeAssinatura(x, { compromissos: state.compromissos || [], formatar: formatBRL })).filter(Boolean).slice(0, 2)) {
+    addMsg({ de: 'caos', texto: p.texto, acao: p.acao });
+  }
   return;
 }
 
@@ -1371,6 +1375,8 @@ export async function fotoNoChat(arquivo, legenda = '') {
       const pagLeg = lerPagamento(pp.legenda, state.accounts);
       const pagPrint = lerPagamento(pp.print, state.accounts);
       const acao = { ...base, ...(pagLeg.forma || pagLeg.accountId ? pagLeg : pagPrint.forma || pagPrint.accountId ? pagPrint : pagLeg) };
+      // 2.9.9.8.1: assinatura não é parcelada: não pergunta "à vista ou parcelado?" (e a proposta do compromisso aparece)
+      if (acao.parcelas == null && propostaDeAssinatura(acao)) acao.parcelas = 1;
       // 2.9.9.8.1 (JF, 14/12: banco que manda 2 notificações pro mesmo gasto; não pode anotar 2 vezes): o mesmo valor, no
       // mesmo dia e na mesma loja já anotado não vira proposta nova. Se foi outra compra mesmo, a pessoa escreve no chat.
       const jaAnotado = separarRepetidos([acao], state.expenses).repetidos.length > 0;
@@ -1390,6 +1396,9 @@ export async function fotoNoChat(arquivo, legenda = '') {
       if (dicaPrint) addMsg({ de: 'caos', texto: dicaPrint, assunto: 'plano_economizar' });
       const avisoPag = avisoDoPagamento(r); // 2.9.9.8: cheque especial lido no print ganha o aviso dos juros
       if (avisoPag) addMsg({ de: 'caos', texto: avisoPag });
+      // 2.9.9.8.1 (JF, 14/12: "o Microsoft 365 vem no meio do mês e eu sempre esqueço"): assinatura vira compromisso
+      const assin = !segue.aguardar && propostaDeAssinatura({ ...acao, ...(segue.acao || {}) }, { compromissos: state.compromissos || [], formatar: formatBRL });
+      if (assin) addMsg({ de: 'caos', texto: assin.texto, acao: assin.acao });
       if (!segue.aguardar) perguntarAgendados([r], legenda); // 3.5.0 (com pergunta aberta, o agendamento espera)
     } else {
       if (await legendaComoGasto(img, legenda)) return;
