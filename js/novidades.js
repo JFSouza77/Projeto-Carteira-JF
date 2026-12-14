@@ -8,7 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.9.9 Alfa',
-    ate: '2.9.9.6',
+    ate: '2.9.9.7',
     data: '13/12/2026',
     nome: 'Estorno, Cofrinho e Carro',
     t: 'Saldo de app, gasto pago de dois jeitos, reembolso e cofrinho no print, e o básico do carro.',

@@ -233,7 +233,10 @@ export function textoCartaoDaLoja({ clube = false } = {}) {
  */
 export function pagamentoDoPrint(r, legenda = '') {
   const forma = { pix: 'pix', debito: 'debito', credito: 'credito', dinheiro: 'dinheiro' }[r?.forma] || '';
-  return { legenda: String(legenda || ''), print: `${forma} ${r?.pagamento || ''}`.trim() };
+  // 2.9.9.7 (JF, 14/12, notificação do Mercado Pago "Debitamos R$ 100,00 da sua conta"): no débito e no Pix, o banco do
+  // print (o logo do app) diz de qual conta saiu, quando o texto do pagamento não diz
+  const banco = ['debito', 'pix'].includes(forma) ? String(r?.banco || '').slice(0, 40) : '';
+  return { legenda: String(legenda || ''), print: `${forma} ${r?.pagamento || ''} ${banco}`.replace(/\s+/g, ' ').trim() };
 }
 
 /** 3.2.5: descrição do gasto lido num print de app: "iFood · Burger do Zé" (o app entra se não estiver no nome). */

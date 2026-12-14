@@ -221,7 +221,9 @@ export function assinaturasForaDoLugar(expenses = [], categorias = []) {
 
 /** 2.3.5.10: categoria pelo nome (loja, produto) pra UI usar no Lançar e no comprovante; null se não sabe. */
 export function categoriaPeloNome(texto, categorias) {
-  const t = norm(texto);
+  // 2.9.9.7 (JF, 14/12, print do Mercado Pago "Você pagou Postoleme"): nome de posto grudado ("Postoleme",
+  // "Postoipiranga") ganha o espaço pra cair em Transporte, como "Posto Leme"
+  const t = norm(texto).replace(/\bposto(?=[a-z]{3,})/g, 'posto ');
   return t ? acharCategoria(t, categorias)?.id || null : null;
 }
 

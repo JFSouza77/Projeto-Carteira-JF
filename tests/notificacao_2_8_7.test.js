@@ -89,3 +89,23 @@ test('Rapaz…: pula a linha e não chama a pessoa de novo', () => {
   assert.equal(ajeitarRapaz('Rapaz… criador, dia 11 é depois de amanhã'), 'Rapaz…\nDia 11 é depois de amanhã');
   assert.equal(ajeitarRapaz('Rapaz... meu brother, olha isso'), 'Rapaz…\nOlha isso');
 });
+
+// 2.9.9.7 (JF, 14/12, notificação do Mercado Pago na tela de bloqueio): "Você pagou <loja> / Debitamos R$ X da sua conta"
+// é gasto no débito; nome de posto grudado cai em Transporte; no print, o banco do app diz de qual conta saiu.
+test('notificação "Você pagou… Debitamos… da sua conta" vira gasto no débito', async () => {
+  const { categoriaPeloNome, lerPagamento } = await import('../js/caos/conversa.js');
+  const { pagamentoDoPrint } = await import('../js/caos/economia.js');
+  const { createAccount } = await import('../js/engine.js');
+  const n = lerNotificacao('Você pagou Postolua\nDebitamos R$ 45,50 da sua conta.', '2026-12-14');
+  assert.equal(n.valorCents, 4550);
+  assert.equal(n.forma, 'debito');
+  assert.equal(n.loja.nome, 'Postolua');
+  assert.equal(categoriaPeloNome('Postolua', cats), 'transporte');
+  assert.equal(categoriaPeloNome('Postagem', cats), null);
+  const mp = createAccount({ bank: 'Mercado Pago', balanceCents: 1000 }, { id: 'mp' });
+  const inter = createAccount({ bank: 'Inter', balanceCents: 1000 }, { id: 'inter' });
+  const pp = pagamentoDoPrint({ forma: 'debito', pagamento: 'Debitamos da sua conta', banco: 'Mercado Pago' });
+  assert.equal(lerPagamento(pp.print, [mp, inter]).accountId, 'mp');
+  // no crédito o banco do print não escolhe conta corrente
+  assert.doesNotMatch(pagamentoDoPrint({ forma: 'credito', pagamento: '', banco: 'Mercado Pago' }).print, /Mercado/);
+});
