@@ -8,6 +8,7 @@
 export const NOVIDADES = Object.freeze([
   {
     v: '2.9.9.8 Alfa',
+    ate: '2.9.9.8.1', // 2.9.9.8.1: aviso repetido do banco não vira gasto em dobro
     data: '14/12/2026',
     nome: 'Leitor de Prints',
     t: 'O C.A.O.S. lê melhor os prints: mais lojas, mais jeitos de pagar, e mostra quanto da IA já foi hoje.',
@@ -23,6 +24,7 @@ export const NOVIDADES = Object.freeze([
       '📚 Glossário de pagamento: 10 termos novos no Chat, como cheque, gift card, TED e pontos e milhas.',
       '💰 Cheque depositado: "depositei um cheque de 100" no Chat vira entrada, não gasto.',
       '🏦 Cartão pelo logo: no print do crédito, o banco do app escolhe o cartão certo.',
+      '🔁 Aviso em dobro: banco que manda 2 notificações pro mesmo gasto não vira gasto anotado 2 vezes.',
     ],
   },
   {

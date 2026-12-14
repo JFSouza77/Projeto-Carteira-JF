@@ -381,15 +381,24 @@ export function nomeDoPrint(nome) {
  * Prints que se sobrepõem (o fim de um é o começo do outro) e o que já foi anotado: separa o que é novo do que já
  * está lá (mesmo valor, mesmo dia, e o mesmo lugar ou a mesma conta). Devolve { novos, repetidos }. Pura.
  */
+// 2.9.9.8.1: palavras que dizem o tipo da loja, não qual loja é
+const TIPO_DE_LOJA = /^(padaria|panificadora|posto|auto|farmacia|drogaria|restaurante|lanchonete|pizzaria|supermercado|supermercados|mercado|mercadinho|loja|lojas|acougue|conveniencia|comercio|comercial|distribuidora|bar)$/;
 export function separarRepetidos(lista, expenses = []) {
   const novos = [], repetidos = [], usados = new Set();
+  // 2.9.9.8.1 (JF, 14/12: banco que manda 2 avisos pro mesmo gasto, um com o nome em maiúsculas e outro não): o app na frente da nota ("Banco · Padaria…") sai, e palavra de tipo de loja (padaria, posto…) não decide
+  // sozinha: "Padaria Pão Quente" e "Padaria Sabor da Vila" no mesmo valor e dia são duas compras.
+  const semApp = t => String(t || '').split(' · ').pop();
   const mesmoLugar = (a, b) => {
-    const x = lugarDoLancamento(a), y = lugarDoLancamento(b);
+    const x = lugarDoLancamento(semApp(a)), y = lugarDoLancamento(semApp(b));
     if (!x || !y) return false;
+    if (x === y) return true;
     // o começo do nome é que diz a loja (o fim costuma ser a cidade: duas lojas de Vila Velha não são a mesma)
     const ini = t => t.split(' ').slice(0, 2).filter(w => w.length >= 4);
+    const nucleo = t => { const w = t.split(' ').slice(0, 3).filter(p => p.length >= 4 && !TIPO_DE_LOJA.test(p)); return w.length ? w.slice(0, 1) : null; };
+    const nx = nucleo(x), ny = nucleo(y);
+    if (nx && ny) return nx[0] === ny[0];
     const py = new Set(ini(y));
-    return x === y || ini(x).some(w => py.has(w));
+    return ini(x).some(w => py.has(w));
   };
   for (const it of lista) {
     const igualNaLista = novos.find(n => n.amountCents === it.amountCents && n.date === it.date && mesmoLugar(n.note, it.note));

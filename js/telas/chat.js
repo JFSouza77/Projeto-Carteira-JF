@@ -1371,6 +1371,13 @@ export async function fotoNoChat(arquivo, legenda = '') {
       const pagLeg = lerPagamento(pp.legenda, state.accounts);
       const pagPrint = lerPagamento(pp.print, state.accounts);
       const acao = { ...base, ...(pagLeg.forma || pagLeg.accountId ? pagLeg : pagPrint.forma || pagPrint.accountId ? pagPrint : pagLeg) };
+      // 2.9.9.8.1 (JF, 14/12: banco que manda 2 notificações pro mesmo gasto; não pode anotar 2 vezes): o mesmo valor, no
+      // mesmo dia e na mesma loja já anotado não vira proposta nova. Se foi outra compra mesmo, a pessoa escreve no chat.
+      const jaAnotado = separarRepetidos([acao], state.expenses).repetidos.length > 0;
+      if (jaAnotado) {
+        addMsg({ de: 'caos', ia: true, texto: `${leitura} Esse eu já tenho anotado: ${nota || cat.name}, ${formatBRL(r.valor_centavos)}, no mesmo dia. Banco que manda 2 avisos pro mesmo gasto (tem banco que faz isso) não me pega: não anoto de novo. Se foi outra compra mesmo, me escreve, tipo "gastei ${formatBRL(r.valor_centavos).replace('R$', '').trim()} ${nota ? `na ${nota}` : 'de novo'}".` });
+        return;
+      }
       // 3.2.5: compra numa rede ou app com cartão/clube/cupom ganha a dica de economia (a mesma do Chat e do Lançar)
       const dicaPrint = dicaDaCompra({ texto: nota, accountId: acao.accountId, expenses: state.expenses, accounts: state.accounts, data: base.date, seed: r.valor_centavos });
       const segue = state.accounts.length ? seguirPagamento(acao, dados()) : { acao: base };
