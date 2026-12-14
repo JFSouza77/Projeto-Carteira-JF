@@ -19,6 +19,9 @@ Regras de convivência:
 - Acabou o limite: ele avisa com bom humor, indica outro chat (ChatGPT, Gemini, Copilot, Claude, DeepSeek, Grok) e dá
   o caminho das pedras (`CAMINHO_PLANO`). Nunca deixa a pessoa na mão.
 - O criador (selo da conta) não tem esses limites, como no resto da IA.
+- **Uso do dia à vista (JF, 14/12):** 20 usos por dia, fotos e conversa juntas, virando à meia-noite de Brasília. O app
+  mostra em Ajustes → IA online, avisa no Chat quando faltam 5 e 1, e responde "quantas fotos posso mandar?". Detalhes em
+  `docs/Leitura_de_Prints.md`.
 - "O que você pode pesquisar?" no Chat mostra este resumo pra pessoa (`TEXTO_LIMITES_PESQUISA`).
 
 ## Viagem (JF, 17/11): ele te leva pra pescar

@@ -8,7 +8,7 @@ const MARCAS = [
   [/apple\.?com|itunes/, 'Apple'], [/amazon ?prime|amazonprime|primevideo/, 'Amazon Prime'], [/amazon|amzn/, 'Amazon'],
   [/patreon/, 'Patreon'], [/netflix/, 'Netflix'], [/spotify/, 'Spotify'], [/deviantart/, 'DeviantArt'],
   [/roblox/, 'Roblox'], [/hbo ?max|helphbomax|max\.com/, 'HBO Max'], [/disney/, 'Disney+'], [/youtube/, 'YouTube'],
-  [/google ?play|googleplay/, 'Google Play'], [/google/, 'Google'], [/microsoft|xbox/, 'Microsoft/Xbox'],
+  [/google ?play|googleplay/, 'Google Play'], [/google ?one|googleone/, 'Google One'], [/google/, 'Google'], [/microsoft ?365|office ?365|ms ?365/, 'Microsoft 365'], [/microsoft|xbox/, 'Microsoft/Xbox'], [/icloud/, 'iCloud'],
   [/playstation|sony ?interactive|psn/, 'PlayStation'], [/steam(games|powered)?\b/, 'Steam'], [/nintendo/, 'Nintendo'],
   [/epic ?games/, 'Epic Games'], [/ifood|ifd\*/, 'iFood'], [/uber ?eats/, 'Uber Eats'], [/uber/, 'Uber'],
   [/\b99 ?(app|pop|taxi|food)?\b|99app/, '99'], [/rappi/, 'Rappi'], [/shopee/, 'Shopee'],
@@ -141,7 +141,7 @@ const CATEGORIA_DA_MARCA = {
   // 2.8.8 (JF, 10/12: "DeviantArt, Patreon… não são streaming"): cada uma na sua casa da família Assinaturas
   streaming: ['Amazon Prime', 'Netflix', 'Spotify', 'HBO Max', 'Disney+', 'YouTube', 'Deezer', 'Globoplay', 'Paramount+', 'Crunchyroll'],
   criadores: ['Patreon', 'DeviantArt', 'Twitch'],
-  'servicos-online': ['OpenAI', 'Anthropic', 'Canva', 'Adobe'],
+  'servicos-online': ['OpenAI', 'Anthropic', 'Canva', 'Adobe', 'Google One', 'Microsoft 365', 'iCloud'], // 2.9.9.8: Google One e Microsoft 365 não são jogo
   jogos: ['Roblox', 'Steam', 'Microsoft/Xbox', 'PlayStation', 'Nintendo', 'Epic Games', 'Google Play'],
   delivery: ['iFood', 'Uber Eats', 'Rappi'],
   transporte: ['Uber', '99'],

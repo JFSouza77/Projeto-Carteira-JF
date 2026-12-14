@@ -232,11 +232,27 @@ export function textoCartaoDaLoja({ clube = false } = {}) {
  * o lerPagamento entende. A legenda da pessoa manda mais que o print. Pura.
  */
 export function pagamentoDoPrint(r, legenda = '') {
-  const forma = { pix: 'pix', debito: 'debito', credito: 'credito', dinheiro: 'dinheiro' }[r?.forma] || '';
-  // 2.9.9.7 (JF, 14/12, notificação do Mercado Pago "Debitamos R$ 100,00 da sua conta"): no débito e no Pix, o banco do
-  // print (o logo do app) diz de qual conta saiu, quando o texto do pagamento não diz
-  const banco = ['debito', 'pix'].includes(forma) ? String(r?.banco || '').slice(0, 40) : '';
+  // 2.9.9.8 (JF, 14/12: "cartão, Pix, crédito, débito, cheque especial, cheque… saldo de banco, saldo de aplicativo"):
+  // o app tem 4 formas (dinheiro, Pix, débito, crédito). Saldo de app, vale, boleto e cheque saem de uma conta: débito,
+  // e o texto do pagamento ("Uber Cash", "Vale-refeição Alelo") é que escolhe qual conta
+  const txt = String(r?.pagamento || '');
+  const forma = { pix: 'pix', debito: 'debito', credito: 'credito', dinheiro: 'dinheiro', saldo_app: 'debito', vale: 'debito', boleto: 'debito', cheque: 'debito', cheque_especial: 'debito' }[r?.forma]
+    || (/\b(boleto|cheque)\b/i.test(txt) ? 'debito' : '');
+  // 2.9.9.7 (JF, 14/12, notificação do Mercado Pago "Debitamos R$ 100,00 da sua conta"): o banco do print (o logo do
+  // app) diz de qual conta saiu, quando o texto do pagamento não diz. 2.9.9.8: no crédito também (escolhe o cartão)
+  const banco = ['debito', 'pix', 'credito'].includes(forma) ? String(r?.banco || '').slice(0, 40) : '';
   return { legenda: String(legenda || ''), print: `${forma} ${r?.pagamento || ''} ${banco}`.replace(/\s+/g, ' ').trim() };
+}
+
+/**
+ * 2.9.9.8 (JF, 14/12: "cheque especial, cheque sem fundo"): o que o print diz do pagamento que merece um aviso.
+ * Cheque especial: o gasto entrou, mas a conta ficou no negativo e os juros correm todo dia. Pura; null se nada.
+ */
+export function avisoDoPagamento(r) {
+  const t = norm(`${r?.forma || ''} ${r?.pagamento || ''} ${r?.resumo || ''}`);
+  if (/cheque[ _]especial|limite da conta|saldo negativo|conta negativa/.test(t)) return 'Esse saiu do cheque especial (a conta ficou no negativo). Os juros do cheque especial estão entre os mais caros do banco e correm todo dia: vale cobrir o negativo o quanto antes.';
+  if (/cheque (devolvido|sem fundo)|sem fundos/.test(t)) return 'Cheque devolvido não é gasto: o dinheiro não saiu. Mas o banco cobra tarifa e o nome pode ir pro cadastro de cheque sem fundo (CCF). Vale acertar com quem recebeu.';
+  return null;
 }
 
 /** 3.2.5: descrição do gasto lido num print de app: "iFood · Burger do Zé" (o app entra se não estiver no nome). */

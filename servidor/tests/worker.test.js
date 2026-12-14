@@ -375,3 +375,26 @@ test('emoção do momento vai pro tom da IA (JF, 16/11), e só nome de emoção 
   }
 });
 
+
+// 2.9.9.8 (JF, 14/12: "quantas fotos eles podem enviar por dia? o próprio aplicativo poderia informar"): cada resposta
+// da IA leva o uso do dia, foto conta no mesmo total e /ia/uso mostra sem gastar
+test('uso do dia: resposta leva o uso, foto conta junto e /ia/uso não gasta', async () => {
+  const api = simularAPI({ texto: 'Essa é a fatura.' });
+  try {
+    const env = { ...envBase(), IA_LIMITE_DIA: '3' };
+    const j1 = await (await worker.fetch(req('/ia/perguntar', { pergunta: 'oi' }), env)).json();
+    assert.deepEqual(j1.uso, { criador: false, usados: 1, limite: 3, fotos: 0, renova: '00:00' });
+    const j2 = await (await worker.fetch(req('/ia/explicar', { imagem: 'aGVsbG8=', tipo: 'image/png' }), env)).json();
+    assert.equal(j2.uso.usados, 2);
+    assert.equal(j2.uso.fotos, 1);
+    const u = await (await worker.fetch(req('/ia/uso'), env)).json();
+    assert.deepEqual(u, { criador: false, usados: 2, limite: 3, fotos: 1, renova: '00:00' });
+    assert.equal((await (await worker.fetch(req('/ia/uso'), env)).json()).usados, 2); // olhar não gasta
+    await worker.fetch(req('/ia/perguntar', { pergunta: 'oi 2' }), env);
+    const r = await worker.fetch(req('/ia/perguntar', { pergunta: 'oi 3' }), env);
+    assert.equal(r.status, 429);
+    assert.match((await r.json()).erro, /meia-noite/);
+  } finally {
+    api.restaurar();
+  }
+});

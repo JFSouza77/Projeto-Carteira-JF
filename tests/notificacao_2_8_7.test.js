@@ -106,6 +106,7 @@ test('notificação "Você pagou… Debitamos… da sua conta" vira gasto no dé
   const inter = createAccount({ bank: 'Inter', balanceCents: 1000 }, { id: 'inter' });
   const pp = pagamentoDoPrint({ forma: 'debito', pagamento: 'Debitamos da sua conta', banco: 'Mercado Pago' });
   assert.equal(lerPagamento(pp.print, [mp, inter]).accountId, 'mp');
-  // no crédito o banco do print não escolhe conta corrente
-  assert.doesNotMatch(pagamentoDoPrint({ forma: 'credito', pagamento: '', banco: 'Mercado Pago' }).print, /Mercado/);
+  // no crédito o banco do print não escolhe conta corrente. 2.9.9.8: o banco entra no crédito pra achar o CARTÃO dele;
+  // sem cartão desse banco, fica sem conta (nunca cai na corrente)
+  assert.equal(lerPagamento(pagamentoDoPrint({ forma: 'credito', pagamento: '', banco: 'Mercado Pago' }).print, [mp, inter]).accountId, undefined);
 });

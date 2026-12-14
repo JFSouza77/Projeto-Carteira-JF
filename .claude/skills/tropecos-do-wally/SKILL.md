@@ -61,6 +61,8 @@ conferir antes de publicar. Erro que se repetir entra aqui (com a data). O Code 
 - [ ] Coisa visual: tirar print e **olhar** antes de dizer que está pronto.
 - [ ] **Celular fraco** (JF, 08/12): animação ou avatar novo medido no Chromium com a CPU 4x mais lenta (perto de 60
       quadros por segundo, nunca abaixo de 30) na abertura, no Início e no Chat.
+- [ ] **Arquivo novo de teste: conferir antes se o nome já existe** (`ls tests | grep nome`). Em 14/12 o `tests/uso_ia.test.js`
+      foi sobrescrito sem querer; o total de testes caiu de 796 pra 794 e foi isso que denunciou. Conferir o `# tests N` antes e depois.
 - [ ] Só dizer "passou" depois de **ver a última linha do teste** (`# pass N` / `# fail 0`), nunca pelo começo da saída.
 
 ## 5. Git, segurança e dados

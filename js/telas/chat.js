@@ -14,7 +14,7 @@ import * as db from '../db.js';
 import { nomeDoPrint, separarRepetidos, lugarDoLancamento } from '../extrato.js';
 import { falar, falaTerminou } from '../voz.js';
 import { fraseDoPrint, resumoDoPrint } from '../caos/ofertas.js';
-import { dicaDaCompra, notaDoPrint, pagamentoDoPrint } from '../caos/economia.js'; // 3.2.5: print de app
+import { avisoDoPagamento, dicaDaCompra, notaDoPrint, pagamentoDoPrint } from '../caos/economia.js'; // 3.2.5: print de app
 import { ehRecusa, fatoDaRecusa, printRecusado } from '../caos/recusa.js'; // 3.3.0: compra recusada
 import { ehInvestimentoFeito } from '../caos/investimento.js'; // 2.8.5
 import { propostaDoCartao } from '../caos/cartao_print.js'; // 2.8.5.1
@@ -179,6 +179,19 @@ export async function usoDaIAHoje() {
   const u = await db.getMeta('iaUso', null).catch(() => null);
   return u && u.dia === toISODate() ? u : { dia: toISODate(), n: 0 };
 }
+
+// 2.9.9.8 (JF, 14/12: "o próprio aplicativo poderia informar… por hoje você acabou enviando muitas fotos… seu timer reseta
+// amanhã no horário tal"; "não significa que eu quero limitar"): quando faltam 5, falta 1 e no último uso do dia, o
+// C.A.O.S. avisa uma vez, depois da resposta. Quando o servidor já recusou (429), a própria mensagem de erro explica.
+const avisosDeUso = new Set();
+ia.aoMudarUso((u, contou) => {
+  const el = $('#ai-uso-dia');
+  if (el) el.textContent = ia.textoUsoDia(u);
+  const a = contou && !u.esgotou && ia.avisoDeUso(u); // só olhar o uso em Ajustes não gera aviso
+  if (!a || avisosDeUso.has(`${u.dia}:${a.chave}`)) return;
+  avisosDeUso.add(`${u.dia}:${a.chave}`);
+  setTimeout(() => addMsg({ de: 'caos', texto: a.texto }), 1500);
+});
 
 // 2.1.3.1 (GPT, 16/11): conta o uso do mês (aparelho × IA online × memória) pra ver onde vai o crédito
 async function anotarUso(tipo) {
@@ -1368,6 +1381,8 @@ export async function fotoNoChat(arquivo, legenda = '') {
         addMsg({ de: 'caos', ia: true, texto: `${leitura} Anoto?`, acao: segue.acao });
       }
       if (dicaPrint) addMsg({ de: 'caos', texto: dicaPrint, assunto: 'plano_economizar' });
+      const avisoPag = avisoDoPagamento(r); // 2.9.9.8: cheque especial lido no print ganha o aviso dos juros
+      if (avisoPag) addMsg({ de: 'caos', texto: avisoPag });
       if (!segue.aguardar) perguntarAgendados([r], legenda); // 3.5.0 (com pergunta aberta, o agendamento espera)
     } else {
       if (await legendaComoGasto(img, legenda)) return;

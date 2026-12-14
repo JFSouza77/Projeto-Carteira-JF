@@ -16,6 +16,47 @@ const TEMPO_MS = 45_000;
 let tokenCriador = null;
 export function definirCriador(token) { tokenCriador = token || null; }
 
+// 2.9.9.8 (JF, 14/12: "quantas fotos eles podem enviar por dia? o próprio aplicativo poderia informar… seu timer reseta
+// amanhã no horário tal"): o servidor devolve o uso do dia em cada resposta da IA; o app guarda o último e avisa quem ouve.
+let ultimoUso = null;
+const ouvintesUso = new Set();
+function guardarUso(uso, contou = false) { // contou: veio de um uso de verdade (não de só olhar)
+  ultimoUso = { ...uso, dia: new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10) };
+  for (const f of ouvintesUso) { try { f(ultimoUso, contou); } catch { /* quem ouve não derruba a chamada */ } }
+}
+export function aoMudarUso(f) { ouvintesUso.add(f); return () => ouvintesUso.delete(f); }
+/** O último uso do dia que o servidor contou (null se ainda não teve chamada hoje). */
+export function usoAtual() {
+  const hoje = new Date(Date.now() - 3 * 3600_000).toISOString().slice(0, 10);
+  return ultimoUso && ultimoUso.dia === hoje ? ultimoUso : null;
+}
+/** GET /ia/uso: quanto já foi hoje, sem gastar. */
+export async function usoDoDia(base) {
+  const j = await chamar(base, '/ia/uso');
+  guardarUso(j);
+  return ultimoUso;
+}
+/** "Hoje: 5 de 20 usos da IA (2 fotos). Renova à meia-noite." Pura. */
+export function textoUsoDia(uso) {
+  if (!uso) return '';
+  if (uso.criador) return 'Hoje: sem limite de IA (conta de criador).';
+  if (uso.esgotou && !(uso.limite > 0)) return 'Os usos da IA de hoje acabaram. Renova à meia-noite (horário de Brasília).';
+  const fotos = uso.fotos ? ` (${uso.fotos} ${uso.fotos === 1 ? 'foto' : 'fotos'})` : '';
+  return `Hoje: ${uso.usados} de ${uso.limite} usos da IA${fotos}. Conversa e foto contam juntas. Renova à meia-noite (horário de Brasília).`;
+}
+/**
+ * 2.9.9.8: aviso de quando o uso do dia aperta (faltam 5, falta 1, acabou). Não é bronca: a IA lê foto pagando crédito.
+ * Devolve { chave, texto } ou null. Pura.
+ */
+export function avisoDeUso(uso) {
+  if (!uso || uso.criador || !(uso.limite > 0)) return null;
+  const falta = Math.max(0, uso.limite - uso.usados);
+  if (falta === 0) return { chave: 'acabou', texto: `Esse foi o último uso da IA de hoje (${uso.limite} por dia, conversa e fotos juntas). Ler foto gasta crédito, por isso tem esse limite. Renova à meia-noite. Até lá, o que eu sei sozinho continua: é só escrever o gasto, tipo "gastei 30 no mercado no Pix".` };
+  if (falta === 1) return { chave: 'falta1', texto: 'Só mais 1 uso da IA hoje (foto ou pergunta). Renova à meia-noite.' };
+  if (falta === 5) return { chave: 'falta5', texto: `Aviso rápido: hoje já foram ${uso.usados} de ${uso.limite} usos da IA${uso.fotos ? `, ${uso.fotos} de foto` : ''}. Faltam 5 até a meia-noite. Pra economizar, dá pra mandar várias compras num print só ou escrever o gasto.` };
+  return null;
+}
+
 async function chamar(base, rota, corpo) {
   if (!base) throw new Error('Configure o endereço do servidor em Ajustes → IA online.');
   const ctrl = new AbortController();
@@ -28,7 +69,9 @@ async function chamar(base, rota, corpo) {
       signal: ctrl.signal,
     });
     const j = await r.json().catch(() => ({}));
+    if (r.status === 429 && /meia-noite/.test(j.erro || '')) guardarUso({ ...(ultimoUso || {}), criador: false, esgotou: true, ...(ultimoUso?.limite ? { usados: ultimoUso.limite } : {}) });
     if (!r.ok) throw new Error(j.erro || `O servidor respondeu ${r.status}.`);
+    if (j.uso && typeof j.uso === 'object') guardarUso(j.uso, true);
     return j;
   } catch (e) {
     if (e.name === 'AbortError') throw new Error('O servidor demorou demais. Tenta de novo.');
