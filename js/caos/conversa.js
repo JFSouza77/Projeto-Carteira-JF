@@ -23,7 +23,7 @@ import { lerNotificacao, notaDaLoja, categoriaDaMarca } from './notificacao.js';
 import { lerAtalho, responderAtalho } from './atalhos.js'; // 2.8.7: atalhos do Chat (jeito C6 Assistant)
 import { ehInvestimentoFeito, lerInvestimento, descreverInvestimento, rendeMesEstimado } from './investimento.js'; // 2.8.5
 import { CRIPTOS, criptoDoTexto, criptoPorSimbolo, textoQuantidade, textoVar } from '../criptomoedas.js'; // 2.9.0
-import { dicaDaCompra, textoCartaoDaLoja, textoClubeDoApp, redeDoTexto, usoDaRede, resumoClubes, assuntoDaDica } from './economia.js';
+import { dicaDaCompra, textoCartaoDaLoja, textoClubeDoApp, redeDoTexto, usoDaRede, resumoClubes, assuntoDaDica, propostaDeAssinatura } from './economia.js';
 
 const GLOSSARIO_POR_TERMO = new Map(GLOSSARIO.map(g => [g.termo, g]));
 import { textoTendencia, quandoFoi, mercadoVelho, MOEDAS } from '../mercado.js';
@@ -129,7 +129,7 @@ const SINONIMOS = {
     'youtube premium', 'star plus', 'telecine', 'assinatura de filme', 'youtube music', 'apple music', 'tidal', 'mubi'],
   'assin-jogos': ['assinaturas de jogos', 'game pass', 'xbox game pass', 'gamepass', 'ps plus', 'playstation plus', 'psn plus', 'nintendo switch online', 'switch online',
     'ea play', 'ubisoft plus', 'roblox premium', 'apple arcade', 'geforce now', 'xbox cloud', 'assinatura de jogo', 'assinatura do game', 'assinatura de game'],
-  'servicos-online': ['apps e servicos online', 'icloud', 'google one', 'dropbox', 'microsoft 365', 'office 365', 'onedrive', 'chatgpt', 'chat gpt', 'openai', 'claude pro',
+  'servicos-online': ['apps e servicos online', 'icloud', 'google one', 'dropbox', 'microsoft 365', 'office 365', 'microsoft 36', 'microsoft microsoft', /* 2.9.9.8.1: o C6 corta em "Microsoft*Microsoft 36" */ 'onedrive', 'chatgpt', 'chat gpt', 'openai', 'claude pro',
     'gemini advanced', 'canva', 'adobe', 'photoshop', 'lightroom', 'duolingo', 'notion', 'capcut', 'vpn', 'nordvpn', 'assinatura de app', 'app pago', 'armazenamento na nuvem'],
   criadores: ['criadores e comunidades', 'patreon', 'deviantart', 'deviant art', 'apoia se', 'apoiase', 'catarse', 'substack', 'membro do canal', 'membro do youtube',
     'sub na twitch', 'sub da twitch', 'twitch', 'discord nitro', 'padrim', 'ko fi', 'kofi', 'buy me a coffee', 'onlyfans', 'privacy'],
@@ -238,7 +238,8 @@ export function assinaturasForaDoLugar(expenses = [], categorias = []) {
 export function categoriaPeloNome(texto, categorias) {
   // 2.9.9.7 (JF, 14/12, print do Mercado Pago "Você pagou Postoleme"): nome de posto grudado ("Postoleme",
   // "Postoipiranga") ganha o espaço pra cair em Transporte, como "Posto Leme"
-  const t = norm(texto).replace(/\bposto(?=[a-z]{3,})/g, 'posto ');
+  // 2.9.9.8.1: o * da maquininha ("MICROSOFT*MICROSOFT 36") separa palavras
+  const t = norm(texto).replace(/\*/g, ' ').replace(/\s+/g, ' ').trim().replace(/\bposto(?=[a-z]{3,})/g, 'posto ');
   if (!t) return null;
   const achou = acharCategoria(t, categorias)?.id;
   if (achou) return achou;
@@ -3577,6 +3578,9 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
         `Vai em ${cat?.name || 'Outros'}${conta ? `, no ${accountLabel(conta)}` : ''}.`,
         n.loja.internacional ? 'Compra lá fora: o banco costuma lançar o IOF (3,5%) separado, na fatura. Quando aparecer, me manda que eu anoto também.' : '',
         jaTem ? `Ah: já tem um gasto de ${formatBRL(n.valorCents)} nesse dia (${jaTem.note || 'sem descrição'}). Se for o mesmo, não confirma.` : '',
+        // 2.9.9.8.1 (JF, 14/12: assinatura do meio do mês que ele sempre esquece)
+        propostaDeAssinatura({ amountCents: n.valorCents, categoryId: catId, date: data, note: nome, parcelas: n.parcelas || 1 }, { compromissos: dados.compromissos || [], formatar: formatBRL })
+          ? `${nome} tem cara de assinatura: depois de confirmar, cadastra em 📅 Mês → Compromissos (todo dia ${Number(data.slice(8, 10))}) que eu te lembro antes de cobrar e ela entra na previsão.` : '',
         'Confirma aí embaixo?',
       ];
       return { fato: partes.filter(Boolean).join(' '), cru: true, sugestoes: [],
