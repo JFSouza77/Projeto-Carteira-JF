@@ -98,10 +98,13 @@ export function lerNotificacao(texto, hoje) {
   const t = String(texto || '').replace(/\s*\n\s*/g, ' ').trim();
   const n = sem(t);
   if (t.length < 20 || t.length > 600) return null;
-  const compra = /\bcompra\b|\btransacao\b|\bpagamento\b/.test(n);
+  // 2.9.9.7 (JF, 14/12, Mercado Pago: "Você pagou Postoleme / Debitamos R$ 100,00 da sua conta."): "você pagou" e
+  // "debitamos" também são compra feita (no débito)
+  const pagou = /\bvoce pagou\b/.test(n) || /\b(debitamos|foi debitad[oa]|debitado)\b/.test(n);
+  const compra = /\bcompra\b|\btransacao\b|\bpagamento\b/.test(n) || pagou;
   const pix = /\bpix\b/.test(n) && /\b(enviad|realizad|feito|pagamento)/.test(n) && !/receb/.test(n);
   if (!compra && !pix) return null;
-  if (!/\b(aprovad|realizad|autorizad|efetuad|confirmad|enviad|feit[oa]|recusad|negad|nao autorizad|nao aprovad)/.test(n)) return null;
+  if (!pagou && !/\b(aprovad|realizad|autorizad|efetuad|confirmad|enviad|feit[oa]|recusad|negad|nao autorizad|nao aprovad)/.test(n)) return null;
   const v = t.match(/R\$\s?(\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2}|\d+)/);
   if (!v) return null;
   const valorCents = reais(v[1]);
@@ -117,12 +120,13 @@ export function lerNotificacao(texto, hoje) {
   const h = t.match(/\b(\d{1,2})[:h](\d{2})\b/);
   const hora = h && Number(h[1]) < 24 ? `${h[1].padStart(2, '0')}:${h[2]}` : '';
   const fin = n.match(/final\s*(?:de\s*)?(\d{4})/);
-  const forma = pix ? 'pix' : /\bdebito\b/.test(n) ? 'debito' : /\bcredito\b|\bcartao\b/.test(n) ? 'credito' : '';
+  const forma = pix ? 'pix' : /\bdebito\b|\bdebitamos\b|\bdebitad[oa]\b/.test(n) ? 'debito' : /\bcredito\b|\bcartao\b/.test(n) ? 'credito' : '';
   // onde: "em LOJA, foi aprovada" / "em LOJA." / "APROVADA em LOJA para o cartão" / "para FULANO" (Pix)
   let lugar = '';
   const ems = [...t.matchAll(/\bem\s+(?!\d{1,2}\/)([^,;]+?)(?=,|;|\s+foi\b|\s+para o\b|\s+no cart|\s+com o cart|\s+às\b|\s+as\b\s+\d|\.\s|\.$|$)/gi)].map(m => m[1].trim())
     .filter(x => !/^(R\$|\d{1,2}\/|seu cart|sua conta|\d{1,2}x\b)/i.test(x) && !/^(\d+ ?vezes|parcelas?)$/i.test(x));
   if (ems.length) lugar = ems[ems.length - 1];
+  if (!lugar && /\bvoce pagou\b/.test(n)) { const p = t.match(/\bpagou\s+(?:a |o |em )?([^,.;\n]+?)(?=\s+debitamos\b|\s+no valor|\s+R\$|,|\.|;|$)/i); if (p) lugar = p[1].trim(); }
   if (!lugar && pix) { const p = t.match(/\bpara\s+([^,.;]+?)(?=,|\.|;|\s+foi\b|\s+no valor|$)/i); if (p) lugar = p[1].trim(); }
   if (!lugar) { const s = t.match(/R\$\s?[\d.,]+\s+(?:-\s+)?([A-Z0-9*][A-Z0-9 *.&'/-]{2,40})/); if (s) lugar = s[1].trim(); }
   const recusada = /\b(recusad|negad|nao autorizad|nao aprovad|cancelad)/.test(n);
