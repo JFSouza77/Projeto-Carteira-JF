@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.9.9.9.9 Alfa | 15/12/2026 | Apple Pay (JF, 15/12, recibo da Uber "Apple Pay Visa ••••1234"): carteira do celular pergunta só "crédito ou débito?" (nunca Pix nem dinheiro); com o final já guardado, vai direto pro cartão; corrida e pedido em app não perguntam "à vista ou parcelado?"; "Teste, De qual banco saiu?" virou "de" (C.A.O.S. 3.9.1) |
 | 2.9.9.9.8 Alfa | 15/12/2026 | Cartão sem dizer qual (JF, 15/12: o aviso "Cartão C6 Mastercard" não diz se foi crédito, débito ou Pix): print que diz só "cartão" pergunta a forma em vez de chutar crédito, e o banco do print escolhe a conta depois; na leva de vários prints, avisa (C.A.O.S. 3.9.0) |
 | 2.9.9.9.7 Alfa | 15/12/2026 | Legenda do print (JF, 15/12, notificação do cartão de um estacionamento com a legenda "Estacionamento do Shopping Vitória"): a legenda que conta o gasto manda na categoria (Transporte, não Outros), entra na nota junto da loja e puxa a dica do SV Privilège (C.A.O.S. 3.8.9) |
 | 2.9.9.9.6 Alfa | 15/12/2026 | Parcela do seguro e clubes (JF, 15/12: "primeira parcela do seguro, 15ª parcela do seguro, o seguro está quitado"; "se existe clube… ele pode sugerir, mas sem prometer nada"): o número da parcela não vira valor, a parcela lança o compromisso certo, a última e o "está quitado" encerram o compromisso; dicas do SV Privilège, Shopping Vila Velha, Praia da Costa, Mestre Álvaro, Moxuara e das tags Sem Parar, ConectCar, Veloe e Taggy, sem preço (C.A.O.S. 3.8.8) |

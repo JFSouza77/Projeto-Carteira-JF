@@ -1452,6 +1452,11 @@ export async function fotoNoChat(arquivo, legenda = '') {
       if (!acao.final && pagPrint.final) acao.final = pagPrint.final;
       // 2.9.9.9.8 (JF, 15/12: "Cartão C6" sem dizer crédito, débito ou Pix): pergunta a forma; o banco do print fica de dica
       if (pp.semTipo && !acao.forma && !acao.accountId && pp.print) acao.bancoDica = pp.print;
+      // 2.9.9.9.9 (JF, 15/12, recibo da Uber "Apple Pay Visa ••••1234"): carteira do celular é cartão, nunca Pix nem
+      // dinheiro: pergunta só "crédito ou débito?"
+      if (pp.semTipo && !acao.forma && !acao.accountId && /\b(apple|google|samsung) ?pay\b/i.test(r.pagamento || '')) acao.forma = 'cartao';
+      // 2.9.9.9.9: corrida e pedido em app (Uber, 99, iFood) não se parcela: não pergunta "à vista ou parcelado?"
+      if (r.tipo === 'app' && acao.parcelas == null && nParc <= 1) acao.parcelas = 1;
       // 2.9.9.8.1: assinatura não é parcelada: não pergunta "à vista ou parcelado?" (e a proposta do compromisso aparece)
       if (acao.parcelas == null && propostaDeAssinatura(acao)) acao.parcelas = 1;
       if (nParc > 1) { acao.parcelas = nParc; acao.forma = 'credito'; acao.limiteModo = acao.limiteModo || 'total'; if (jurosDoPrint(r)) acao.juros = jurosDoPrint(r); } // 2.9.9.8.2: parcelado lido no print
