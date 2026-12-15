@@ -14,7 +14,7 @@ import * as db from '../db.js';
 import { nomeDoPrint, separarRepetidos, lugarDoLancamento } from '../extrato.js';
 import { falar, falaTerminou } from '../voz.js';
 import { fraseDoPrint, resumoDoPrint } from '../caos/ofertas.js';
-import { avisoDoPagamento, dicaDaCompra, jurosDoPrint, lojaOnline, notaComProduto, notaDoPrint, pagamentoDoPrint, parcelasDoPrint, propostaDeAssinatura } from '../caos/economia.js'; // 3.2.5: print de app
+import { avisoDoPagamento, descricaoDaLegenda, dicaDaCompra, jurosDoPrint, lojaOnline, notaComProduto, notaDoPrint, pagamentoDoPrint, parcelasDoPrint, propostaDeAssinatura } from '../caos/economia.js'; // 3.2.5: print de app
 import { ehRecusa, fatoDaRecusa, printRecusado } from '../caos/recusa.js'; // 3.3.0: compra recusada
 import { ehInvestimentoFeito } from '../caos/investimento.js'; // 2.8.5
 import { propostaDoCartao } from '../caos/cartao_print.js'; // 2.8.5.1
@@ -1407,7 +1407,12 @@ export async function fotoNoChat(arquivo, legenda = '') {
     // 2.3.5.10 (JF: "gastou R$ 500 na C&A, é loja de roupa"): a IA não soube a categoria? o nome da loja decide
     const peloNome = id => (id && id !== 'outros' ? id : null);
     // 2.9.9.8.2 (JF, 15/12, pedido da Amazon): o produto, quando aparece, diz a categoria melhor que o nome da loja
-    let cat = catById(peloNome(r.categoria)) || catById(peloNome(categoriaPeloNome(r.produto || '', state.categories))) || catById(peloNome(categoriaPeloNome(r.estabelecimento || '', state.categories))) || catById(r.categoria) || catById('outros');
+    // 2.9.9.9.7 (JF, 15/12: notificação do cartão "Novapark Locacao E Ser" com a legenda "Estacionamento do Shopping
+    // Vitória"): a legenda que conta o que foi manda na categoria e entra na nota. Legenda só de pagamento ("Cartão C6",
+    // "no crédito") não acha categoria e fica de fora.
+    const legDesc = descricaoDaLegenda(legenda);
+    const catLeg = legDesc ? catById(peloNome(categoriaPeloNome(legDesc, state.categories))) : null;
+    let cat = catLeg || catById(peloNome(r.categoria)) || catById(peloNome(categoriaPeloNome(r.produto || '', state.categories))) || catById(peloNome(categoriaPeloNome(r.estabelecimento || '', state.categories))) || catById(r.categoria) || catById('outros');
     // 2.5.5 (JF, 05/12: "Brasa Urbana" às 22h34): nome que não diz nada, à noite e com valor de lanche → Restaurante.
     // A hora vem do comprovante; sem ela, vale a de agora (se a compra é de hoje)
     let pelaHora = '';
@@ -1426,7 +1431,7 @@ export async function fotoNoChat(arquivo, legenda = '') {
     if (r.valor_centavos > 0) {
       // 3.2.5 (JF, 07/12: "ler o print pagando com esses apps; não só interpretar, ler"): o que está escrito no print
       // sobre o pagamento (Pix, cartão final tal, saldo do app), o app e o desconto aparecem na leitura e valem pra conta
-      const nota = notaComProduto(notaDoPrint(r), r.produto); // 2.9.9.8.2: "Amazon · Fone"
+      const nota = notaComProduto(notaComProduto(notaDoPrint(r), r.produto), catLeg ? legDesc : ''); // 2.9.9.8.2: "Amazon · Fone"; 2.9.9.9.7: "Loja · Estacionamento do Shopping Vitória"
       const nParc = parcelasDoPrint(r); // 2.9.9.8.2: "Em 5x de R$ 17,89" no print
       const pp = pagamentoDoPrint(r, legenda);
       const leuPag = r.pagamento ? ` Pagamento no print: ${r.pagamento}.` : '';
@@ -1453,7 +1458,7 @@ export async function fotoNoChat(arquivo, legenda = '') {
         return;
       }
       // 3.2.5: compra numa rede ou app com cartão/clube/cupom ganha a dica de economia (a mesma do Chat e do Lançar)
-      const dicaPrint = dicaDaCompra({ texto: nota, accountId: acao.accountId, expenses: state.expenses, accounts: state.accounts, data: base.date, seed: r.valor_centavos });
+      const dicaPrint = dicaDaCompra({ texto: `${nota} ${legDesc}`, accountId: acao.accountId, expenses: state.expenses, accounts: state.accounts, data: base.date, seed: r.valor_centavos });
       const segue = state.accounts.length ? seguirPagamento(acao, dados()) : { acao: base };
       if (segue.aguardar) {
         guardarMemoria({ ...state.caosMemory, aguardando: { ...segue.aguardar, em: Date.now() } });
