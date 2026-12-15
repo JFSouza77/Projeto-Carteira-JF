@@ -251,12 +251,23 @@ export function textoCartaoDaLoja({ clube = false } = {}) {
  * a IA LEU no print sobre o pagamento (forma escrita + texto como está, ex.: "Crédito Nubank •••• 1234") num texto que
  * o lerPagamento entende. A legenda da pessoa manda mais que o print. Pura.
  */
+// 2.9.9.9.8: "Cartão C6 Mastercard" diz o banco, mas não se foi crédito ou débito
+export function cartaoSemTipo(texto = '') {
+  const t = norm(texto);
+  return /\b(cartao|mastercard|visa|elo)\b/.test(t) && !/\b(credito|debito|pix|parcela\w*|\d+ ?x|vezes|a vista|pre ?pago)\b/.test(t);
+}
+
 export function pagamentoDoPrint(r, legenda = '') {
   // 2.9.9.8 (JF, 14/12: "cartão, Pix, crédito, débito, cheque especial, cheque… saldo de banco, saldo de aplicativo"):
   // o app tem 4 formas (dinheiro, Pix, débito, crédito). Saldo de app, vale, boleto e cheque saem de uma conta: débito,
   // e o texto do pagamento ("Uber Cash", "Vale-refeição Alelo") é que escolhe qual conta
-  const txt = String(r?.pagamento || '');
-  const forma = { pix: 'pix', debito: 'debito', credito: 'credito', dinheiro: 'dinheiro', saldo_app: 'debito', vale: 'debito', boleto: 'debito', cheque: 'debito', cheque_especial: 'debito' }[r?.forma]
+  let txt = String(r?.pagamento || '');
+  // 2.9.9.9.8 (JF, 15/12, notificação "Cartão C6 Mastercard": "fala que saiu do banco no cartão, só não fala se foi
+  // crédito, débito ou Pix; aí ele tem que perguntar"): aviso do banco que diz só "cartão" não vira crédito por palpite.
+  // Pedido de loja online continua como antes (lá o cartão é o do pagamento da compra).
+  const semTipo = r?.tipo !== 'pedido' && cartaoSemTipo(txt);
+  if (semTipo) txt = txt.replace(/\bcart[aã]o\b/gi, ' ').replace(/\b(mastercard|master|visa|elo|amex)\b/gi, ' ');
+  const forma = semTipo ? '' : { pix: 'pix', debito: 'debito', credito: 'credito', dinheiro: 'dinheiro', saldo_app: 'debito', vale: 'debito', boleto: 'debito', cheque: 'debito', cheque_especial: 'debito' }[r?.forma]
     || (/\b(boleto|cheque)\b/i.test(txt) ? 'debito' : '');
   // 2.9.9.7 (JF, 14/12, notificação do Mercado Pago "Debitamos R$ 100,00 da sua conta"): o banco do print (o logo do
   // app) diz de qual conta saiu, quando o texto do pagamento não diz. 2.9.9.8: no crédito também (escolhe o cartão)
@@ -265,7 +276,7 @@ export function pagamentoDoPrint(r, legenda = '') {
   // print (iFood) completa o texto, pra cair na conta "Saldo em app" dele em vez de perguntar o banco
   const app = String(r?.app || '').slice(0, 30);
   const doApp = app && (r?.forma === 'saldo_app' || /\b(saldo|carteira)\b/i.test(txt)) && !norm(txt).includes(norm(app)) ? `saldo ${app}` : '';
-  return { legenda: String(legenda || ''), print: `${forma} ${r?.pagamento || ''} ${banco} ${doApp}`.replace(/\s+/g, ' ').trim() };
+  return { legenda: String(legenda || ''), print: `${forma} ${txt} ${banco} ${doApp}`.replace(/\s+/g, ' ').trim(), ...(semTipo ? { semTipo: true } : {}) };
 }
 
 /**

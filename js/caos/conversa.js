@@ -2890,6 +2890,8 @@ function completarPagamento(acao, accounts = []) {
   if (!a.accountId && CONTA_DE[a.forma]) {
     const cabem = accounts.filter(CONTA_DE[a.forma]);
     if (cabem.length === 1) a.accountId = cabem[0].id;
+    // 2.9.9.9.8 (JF, 15/12): o print disse o banco ("Cartão C6") sem dizer a forma; respondida a forma, o banco escolhe a conta
+    else if (a.bancoDica) { const doBanco = lerPagamento(a.bancoDica, cabem).accountId; if (doBanco) a.accountId = doBanco; }
   }
   return a;
 }
@@ -2931,7 +2933,7 @@ export function seguirPagamento(acao, dados) {
   const como = a.forma === 'credito' ? (a.parcelas > 1 ? `no crédito em ${a.parcelas}x de ${formatBRL(Math.floor(a.amountCents / a.parcelas))}` : 'no crédito à vista')
     : a.forma === 'debito' ? (conta && ehContaBeneficio(conta) ? 'no vale, sem fatura' : 'no débito') : a.forma === 'pix' ? 'no Pix' : a.forma === 'dinheiro' ? 'em dinheiro' : '';
   const final = { ...a, forma: a.forma === 'cartao' ? null : a.forma || null, parcelas: a.parcelas || 1, limiteModo: a.limiteModo || 'total' };
-  delete final.qualVale; delete final.vale; // 3.3.2: marcas da conversa, não do lançamento
+  delete final.qualVale; delete final.vale; delete final.bancoDica; // 3.3.2: marcas da conversa, não do lançamento
   const cat = (dados.categories || []).find(c => c.id === a.categoryId);
   const j = a.juros && typeof a.juros === 'object' ? a.juros : null;
   const txtJuros = j?.vistaCents ? ` ${textoJuros(j.vistaCents, a.parcelas, Math.round(a.amountCents / a.parcelas))}`

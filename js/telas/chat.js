@@ -1197,6 +1197,9 @@ function proporVarios(itens, { legenda = '', fatura = false, baixa = false, imag
   // 2.9.9.9.4 (JF, 15/12, pedidos do AliExpress e da Temu pagos no Pix): o print diz Pix mas não o banco; pergunta igual
   const semBanco = !semCartao && lista.some(x => !x.accountId && (x.forma === 'pix' || x.forma === 'debito')) && state.accounts.some(a => a.tipo !== 'cartao')
     ? ` ${lista.every(x => x.forma === 'pix') ? 'Saíram no Pix' : 'Tem Pix ou débito aí'}: de qual banco? Manda de novo com o banco na legenda (tipo "pix do Nubank") que eu tiro da conta certa. Se confirmar assim, anoto sem conta (não mexe em saldo nenhum).` : '';
+  // 2.9.9.9.8 (JF, 15/12): aviso que diz só "cartão" não vira crédito por palpite: pergunta
+  const semTipo = !destino.accountId && !destino.forma && lista.some(x => !x.forma && !x.accountId) && itens.some(x => x.pagamento && pagamentoDoPrint(x).semTipo)
+    ? ' Os avisos dizem só "cartão", sem dizer se foi crédito ou débito: manda de novo com isso na legenda (tipo "crédito do C6") que eu ponho no lugar certo. Se confirmar assim, anoto sem conta.' : '';
   const total = lista.reduce((t, x) => t + x.amountCents, 0);
   // 2.9.9.9.4 (JF, 15/12: print da Shein sem a data da compra, só a da entrega): avisa que pôs hoje; "com parcelamento"
   // sem dizer em quantas vezes também é avisado (a pessoa acerta no lápis)
@@ -1204,7 +1207,7 @@ function proporVarios(itens, { legenda = '', fatura = false, baixa = false, imag
   for (const x of lista) { delete x.semData; delete x.semVezes; }
   addMsg({
     de: 'caos', ia: true,
-    texto: `Achei ${lista.length} ${lista.length === 1 ? 'gasto' : 'gastos'}${contaNome}, total ${formatBRL(total)}:\n${linhas}\n${jaTinha.trim() ? `${jaTinha.trim()}\n` : ''}Anoto ${lista.length === 1 ? 'esse' : 'todos'}?${baixa ? ' Li com pouca certeza, confere os valores.' : ''}${aviso}${semCartao}${semBanco} Se algum sair errado, dá pra corrigir no lápis depois.`,
+    texto: `Achei ${lista.length} ${lista.length === 1 ? 'gasto' : 'gastos'}${contaNome}, total ${formatBRL(total)}:\n${linhas}\n${jaTinha.trim() ? `${jaTinha.trim()}\n` : ''}Anoto ${lista.length === 1 ? 'esse' : 'todos'}?${baixa ? ' Li com pouca certeza, confere os valores.' : ''}${aviso}${semCartao}${semBanco}${semTipo} Se algum sair errado, dá pra corrigir no lápis depois.`,
     acao: { tipo: 'registrar_varios', itens: lista, imageId },
   });
   // 2.9.9.8.1: assinatura no meio da lista também ganha a proposta de virar compromisso (no máximo 2, pra não encher)
@@ -1447,6 +1450,8 @@ export async function fotoNoChat(arquivo, legenda = '') {
       // 2.9.9.8.2: a legenda diz só "crédito" e o print tem o final de um cartão conhecido: vale o cartão do print
       if (!acao.accountId && pagPrint.accountId) { acao.accountId = pagPrint.accountId; if (!acao.forma) acao.forma = pagPrint.forma; }
       if (!acao.final && pagPrint.final) acao.final = pagPrint.final;
+      // 2.9.9.9.8 (JF, 15/12: "Cartão C6" sem dizer crédito, débito ou Pix): pergunta a forma; o banco do print fica de dica
+      if (pp.semTipo && !acao.forma && !acao.accountId && pp.print) acao.bancoDica = pp.print;
       // 2.9.9.8.1: assinatura não é parcelada: não pergunta "à vista ou parcelado?" (e a proposta do compromisso aparece)
       if (acao.parcelas == null && propostaDeAssinatura(acao)) acao.parcelas = 1;
       if (nParc > 1) { acao.parcelas = nParc; acao.forma = 'credito'; acao.limiteModo = acao.limiteModo || 'total'; if (jurosDoPrint(r)) acao.juros = jurosDoPrint(r); } // 2.9.9.8.2: parcelado lido no print
