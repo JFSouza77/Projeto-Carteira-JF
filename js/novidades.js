@@ -9,7 +9,7 @@ export const NOVIDADES = Object.freeze([
   {
     // 2.9.9.9 (JF, 15/12: "vou lançar hoje um gasto do mês passado, parcelado… já tem que considerar como limite comprometido")
     v: '2.9.9.9 Alfa',
-    ate: '2.9.9.9.5', // 2.9.9.9.5: Clube Divino; 2.9.9.9.4: Shein; 2.9.9.9.1: pedido da Shopee (cartão "[*1234]", "Pedido total", "Parcelamento 2x"); 2.9.9.9.2: Mercado Livre; 2.9.9.9.3: iFood
+    ate: '2.9.9.9.6', // 2.9.9.9.6: parcela do seguro, clubes de shopping e tags; 2.9.9.9.5: Clube Divino; 2.9.9.9.4: Shein; 2.9.9.9.1: pedido da Shopee (cartão "[*1234]", "Pedido total", "Parcelamento 2x"); 2.9.9.9.2: Mercado Livre; 2.9.9.9.3: iFood
     data: '15/12/2026',
     nome: 'Compra Antiga',
     t: 'Gasto de outro dia, até do mês passado, entra com a data da compra, e o parcelado mostra o que ainda vai cair.',
@@ -17,6 +17,8 @@ export const NOVIDADES = Object.freeze([
       '📆 Data da compra no Chat: "gastei 500 em 5x dia 10/11" ou "dia 10 do mês passado" anota na data certa.',
       '💳 Parcelas que faltam: depois de anotar um parcelado, o C.A.O.S. diz quantas faltam, até quando e o limite preso.',
       '📝 No Lançar também: com a data antiga no campo Data, o aviso mostra quantas parcelas já caíram e quantas faltam.',
+      '🛡️ Parcela do seguro: "paguei a 15ª parcela do seguro" lança a conta de Compromissos; "o seguro está quitado" encerra.',
+      '🏬 Clubes de shopping e tag: no Shopping Vitória, no pedágio ou na tag do carro, ele mostra o clube e quando compensa.',
     ],
     qol: [
       '✏️ Nome da compra: "comprei uma geladeira de 3000 em 10x" fica "Geladeira", não "3000".',
