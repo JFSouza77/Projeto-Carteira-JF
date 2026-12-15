@@ -381,6 +381,16 @@ export function jurosDoPrint(r) {
   return /\bsem juros\b/.test(norm(`${r?.pagamento || ''} ${r?.resumo || ''}`)) ? { sem: true } : null;
 }
 /** A nota do print com o produto, quando ele aparece: "Amazon · Fone de ouvido". */
+// 2.9.9.9.7: o que a legenda conta da compra, sem a parte do pagamento ("Estacionamento do Shopping Vitória no crédito do
+// C6" → "Estacionamento do Shopping Vitória"). Pedido ("explica", "meu saldo") não é descrição.
+export function descricaoDaLegenda(legenda = '') {
+  const t = String(legenda).replace(/\([^)]*\)/g, ' ')
+    .replace(/[,;.-]?\s*\b(no|na|pelo|pela|com|via|foi|foram|pago|paga|paguei)?\s*\b(pix|cr[eé]dito|d[eé]bito|cart[aã]o|dinheiro|saldo|fatura|boleto)\b.*$/i, '')
+    .replace(/\s+/g, ' ').trim();
+  if (t.length < 3 || /\d{2,}/.test(t) || /\b(explica|o que|quanto|qual|meu saldo)\b/i.test(t)) return '';
+  return (t[0].toUpperCase() + t.slice(1)).slice(0, 60);
+}
+
 export function notaComProduto(nota, produto) {
   const p = String(produto || '').trim();
   if (!p || norm(nota).includes(norm(p))) return String(nota || '').slice(0, 120);

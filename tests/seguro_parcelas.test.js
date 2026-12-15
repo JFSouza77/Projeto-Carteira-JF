@@ -83,3 +83,17 @@ test('shoppings do ES e tags de carro ganham dica, sem preço; o restaurante vem
     assert.doesNotMatch(redeDoTexto(n === 'Tag de pedágio' ? 'pedagio' : n).dica, /R\$ ?\d/, `${n}: sem preço`);
   }
 });
+
+// 2.9.9.9.7 (JF, 15/12: notificação do cartão de um estacionamento com a legenda "Estacionamento do Shopping Vitória")
+import { descricaoDaLegenda, dicaDaCompra } from '../js/caos/economia.js';
+import { categoriaPeloNome } from '../js/caos/conversa.js';
+test('a legenda que conta o gasto vira descrição; a de pagamento não', () => {
+  assert.equal(descricaoDaLegenda('Estacionamento do Shopping Vitória'), 'Estacionamento do Shopping Vitória');
+  assert.equal(descricaoDaLegenda('estacionamento do shopping vitória no crédito do Banco Teste'), 'Estacionamento do shopping vitória');
+  assert.equal(descricaoDaLegenda('Cartão Banco Teste'), '');
+  assert.equal(descricaoDaLegenda('pix do nubank'), '');
+  assert.equal(descricaoDaLegenda('explica esse print'), '');
+  assert.equal(categoriaPeloNome(descricaoDaLegenda('Estacionamento do Shopping Vitória'), DEFAULT_CATEGORIES), 'transporte');
+  assert.equal(categoriaPeloNome('Parking Exemplo Locacao E Ser', DEFAULT_CATEGORIES), null); // o nome da empresa sozinho não diz
+  assert.match(dicaDaCompra({ texto: 'Parking Exemplo · Estacionamento do Shopping Vitória', data: '2026-12-15' }), /SV Privilège/);
+});
