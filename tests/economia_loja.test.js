@@ -152,3 +152,24 @@ test('3.2.7: o aviso usa a mensalidade que a própria pessoa paga', () => {
   assert.match(clubePagoSemUso([], [{ nome: 'Shopee VIP', valorCents: 870 }], '2026-12-08'), /R\$ 8,70 por mês/);
   assert.match(resumoClubes(gastos, [], '2026-12-08'), /Meli\+ \(R\$ 12,50 por mês\): 0 usos/);
 });
+
+// 3.8.7 (JF, 15/12, placa do Clube Divino na mesa do Divino Fogão). Dados inventados.
+test('almoço no Divino Fogão ganha a dica do Clube Divino (10% de volta)', async () => {
+  const { dicaDaCompra } = await import('../js/caos/economia.js');
+  const { categoriaPeloNome } = await import('../js/caos/conversa.js');
+  const { DEFAULT_CATEGORIES } = await import('../js/engine.js');
+  assert.equal(redeDoTexto('Divino Fogão')?.nome, 'Divino Fogão');
+  assert.match(dicaDaCompra({ texto: 'almoço no Divino Fogão', data: '2026-12-15' }) || '', /Clube Divino.*10% de volta/);
+  assert.equal(categoriaPeloNome('Divino Fogão', DEFAULT_CATEGORIES), 'restaurante');
+});
+
+test('"almocei no divino fogão" não vira conversa de eletrodoméstico; fogão de verdade continua em Moradia', async () => {
+  const { conversar } = await import('../js/caos/index.js');
+  const { DEFAULT_CATEGORIES } = await import('../js/engine.js');
+  const falar = t => conversar(t, { expenses: [], incomes: [], accounts: [], categories: DEFAULT_CATEGORIES, budgets: {}, compromissos: [] },
+    { today: '2026-12-15', memory: {}, mood: 'suave', rng: () => 0.5, perfil: {}, now: new Date('2026-12-15T13:00:00') }).fala;
+  const a = falar('almocei no divino fogão 45');
+  assert.equal(a.acao?.categoryId, 'restaurante');
+  assert.doesNotMatch(a.texto, /Coisa pra casa/);
+  assert.equal(falar('comprei um fogão de 1200').acao?.categoryId, 'moradia');
+});

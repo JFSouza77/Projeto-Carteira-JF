@@ -60,7 +60,7 @@ const SINONIMOS = {
     'ze delivery', 'ze entrega', 'uber eats', 'ubereats', // 3.3.6 (JF, 08/12): Zé Delivery (bebida, mas é delivery)
     'delivery', 'ifood', 'i food', 'rappi', 'pedido de comida', 'pedi comida', 'lanche em casa'],
   // 3.3.2: "no vr" (que vira "vale refeicao") continua dizendo a categoria
-  restaurante: ['vale refeicao', 'mequi', 'girafas', 'bob s', 'burguer king', 'bk', 'habib s', 'kfc', 'domino s', 'dominos', 'dominus', // 3.4.2/3.4.3 (JF): Habib's, KFC e Domino's
+  restaurante: ['vale refeicao', 'divino fogao', 'mequi', 'girafas', 'bob s', 'burguer king', 'bk', 'habib s', 'kfc', 'domino s', 'dominos', 'dominus', // 3.8.7 (JF, 15/12): Divino Fogão é restaurante, não fogão (Moradia) // 3.4.2/3.4.3 (JF): Habib's, KFC e Domino's
     // 3.4.0 (JF, 08/12): fast food como a gente fala
     'restaurante', 'almoco', 'jantar', 'lanche', 'lanchonete', 'bar', 'cafe', 'pizza', 'pizzaria', 'hamburguer', 'sorvete', 'casquinha', 'acai', 'picole', 'sorveteria', 'milkshake', 'milk shake', 'gelato', 'acaiteria', 'cacau show', 'kopenhagen', 'chocolate', 'doceria', 'confeitaria', 'cafeteria', 'starbucks', 'habibs', 'giraffas', 'spoleto', 'outback', 'pastel', 'salgado', 'coxinha', 'mcdonalds', 'mcdonald s', 'mc donalds', 'burger king', 'subway', 'bobs'],
   // 2.5.8: "abasteci 100" ficava sem categoria
@@ -1203,8 +1203,8 @@ const NOME_DO_PLANO = { veiculo: 'Pesquisa de carro ou moto (pela Tabela FIPE, c
 
 const LAZER = /\b(restaurante|restaurantes|lanchonete|pizzaria|hamburgueria|cinema|cinemark|cinepolis|kinoplex|filme no cinema|ingresso|ingressos|show|shows|teatro|teatros|peca de teatro|peca|musical|stand ?up|comedia|opera|concerto|circo|museu|museus|exposicao|parque de diversao|parque de diversoes|parque aquatico|zoologico|balada|barzinho|rodizio|passeio|role|festival|estadio|jogo de futebol|partida de futebol|jogo de beisebol|beisebol|baseball|jogo de basquete|jogo de volei|boliche|pista de patinacao|patinacao|patinacao no gelo|rinque|kart|paintball|airsoft|tiro esportivo|stand de tiro|clube de tiro|laser tag|fliperama|escape room|karaoke|trilha|evento|eventos)\b/; // 2.3.4.7 (JF): beisebol, boliche, patinação; 2.3.4.8: airsoft, tiro esportivo
 // 2.3.4.5 (JF, 17/11: "preço de notebook, celular, memória RAM… tem que estar ligado à IA"): tecnologia
-// 2.3.4.9 (JF): eletrodoméstico e impressora (o questionário "vamos por partes") e roupa/coisa pessoal (fora do escopo)
-const ELETRO = /\b(geladeira|refrigerador|freezer|fogao|cooktop|forno|micro ?ondas|maquina de lavar|lava e seca|lavadora|secadora|lava loucas|lava louca|airfryer|air fryer|fritadeira|ar condicionado|ventilador|aspirador|purificador|bebedouro|impressora|impressoras|impressora 3d|multifuncional|scanner|escaner)\b/;
+// 2.3.4.9 (JF): eletrodoméstico e impressora (o questionário "vamos por partes") e roupa/coisa pessoal (fora do escopo) // 3.8.7: "divino fogao" (restaurante) fica de fora
+const ELETRO = /\b(geladeira|refrigerador|freezer|(?<!divino )fogao|cooktop|forno|micro ?ondas|maquina de lavar|lava e seca|lavadora|secadora|lava loucas|lava louca|airfryer|air fryer|fritadeira|ar condicionado|ventilador|aspirador|purificador|bebedouro|impressora|impressoras|impressora 3d|multifuncional|scanner|escaner)\b/;
 const MARCAS_ELETRO = /\b(electrolux|brastemp|consul|samsung|lg|panasonic|midea|philco|mondial|britania|arno|electrolux|epson|hp|canon|brother|bambu|creality|elgin|gree|springer)\b/;
 const VESTUARIO = /\b(camisa|camisas|camiseta|camisetas|calca|calcas|bermuda|short|vestido|saia|blusa|jaqueta|casaco|moletom|roupa|roupas|sapato|sapatos|tenis|sandalia|chinelo|bota|perfume|maquiagem|batom|bijuteria|brinco|colar|pulseira|cueca|calcinha|meia|meias|bone|chapeu|cinto|bolsa feminina)\b/;
 const TECH = /\b(computador|computadores|notebook|notebooks|pc|pc gamer|memoria ram|ram|placa de video|placa mae|ssd|hd externo|processador|monitor|teclado|mouse|headset|celular|celulares|smartphone|iphone|samsung|galaxy|xiaomi|motorola|redmi|tablet|ipad|macbook|playstation|ps5|ps4|xbox|nintendo switch|console|smartwatch|apple watch|tv|televisao|smart tv|airpods|fone bluetooth|camera|impressora|roteador|kindle|alexa)\b/;
@@ -3441,7 +3441,7 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       }
       const recorrente = /\b(internet|luz|energia|agua|aluguel|condominio|netflix|spotify|streaming|academia|plano|celular|telefone|assinatura|mensalidade|escola|faculdade|seguro|gas)\b/.test(intencao.t)
         || ['contas', 'moradia', 'streaming'].includes(cat?.id);
-      const movel = /\b(armario|guarda roupa|sofa|colchao|estante|rack|movel|moveis|cortina|geladeira|fogao|maquina de lavar|micro ondas|cama box)\b/.test(intencao.t); // 2.3.4.9
+      const movel = /\b(armario|guarda roupa|sofa|colchao|estante|rack|movel|moveis|cortina|geladeira|(?<!divino )fogao|maquina de lavar|micro ondas|cama box)\b/.test(intencao.t); // 3.8.7: o restaurante Divino Fogão não é fogão // 2.3.4.9
       // 3.2.3/3.2.5: dica do cartão/clube da loja ou do app (fala com o Economista quando é ela que aparece)
       const dicaLojaChat = dicaDaCompra({ texto: intencao.t, accountId: lerPagamento(intencao.t, dados.accounts).accountId, expenses, accounts: dados.accounts || [], data: today, seed: intencao.valor });
       return {

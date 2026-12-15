@@ -78,6 +78,9 @@ export const REDES = Object.freeze([
   // (programa de pontos próprio não achei). Glovo saiu do Brasil em 2019 e o TheFork não tem notícia firme de que ainda funciona aqui: ficam de fora.
   { nome: "Domino's", re: /\bdomino.?s\b|\bdominus\b/, dica: "o app do Domino's tem cupom e promoção que só valem no app ou no site. Abre antes de pedir." },
   { nome: 'KFC', re: /\bkfc\b/, dica: 'o app do KFC tem cupom e oferta só do app. Abre antes de pedir.' },
+  // 3.8.7 (JF, 15/12, foto da placa na mesa do Divino Fogão: "Clube Divino: cadastre-se e ganhe 10% de volta em cada
+  // compra", com QR code). O que a placa diz, e só isso (regra de uso e validade do saldo ele não promete)
+  { nome: 'Divino Fogão', re: /\b(divino fogao|clube divino)\b/, dica: 'o Divino Fogão tem o Clube Divino: é só se cadastrar pelo QR code da plaquinha da mesa e ganhar 10% de volta em cada compra. Vale pra quem almoça lá sempre.' },
   { nome: 'Cacau Show', re: /\bcacau show\b/, dica: 'a Cacau Show tem o Cacau Lovers, de graça: toda compra junta "cacaus" que viram desconto e brinde. Cadastra pelo app e dá o CPF no caixa.' },
   { nome: 'Keeta', re: /\bkeeta\b/, dica: 'a Keeta costuma dar cupom de boas-vindas pra quem é novo e entrega grátis em muito restaurante. Ainda não chega em toda cidade; compara o preço com o iFood antes de pedir.' },
   { nome: '99', re: /(\b99 ?(food|pop|pay|taxi|moto)\b|\b(na|da|pela) 99\b(?! ?(reais|real|conto|pila))|^99$)/, cupons: true },
