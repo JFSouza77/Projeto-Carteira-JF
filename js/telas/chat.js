@@ -1149,7 +1149,8 @@ function proporVarios(itens, { legenda = '', fatura = false, baixa = false, imag
     const lugar = lugarDoLancamento(nome);
     // 2.9.9.9.4: print de app ou de loja online vira "Shein · Loja · Produto" e o produto ajuda na categoria (vestido = Roupas)
     const nota = x.app || x.produto ? notaComProduto(notaDoPrint(x), x.produto) : nome;
-    const c = catById(peloNome(x.categoria)) || (x.produto && catById(peloNome(categoriaPeloNome(x.produto, state.categories)))) || catById(peloNome(sugerirCategoria(lugar, state.expenses)?.categoryId)) || catById(peloNome(categoriaPeloNome(lugar, state.categories))) || catById('outros');
+    const c = catById(peloNome(x.categoria)) || (x.produto && catById(peloNome(categoriaPeloNome(x.produto, state.categories)))) || catById(peloNome(sugerirCategoria(lugar, state.expenses)?.categoryId)) || catById(peloNome(categoriaPeloNome(lugar, state.categories)))
+      || catById(peloNome(categoriaPeloNome(nome, state.categories))) || catById('outros'); // 2.9.9.9.4 (AliExpress): "AliExpress" vira "ali express" no lugar e se perdia
     // 2.9.9.9.4: sem conta pela legenda, o pagamento escrito no print (cartão final 1234, Pix do banco) escolhe a conta
     const doPrint = !destino.accountId && x.pagamento ? lerPagamento(pagamentoDoPrint(x).print, state.accounts) : {};
     const nParc = x.pedido || x.app ? parcelasDoPrint(x) : 1;
@@ -1157,7 +1158,7 @@ function proporVarios(itens, { legenda = '', fatura = false, baixa = false, imag
     const semData = !/^\d{4}-\d{2}-\d{2}$/.test(x.data || '');
     return { amountCents: x.valor_centavos, categoryId: c.id, ...(x.imageId ? { imageId: x.imageId } : {}), date: semData ? hoje : x.data, note: nota.slice(0, 120), ...destino,
       ...(soPedidos && !destino.forma && /cr[eé]dito/i.test(legenda || '') ? { forma: 'credito' } : {}), // 2.9.9.9.4: "foram no crédito"
-      ...(doPrint.accountId ? { accountId: doPrint.accountId, forma: doPrint.forma } : {}), ...parc,
+      ...(doPrint.accountId ? { accountId: doPrint.accountId, forma: doPrint.forma } : doPrint.forma && !destino.forma ? { forma: doPrint.forma } : {}), ...parc,
       ...(x.pedido && semData ? { semData: true } : {}), ...(x.pedido && nParc < 2 && /parcel/i.test(x.pagamento || '') ? { semVezes: true } : {}) };
   });
   // print que pega o pedaço de outro (ou o que já anotei): não anota duas vezes
@@ -1172,6 +1173,9 @@ function proporVarios(itens, { legenda = '', fatura = false, baixa = false, imag
     ? (cartoes.length ? ' De qual cartão é essa fatura? Manda de novo com a legenda (tipo "fatura do Inter") que eu ponho no cartão certo. Se confirmar assim, anoto sem cartão (não mexe em conta nenhuma).'
       : ' Você ainda não tem cartão cadastrado: se confirmar, anoto os gastos sem cartão (não mexe em conta nenhuma). Pra acompanhar a fatura, cadastra o cartão em Contas.')
     : '';
+  // 2.9.9.9.4 (JF, 15/12, pedidos do AliExpress e da Temu pagos no Pix): o print diz Pix mas não o banco; pergunta igual
+  const semBanco = !semCartao && lista.some(x => !x.accountId && (x.forma === 'pix' || x.forma === 'debito')) && state.accounts.some(a => a.tipo !== 'cartao')
+    ? ` ${lista.every(x => x.forma === 'pix') ? 'Saíram no Pix' : 'Tem Pix ou débito aí'}: de qual banco? Manda de novo com o banco na legenda (tipo "pix do Nubank") que eu tiro da conta certa. Se confirmar assim, anoto sem conta (não mexe em saldo nenhum).` : '';
   const total = lista.reduce((t, x) => t + x.amountCents, 0);
   // 2.9.9.9.4 (JF, 15/12: print da Shein sem a data da compra, só a da entrega): avisa que pôs hoje; "com parcelamento"
   // sem dizer em quantas vezes também é avisado (a pessoa acerta no lápis)
@@ -1179,7 +1183,7 @@ function proporVarios(itens, { legenda = '', fatura = false, baixa = false, imag
   for (const x of lista) { delete x.semData; delete x.semVezes; }
   addMsg({
     de: 'caos', ia: true,
-    texto: `Achei ${lista.length} ${lista.length === 1 ? 'gasto' : 'gastos'}${contaNome}, total ${formatBRL(total)}:\n${linhas}\n${jaTinha.trim() ? `${jaTinha.trim()}\n` : ''}Anoto ${lista.length === 1 ? 'esse' : 'todos'}?${baixa ? ' Li com pouca certeza, confere os valores.' : ''}${aviso}${semCartao} Se algum sair errado, dá pra corrigir no lápis depois.`,
+    texto: `Achei ${lista.length} ${lista.length === 1 ? 'gasto' : 'gastos'}${contaNome}, total ${formatBRL(total)}:\n${linhas}\n${jaTinha.trim() ? `${jaTinha.trim()}\n` : ''}Anoto ${lista.length === 1 ? 'esse' : 'todos'}?${baixa ? ' Li com pouca certeza, confere os valores.' : ''}${aviso}${semCartao}${semBanco} Se algum sair errado, dá pra corrigir no lápis depois.`,
     acao: { tipo: 'registrar_varios', itens: lista, imageId },
   });
   // 2.9.9.8.1: assinatura no meio da lista também ganha a proposta de virar compromisso (no máximo 2, pra não encher)

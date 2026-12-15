@@ -30,3 +30,13 @@ test('o pedido pra IA não usa a data da entrega e não chuta parcelas', () => {
   const chat = readFileSync(new URL('../js/telas/chat.js', import.meta.url), 'utf8');
   assert.match(chat, /De qual cartão foram essas compras\?/);
 });
+
+// 2.9.9.9.4 (JF, 15/12, prints do AliExpress e da Temu pagos no Pix, com moedas e "Shopping Credit")
+test('AliExpress e Temu são Compras e loja online; moedas e crédito da loja contam como desconto', () => {
+  assert.equal(categoriaPeloNome('AliExpress', DEFAULT_CATEGORIES), 'compras');
+  assert.equal(categoriaPeloNome('Temu', DEFAULT_CATEGORIES), 'compras');
+  const fonte = readFileSync(new URL('../servidor/worker.js', import.meta.url), 'utf8');
+  assert.match(fonte, /"Shopping Credit" e crédito da loja/);
+  const chat = readFileSync(new URL('../js/telas/chat.js', import.meta.url), 'utf8');
+  assert.match(chat, /Saíram no Pix/);
+});

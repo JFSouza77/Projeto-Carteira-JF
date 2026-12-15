@@ -24,7 +24,7 @@ export const NOVIDADES = Object.freeze([
       '🏦 Banco pelo nome curto: "BANCO C6" no print acha o seu cartão do C6 sem perguntar qual.',
       '🤝 Pedido e fatura: compra do Mercado Livre anotada pelo print não entra de novo quando a fatura chega.',
       '🍔 Saldo da carteira do iFood: print pago com o saldo do app sai da sua conta iFood, sem perguntar o banco.',
-      '🛍️ Vários pedidos de uma vez: prints da Shein juntos guardam a loja, o produto e avisam se falta a data.',
+      '🛍️ Vários pedidos de uma vez: prints da Shein, AliExpress e Temu juntos guardam loja, produto e o Pix.',
     ],
   },
   {
