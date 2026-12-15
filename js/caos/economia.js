@@ -241,7 +241,11 @@ export function pagamentoDoPrint(r, legenda = '') {
   // 2.9.9.7 (JF, 14/12, notificação do Mercado Pago "Debitamos R$ 100,00 da sua conta"): o banco do print (o logo do
   // app) diz de qual conta saiu, quando o texto do pagamento não diz. 2.9.9.8: no crédito também (escolhe o cartão)
   const banco = ['debito', 'pix', 'credito'].includes(forma) ? String(r?.banco || '').slice(0, 40) : '';
-  return { legenda: String(legenda || ''), print: `${forma} ${r?.pagamento || ''} ${banco}`.replace(/\s+/g, ' ').trim() };
+  // 2.9.9.9.3 (JF, 15/12, prints do iFood: "Saldo da carteira"): o print diz "saldo" sem dizer de qual app. O app do
+  // print (iFood) completa o texto, pra cair na conta "Saldo em app" dele em vez de perguntar o banco
+  const app = String(r?.app || '').slice(0, 30);
+  const doApp = app && (r?.forma === 'saldo_app' || /\b(saldo|carteira)\b/i.test(txt)) && !norm(txt).includes(norm(app)) ? `saldo ${app}` : '';
+  return { legenda: String(legenda || ''), print: `${forma} ${r?.pagamento || ''} ${banco} ${doApp}`.replace(/\s+/g, ' ').trim() };
 }
 
 /**
