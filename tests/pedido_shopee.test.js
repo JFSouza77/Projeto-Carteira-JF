@@ -38,5 +38,5 @@ test('o pedido pra IA sabe do "Pedido total" e do "Parcelamento Nx"', async () =
   const w = fs.readFileSync(new URL('../servidor/worker.js', import.meta.url), 'utf8');
   assert.match(w, /"Pedido total"/);
   assert.match(w, /"Parcelamento Nx"/);
-  assert.match(w, /nunca "Postado em" nem "Concluído em"/);
+  assert.match(w, /nunca "Postado em", "Concluído em"/); // 2.9.9.9.4: a frase ganhou a previsão de "Entrega" (Shein)
 });
