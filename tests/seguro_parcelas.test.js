@@ -121,3 +121,21 @@ test('aviso que diz só "cartão" pergunta a forma; o banco do print escolhe a c
   assert.equal(deb.acao.accountId, a.id);
   assert.equal(deb.acao.bancoDica, undefined);
 });
+
+// 2.9.9.9.9 (JF, 15/12, recibo da Uber pago com "Apple Pay Visa ••••1234") e o "Teste, De qual banco saiu?"
+test('com o apelido na frente, "De qual banco saiu?" vira minúscula', () => {
+  const k = createCartao({ bank: 'Banco Teste', limiteCents: 300000, fechamentoDia: 1, vencimentoDia: 11 });
+  const a = createAccount({ bank: 'Banco Teste', balanceCents: 50000 });
+  const n = createAccount({ bank: 'Nubank', balanceCents: 50000 });
+  const dados = { accounts: [k, a, n], categories: DEFAULT_CATEGORIES, expenses: [], incomes: [], compromissos: [] };
+  let mem = {};
+  const textos = [];
+  for (const nomeVez of [0, 1]) for (const [i, m] of ['gastei 30 no mercado', 'débito'].entries()) {
+    if (i === 0) mem = { nomeVez };
+    const r = conversar(m, dados, { today: '2026-12-15', memory: mem, mood: 'suave', rng: () => 0.3, perfil: { apelido: 'Teste' } });
+    textos.push(r.fala.texto);
+    mem = { ...r.memoria, ...(r.fala.aguardar ? { aguardando: { ...r.fala.aguardar, em: Date.now() } } : {}) };
+  }
+  assert.ok(textos.some(t => /^Teste, de qual banco saiu/.test(t)), textos.join(' | '));
+  for (const t of textos) assert.doesNotMatch(t, /Teste, De /);
+});
