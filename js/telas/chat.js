@@ -14,7 +14,7 @@ import * as db from '../db.js';
 import { nomeDoPrint, separarRepetidos, lugarDoLancamento } from '../extrato.js';
 import { falar, falaTerminou } from '../voz.js';
 import { fraseDoPrint, resumoDoPrint } from '../caos/ofertas.js';
-import { avisoDoPagamento, dicaDaCompra, notaDoPrint, pagamentoDoPrint, propostaDeAssinatura } from '../caos/economia.js'; // 3.2.5: print de app
+import { avisoDoPagamento, dicaDaCompra, jurosDoPrint, lojaOnline, notaComProduto, notaDoPrint, pagamentoDoPrint, parcelasDoPrint, propostaDeAssinatura } from '../caos/economia.js'; // 3.2.5: print de app
 import { ehRecusa, fatoDaRecusa, printRecusado } from '../caos/recusa.js'; // 3.3.0: compra recusada
 import { ehInvestimentoFeito } from '../caos/investimento.js'; // 2.8.5
 import { propostaDoCartao } from '../caos/cartao_print.js'; // 2.8.5.1
@@ -27,7 +27,7 @@ import * as imagens from '../imagens.js';
 import { garantirCadastro, MENOS_MOVIMENTO, avatarFala, avatares, formaDaMsg, guardarMemoria, ic, narrate, respostaDeTrabalho, nomeForma, onboardingResposta, pintarRosto, renderPerfil, rostoAtual, setRosto } from '../app.js';
 import { onDelete, registrarEntrada, registrarGasto } from './lancar.js';
 import { guardarEmMeta, iniciarMeta, metaResposta, renderMes, salvarMetas } from './mes.js';
-import { renderContas } from './contas.js';
+import { ligarFinalAoCartao, renderContas } from './contas.js';
 
 // A IA online não recebe o nome da pessoa (privacidade): ela escreve {nome} e o app troca aqui, no aparelho (JF, 16/11)
 export function trocarNome(texto, nome) {
@@ -942,6 +942,10 @@ export async function confirmarAcao(i, ok) {
       ? await registrarEntrada({ amountCents: a.amountCents, sourceId: a.sourceId, note: a.note, date: a.date, accountId: a.accountId || null, prevista: !!a.prevista, ...extraMoeda })
       : await registrarGasto({ amountCents: a.amountCents, categoryId: a.categoryId, note: a.note, date: a.date, imageId: a.imageId || fotoDaLegenda(a.amountCents), compromissoId: a.compromissoId, accountId: a.accountId,
           forma: a.forma || null, parcelas: a.parcelas || 1, limiteModo: a.limiteModo || 'total', ...extraMoeda });
+    // 2.9.9.8.2: o final do cartão lido no print fica ligado ao cartão escolhido (da próxima vez não pergunta)
+    if (a.final && a.accountId && await ligarFinalAoCartao(a.final, a.accountId)) {
+      setTimeout(() => addMsg({ de: 'caos', texto: `Guardei: cartão final ${a.final} é o ${accountLabel(state.accounts.find(x => x.id === a.accountId))}. Da próxima vez eu já sei.` }), 500);
+    }
     if (a.compromissoId) renderMes();
     // 2.3.9: sem o km, a pergunta vem agora, depois do Confirmar; a resposta ("57.400") volta pro C.A.O.S. pela memória
     if (a.pedirKmOleo) {
@@ -1344,7 +1348,8 @@ export async function fotoNoChat(arquivo, legenda = '') {
     if (!(r.valor_centavos > 0) && (extras || agendadosDaLeitura(r, toISODate()).length)) return perguntarAgendados([r], legenda);
     // 2.3.5.10 (JF: "gastou R$ 500 na C&A, é loja de roupa"): a IA não soube a categoria? o nome da loja decide
     const peloNome = id => (id && id !== 'outros' ? id : null);
-    let cat = catById(peloNome(r.categoria)) || catById(peloNome(categoriaPeloNome(r.estabelecimento || '', state.categories))) || catById(r.categoria) || catById('outros');
+    // 2.9.9.8.2 (JF, 15/12, pedido da Amazon): o produto, quando aparece, diz a categoria melhor que o nome da loja
+    let cat = catById(peloNome(r.categoria)) || catById(peloNome(categoriaPeloNome(r.produto || '', state.categories))) || catById(peloNome(categoriaPeloNome(r.estabelecimento || '', state.categories))) || catById(r.categoria) || catById('outros');
     // 2.5.5 (JF, 05/12: "Brasa Urbana" às 22h34): nome que não diz nada, à noite e com valor de lanche → Restaurante.
     // A hora vem do comprovante; sem ela, vale a de agora (se a compra é de hoje)
     let pelaHora = '';
@@ -1363,11 +1368,12 @@ export async function fotoNoChat(arquivo, legenda = '') {
     if (r.valor_centavos > 0) {
       // 3.2.5 (JF, 07/12: "ler o print pagando com esses apps; não só interpretar, ler"): o que está escrito no print
       // sobre o pagamento (Pix, cartão final tal, saldo do app), o app e o desconto aparecem na leitura e valem pra conta
-      const nota = notaDoPrint(r);
+      const nota = notaComProduto(notaDoPrint(r), r.produto); // 2.9.9.8.2: "Amazon · Fone"
+      const nParc = parcelasDoPrint(r); // 2.9.9.8.2: "Em 5x de R$ 17,89" no print
       const pp = pagamentoDoPrint(r, legenda);
       const leuPag = r.pagamento ? ` Pagamento no print: ${r.pagamento}.` : '';
       const leuDesc = r.desconto_centavos > 0 ? ` O print mostra ${formatBRL(r.desconto_centavos)} de desconto: boa!` : '';
-      const leitura = `${r.resumo || 'Li o comprovante.'} ${formatBRL(r.valor_centavos)} em ${cat.name}${nota ? ` (${nota})` : ''}.${leuPag}${leuDesc}${r.confianca === 'baixa' ? ' Li com pouca certeza, confere o valor.' : ''}${pelaHora}`;
+      const leitura = `${r.resumo || 'Li o comprovante.'} ${formatBRL(r.valor_centavos)} em ${cat.name}${nota ? ` (${nota})` : ''}.${leuPag}${leuDesc}${nParc > 1 ? ` Parcelado em ${nParc}x no crédito.` : ''}${r.confianca === 'baixa' ? ' Li com pouca certeza, confere o valor.' : ''}${pelaHora}`;
       const base = { tipo: 'registrar_gasto', amountCents: r.valor_centavos, categoryId: cat.id, date: /^\d{4}-\d{2}-\d{2}$/.test(r.data || '') ? r.data : toISODate(), note: nota, imageId: img.id };
       // revisão do Gemini (16/11): com conta cadastrada, a foto também pergunta "pagou como?" e de qual conta (a legenda
       // já pode dizer: "pix do inter"), senão o gasto entrava sem conta e não mexia no saldo nem na fatura.
@@ -1375,8 +1381,12 @@ export async function fotoNoChat(arquivo, legenda = '') {
       const pagLeg = lerPagamento(pp.legenda, state.accounts);
       const pagPrint = lerPagamento(pp.print, state.accounts);
       const acao = { ...base, ...(pagLeg.forma || pagLeg.accountId ? pagLeg : pagPrint.forma || pagPrint.accountId ? pagPrint : pagLeg) };
+      // 2.9.9.8.2: a legenda diz só "crédito" e o print tem o final de um cartão conhecido: vale o cartão do print
+      if (!acao.accountId && pagPrint.accountId) { acao.accountId = pagPrint.accountId; if (!acao.forma) acao.forma = pagPrint.forma; }
+      if (!acao.final && pagPrint.final) acao.final = pagPrint.final;
       // 2.9.9.8.1: assinatura não é parcelada: não pergunta "à vista ou parcelado?" (e a proposta do compromisso aparece)
       if (acao.parcelas == null && propostaDeAssinatura(acao)) acao.parcelas = 1;
+      if (nParc > 1) { acao.parcelas = nParc; acao.forma = 'credito'; acao.limiteModo = acao.limiteModo || 'total'; if (jurosDoPrint(r)) acao.juros = jurosDoPrint(r); } // 2.9.9.8.2: parcelado lido no print
       // 2.9.9.8.1 (JF, 14/12: banco que manda 2 notificações pro mesmo gasto; não pode anotar 2 vezes): o mesmo valor, no
       // mesmo dia e na mesma loja já anotado não vira proposta nova. Se foi outra compra mesmo, a pessoa escreve no chat.
       const jaAnotado = separarRepetidos([acao], state.expenses).repetidos.length > 0;
@@ -1390,6 +1400,11 @@ export async function fotoNoChat(arquivo, legenda = '') {
       if (segue.aguardar) {
         guardarMemoria({ ...state.caosMemory, aguardando: { ...segue.aguardar, em: Date.now() } });
         addMsg({ de: 'caos', ia: true, texto: `${leitura} ${segue.fato}`, sugestoes: segue.sugestoes });
+      } else if (lojaOnline(nota) && !r.produto && !legenda.trim()) {
+        // 2.9.9.8.2 (JF, 15/12: "pode até não aparecer o que eu comprei… o C.A.O.S. pode perguntar: o que você comprou?")
+        const loja = notaDoPrint(r) || nota;
+        guardarMemoria({ ...state.caosMemory, aguardando: { tipo: 'produto_print', acao: { ...segue.acao, ...(acao.juros ? { juros: acao.juros } : {}) }, loja, em: Date.now() } });
+        addMsg({ de: 'caos', ia: true, texto: `${leitura} O print não mostra o que você comprou. O que foi? Tipo "fone", "livro" ou "ração". Se não quiser dizer, toca em Pular.`, sugestoes: ['Pular'] });
       } else {
         addMsg({ de: 'caos', ia: true, texto: `${leitura} Anoto?`, acao: segue.acao });
       }

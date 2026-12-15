@@ -766,3 +766,20 @@ export async function onRemoveAccount(id) {
   renderLancar();
   renderizar();
 }
+
+// 2.9.9.8.2 (JF, 15/12, pedido da Amazon "Mastercard terminando em 0019": "ele não pode perguntar em qual cartão foi"):
+// liga o final lido no print ao cartão que a pessoa escolheu. Da próxima vez o C.A.O.S. reconhece sem perguntar. Um
+// final é de um cartão só: se estava em outro, sai de lá. Fica só no aparelho (e na conta, embaralhado, como o resto).
+export async function ligarFinalAoCartao(final, accountId) {
+  if (!/^\d{4}$/.test(final || '') || !accountId) return false;
+  const alvo = state.accounts.find(a => a.id === accountId);
+  if (!alvo || alvo.tipo !== 'cartao' || (alvo.finais || []).includes(final)) return false;
+  const mudou = state.accounts.map(a => {
+    if (a.id === accountId) return { ...a, finais: [...(a.finais || []), final].slice(-4) };
+    if ((a.finais || []).includes(final)) return { ...a, finais: a.finais.filter(f => f !== final) };
+    return a;
+  });
+  for (const a of mudou) if (a !== state.accounts.find(x => x.id === a.id)) await db.put(db.STORES.accounts, a);
+  state.accounts = mudou;
+  return true;
+}
