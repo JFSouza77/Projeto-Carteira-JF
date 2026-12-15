@@ -97,3 +97,27 @@ test('a legenda que conta o gasto vira descrição; a de pagamento não', () => 
   assert.equal(categoriaPeloNome('Parking Exemplo Locacao E Ser', DEFAULT_CATEGORIES), null); // o nome da empresa sozinho não diz
   assert.match(dicaDaCompra({ texto: 'Parking Exemplo · Estacionamento do Shopping Vitória', data: '2026-12-15' }), /SV Privilège/);
 });
+
+// 2.9.9.9.8 (JF, 15/12: o aviso diz "Cartão C6 Mastercard": "só não fala se foi crédito, débito, Pix… tem que perguntar")
+import { cartaoSemTipo, pagamentoDoPrint } from '../js/caos/economia.js';
+import { seguirPagamento } from '../js/caos/conversa.js';
+import { createAccount, createCartao } from '../js/engine.js';
+test('aviso que diz só "cartão" pergunta a forma; o banco do print escolhe a conta depois', () => {
+  assert.equal(cartaoSemTipo('Cartão Banco Teste Mastercard'), true);
+  assert.equal(cartaoSemTipo('Crédito final 1234'), false);
+  assert.equal(cartaoSemTipo('Cartão de débito Banco Teste'), false);
+  const pp = pagamentoDoPrint({ pagamento: 'Cartão Banco Teste Mastercard', forma: 'credito', banco: 'Banco Teste', tipo: 'cartao' });
+  assert.equal(pp.semTipo, true);
+  assert.doesNotMatch(pp.print, /credito|cart/i);
+  // pedido de loja online segue como antes
+  assert.equal(pagamentoDoPrint({ pagamento: 'Mastercard final 1234', forma: 'credito', tipo: 'pedido' }).semTipo, undefined);
+  const k = createCartao({ bank: 'Banco Teste', limiteCents: 300000, fechamentoDia: 1, vencimentoDia: 11 });
+  const a = createAccount({ bank: 'Banco Teste', balanceCents: 50000 });
+  const n = createAccount({ bank: 'Nubank', balanceCents: 50000 });
+  const dados = { accounts: [k, a, n], categories: DEFAULT_CATEGORIES };
+  const acao = { tipo: 'registrar_gasto', amountCents: 1000, categoryId: 'transporte', date: '2026-12-15', note: 'Parking Exemplo', bancoDica: pp.print };
+  assert.match(seguirPagamento(acao, dados).fato, /Pagou como/);
+  const deb = seguirPagamento({ ...acao, forma: 'debito' }, dados);
+  assert.equal(deb.acao.accountId, a.id);
+  assert.equal(deb.acao.bancoDica, undefined);
+});
