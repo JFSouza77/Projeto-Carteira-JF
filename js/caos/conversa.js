@@ -9,7 +9,7 @@ import {
   formiguinhas, FORMIGA_LIMITE_CENTS, resumoCartoes, exposicaoCredito, valorProprio, distribuicaoDosSaldos, usoDasContas, textoPapel, sugestaoDePapel,
   palpitePelaHora, cdiEmUso, rendeuDesde, pctCdiDoSaldo, textoRendeCdi, moedaDaConta, cotacaoDe, lancamentoNaConta, formatMoeda, contaEmReais, contaInternacional, resumoInternacional, MOEDAS_CONTA,
   cartaoDeLoja, estimativaAtraso, GRUPOS_CATEGORIA,
-  ehContaBeneficio, BANKS, lancamentosSemConta,
+  ehContaBeneficio, BANKS, lancamentosSemConta, parcelaDoMes,
 } from '../engine.js';
 import { IDENTIDADE, textoPodeNaoPode, textoVida, textoComoFunciona, textoPrivacidade } from './identidade.js';
 import { acharTermo, ATUALIZADO_EM, GLOSSARIO } from './glossario.js';
@@ -815,13 +815,72 @@ function avisoDaData(data, today) {
 const HORAS = /\b\d{1,2}[:h]\d{2}\b|\b\d{1,2}h\b|\bas \d{1,2}(?:h| horas?)?\b|\b\d{1,2} ?(?:h|horas?)?(?= (?:da manha|da tarde|da noite|da madrugada)\b)/g;
 // Nome de banco com número não é valor (16/11: "já paguei a fatura do C6" virava gasto de R$ 6)
 const BANCO_COM_NUMERO = /\b(c6( bank)?|99( ?pay| ?food)?|bs2|b3|n26)\b/g;
+// 3.8.8 (JF, 15/12: "primeira parcela do seguro, 15ª parcela do seguro, o seguro está quitado"): qual parcela a frase
+// diz ("15ª parcela", "parcela 15 de 24", "15 de 24 parcelas", "primeira", "última"). O número sai do valor.
+const PARCELA_NUM = /\b\d{1,3} ?(?:a|o|ª|º|°)? ?(?:parcela|prestacao|mensalidade)\b|\b(?:parcela|prestacao|mensalidade) (?:n(?:umero|o|º)? ?)?\d{1,3}(?: de \d{1,3})?\b|\b\d{1,3} de \d{1,3} (?:parcelas|prestacoes)\b/g;
+const ORDINAIS = { primeira: 1, segunda: 2, terceira: 3, quarta: 4, quinta: 5, sexta: 6, setima: 7, oitava: 8, nona: 9, decima: 10, 'decima primeira': 11, 'decima segunda': 12 };
+export function parcelaDoTexto(texto) {
+  const t = norm(texto);
+  if (/\bultima (parcela|prestacao|mensalidade)\b/.test(t)) return { n: null, de: null, ultima: true };
+  const de = t.match(/\b(\d{1,3}) de (\d{1,3})(?: parcelas| prestacoes)?\b/);
+  const num = t.match(/\b(\d{1,3}) ?(?:a|o|ª|º|°)? ?(?:parcela|prestacao|mensalidade)\b/) || t.match(/\b(?:parcela|prestacao|mensalidade) (?:n(?:umero|o|º)? ?)?(\d{1,3})\b/);
+  const ord = t.match(/\b(decima (?:primeira|segunda)|primeira|segunda|terceira|quarta|quinta|sexta|setima|oitava|nona|decima) (?:parcela|prestacao|mensalidade)\b/);
+  const n = num ? Number(num[1]) : ord ? ORDINAIS[ord[1]] : de && /parcela|prestac/.test(t) ? Number(de[1]) : null;
+  if (!n) return null;
+  return { n, de: de ? Number(de[2]) : null, ultima: false };
+}
+
+// 3.8.8: qual compromisso a frase cita. Primeiro o nome inteiro ("seguro do carro"); senão a palavra que só ele tem
+// ("paguei a parcela do seguro" acha "Seguro do carro"). Palavra genérica (conta, parcela) não conta; empate não escolhe.
+const PALAVRA_GENERICA = new Set(['conta', 'contas', 'parcela', 'parcelas', 'mensalidade', 'pagamento', 'fatura', 'plano', 'boleto', 'carne']);
+export function compromissoDoTexto(texto, compromissos) {
+  const t = ` ${norm(texto)} `;
+  const lista = (compromissos || []).filter(c => c && norm(c.nome).length >= 3);
+  const inteiro = lista.filter(c => t.includes(` ${norm(c.nome)} `));
+  if (inteiro.length) return inteiro.sort((a, b) => norm(b.nome).length - norm(a.nome).length)[0];
+  const pontos = lista.map(c => ({ c, n: norm(c.nome).split(' ').filter(w => w.length >= 4 && !PALAVRA_GENERICA.has(w) && t.includes(` ${w} `)).length }))
+    .filter(x => x.n > 0).sort((a, b) => b.n - a.n);
+  if (!pontos.length || (pontos[1] && pontos[1].n === pontos[0].n)) return null;
+  return pontos[0].c;
+}
+
+// 3.8.8 (JF, 15/12): "paguei a 15ª parcela do seguro" / "paguei o seguro" com o compromisso cadastrado: propõe o
+// lançamento ligado a ele (com o número da parcela na nota). Na última, ao confirmar, o compromisso é encerrado.
+function pagamentoDeCompromisso(intencao, dados, expenses, today) {
+  const t = intencao.t;
+  const parc = parcelaDoTexto(t);
+  if (!parc && !/\b(paguei|quitei|pago|ja paguei|pagamos)\b/.test(t)) return null;
+  const ativos = (dados.compromissos || []).filter(c => c.ativo !== false && !c.pagaQuem); // 2.8.6: a de outra pessoa não vira gasto seu
+  const c = compromissoDoTexto(t, ativos);
+  if (!c) return null;
+  const mes = today.slice(0, 7);
+  const sit = situacaoCompromissos([c], expenses, today).find(s => s.id === c.id && s.noMes);
+  if (!parc && (!sit || sit.status === 'pago')) return null; // "paguei o seguro" com o mês já pago: segue o caminho de sempre
+  const n = parc?.n || (c.vezes ? parcelaDoMes(c, mes) : null);
+  const ultima = !!parc?.ultima || (!!c.vezes && !!n && n >= c.vezes);
+  const valor = intencao.valor || sit?.faltaCents || c.valorCents;
+  const qual = ultima ? 'última parcela' : n && (parc || c.vezes) ? `parcela ${n}${c.vezes ? ` de ${c.vezes}` : ''}` : '';
+  const note = qual ? `${c.nome} (${qual})` : c.nome;
+  const pg = lerPagamento(t, dados.accounts || []);
+  const outro = intencao.valor ? '' : ` Se o valor foi outro, me fala tipo "paguei ${norm(c.nome)} 1350".`;
+  return {
+    fato: `Lançar ${note} como pago: ${formatBRL(valor)}?${outro}${ultima ? ' É a última! 🎉 Ao confirmar, eu encerro o compromisso: mês que vem não cobro mais.' : ''}`,
+    cru: true, sugestoes: [],
+    acao: { tipo: 'registrar_gasto', amountCents: valor, categoryId: c.categoryId || 'contas', note, date: dataDoTexto(t, today) || today,
+      accountId: c.accountId || null, compromissoId: c.id, ...(ultima ? { encerrarCompromisso: true } : {}),
+      ...(pg.accountId ? { accountId: pg.accountId } : {}), ...(pg.forma ? { forma: pg.forma } : {}) },
+  };
+}
+
 /** 2.3.6.13: o valor citado (pra resposta de "à vista era 250"). */
 export const valorDoTexto = t => acharValor(norm(t));
 
-function acharValor(t) {
+export function acharValor(t) {
   // 2.3.5.5 (Dona Débora, 18/11: "03/11 farmácia 45" virava R$ 3,00): data dd/mm não é valor
   t = String(t).replace(HORAS, ' ').replace(BANCO_COM_NUMERO, ' ').replace(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, ' ')
     .replace(/\b13 ?(o|º|°)(?=\s|$)|\b13 salario\b/g, ' decimo ') // 2.3.5.7: "recebi meu 13º de 2500" não é R$ 13
+    // 3.8.8 (JF, 15/12: "15ª parcela do seguro" virava R$ 15): o número da parcela não é valor
+    .replace(PARCELA_NUM, ' ')
     // 2.3.5.12 (JF: "iPhone 16 Pro Max de 256 GB"): modelo e memória não são valor
     .replace(/\b\d{1,4} ?(gb|tb|mb|mp|mah|hz|polegadas|pol)\b/g, ' ')
     .replace(/\b(iphone|galaxy|redmi|redmi note|note|poco|moto [ge]|pixel|xiaomi|playstation|ps|xbox series|apple watch|watch|series) ?\d{1,3}( ?(pro|max|plus|ultra|mini|fe|lite|se|s|e))*\b/g, ' ')
@@ -1916,6 +1975,12 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
   if (/\bfatura\b/.test(t) && /\b(paguei|quitei|ja paguei|ja pago|ja foi paga|esta paga|ta paga)\b/.test(t) && !pergunta) {
     return { ...r, valor: null, categoria: null, intent: 'fatura_paga' };
   }
+  // 3.8.8 (JF, 15/12: "o seguro está quitado"): acabou o parcelamento → propõe encerrar o compromisso.
+  // "quitei o aluguel 1500" (com valor) é pagamento do mês e segue o caminho do gasto.
+  if (!pergunta && (/\b(esta|ta|foi|ficou|estao|foram|ja) quitad[oa]s?\b|\bterminei de pagar\b|\b(acabou|acabaram|terminou|terminaram) (as )?(parcelas|prestacoes)\b/.test(t)
+    || (!r.valor && /\bquitei (o|a|meu|minha) /.test(t)))) {
+    return { ...r, valor: null, intent: 'compromisso_quitado' };
+  }
   if (/\b(me pagou|me pagaram|pagou a parte|pagou o que devia|devolveu|devolveram|acertou comigo|acertaram comigo|me mandou o pix|me fez o pix|me passou o pix|me pagou o pix|pagou)\b/.test(t)
     && !/\b(eu|paguei|gastei|comprei)\b/.test(t) && !pergunta) {
     return { ...r, categoria: null, intent: 'racha_pago' };
@@ -2014,7 +2079,7 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
     if (/\b(vou receber|vou ganhar|vai cair|vai entrar|tenho (a|pra|para) receber|vao me pagar|vai me pagar|vou ser pago)\b/.test(t)) return { ...r, intent: 'registrar_entrada', prevista: true };
     // 2.9.9.8: "depositei um cheque de 100" é dinheiro entrando (quem paga com cheque é quem gasta)
     if (/\b(recebi|recebo|ganhei|ganho|entrou|caiu|recebemos|me pagaram)\b|\bdepositei (um |o |uns |os )?cheques?\b|\bcompensou o cheque\b/.test(t)) return { ...r, intent: 'registrar_entrada' };
-    if (/\b(gastei|paguei|comprei|torrei|saiu|pedi|abasteci|gasto de|gastamos|passei|deixei|foram|foi|consertei|arrumei|troquei|mandei arrumar|mandei consertar)\b/.test(t)) return { ...r, intent: 'registrar_gasto' }; // 2.3.6.17: conserto também é gasto
+    if (/\b(gastei|paguei|comprei|torrei|saiu|pedi|abasteci|gasto de|gastamos|passei|deixei|foram|foi|consertei|arrumei|troquei|mandei arrumar|mandei consertar|almocei|jantei|lanchei|estacionei)\b/.test(t)) return { ...r, intent: 'registrar_gasto' }; // 2.3.6.17: conserto também é gasto; 3.8.8 (JF, 15/12): "almocei 45 no Divino Fogão do Shopping Vitória" (frase longa) também
     // 2.3.0.1 (JF): "joguei 10 no bolão da mega", "fiz uma fezinha de 20 na quina" (aposta é gasto, em Lazer)
     if (LOTERIA.test(t) && /\b(joguei|apostei|jogamos|apostamos|fiz|fizemos|entrei)\b/.test(t)) return { ...r, intent: 'registrar_gasto' };
     // 2.3.4 (JF): "apostei 50 na bet", "perdi 100 no tigrinho", "depositei 30 na betano" (gasto em Apostas)
@@ -2038,6 +2103,8 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
   if (!r.valor && /\b(gastei|paguei|comprei|torrei|pedi|abasteci|gastamos)\b/.test(t) && !/\b(quanto|qual|quais|onde|como|quando)\b|\?/.test(tSemNaoSei)) {
     return { ...r, intent: 'gasto_sem_valor' };
   }
+  // 3.8.8 (JF, 15/12): "15ª parcela do seguro", sem verbo e sem valor, também é pagamento a anotar
+  if (!r.valor && !pergunta && parcelaDoTexto(t) && !/\b(quanto|qual|quais|quando|falta|faltam)\b/.test(t)) return { ...r, intent: 'gasto_sem_valor' };
   // "Me explica melhor" (12/11): explicar de novo a última resposta, em passos
   if (/^(me )?(expli(ca|que)|explicar)( isso| ai| aí)?( melhor| de novo| direito| devagar| com calma)?\??$|^(nao|n) entendi( nada| isso| direito)?\??$|^como assim\??$|(pode|poderia|consegue) (me )?explicar( melhor| de novo)?|explica(r)? melhor|o que (voce|vc) quis dizer/.test(t)) {
     return { ...r, intent: 'explicar_melhor' };
@@ -3310,6 +3377,8 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
         intencao = { ...intencao, t: emPartes.principal || intencao.t, valor: emPartes.totalCents,
           categoria: acharCategoria(emPartes.principal, categories) || intencao.categoria };
       }
+      // 3.8.8 (JF, 15/12: "15ª parcela do seguro 250"): parcela de um compromisso cadastrado vira o pagamento dele
+      if (!emPartes) { const doComp = pagamentoDeCompromisso(intencao, dados, expenses, today); if (doComp) return doComp; }
       // descrição: o que vem depois de "no/na/de/em/com" ("gastei 30 no uber" → "Uber")
       // descrição sem o jeito de pagar ("no pix no mercado" → "mercado")
       // corta o jeito de pagar antes de achar a descrição ("5,50 numa casquinha no mcdonalds pelo débito do inter")
@@ -3886,15 +3955,20 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       return { fato: `Marcar que ${p.nome} te pagou ${formatBRL(p.valorCents)}${p.note ? ` (${p.note})` : ''}?`, cru: true, sugestoes: [],
         acao: { tipo: 'racha_recebido', expenseId: p.expenseId, pessoaId: p.pessoaId, nome: p.nome, valorCents: p.valorCents } };
     }
+    case 'compromisso_quitado': {
+      // 3.8.8 (JF, 15/12: "o seguro está quitado"): comemora e propõe encerrar o compromisso (quem grava é o chat)
+      const c = compromissoDoTexto(intencao.t, (dados.compromissos || []).filter(x => x.ativo !== false));
+      if (!c) return { fato: 'Quitado?! Aêê, uma dívida a menos! 🎉 Não achei isso em 📅 Mês → Compromissos, então não tem nada pra encerrar aqui. Se a última parcela ainda não foi anotada, me fala tipo "paguei a última parcela do seguro 250".', cru: true, sugestoes: [] };
+      const sit = situacaoCompromissos([c], expenses, today).find(s => s.id === c.id && s.noMes);
+      const falta = sit && sit.status !== 'pago' && !c.pagaQuem ? ` A parcela deste mês (${formatBRL(sit.faltaCents)}) ainda não está anotada: se pagou, me fala "paguei a última parcela ${norm(c.nome).includes(' ') ? `do ${norm(c.nome).split(' ')[0]}` : `de ${norm(c.nome)}`}".` : '';
+      return { fato: `Quitou ${c.nome}?! Aêê, uma conta a menos! 🎉 Confirma que eu encerro o compromisso: ele sai do mês e eu paro de lembrar. O que já foi lançado continua lá.${falta}${!c.vezes ? ` Se foi só a deste mês, me fala "paguei ${norm(c.nome)}".` : ''}`,
+        cru: true, sugestoes: [], acao: { tipo: 'encerrar_compromisso', id: c.id, nome: c.nome } };
+    }
     case 'gasto_sem_valor': {
       // "paguei o aluguel": se é uma conta fixa cadastrada e ainda não paga este mês, propõe lançar ela (16/11)
-      const fixa = situacaoCompromissos(dados.compromissos || [], expenses, today)
-        .find(c => c.noMes && c.status !== 'pago' && !c.pagaQuem && norm(c.nome).length >= 3 && intencao.t.includes(norm(c.nome))); // 2.8.6: a de outra pessoa não vira gasto seu
-      if (fixa && /\b(paguei|quitei|pago|ja paguei)\b/.test(intencao.t)) {
-        const comp = (dados.compromissos || []).find(c => c.id === fixa.id) || fixa;
-        return { fato: `Lançar ${fixa.nome} como pago: ${formatBRL(fixa.faltaCents)}? Se o valor foi outro, me fala tipo "paguei ${norm(fixa.nome)} 1350".`, cru: true, sugestoes: [],
-          acao: { tipo: 'registrar_gasto', amountCents: fixa.faltaCents, categoryId: comp.categoryId || 'contas', note: fixa.nome, date: today, accountId: comp.accountId || null, compromissoId: fixa.id } };
-      }
+      // 3.8.8: acha pelo pedaço do nome ("paguei o seguro") e entende a parcela ("15ª parcela do seguro")
+      const doComp = pagamentoDeCompromisso(intencao, dados, expenses, today);
+      if (doComp) return doComp;
       // 2.3.6.5: comprou o que estava nos planos → comemora e propõe o teto do plano (ou o valor que a pessoa disser)
       const plano = planoDoTexto(intencao.t, dados);
       if (plano && !/\?/.test(intencao.t)) {

@@ -84,6 +84,23 @@ export const REDES = Object.freeze([
   { nome: 'Cacau Show', re: /\bcacau show\b/, dica: 'a Cacau Show tem o Cacau Lovers, de graça: toda compra junta "cacaus" que viram desconto e brinde. Cadastra pelo app e dá o CPF no caixa.' },
   { nome: 'Keeta', re: /\bkeeta\b/, dica: 'a Keeta costuma dar cupom de boas-vindas pra quem é novo e entrega grátis em muito restaurante. Ainda não chega em toda cidade; compara o preço com o iFood antes de pedir.' },
   { nome: '99', re: /(\b99 ?(food|pop|pay|taxi|moto)\b|\b(na|da|pela) 99\b(?! ?(reais|real|conto|pila))|^99$)/, cupons: true },
+  // 3.8.8 (JF, 15/12: "se existe clube, se existe benefícios, ele pode sugerir, mas sem prometer nada"): shoppings do ES
+  // e tags de carro, conferidos nos sites deles em 15/12. Sem preço e sem promessa: benefício muda de pessoa pra pessoa e
+  // de campanha pra campanha. Ficam no fim da lista: "Divino Fogão no Shopping Vitória" dá a dica do restaurante.
+  // SV Privilège: pontos pelas compras no shopping, no app; as categorias pedem gasto alto por mês (o JF: "pra mim é caro").
+  { nome: 'Shopping Vitória', re: /\b(shopping vitoria|sv privilege)\b/, dica: 'o Shopping Vitória tem o SV Privilège, no app do shopping: as compras de lá viram pontos que podem dar vantagens, até no estacionamento. Só que as categorias pedem um gasto alto todo mês: compensa pra quem já compra muito lá, nunca pra gastar mais só pra subir de nível. As regras ficam no app.' },
+  { nome: 'Shopping Vila Velha', re: /\bshopping vila velha\b/, dica: 'o app do Shopping Vila Velha costuma ter desconto em loja e no estacionamento, e campanha de "compre e ganhe" cadastrando a nota. Dá uma olhada antes de ir; as regras mudam a cada campanha.' },
+  { nome: 'Shopping Praia da Costa', re: /\bshopping praia da costa\b/, dica: 'o Shopping Praia da Costa faz campanha de vez em quando em que a nota cadastrada no app ou no site vira brinde ou sorteio. Guarda a nota e confere se tem alguma rolando.' },
+  // Mestre Álvaro e Moxuara são do grupo Sá Cavalcante: Sá App, CPF na nota e cadastro das notas no app
+  { nome: 'Shopping Mestre Álvaro', re: /\bshopping mestre alvaro\b/, dica: 'o Shopping Mestre Álvaro tem o Sá App: com o CPF na nota e as notas cadastradas no app, dá pra entrar nas campanhas e vantagens do shopping. As regras mudam, confere no app.' },
+  { nome: 'Shopping Moxuara', re: /\b(shopping )?moxuara\b/, dica: 'o Shopping Moxuara tem o Sá App: com o CPF na nota e as notas cadastradas no app, dá pra entrar nas campanhas e vantagens do shopping. As regras mudam, confere no app.' },
+  // Tags: a mensalidade só compensa pra quem usa muito; tem opção sem mensalidade (inclusive por banco)
+  { nome: 'Sem Parar', re: /\bsem parar\b/, dica: 'a Sem Parar tem um clube de benefícios no app, de graça (cashback em posto e desconto em parceiro). Confere o seu plano: mensalidade só compensa pra quem usa muito pedágio e estacionamento, e tem plano e banco que dão a tag sem mensalidade.' },
+  { nome: 'ConectCar', re: /\bconect ?car\b/, dica: 'na ConectCar, confere o seu plano: tem opção que só cobra mensalidade no mês em que a tag é usada, e versão pré-paga. Mensalidade só compensa pra quem usa muito; alguns bancos dão a tag sem mensalidade pros clientes.' },
+  { nome: 'Veloe', re: /\bveloe\b/, dica: 'na Veloe, confere o seu plano e as taxas no app: mensalidade só compensa pra quem usa pedágio e estacionamento sempre. Compara com outras tags: tem opção sem mensalidade.' },
+  { nome: 'Taggy', re: /\btaggy\b/, dica: 'a Taggy se apresenta sem adesão e sem mensalidade: vale conferir no app se continua assim e se o estacionamento que você usa aceita.' },
+  // Pedágio ou estacionamento de quem ainda não tem tag: a ideia, uma vez por mês, sem empurrar
+  { nome: 'Tag de pedágio', re: /\b(pedagio|estacionamento)\b/, clubeRe: /\b(sem parar|conect ?car|veloe|taggy|tag)\b/, dica: 'quem passa sempre por pedágio ou estacionamento pode ganhar com uma tag no carro (Sem Parar, ConectCar, Veloe, Taggy): passa direto e algumas dão pontos ou cashback. Mas compara: mensalidade só vale pra quem usa muito, e tem opção sem mensalidade, até pelo banco.' },
 ]);
 
 export const SPARCELADO = /\b(s ?parcelado|shopee (pay )?parcelad[oa]|parcelado da shopee|spaylater)\b/;

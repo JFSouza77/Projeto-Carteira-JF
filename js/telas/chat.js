@@ -473,6 +473,17 @@ function resumoDosItens(itens, total) {
   return `Anotei os ${itens.length} gastos${onde}, ${formatBRL(total)} no total: ${lista}.`;
 }
 
+// 3.8.8 (JF, 15/12): encerra o compromisso (ativo: false). Não apaga: o que já foi lançado continua ligado a ele.
+async function encerrarCompromisso(id) {
+  const c = state.compromissos.find(x => x.id === id);
+  if (!c) return false;
+  const novo = { ...c, ativo: false };
+  await db.put(db.STORES.compromissos, novo);
+  state.compromissos = state.compromissos.map(x => (x.id === c.id ? novo : x));
+  renderMes(); renderizar();
+  return true;
+}
+
 export async function confirmarAcao(i, ok) {
   const m = state.chat[i];
   if (!m?.acao || m.acaoFeita) return;
@@ -897,6 +908,12 @@ export async function confirmarAcao(i, ok) {
       addMsg({ de: 'caos', texto: `Marquei: ${c.nome} deste mês está pago. Mês que vem eu pergunto de novo.` });
       return;
     }
+    if (a.tipo === 'encerrar_compromisso') { // 3.8.8 (JF, 15/12: "o seguro está quitado"): sai do mês, o histórico fica
+      const ok = await encerrarCompromisso(a.id);
+      addMsg({ de: 'caos', texto: ok ? `Pronto: ${a.nome} quitado e encerrado. 🎉 Sai de 📅 Mês → Compromissos e eu paro de lembrar; o que já foi lançado continua no histórico.`
+        : 'Não achei mais esse compromisso. Confere em 📅 Mês → Compromissos?' });
+      return;
+    }
     if (a.tipo === 'registrar_varios') {
       let eventos = [];
       // revisão do Gemini (16/11): junta os eventos de todos (antes só o último contava e um estouro do 1º sumia)
@@ -945,6 +962,10 @@ export async function confirmarAcao(i, ok) {
     // 2.9.9.8.2: o final do cartão lido no print fica ligado ao cartão escolhido (da próxima vez não pergunta)
     if (a.final && a.accountId && await ligarFinalAoCartao(a.final, a.accountId)) {
       setTimeout(() => addMsg({ de: 'caos', texto: `Guardei: cartão final ${a.final} é o ${accountLabel(state.accounts.find(x => x.id === a.accountId))}. Da próxima vez eu já sei.` }), 500);
+    }
+    // 3.8.8: a última parcela, ao ser lançada, já encerra o compromisso
+    if (a.encerrarCompromisso && a.compromissoId && await encerrarCompromisso(a.compromissoId)) {
+      setTimeout(() => addMsg({ de: 'caos', texto: 'Última parcela anotada: compromisso encerrado. Uma conta a menos! 🎉' }), 400);
     }
     if (a.compromissoId) renderMes();
     // 3.8.4 (JF, 15/12): parcelado com data antiga (ou de hoje): quantas parcelas faltam, até quando, e o que fica preso no limite
