@@ -1135,6 +1135,8 @@ function proporVarios(itens, { legenda = '', fatura = false, baixa = false, imag
   // 2.5.9.2 (JF, 07/12: "Cartão de crédito Inter" mandou a fatura pra CONTA do Inter, que ficou negativa): fatura é
   // sempre de cartão. Nunca cai numa conta; sem dar pra saber qual cartão, pergunta
   const ehFatura = fatura || /\b(fatura|cart[aã]o|cr[eé]dito)\b/i.test(legenda || '');
+  // 2.9.9.9.4 (JF, 15/12: prints de pedido da Shein com a legenda "essas foram no crédito"): pedido de loja não é fatura
+  const soPedidos = !fatura && itens.length > 0 && itens.every(x => x.pedido);
   const pag = ehFatura ? {} : lerPagamento(legenda || '', state.accounts);
   const cartaoF = ehFatura ? cartaoDaFatura(legenda, state.accounts) : null;
   if (cartaoF) { pag.accountId = cartaoF.id; pag.forma = 'credito'; }
@@ -1145,23 +1147,43 @@ function proporVarios(itens, { legenda = '', fatura = false, baixa = false, imag
     // Restaurantes…) a IA já traduz em x.categoria
     const nome = nomeDoPrint(x.estabelecimento);
     const lugar = lugarDoLancamento(nome);
-    const c = catById(peloNome(x.categoria)) || catById(peloNome(sugerirCategoria(lugar, state.expenses)?.categoryId)) || catById(peloNome(categoriaPeloNome(lugar, state.categories))) || catById('outros');
-    return { amountCents: x.valor_centavos, categoryId: c.id, ...(x.imageId ? { imageId: x.imageId } : {}), date: /^\d{4}-\d{2}-\d{2}$/.test(x.data || '') ? x.data : hoje, note: nome.slice(0, 120), ...destino };
+    // 2.9.9.9.4: print de app ou de loja online vira "Shein · Loja · Produto" e o produto ajuda na categoria (vestido = Roupas)
+    const nota = x.app || x.produto ? notaComProduto(notaDoPrint(x), x.produto) : nome;
+    const c = catById(peloNome(x.categoria)) || (x.produto && catById(peloNome(categoriaPeloNome(x.produto, state.categories)))) || catById(peloNome(sugerirCategoria(lugar, state.expenses)?.categoryId)) || catById(peloNome(categoriaPeloNome(lugar, state.categories)))
+      || catById(peloNome(categoriaPeloNome(nome, state.categories))) || catById('outros'); // 2.9.9.9.4 (AliExpress): "AliExpress" vira "ali express" no lugar e se perdia
+    // 2.9.9.9.4: sem conta pela legenda, o pagamento escrito no print (cartão final 1234, Pix do banco) escolhe a conta
+    const doPrint = !destino.accountId && x.pagamento ? lerPagamento(pagamentoDoPrint(x).print, state.accounts) : {};
+    const nParc = x.pedido || x.app ? parcelasDoPrint(x) : 1;
+    const parc = nParc > 1 ? { parcelas: nParc, forma: 'credito', limiteModo: 'total' } : {};
+    const semData = !/^\d{4}-\d{2}-\d{2}$/.test(x.data || '');
+    return { amountCents: x.valor_centavos, categoryId: c.id, ...(x.imageId ? { imageId: x.imageId } : {}), date: semData ? hoje : x.data, note: nota.slice(0, 120), ...destino,
+      ...(soPedidos && !destino.forma && /cr[eé]dito/i.test(legenda || '') ? { forma: 'credito' } : {}), // 2.9.9.9.4: "foram no crédito"
+      ...(doPrint.accountId ? { accountId: doPrint.accountId, forma: doPrint.forma } : doPrint.forma && !destino.forma ? { forma: doPrint.forma } : {}), ...parc,
+      ...(x.pedido && semData ? { semData: true } : {}), ...(x.pedido && nParc < 2 && /parcel/i.test(x.pagamento || '') ? { semVezes: true } : {}) };
   });
   // print que pega o pedaço de outro (ou o que já anotei): não anota duas vezes
   const { novos: lista, repetidos } = separarRepetidos(todos, state.expenses);
   const jaTinha = repetidos.length ? ` ${repetidos.length === 1 ? '1 repetido' : `${repetidos.length} repetidos`} (já anotado ou em mais de um print: ${repetidos.map(x => `${x.note || 'sem nome'} ${formatBRL(x.amountCents)}`).join(', ')}), então deixei de fora.` : '';
   if (!lista.length) { addMsg({ de: 'caos', ia: true, texto: `Esses ${todos.length} eu já tenho anotados, nada de novo nesse print.` }); return; }
   const contaNome = pag.accountId ? ` no ${accountLabel(state.accounts.find(a => a.id === pag.accountId))}` : '';
-  const semCartao = !pag.accountId && ehFatura
+  const semCartao = !pag.accountId && ehFatura && soPedidos && lista.some(x => !x.accountId)
+    ? (cartoes.length ? ' De qual cartão foram essas compras? Manda de novo com o cartão na legenda (tipo "no crédito do Nubank") que eu ponho no cartão certo. Se confirmar assim, anoto sem cartão (não mexe em conta nenhuma).'
+      : ' Você ainda não tem cartão cadastrado: se confirmar, anoto sem cartão (não mexe em conta nenhuma). Pra acompanhar a fatura, cadastra o cartão em Contas.')
+    : !pag.accountId && ehFatura && !soPedidos
     ? (cartoes.length ? ' De qual cartão é essa fatura? Manda de novo com a legenda (tipo "fatura do Inter") que eu ponho no cartão certo. Se confirmar assim, anoto sem cartão (não mexe em conta nenhuma).'
       : ' Você ainda não tem cartão cadastrado: se confirmar, anoto os gastos sem cartão (não mexe em conta nenhuma). Pra acompanhar a fatura, cadastra o cartão em Contas.')
     : '';
+  // 2.9.9.9.4 (JF, 15/12, pedidos do AliExpress e da Temu pagos no Pix): o print diz Pix mas não o banco; pergunta igual
+  const semBanco = !semCartao && lista.some(x => !x.accountId && (x.forma === 'pix' || x.forma === 'debito')) && state.accounts.some(a => a.tipo !== 'cartao')
+    ? ` ${lista.every(x => x.forma === 'pix') ? 'Saíram no Pix' : 'Tem Pix ou débito aí'}: de qual banco? Manda de novo com o banco na legenda (tipo "pix do Nubank") que eu tiro da conta certa. Se confirmar assim, anoto sem conta (não mexe em saldo nenhum).` : '';
   const total = lista.reduce((t, x) => t + x.amountCents, 0);
-  const linhas = lista.map((x, i) => `${i + 1}. ${x.note || 'Sem nome'}: ${formatBRL(x.amountCents)} em ${catById(x.categoryId).name} (${x.date.slice(8)}/${x.date.slice(5, 7)})`).join('\n');
+  // 2.9.9.9.4 (JF, 15/12: print da Shein sem a data da compra, só a da entrega): avisa que pôs hoje; "com parcelamento"
+  // sem dizer em quantas vezes também é avisado (a pessoa acerta no lápis)
+  const linhas = lista.map((x, i) => `${i + 1}. ${x.note || 'Sem nome'}: ${formatBRL(x.amountCents)} em ${catById(x.categoryId).name} (${x.date.slice(8)}/${x.date.slice(5, 7)}${x.semData ? ', o print não mostra a data da compra: pus hoje' : ''})${x.parcelas > 1 ? `, em ${x.parcelas}x` : ''}${x.semVezes ? ', parcelado sem dizer em quantas vezes' : ''}`).join('\n');
+  for (const x of lista) { delete x.semData; delete x.semVezes; }
   addMsg({
     de: 'caos', ia: true,
-    texto: `Achei ${lista.length} ${lista.length === 1 ? 'gasto' : 'gastos'}${contaNome}, total ${formatBRL(total)}:\n${linhas}\n${jaTinha.trim() ? `${jaTinha.trim()}\n` : ''}Anoto ${lista.length === 1 ? 'esse' : 'todos'}?${baixa ? ' Li com pouca certeza, confere os valores.' : ''}${aviso}${semCartao} Se algum sair errado, dá pra corrigir no lápis depois.`,
+    texto: `Achei ${lista.length} ${lista.length === 1 ? 'gasto' : 'gastos'}${contaNome}, total ${formatBRL(total)}:\n${linhas}\n${jaTinha.trim() ? `${jaTinha.trim()}\n` : ''}Anoto ${lista.length === 1 ? 'esse' : 'todos'}?${baixa ? ' Li com pouca certeza, confere os valores.' : ''}${aviso}${semCartao}${semBanco} Se algum sair errado, dá pra corrigir no lápis depois.`,
     acao: { tipo: 'registrar_varios', itens: lista, imageId },
   });
   // 2.9.9.8.1: assinatura no meio da lista também ganha a proposta de virar compromisso (no máximo 2, pra não encher)
@@ -1257,7 +1279,9 @@ export async function fotosNoChat(arquivos, legenda = '') {
         const r = await ia.lerImagem(state.settings.aiUrl, { base64: await imagens.paraBase64(img.blob), categorias: state.categories, legenda });
         leituras.push(r);
         const daFoto = Array.isArray(r.itens) && r.itens.some(x => x.valor_centavos > 0) ? r.itens.filter(x => x.valor_centavos > 0)
-          : r.valor_centavos > 0 ? [{ valor_centavos: r.valor_centavos, data: r.data, estabelecimento: r.estabelecimento, categoria: r.categoria }] : [];
+          // 2.9.9.9.4 (JF, 15/12, 3 prints da Shein juntos): print de uma compra só leva junto o app, o produto e o
+          // pagamento lidos, como na leitura de 1 foto (antes a leva ficava só com o nome da loja e caía em Compras)
+          : r.valor_centavos > 0 ? [{ valor_centavos: r.valor_centavos, data: r.data, estabelecimento: r.estabelecimento, categoria: r.categoria, app: r.app, produto: r.produto, pagamento: r.pagamento, forma: r.forma, parcelas: r.parcelas, banco: r.banco, resumo: r.resumo, pedido: r.tipo === 'pedido' }] : [];
         porFoto.push(daFoto.map(x => ({ ...x, imageId: img.id })));
       } catch { falhou++; leituras.push(null); porFoto.push([]); }
     }
@@ -1386,7 +1410,7 @@ export async function fotoNoChat(arquivo, legenda = '') {
       const pp = pagamentoDoPrint(r, legenda);
       const leuPag = r.pagamento ? ` Pagamento no print: ${r.pagamento}.` : '';
       const leuDesc = r.desconto_centavos > 0 ? ` O print mostra ${formatBRL(r.desconto_centavos)} de desconto: boa!` : '';
-      const leitura = `${r.resumo || 'Li o comprovante.'} ${formatBRL(r.valor_centavos)} em ${cat.name}${nota ? ` (${nota})` : ''}.${leuPag}${leuDesc}${nParc > 1 ? ` Parcelado em ${nParc}x no crédito.` : ''}${r.confianca === 'baixa' ? ' Li com pouca certeza, confere o valor.' : ''}${pelaHora}`;
+      const leitura = `${r.resumo || 'Li o comprovante.'} ${formatBRL(r.valor_centavos)} em ${cat.name}${nota ? ` (${nota})` : ''}.${leuPag}${leuDesc}${nParc > 1 ? ` Parcelado em ${nParc}x no crédito.` : ''}${r.confianca === 'baixa' ? ' Li com pouca certeza, confere o valor.' : ''}${r.tipo === 'pedido' && !/^\d{4}-\d{2}-\d{2}$/.test(r.data || '') ? ' O print não mostra a data da compra: pus hoje (dá pra mudar no lápis depois).' : ''}${pelaHora}`; // 2.9.9.9.4 (JF, 15/12: print da Shein só com a data da entrega)
       const base = { tipo: 'registrar_gasto', amountCents: r.valor_centavos, categoryId: cat.id, date: /^\d{4}-\d{2}-\d{2}$/.test(r.data || '') ? r.data : toISODate(), note: nota, imageId: img.id };
       // revisão do Gemini (16/11): com conta cadastrada, a foto também pergunta "pagou como?" e de qual conta (a legenda
       // já pode dizer: "pix do inter"), senão o gasto entrava sem conta e não mexia no saldo nem na fatura.
