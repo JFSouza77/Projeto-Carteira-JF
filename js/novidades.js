@@ -7,6 +7,21 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    // 2.9.9.9 (JF, 15/12: "vou lançar hoje um gasto do mês passado, parcelado… já tem que considerar como limite comprometido")
+    v: '2.9.9.9 Alfa',
+    data: '15/12/2026',
+    nome: 'Compra Antiga',
+    t: 'Gasto de outro dia, até do mês passado, entra com a data da compra, e o parcelado mostra o que ainda vai cair.',
+    itens: [
+      '📆 Data da compra no Chat: "gastei 500 em 5x dia 10/11" ou "dia 10 do mês passado" anota na data certa.',
+      '💳 Parcelas que faltam: depois de anotar um parcelado, o C.A.O.S. diz quantas faltam, até quando e o limite preso.',
+      '📝 No Lançar também: com a data antiga no campo Data, o aviso mostra quantas parcelas já caíram e quantas faltam.',
+    ],
+    qol: [
+      '✏️ Nome da compra: "comprei uma geladeira de 3000 em 10x" fica "Geladeira", não "3000".',
+    ],
+  },
+  {
     v: '2.9.9.8 Alfa',
     ate: '2.9.9.8.2', // 2.9.9.8.1: aviso repetido do banco não vira gasto em dobro; 2.9.9.8.2: pedido de loja online
     data: '14/12/2026',
