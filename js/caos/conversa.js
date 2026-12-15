@@ -96,7 +96,7 @@ const SINONIMOS = {
   familia: ['filhos e familia', 'familia', 'fralda', 'fraldas', 'mesada do filho', 'mesada da filha', 'mesada dos filhos', 'creche', 'baba', 'bercario',
     'brinquedo', 'brinquedos', 'roupa de bebe', 'enxoval', 'leite em po', 'formula infantil', 'pediatra', 'material escolar do filho', 'lanche da escola',
     'festa infantil', 'aniversario do filho', 'aniversario da filha', 'pensao alimenticia', 'pensao do filho'],
-  moradia: ['moradia', 'aluguel', 'condominio', 'casa', 'armario', 'guarda roupa', 'sofa', 'colchao', 'estante', 'rack', 'movel', 'moveis', 'cortina', 'geladeira', 'fogao', 'maquina de lavar', 'micro ondas', 'tok stok', 'mobly', 'madeiramadeira'], // 2.3.4.9: móvel e eletrodoméstico são da casa
+  moradia: ['moradia', 'aluguel', 'condominio', 'casa', 'armario', 'guarda roupa', 'sofa', 'colchao', 'estante', 'rack', 'movel', 'moveis', 'cortina', 'geladeira', 'fogao', 'maquina de lavar', 'micro ondas', 'tok stok', 'mobly', 'madeiramadeira', 'prateleira', 'porta chaves', 'nicho'], // 3.8.5: prateleira e porta-chaves (pedido da Shopee) também // 2.3.4.9: móvel e eletrodoméstico são da casa
   contas: [
     // 2.9.9.8 (JF, 14/12: "varredura pesada nos prints… como é que ele tá separando cada categoria"): nomes como vêm no print: concessionárias de luz, água e gás (nome único, não confunde com conversa)
     'enel', 'cemig', 'edp', 'escelsa', 'edp escelsa', 'copel', 'celesc', 'coelba', 'cosern', 'celpe', 'cpfl', 'equatorial', 'neoenergia', 'energisa', 'eletropaulo', 'light sa', 'amazonas energia', 'sabesp', 'cesan', 'copasa', 'cedae', 'sanepar', 'embasa', 'compesa', 'caesb', 'casan', 'corsan', 'cagece', 'saneago', 'aegea', 'aguas do rio', 'comgas', 'naturgy', 'ultragaz', 'liquigas', 'supergasbras', 'copagaz', 'nacional gas', 'vivo fibra', 'claro net', 'net claro', 'oi fibra', 'tim live', 'vivo controle', 'claro controle', 'tim controle', 'claro movel', 'vivo movel', 'tim celular', 'desktop fibra', 'brisanet', 'algar', 'contas', 'conta de luz', 'luz', 'agua', 'internet', 'celular', 'telefone', 'gas', 'energia', 'boleto', 'pensao', 'tv a cabo', 'sky', 'claro tv', 'recarga', 'recarga de celular', 'conta do celular',
@@ -2618,8 +2618,9 @@ export function valeDoTexto(texto, accounts = []) {
 export function finalDoCartao(texto) {
   // sem o norm, que apaga os pontinhos ("•••• 1234")
   const t = String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const m = t.match(/\b(?:final|finais|terminad[oa]s? em|terminando em|termina em)\s*(\d{4})\b|[•*·.x]{2,}\s*(\d{4})\b/);
-  return m ? (m[1] || m[2]) : null;
+  // 3.8.5 (JF, 15/12, print da Shopee: "BANCO C6 SA [*8012]"): uma estrelinha só, entre colchetes ou depois de espaço
+  const m = t.match(/\b(?:final|finais|terminad[oa]s? em|terminando em|termina em)\s*(\d{4})\b|[•*·.x]{2,}\s*(\d{4})\b|(?:^|[\s[(])\*\s?(\d{4})\b/);
+  return m ? (m[1] || m[2] || m[3]) : null;
 }
 
 export function lerPagamento(texto, accounts = []) {
@@ -2669,9 +2670,10 @@ export function lerPagamento(texto, accounts = []) {
   // "crédito ou débito?". Falou cartão/crédito e não achou pelo nome inteiro: vale a palavra própria do nome do cartão
   // (tira "cartão", "crédito", "loja"…), se só um cartão tiver ela.
   if (!achou.length && (r.forma === 'cartao' || r.forma === 'credito')) {
-    const GEN = /^(cartao|cartoes|credito|debito|conta|loja|banco|meu|minha|do|da|de|card)$/;
+    // 3.8.5 (JF, 15/12, print da Shopee: "BANCO C6 SA" com o cartão "C6 Bank"): nome curto com número (c6, 99) também vale
+    const GEN = /^(cartao|cartoes|credito|debito|conta|loja|banco|bank|meu|minha|do|da|de|card|sa)$/;
     const porPalavra = accounts.filter(a => a.tipo === 'cartao' && [a.bank, a.nickname].filter(Boolean).map(norm)
-      .some(n => n.split(/\s+/).some(w => w.length >= 4 && !GEN.test(w) && new RegExp(`\\b${w}\\b`).test(t))));
+      .some(n => n.split(/\s+/).some(w => (w.length >= 4 || (w.length >= 2 && /\d/.test(w))) && !GEN.test(w) && new RegExp(`\\b${w}\\b`).test(t))));
     if (porPalavra.length === 1) achou = porPalavra;
   }
   // 3.1.3 (JF, 07/12: "cartão de loja, tipo Amazon, Riachuelo, C&A, Americanas, 90% só tem a função de crédito… o certo

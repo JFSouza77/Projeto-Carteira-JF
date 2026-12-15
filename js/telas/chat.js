@@ -955,7 +955,7 @@ export async function confirmarAcao(i, ok) {
       const dia = d => `${Number(d.slice(8, 10))}/${Number(d.slice(5, 7))}${d.slice(0, 4) !== toISODate().slice(0, 4) ? `/${d.slice(2, 4)}` : ''}`;
       if (pq) {
         const quando = pq.faltam ? `Faltam ${pq.faltam} de ${formatBRL(pq.valorParcelaCents)}: a próxima cai em ${dia(pq.proxima)} e a última em ${dia(pq.ultima)}.` : `As ${pq.total} parcelas já caíram (a última em ${dia(pq.ultima)}).`;
-        const ja = pq.jaCairam > 1 ? ` ${pq.jaCairam} já caíram nas faturas.` : '';
+        const ja = pq.jaCairam > 1 && pq.faltam ? ` ${pq.jaCairam} já caíram nas faturas.` : ''; // 3.8.5: sem repetir quando todas já caíram
         const limite = f && (a.limiteModo || 'total') === 'total' && pq.faltam ? ` Até lá, ${formatBRL(pq.faltamCents)} ficam comprometidos no limite do ${accountLabel(cartao)} (livre agora: ${formatBRL(f.disponivelCents)}).` : '';
         setTimeout(() => addMsg({ de: 'caos', texto: `Parcelado em ${pq.total}x.${ja} ${quando}${limite}` }), 700);
       }
