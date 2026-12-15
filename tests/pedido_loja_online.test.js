@@ -43,3 +43,26 @@ test('o servidor pede parcelas e produto na leitura do print', () => {
   assert.ok(e.required.includes('parcelas') && e.required.includes('produto'));
   assert.ok(e.properties.tipo.enum.includes('pedido'));
 });
+
+// JF, 15/12: "ele não pode perguntar em qual cartão foi… tem gente que não tem cartão da Amazon, não dá pra tratar
+// exceção como regra": o final escrito no print acha o cartão que já foi ligado a ele; sem ligação, pergunta uma vez.
+import { finalDoCartao, lerPagamento, seguirPagamento } from '../js/caos/conversa.js';
+
+test('final do cartão no print', () => {
+  assert.equal(finalDoCartao('Mastercard terminando em 4321'), '4321');
+  assert.equal(finalDoCartao('Crédito Nubank •••• 4321'), '4321');
+  assert.equal(finalDoCartao('cartão final 4321'), '4321');
+  assert.equal(finalDoCartao('paguei 1234 reais no pix'), null);
+});
+
+test('cartão já ligado ao final: escolhe sem perguntar; sem ligação: pergunta qual termina com ele', () => {
+  const cartoes = [{ id: 'loja', tipo: 'cartao', bank: 'Cartão Loja' }, { id: 'nu', tipo: 'cartao', bank: 'Nubank' }];
+  const ligado = [{ ...cartoes[0], finais: ['4321'] }, cartoes[1]];
+  assert.deepEqual(lerPagamento('Mastercard terminando em 4321', ligado), { final: '4321', accountId: 'loja', forma: 'credito' });
+  const acao = { tipo: 'registrar_gasto', amountCents: 6996, categoryId: 'compras', date: '2026-11-28', note: 'Amazon', parcelas: 5, limiteModo: 'total', juros: { sem: true }, ...lerPagamento('Mastercard terminando em 4321', cartoes), forma: 'credito' };
+  const s = seguirPagamento(acao, { accounts: cartoes });
+  assert.match(s.fato, /termina em 4321/);
+  assert.equal(s.aguardar.acao.final, '4321');
+  // quem não tem cartão de loja: o final não acha nada e nada é inventado
+  assert.equal(lerPagamento('Mastercard terminando em 4321', cartoes).accountId, undefined);
+});

@@ -14,7 +14,7 @@ import * as ia from '../ia.js';
 import * as imagens from '../imagens.js';
 import { espacoAtual } from '../espaco.js';
 import { separarRepetidos } from '../extrato.js'; // 2.9.9.8.2: o print já anotado avisa
-import { informarPartida, opcoesDeConta, renderContas } from './contas.js';
+import { informarPartida, ligarFinalAoCartao, opcoesDeConta, renderContas } from './contas.js';
 import { rostoEspantado } from '../caos/index.js';
 import { ICONE_FORMA, avatares, ic, icCat, icFonte, narrate, setRosto, toast } from '../app.js';
 import { eventoOfensiva, ofensivaAgora } from './inicio.js';
@@ -416,6 +416,9 @@ export async function onSubmit(ev) {
         events = await registrarGasto({ ...base, categoryId: state.selectedCategory, imageId: state.photo?.id, rachaNomes, forma, parcelas, limiteModo, compromissoId: state.compromissoPendente || undefined, motivo });
       }
       state.compromissoPendente = null; // 2.6.7: o "Paguei · lançar" do Mês fica ligado ao compromisso
+      // 2.9.9.8.2 (JF, 15/12): o final lido no print fica ligado ao cartão escolhido; da próxima vez já vem marcado
+      if (state.finalLido && state.photo && base.accountId && await ligarFinalAoCartao(state.finalLido, base.accountId)) toast(`Guardei: cartão final ${state.finalLido} é esse. Da próxima vez já vem marcado.`);
+      state.finalLido = null;
       $('#parcelas-select').value = '1';
       await limparFoto({ apagar: false });
       $('#racha-nomes').value = '';
@@ -482,6 +485,7 @@ export async function lerFotoComIA() {
     if (['pix', 'debito', 'credito', 'dinheiro'].includes(pag.forma)) state.forma = pag.forma;
     if (nParc > 1) state.forma = 'credito';
     const contaLida = pag.accountId;
+    state.finalLido = pag.final || null; // 2.9.9.8.2: o final do cartão do print, pra ligar ao cartão escolhido no Adicionar
     const semOutros = id => (id && id !== 'outros' && catById(id) ? id : null);
     const catLida = semOutros(r.categoria) || semOutros(categoriaPeloNome(r.produto || '', state.categories))
       || semOutros(categoriaPeloNome(r.estabelecimento || '', state.categories)) || semOutros(sugerirCategoria(r.estabelecimento || '', state.expenses)?.categoryId)

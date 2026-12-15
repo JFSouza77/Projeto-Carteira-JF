@@ -2584,6 +2584,17 @@ export function valeDoTexto(texto, accounts = []) {
 }
 
 /** Lê do texto o que a pessoa já contou do pagamento. */
+// 2.9.9.8.2 / C.A.O.S. 3.8.3 (JF, 15/12, pedido da Amazon "Mastercard terminando em 0019": "ele não pode perguntar em
+// qual cartão foi… tem que ler se está falando ali o cartão; tem gente que não tem cartão da Amazon, não dá pra tratar
+// exceção como regra"): os 4 últimos números do cartão escritos no print ("final 1234", "terminando em 1234", "•••• 1234").
+// O cartão que já foi escolhido pra esse final (guardado em `finais`) é reconhecido sem perguntar. Pura.
+export function finalDoCartao(texto) {
+  // sem o norm, que apaga os pontinhos ("•••• 1234")
+  const t = String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const m = t.match(/\b(?:final|finais|terminad[oa]s? em|terminando em|termina em)\s*(\d{4})\b|[•*·.x]{2,}\s*(\d{4})\b/);
+  return m ? (m[1] || m[2]) : null;
+}
+
 export function lerPagamento(texto, accounts = []) {
   const t = norm(texto);
   const r = {};
@@ -2602,6 +2613,17 @@ export function lerPagamento(texto, accounts = []) {
   if (jl) r.juros = jl;
   if (/\b(limite todo|valor todo|no limite|prende tudo|tudo no limite|prende o limite)\b/.test(t)) r.limiteModo = 'total';
   else if (/\b(dividido|so a parcela|a parcela|parcela do mes|por mes)\b/.test(t)) r.limiteModo = 'parcela';
+  // 2.9.9.8.2: o final do cartão escrito no texto acha o cartão que a pessoa já ligou a esse final
+  const fim = finalDoCartao(texto);
+  if (fim) {
+    r.final = fim;
+    const porFinal = accounts.find(a => Array.isArray(a.finais) && a.finais.includes(fim));
+    if (porFinal) {
+      r.accountId = porFinal.id;
+      if (porFinal.tipo === 'cartao' && r.forma !== 'debito') r.forma = 'credito';
+      return r;
+    }
+  }
   const filtro = CONTA_DE[r.forma] || (() => true);
   // 2.9.9.4 (JF, 13/12): conta "Saldo em app" (iFood, Uber…) só paga quando a frase fala do saldo ("1 do saldo do
   // iFood"); "gastei 30 no iFood" é onde gastou, não de onde saiu o dinheiro
@@ -2734,7 +2756,8 @@ export function proximaPerguntaPagamento(acao, accounts = []) {
   // "à vista ou parcelado?" a pergunta se repetia)
   if (acao.forma === 'credito' && !acao.accountId) {
     const cartoes = accounts.filter(CONTA_DE.credito);
-    if (cartoes.length > 1) return { texto: 'Qual cartão?', sugestoes: cartoes.slice(0, 5).map(a => accountLabel(a)) };
+    // 2.9.9.8.2: com o final lido no print, pergunta uma vez só e guarda (o app liga o final ao cartão no Confirmar)
+    if (cartoes.length > 1) return { texto: acao.final ? `Qual cartão termina em ${acao.final}? Eu guardo, e da próxima vez não pergunto.` : 'Qual cartão?', sugestoes: cartoes.slice(0, 5).map(a => accountLabel(a)) };
   }
   if (acao.forma === 'credito' && acao.parcelas == null) {
     return { texto: 'À vista ou parcelado? Se for parcelado, me fala em quantas vezes, tipo "4x".', sugestoes: ['À vista', '2x', '3x', '10x'] };

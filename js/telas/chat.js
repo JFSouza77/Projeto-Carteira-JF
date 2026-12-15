@@ -27,7 +27,7 @@ import * as imagens from '../imagens.js';
 import { garantirCadastro, MENOS_MOVIMENTO, avatarFala, avatares, formaDaMsg, guardarMemoria, ic, narrate, respostaDeTrabalho, nomeForma, onboardingResposta, pintarRosto, renderPerfil, rostoAtual, setRosto } from '../app.js';
 import { onDelete, registrarEntrada, registrarGasto } from './lancar.js';
 import { guardarEmMeta, iniciarMeta, metaResposta, renderMes, salvarMetas } from './mes.js';
-import { renderContas } from './contas.js';
+import { ligarFinalAoCartao, renderContas } from './contas.js';
 
 // A IA online não recebe o nome da pessoa (privacidade): ela escreve {nome} e o app troca aqui, no aparelho (JF, 16/11)
 export function trocarNome(texto, nome) {
@@ -942,6 +942,10 @@ export async function confirmarAcao(i, ok) {
       ? await registrarEntrada({ amountCents: a.amountCents, sourceId: a.sourceId, note: a.note, date: a.date, accountId: a.accountId || null, prevista: !!a.prevista, ...extraMoeda })
       : await registrarGasto({ amountCents: a.amountCents, categoryId: a.categoryId, note: a.note, date: a.date, imageId: a.imageId || fotoDaLegenda(a.amountCents), compromissoId: a.compromissoId, accountId: a.accountId,
           forma: a.forma || null, parcelas: a.parcelas || 1, limiteModo: a.limiteModo || 'total', ...extraMoeda });
+    // 2.9.9.8.2: o final do cartão lido no print fica ligado ao cartão escolhido (da próxima vez não pergunta)
+    if (a.final && a.accountId && await ligarFinalAoCartao(a.final, a.accountId)) {
+      setTimeout(() => addMsg({ de: 'caos', texto: `Guardei: cartão final ${a.final} é o ${accountLabel(state.accounts.find(x => x.id === a.accountId))}. Da próxima vez eu já sei.` }), 500);
+    }
     if (a.compromissoId) renderMes();
     // 2.3.9: sem o km, a pergunta vem agora, depois do Confirmar; a resposta ("57.400") volta pro C.A.O.S. pela memória
     if (a.pedirKmOleo) {
@@ -1377,6 +1381,9 @@ export async function fotoNoChat(arquivo, legenda = '') {
       const pagLeg = lerPagamento(pp.legenda, state.accounts);
       const pagPrint = lerPagamento(pp.print, state.accounts);
       const acao = { ...base, ...(pagLeg.forma || pagLeg.accountId ? pagLeg : pagPrint.forma || pagPrint.accountId ? pagPrint : pagLeg) };
+      // 2.9.9.8.2: a legenda diz só "crédito" e o print tem o final de um cartão conhecido: vale o cartão do print
+      if (!acao.accountId && pagPrint.accountId) { acao.accountId = pagPrint.accountId; if (!acao.forma) acao.forma = pagPrint.forma; }
+      if (!acao.final && pagPrint.final) acao.final = pagPrint.final;
       // 2.9.9.8.1: assinatura não é parcelada: não pergunta "à vista ou parcelado?" (e a proposta do compromisso aparece)
       if (acao.parcelas == null && propostaDeAssinatura(acao)) acao.parcelas = 1;
       if (nParc > 1) { acao.parcelas = nParc; acao.forma = 'credito'; acao.limiteModo = acao.limiteModo || 'total'; if (jurosDoPrint(r)) acao.juros = jurosDoPrint(r); } // 2.9.9.8.2: parcelado lido no print
