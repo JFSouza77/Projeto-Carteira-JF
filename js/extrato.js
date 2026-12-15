@@ -388,10 +388,23 @@ export function separarRepetidos(lista, expenses = []) {
   // 2.9.9.8.1 (JF, 14/12: banco que manda 2 avisos pro mesmo gasto, um com o nome em maiúsculas e outro não): o app na frente da nota ("Banco · Padaria…") sai, e palavra de tipo de loja (padaria, posto…) não decide
   // sozinha: "Padaria Pão Quente" e "Padaria Sabor da Vila" no mesmo valor e dia são duas compras.
   const semApp = t => String(t || '').split(' · ').pop();
+  // 2.9.9.9.2 (JF, 15/12, print do Mercado Livre: "Constará como MERCADOLIVRE*MERCADOLI na fatura"): o pedido anotado
+  // vira "Mercado Livre · Loja · Produto"; a fatura traz só o nome da loja. Quando um lado tem um nome só, ele é comparado
+  // com cada pedaço do outro (dois pedidos com loja e produto continuam comparando só o produto).
+  const pedacos = t => String(t || '').split(' · ').map(x => x.trim()).filter(Boolean);
   const mesmoLugar = (a, b) => {
-    const x = lugarDoLancamento(semApp(a)), y = lugarDoLancamento(semApp(b));
+    const pa = pedacos(a), pb = pedacos(b);
+    if (pa.length === 1 && pb.length > 1) return pb.some(x => mesmoNome(pa[0], x));
+    if (pb.length === 1 && pa.length > 1) return pa.some(x => mesmoNome(x, pb[0]));
+    return mesmoNome(semApp(a), semApp(b));
+  };
+  const mesmoNome = (a, b) => {
+    const x = lugarDoLancamento(a), y = lugarDoLancamento(b);
     if (!x || !y) return false;
     if (x === y) return true;
+    // 2.9.9.9.2: "mercadolivre mercadoli" (fatura) e "mercado livre" (app): sem os espaços, um começa com o outro
+    const jx = x.replace(/\s+/g, ''), jy = y.replace(/\s+/g, '');
+    if (Math.min(jx.length, jy.length) >= 6 && (jx.startsWith(jy) || jy.startsWith(jx))) return true;
     // o começo do nome é que diz a loja (o fim costuma ser a cidade: duas lojas de Vila Velha não são a mesma)
     const ini = t => t.split(' ').slice(0, 2).filter(w => w.length >= 4);
     const nucleo = t => { const w = t.split(' ').slice(0, 3).filter(p => p.length >= 4 && !TIPO_DE_LOJA.test(p)); return w.length ? w.slice(0, 1) : null; };
