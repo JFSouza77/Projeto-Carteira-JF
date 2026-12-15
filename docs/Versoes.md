@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 2.9.9.9.5 Alfa | 15/12/2026 | Clube Divino (JF, 15/12, placa na mesa do Divino Fogão): gasto no Divino Fogão ganha a dica do Clube Divino, 10% de volta em cada compra, cadastro pelo QR code (C.A.O.S. 3.8.7). |
 | 2.9.9.9.4 Alfa | 15/12/2026 | Shein, AliExpress e Temu (JF, 15/12, prints): pedido pago no Pix pergunta o banco na leva e AliExpress cai em Compras; vários prints de pedido de uma vez guardam app, loja e produto (e a categoria pelo produto), o cartão do print, as parcelas e a legenda "no crédito"; pedido não é chamado de fatura; print sem data da compra avisa que pôs hoje. Pedido pra IA: "Tempo do pedido" vale, a previsão de "Entrega" não; "com parcelamento" sem número não chuta. **Precisa de deploy do servidor.** |
 | 2.9.9.9.3 Alfa | 15/12/2026 | iFood (JF, 15/12, prints do iFood Pago): "Saldo da carteira" cai na conta Saldo em app do iFood (C.A.O.S. 3.8.6); pedido pra IA: janela "Detalhes da Transação" aberta por cima da lista = lê só a janela, número da loja não é final de cartão. **Precisa de deploy do servidor.** |
 | 2.9.9.9.2 Alfa | 15/12/2026 | Mercado Livre (JF, 15/12, prints): pedido anotado pelo print ("Mercado Livre · Loja · Produto") reconhece a linha da fatura "MERCADOLIVRE*MERCADOLI" como o mesmo gasto; pedido pra IA: "Total pago", cashback não é desconto, data sem ano é a do ano de hoje (ou do anterior). **Precisa de deploy do servidor** (texto do pedido pra IA). |
