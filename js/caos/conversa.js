@@ -470,7 +470,7 @@ function cuidadosDoGastoTudo(cat, intencao, expenses, incomes, mes) {
     const n = doMesC.length + 1;
     const antes = soma(doMesC), depois = antes + v;
     const passouValor = Math.floor(depois / 50000) > Math.floor(antes / 50000);
-    if (n % 5 === 0 || passouValor) { out.push(umaDe(COMPRAS_DEMAIS, n, formatBRL(depois)).replace('{n}', String(n))); assunto = 'compras_demais'; }
+    if (n % 5 === 0 || passouValor) { out.push(umaDe(COMPRAS_DEMAIS, n, formatBRL(depois)).replace('{n} compras', n === 1 ? '1 compra' : '{n} compras').replace('{n}', String(n))); assunto = 'compras_demais'; } // 3.8.4: "1 compras" virava erro de português
   }
   return { textos: out, assunto };
 }
@@ -772,10 +772,33 @@ export function dataDoTexto(t, today) {
     const hoje = new Date(`${today}T12:00:00`).getDay();
     return menos((hoje - alvo + 7) % 7);
   }
+  // 3.8.4 (JF, 15/12: "vou lançar hoje, mas foi um gasto do mês passado… e parcelado"): a data da compra, não a do
+  // lançamento. Antes "dia 10/11" e "dia 10 do mês passado" viravam 10/12 (só o "dia 10" era lido).
+  const ultimoDia = mes => new Date(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 0).getDate();
+  const montar = (mes, dia) => `${mes}-${String(Math.min(dia, ultimoDia(mes))).padStart(2, '0')}`;
+  // "10/11", "10/11/2026", "dia 10/11/26": data escrita; sem ano e caindo no futuro, é do ano passado
+  const dm = t.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2}|\d{4}))?\b/);
+  if (dm && Number(dm[1]) >= 1 && Number(dm[1]) <= 31 && Number(dm[2]) >= 1 && Number(dm[2]) <= 12) {
+    let ano = dm[3] ? Number(dm[3].length === 2 ? `20${dm[3]}` : dm[3]) : Number(today.slice(0, 4));
+    let data = montar(`${ano}-${String(Number(dm[2])).padStart(2, '0')}`, Number(dm[1]));
+    if (!dm[3] && data > today) data = montar(`${ano - 1}-${String(Number(dm[2])).padStart(2, '0')}`, Number(dm[1]));
+    return data;
+  }
+  // "dia 10 de novembro": o novembro que já passou (ou o deste ano, se já chegou)
+  const MESES = ['janeiro', 'fevereiro', 'marco', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  const dn = t.match(/\b(?:dia )?(\d{1,2}) de (janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b/);
+  if (dn && Number(dn[1]) >= 1 && Number(dn[1]) <= 31) {
+    const ano = Number(today.slice(0, 4));
+    const mm = String(MESES.indexOf(dn[2]) + 1).padStart(2, '0');
+    const data = montar(`${ano}-${mm}`, Number(dn[1]));
+    return data > today ? montar(`${ano - 1}-${mm}`, Number(dn[1])) : data;
+  }
   const m = t.match(/\bdia (\d{1,2})\b/);
   if (m) {
     const dia = Number(m[1]);
-    const mes = Number(today.slice(8, 10)) >= dia ? today.slice(0, 7) : shiftMonth(today.slice(0, 7), -1);
+    // "dia 10 do mês passado" / "do mês retrasado"
+    const volta = /\bmes retrasado\b/.test(t) ? -2 : /\b(mes passado|ultimo mes|mes anterior)\b/.test(t) ? -1 : 0;
+    const mes = volta ? shiftMonth(today.slice(0, 7), volta) : Number(today.slice(8, 10)) >= dia ? today.slice(0, 7) : shiftMonth(today.slice(0, 7), -1);
     const ultimo = new Date(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 0).getDate();
     // "dia 31" num mês de 30 dias: último dia do mês (achado do Gemini), em vez de cair calado em hoje
     if (dia >= 1 && dia <= 31) return `${mes}-${String(Math.min(dia, ultimo)).padStart(2, '0')}`;
@@ -2293,6 +2316,10 @@ const CONTA_DE = { credito: a => a.tipo === 'cartao', pix: a => a.tipo !== 'cart
 /** Tira da descrição as palavras do pagamento (pix, crédito, 3x, nome do banco). */
 function limparPagamento(desc, accounts = []) {
   if (!desc) return desc;
+  // 3.8.4: a data da compra ("10/11", "dia 5 de novembro", "do mês passado") não é o nome do gasto
+  desc = desc.replace(/\b(no )?(dia )?\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, ' ')
+    .replace(/\b(no )?(dia )?\d{1,2} de (janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b/g, ' ')
+    .replace(/\b(do|no) (mes passado|mes retrasado|ultimo mes|mes anterior)\b/g, ' ');
   desc = desc.replace(HORAS, ' ').replace(/\b(da manha|da tarde|da noite|da madrugada)\b/g, ' ').replace(/\b(dia \d{1,2}|anteontem|ontem|hoje)\b/gi, ' ').replace(/\bdia\s*$/i, ' ').replace(/\s+/g, ' ').trim();
   // 3.3.2 (JF, 08/12): "no vr", "com o vale", "vale-refeição" é o cartão do vale, não a descrição do gasto
   desc = desc.replace(/\b(no|na|com o|com a|pelo|pela)?\s*(vale[ -]?(refei[cç][aã]o|alimenta[cç][aã]o)|cart[aã]o (de )?(refei[cç][aã]o|alimenta[cç][aã]o|benef[ií]cios?))\b/gi, ' ')
@@ -3095,6 +3122,21 @@ function cartaoCitado(t, cartoes) {
 }
 
 export function descricaoDe(t) {
+  // 3.8.4 (JF, 15/12): a data da compra no fim ("no mercado 10/11", "dia 5 de novembro") não pode esconder o lugar
+  t = String(t).replace(/\s*\b(no )?(dia )?\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, ' ')
+    .replace(/\s*\b(no )?(dia )?\d{1,2} de (janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b/g, ' ')
+    .replace(/\s*\b(do|no) (mes passado|mes retrasado|ultimo mes|mes anterior)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  const d = descricaoCrua(t);
+  // 3.8.4: "comprei uma geladeira de 3000 em 10x" virava a nota "3000"; nota só de número cede pro que foi comprado
+  if (/^(\d+x?\s*)*$/.test(d)) {
+    const c = t.match(/\bcomprei\s+(?:(?:um|uma|uns|umas|esse|essa|este|esta|o|a|os|as|meu|minha)\s+)?([a-z ]{2,30}?)\s+(?:por|de|a|em)\s*(?:r\$\s*)?\d/);
+    const nome = c ? c[1].split(/\s+/).filter(w => palavrasDe(w).length).slice(0, 3).join(' ') : '';
+    if (nome) return nome;
+  }
+  return d;
+}
+
+function descricaoCrua(t) {
   // 2.3.0 (JF, foto com legenda): "comprei esse tênis por 250", "gastei 80 nessa camisa" → "tenis", "camisa"
   const m = String(t).match(/\b(?:no|na|nos|nas|em|de|do|da|com|pro|pra|num|numa|nesse|nessa|neste|nesta)\s+([a-z0-9 ]{2,40})$/)
     || String(t).match(/\bcomprei\s+(?:(?:um|uma|uns|umas|esse|essa|este|esta|esses|essas|o|a|os|as|meu|minha|meus|minhas)\s+)?([a-z ]{2,30}?)\s*[,:]?\s+(?:por|de|a|em|no|na|pelo|pela)?\s*(?:r\$\s*)?\d/); // 2.3.6.12: "comprei a geladeira, 2313" (com vírgula)
@@ -3337,7 +3379,8 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
         return { fato: `Anotando ${formatBRL(intencao.valor)}. Foi em quê? Tipo "mercado", "uber" ou "farmácia".`, cru: true,
           sugestoes: ['Mercado', 'Restaurante', 'Transporte', 'Deixa pra depois'], aguardar: { tipo: 'desc_gasto', valor: intencao.valor, extra } };
       }
-      const cuidados = cuidadosDoGastoTudo(cat, intencao, expenses, incomes, mes); // 2.3.4.3: textos + avatar
+      // 3.8.4 (JF, 15/12): compra de outro mês anotada hoje não entra no "X compras este mês" (o comentário é do mês de hoje)
+      const cuidados = String(dataDoTexto(intencao.t, today)).slice(0, 7) === mes ? cuidadosDoGastoTudo(cat, intencao, expenses, incomes, mes) : { textos: [], assunto: null }; // 2.3.4.3: textos + avatar
       // 2.3.6.5: gasto que fecha um plano do mês ganha festa e a comparação com o teto; ao confirmar, o plano vira feito
       const planoFeito = planoDoTexto(intencao.t, dados);
       const textoPlano = planoFeito ? `Isso estava nos seus planos! 🎉 ${intencao.valor <= planoFeito.valorCents

@@ -6,7 +6,7 @@ import { categoriaPeloNome, lerPagamento } from '../caos/conversa.js'; // 3.2.5:
 import { comentarioDaRotina } from '../caos/rotinas.js'; // 3.2.8: rotinas (a feira)
 import { printRecusado } from '../caos/recusa.js'; // 3.3.0: compra recusada
 import { $, catById, centsToInput, esc, state, renderizar } from '../estado.js';
-import { partesDoPagamento, contaDoPapel, descricaoAutomatica, ritmoCredito, definirPapel, pedeSaldoDePartida, sugestaoDePapel, textoPapel, fontesDoEspaco, transferenciasNaDataDoGasto, FORMAS_PAGAMENTO, INCOME_SOURCES, accountBalance, accountLabel, comReforco, comValorOriginal, cotacaoDe, sugerirCategoria, moedaDaConta, MOEDAS_CONTA, createExpense, createIncome, createTransferencia, guardarACadaCompra, depoisDoSaldo, detectExpenseEvents, previaDoGasto, dividirIgual, editarLancamento, marcarEstorno, tirarEstorno, faturaDoCartao, formatBRL, juntarNomes, parseAmount, toISODate, valorForaDoComum, valorProprio } from '../engine.js';
+import { partesDoPagamento, contaDoPapel, descricaoAutomatica, ritmoCredito, definirPapel, pedeSaldoDePartida, sugestaoDePapel, textoPapel, fontesDoEspaco, transferenciasNaDataDoGasto, FORMAS_PAGAMENTO, INCOME_SOURCES, accountBalance, accountLabel, comReforco, comValorOriginal, cotacaoDe, sugerirCategoria, moedaDaConta, MOEDAS_CONTA, createExpense, createIncome, createTransferencia, guardarACadaCompra, depoisDoSaldo, detectExpenseEvents, previaDoGasto, dividirIgual, editarLancamento, marcarEstorno, tirarEstorno, faturaDoCartao, formatBRL, juntarNomes, parseAmount, toISODate, valorForaDoComum, valorProprio, parcelasQueFaltam } from '../engine.js';
 import * as conta from '../conta.js';
 import { corCategoria, corFonte, corForma } from '../cores.js';
 import * as db from '../db.js';
@@ -419,6 +419,9 @@ export async function onSubmit(ev) {
       // 2.9.9.8.2 (JF, 15/12): o final lido no print fica ligado ao cartão escolhido; da próxima vez já vem marcado
       if (state.finalLido && state.photo && base.accountId && await ligarFinalAoCartao(state.finalLido, base.accountId)) toast(`Guardei: cartão final ${state.finalLido} é esse. Da próxima vez já vem marcado.`);
       state.finalLido = null;
+      // 3.8.4 (JF, 15/12): parcelado com data antiga: o que ainda vai cair e até quando (o limite já fica preso pelo motor)
+      const pq = parcelas > 1 ? parcelasQueFaltam({ amountCents: base.amountCents, date: base.date, parcelas }) : null;
+      if (pq && pq.jaCairam > 1) setTimeout(() => toast(pq.faltam ? `Parcelado: ${pq.jaCairam} de ${pq.total} já caíram; faltam ${pq.faltam} de ${formatBRL(pq.valorParcelaCents)} (até ${Number(pq.ultima.slice(8, 10))}/${Number(pq.ultima.slice(5, 7))}/${pq.ultima.slice(2, 4)}).` : `Parcelado: as ${pq.total} parcelas já caíram.`), 2500);
       $('#parcelas-select').value = '1';
       await limparFoto({ apagar: false });
       $('#racha-nomes').value = '';

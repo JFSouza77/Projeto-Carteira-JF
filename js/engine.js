@@ -214,6 +214,22 @@ export function parcelasDe(e) {
   });
 }
 
+/**
+ * 3.8.4 / app 2.9.9.8.3 (JF, 15/12: "vou lançar hoje um gasto do mês passado, parcelado… todo dia tal, até finalizar as
+ * parcelas, será debitado; já tem que considerar como limite comprometido"): as parcelas que ainda vão cair (data depois
+ * de hoje) e quanto elas somam. Só lê; null se não é parcelado.
+ */
+export function parcelasQueFaltam(e, today = toISODate()) {
+  if (!(e?.parcelas > 1)) return null;
+  const todas = parcelasDe(e);
+  const faltam = todas.filter(p => p.date > today);
+  return {
+    total: todas.length, valorParcelaCents: todas[todas.length - 1].valorCents, jaCairam: todas.length - faltam.length,
+    faltam: faltam.length, faltamCents: faltam.reduce((s, p) => s + p.valorCents, 0),
+    proxima: faltam[0]?.date || null, ultima: todas[todas.length - 1].date,
+  };
+}
+
 export function newId() {
   if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;

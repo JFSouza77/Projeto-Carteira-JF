@@ -6,7 +6,7 @@ import { $, catById, dados, esc, renderizar, state } from '../estado.js';
 import { FORMAS, criarAvatar, formaPara, rostoDaForma } from '../avatar.js';
 import { aplicarVariante, expressaoNaFala, pararExpressao, varianteDaMsg } from '../avatar_variantes.js'; // 2.6.2 (JF, 07/12): 4 caras extras por emoção
 import { IDENTIDADE, SUGESTOES, ajeitarRapaz, comoChamar, conversar, curiosidadeDoGasto, humorParaIA, emocaoDoMomento, rostoAvulso, LEVA_MS } from '../caos/index.js';
-import { cadastroCompleto, accountBalance, createAccount, createCartao, lancamentoNaConta, formatMoeda, moedaDaConta, saldoDePartida, contaDoPapel, textoPapel, createCompromisso, createIncome, createInvestimento, ajustarCartao, transferenciasNaDataDoGasto, accountLabel, createTransferencia, marcarEstorno, diaDoMes, shiftMonth, depoisDoSaldo, marcarRecebido, editarConta, editarLancamento, formatBRL, textoRendeCdi, sugerirCategoria, toISODate, palpitePelaHora } from '../engine.js';
+import { cadastroCompleto, accountBalance, createAccount, createCartao, lancamentoNaConta, formatMoeda, moedaDaConta, saldoDePartida, contaDoPapel, textoPapel, createCompromisso, createIncome, createInvestimento, ajustarCartao, transferenciasNaDataDoGasto, accountLabel, createTransferencia, marcarEstorno, diaDoMes, shiftMonth, depoisDoSaldo, marcarRecebido, editarConta, editarLancamento, formatBRL, textoRendeCdi, sugerirCategoria, toISODate, palpitePelaHora, faturaDoCartao, parcelasQueFaltam } from '../engine.js';
 import * as conta from '../conta.js';
 import { pareceConversa } from '../caos/nome.js'; // 3.7.0
 import { assuntoDeDinheiro, contaCitada, cartaoDaFatura, categoriaPeloNome, lerPagamento, perguntaDePesquisaGeral, MEDIA_ESGOTADA, MEDIA_POR_DIA, PESADA_ESGOTADA, PESADA_USADA, respostaAcordando, respostaTextoLongo, textoLongoDemais, respostaForaDoFoco, respostaPapoLivre, seguirPagamento } from '../caos/conversa.js';
@@ -947,6 +947,19 @@ export async function confirmarAcao(i, ok) {
       setTimeout(() => addMsg({ de: 'caos', texto: `Guardei: cartão final ${a.final} é o ${accountLabel(state.accounts.find(x => x.id === a.accountId))}. Da próxima vez eu já sei.` }), 500);
     }
     if (a.compromissoId) renderMes();
+    // 3.8.4 (JF, 15/12): parcelado com data antiga (ou de hoje): quantas parcelas faltam, até quando, e o que fica preso no limite
+    if (a.tipo === 'registrar_gasto' && (a.parcelas || 1) > 1) {
+      const pq = parcelasQueFaltam({ amountCents: a.amountCents, date: a.date, parcelas: a.parcelas });
+      const cartao = a.accountId && state.accounts.find(x => x.id === a.accountId && x.tipo === 'cartao');
+      const f = cartao ? faturaDoCartao(cartao, state.expenses) : null;
+      const dia = d => `${Number(d.slice(8, 10))}/${Number(d.slice(5, 7))}${d.slice(0, 4) !== toISODate().slice(0, 4) ? `/${d.slice(2, 4)}` : ''}`;
+      if (pq) {
+        const quando = pq.faltam ? `Faltam ${pq.faltam} de ${formatBRL(pq.valorParcelaCents)}: a próxima cai em ${dia(pq.proxima)} e a última em ${dia(pq.ultima)}.` : `As ${pq.total} parcelas já caíram (a última em ${dia(pq.ultima)}).`;
+        const ja = pq.jaCairam > 1 ? ` ${pq.jaCairam} já caíram nas faturas.` : '';
+        const limite = f && (a.limiteModo || 'total') === 'total' && pq.faltam ? ` Até lá, ${formatBRL(pq.faltamCents)} ficam comprometidos no limite do ${accountLabel(cartao)} (livre agora: ${formatBRL(f.disponivelCents)}).` : '';
+        setTimeout(() => addMsg({ de: 'caos', texto: `Parcelado em ${pq.total}x.${ja} ${quando}${limite}` }), 700);
+      }
+    }
     // 2.3.9: sem o km, a pergunta vem agora, depois do Confirmar; a resposta ("57.400") volta pro C.A.O.S. pela memória
     if (a.pedirKmOleo) {
       guardarMemoria({ ...(state.caosMemory || {}), aguardando: { tipo: 'km_oleo', em: Date.now() } });
