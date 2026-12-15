@@ -9,6 +9,7 @@ export const NOVIDADES = Object.freeze([
   {
     // 2.9.9.9 (JF, 15/12: "vou lançar hoje um gasto do mês passado, parcelado… já tem que considerar como limite comprometido")
     v: '2.9.9.9 Alfa',
+    ate: '2.9.9.9.1', // 2.9.9.9.1: pedido da Shopee (cartão "[*1234]", "Pedido total", "Parcelamento 2x")
     data: '15/12/2026',
     nome: 'Compra Antiga',
     t: 'Gasto de outro dia, até do mês passado, entra com a data da compra, e o parcelado mostra o que ainda vai cair.',
@@ -19,6 +20,8 @@ export const NOVIDADES = Object.freeze([
     ],
     qol: [
       '✏️ Nome da compra: "comprei uma geladeira de 3000 em 10x" fica "Geladeira", não "3000".',
+      '🧡 Pedido da Shopee: lê o "Pedido total", o "Parcelamento 2x" e o cartão escrito como "[*1234]".',
+      '🏦 Banco pelo nome curto: "BANCO C6" no print acha o seu cartão do C6 sem perguntar qual.',
     ],
   },
   {
