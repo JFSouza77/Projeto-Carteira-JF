@@ -337,3 +337,28 @@ export function propostaDeAssinatura(gasto, { compromissos = [], formatar = v =>
     acao: { tipo: 'criar_compromisso', nome: nome.slice(0, 60), valorCents: gasto.amountCents, dia, inicioMes: prox, categoryId: gasto.categoryId, accountId: gasto.accountId || null, vezes: null },
   };
 }
+
+// 2.9.9.8.2 / C.A.O.S. 3.8.3 (JF, 15/12, prints do pedido da Amazon: "pode até não aparecer o que eu comprei… o C.A.O.S.
+// pode perguntar: o que você comprou?"): loja online cujo print de pedido quase nunca mostra o produto. Pura.
+const LOJA_ONLINE = /\b(amazon|mercado ?livre|shopee|magalu|magazine luiza|aliexpress|shein|americanas|casas bahia|temu|kabum|netshoes|submarino)\b/;
+export function lojaOnline(texto) {
+  const m = norm(texto).match(LOJA_ONLINE);
+  return m ? m[1] : null;
+}
+/** Parcelas escritas no print ("Em 5x de R$ 17,89"): o número, ou 1. */
+export function parcelasDoPrint(r) {
+  const n = Number(r?.parcelas);
+  if (Number.isInteger(n) && n >= 2 && n <= 48) return n;
+  const m = norm(`${r?.pagamento || ''} ${r?.resumo || ''}`).match(/\b(\d{1,2}) ?x\b/);
+  return m && Number(m[1]) >= 2 && Number(m[1]) <= 48 ? Number(m[1]) : 1;
+}
+/** "sem juros" escrito no print: { sem: true } (o C.A.O.S. não pergunta dos juros). Com juros ou sem dizer: null. */
+export function jurosDoPrint(r) {
+  return /\bsem juros\b/.test(norm(`${r?.pagamento || ''} ${r?.resumo || ''}`)) ? { sem: true } : null;
+}
+/** A nota do print com o produto, quando ele aparece: "Amazon · Fone de ouvido". */
+export function notaComProduto(nota, produto) {
+  const p = String(produto || '').trim();
+  if (!p || norm(nota).includes(norm(p))) return String(nota || '').slice(0, 120);
+  return (nota ? `${nota} · ${p}` : p).slice(0, 120);
+}

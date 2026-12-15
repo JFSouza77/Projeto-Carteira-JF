@@ -1,18 +1,19 @@
 // Tela de Lançar (16/11, corte do app.js): formulário de gasto e entrada, parcelas, racha, foto, editar e apagar.
 // Mudou só de arquivo. Quem grava continua sendo a UI (via db.js).
 
-import { dicaDaCompra, notaDoPrint, pagamentoDoPrint, assuntoDaDica } from '../caos/economia.js'; // 3.2.4: dica de loja no Lançar; 3.2.5: print de app
-import { lerPagamento } from '../caos/conversa.js'; // 3.2.5: forma e banco lidos no print
+import { dicaDaCompra, notaDoPrint, pagamentoDoPrint, assuntoDaDica, notaComProduto, parcelasDoPrint } from '../caos/economia.js'; // 3.2.4: dica de loja no Lançar; 3.2.5: print de app
+import { categoriaPeloNome, lerPagamento } from '../caos/conversa.js'; // 3.2.5: forma e banco lidos no print
 import { comentarioDaRotina } from '../caos/rotinas.js'; // 3.2.8: rotinas (a feira)
 import { printRecusado } from '../caos/recusa.js'; // 3.3.0: compra recusada
 import { $, catById, centsToInput, esc, state, renderizar } from '../estado.js';
-import { partesDoPagamento, contaDoPapel, descricaoAutomatica, ritmoCredito, definirPapel, pedeSaldoDePartida, sugestaoDePapel, textoPapel, fontesDoEspaco, transferenciasNaDataDoGasto, FORMAS_PAGAMENTO, INCOME_SOURCES, accountBalance, accountLabel, comReforco, comValorOriginal, cotacaoDe, moedaDaConta, MOEDAS_CONTA, createExpense, createIncome, createTransferencia, guardarACadaCompra, depoisDoSaldo, detectExpenseEvents, previaDoGasto, dividirIgual, editarLancamento, marcarEstorno, tirarEstorno, faturaDoCartao, formatBRL, juntarNomes, parseAmount, toISODate, valorForaDoComum, valorProprio } from '../engine.js';
+import { partesDoPagamento, contaDoPapel, descricaoAutomatica, ritmoCredito, definirPapel, pedeSaldoDePartida, sugestaoDePapel, textoPapel, fontesDoEspaco, transferenciasNaDataDoGasto, FORMAS_PAGAMENTO, INCOME_SOURCES, accountBalance, accountLabel, comReforco, comValorOriginal, cotacaoDe, sugerirCategoria, moedaDaConta, MOEDAS_CONTA, createExpense, createIncome, createTransferencia, guardarACadaCompra, depoisDoSaldo, detectExpenseEvents, previaDoGasto, dividirIgual, editarLancamento, marcarEstorno, tirarEstorno, faturaDoCartao, formatBRL, juntarNomes, parseAmount, toISODate, valorForaDoComum, valorProprio } from '../engine.js';
 import * as conta from '../conta.js';
 import { corCategoria, corFonte, corForma } from '../cores.js';
 import * as db from '../db.js';
 import * as ia from '../ia.js';
 import * as imagens from '../imagens.js';
 import { espacoAtual } from '../espaco.js';
+import { separarRepetidos } from '../extrato.js'; // 2.9.9.8.2: o print já anotado avisa
 import { informarPartida, opcoesDeConta, renderContas } from './contas.js';
 import { rostoEspantado } from '../caos/index.js';
 import { ICONE_FORMA, avatares, ic, icCat, icFonte, narrate, setRosto, toast } from '../app.js';
@@ -470,21 +471,37 @@ export async function lerFotoComIA() {
     if (printRecusado(r)) { toast(`Esse print é de compra recusada${r.valor_centavos > 0 ? ` (${formatBRL(r.valor_centavos)})` : ''}: não saiu do bolso, então não preenchi nada. Tá vendo, ó? Sinal pra economizar!`); return; }
     if (r.valor_centavos > 0) $('#amount').value = centsToInput(r.valor_centavos);
     if (/^\d{4}-\d{2}-\d{2}$/.test(r.data || '')) $('#date').value = r.data;
-    const nota = notaDoPrint(r); // 3.2.5: "iFood · Burger do Zé"
+    // 2.9.9.8.2 (JF, 15/12: "tudo que o C.A.O.S. puder ler, a aba Lançamentos também tem que ler"): o produto entra na
+    // descrição, o parcelado escrito no print ("Em 5x") marca o crédito e as parcelas, e a categoria segue a mesma ordem
+    // do Chat (IA → produto → nome da loja → o que a pessoa já anotou com esse nome)
+    const nota = notaComProduto(notaDoPrint(r), r.produto); // 3.2.5: "iFood · Burger do Zé"
+    const nParc = parcelasDoPrint(r);
     if (nota && !$('#note').value) $('#note').value = nota;
     // 3.2.5 (JF, 07/12: "ler o print pagando com esses apps"): a forma e o banco escritos no print já vêm marcados
     const pag = lerPagamento(pagamentoDoPrint(r).print, state.accounts);
     if (['pix', 'debito', 'credito', 'dinheiro'].includes(pag.forma)) state.forma = pag.forma;
+    if (nParc > 1) state.forma = 'credito';
     const contaLida = pag.accountId;
-    if (r.categoria && catById(r.categoria)) {
+    const semOutros = id => (id && id !== 'outros' && catById(id) ? id : null);
+    const catLida = semOutros(r.categoria) || semOutros(categoriaPeloNome(r.produto || '', state.categories))
+      || semOutros(categoriaPeloNome(r.estabelecimento || '', state.categories)) || semOutros(sugerirCategoria(r.estabelecimento || '', state.expenses)?.categoryId)
+      || (r.categoria && catById(r.categoria) ? r.categoria : null);
+    if (catLida) {
       state.kind = 'gasto';
       document.querySelector('input[name="kind"][value="gasto"]').checked = true;
-      state.selectedCategory = r.categoria;
+      state.selectedCategory = catLida;
     }
     renderLancar();
+    if (nParc > 1 && [...$('#parcelas-select').options].some(o => Number(o.value) === nParc)) { $('#parcelas-select').value = String(nParc); previaParcelas(); }
     if (contaLida && [...$('#account-select').options].some(o => o.value === contaLida)) $('#account-select').value = contaLida;
-    const extra = [r.pagamento ? `pagamento: ${r.pagamento}` : '', r.desconto_centavos > 0 ? `desconto de ${formatBRL(r.desconto_centavos)}` : ''].filter(Boolean).join(', ');
-    toast(r.confianca === 'baixa' ? 'Li, mas com pouca certeza. Confere os campos!' : `Pronto!${extra ? ` Li ${extra}.` : ''} Confere e toca em Adicionar.`);
+    const extra = [r.pagamento ? `pagamento: ${r.pagamento}` : '', nParc > 1 ? `${nParc}x no crédito` : '', r.desconto_centavos > 0 ? `desconto de ${formatBRL(r.desconto_centavos)}` : ''].filter(Boolean).join(', ');
+    // 2.9.9.8.2: o mesmo cuidado do Chat: print com vários gastos vai pelo Chat; o que já está anotado avisa antes
+    const itens = Array.isArray(r.itens) ? r.itens.filter(x => x.valor_centavos > 0) : [];
+    const data = /^\d{4}-\d{2}-\d{2}$/.test(r.data || '') ? r.data : toISODate();
+    const jaTem = r.valor_centavos > 0 && separarRepetidos([{ amountCents: r.valor_centavos, date: data, note: nota }], state.expenses).repetidos.length > 0;
+    const aviso = itens.length > 1 ? ` Esse print tem ${itens.length} gastos: preenchi o total. Pra anotar um por um, manda o print no Chat.`
+      : jaTem ? ' Atenção: parece que esse gasto já está anotado (mesmo valor, dia e loja). Confere antes de adicionar.' : '';
+    toast(r.confianca === 'baixa' ? `Li, mas com pouca certeza. Confere os campos!${aviso}` : `Pronto!${extra ? ` Li ${extra}.` : ''}${aviso || ' Confere e toca em Adicionar.'}`);
   } catch (e) {
     toast(e.message || 'Não consegui ler a foto.');
   } finally {
