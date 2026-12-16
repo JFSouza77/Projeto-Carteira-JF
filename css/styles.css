@@ -511,6 +511,10 @@ select { appearance: none; -webkit-appearance: none; }
 .novidades-dialog > header h2 { letter-spacing: .12em; text-transform: uppercase; font-size: 1.05rem; }
 @media (prefers-reduced-motion: reduce) { .nov-drop-txt { animation: none; } }
 .novidade-aviso[hidden] { display: none; }
+/* 3.0: lembrete de backup (texto em cima, os dois botões embaixo à direita) */
+.backup-aviso { flex-wrap: wrap; font-weight: 500; }
+.backup-aviso > span:first-of-type { flex: 1; min-width: 0; }
+.backup-aviso-botoes { display: flex; gap: 8px; justify-content: flex-end; width: 100%; }
 
 /* ---------- Cartão de crédito ---------- */
 .dois { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

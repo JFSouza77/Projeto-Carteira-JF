@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 3.0 Alfa | 16/12/2026 | Mão na Roda (ideias do AI Studio, JF 16/12: "pode começar pelo lembrete de backup"; pela regra do 9, depois da 2.9.9.9.9 vem a 3.0): quem usa sem conta é lembrado no Início de fazer backup (7 dias depois do 1º lançamento anotado, depois a cada 30 dias; "Agora não" adia 7), com o backup em 1 toque. `avisoDeBackup` no engine, dia guardado em `meta/backupAviso` (não sincroniza). |
 | 2.9.9.9.9 Alfa | 15/12/2026 | Apple Pay (JF, 15/12, recibo da Uber "Apple Pay Visa ••••1234"): carteira do celular pergunta só "crédito ou débito?" (nunca Pix nem dinheiro); com o final já guardado, vai direto pro cartão; corrida e pedido em app não perguntam "à vista ou parcelado?"; "Teste, De qual banco saiu?" virou "de" (C.A.O.S. 3.9.1) |
 | 2.9.9.9.8 Alfa | 15/12/2026 | Cartão sem dizer qual (JF, 15/12: o aviso "Cartão C6 Mastercard" não diz se foi crédito, débito ou Pix): print que diz só "cartão" pergunta a forma em vez de chutar crédito, e o banco do print escolhe a conta depois; na leva de vários prints, avisa (C.A.O.S. 3.9.0) |
 | 2.9.9.9.7 Alfa | 15/12/2026 | Legenda do print (JF, 15/12, notificação do cartão de um estacionamento com a legenda "Estacionamento do Shopping Vitória"): a legenda que conta o gasto manda na categoria (Transporte, não Outros), entra na nota junto da loja e puxa a dica do SV Privilège (C.A.O.S. 3.8.9) |

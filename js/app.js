@@ -56,7 +56,7 @@ async function extratosNoChat(lista) {
 }
 import { contaPeloPapel, contasDaParte2, previaParte2, editar, lerFotoComIA, limparFoto, mostrarFoto, mostrarContaDoEstorno, onDelete, onFoto, onSubmit, perguntarContaDoPix, previaParcelas, previaRacha, previaGasto, atualizarMoedaLancar, renderLancar, salvarEdicao, verFoto } from './telas/lancar.js';
 import { lembrarDoDAS, renderCaixa, abrirLimiteDiario, atalho, fecharGuia, guiar, hojeNaoGastei, mostrarEntradas, recebi, renderAReceber, renderComece, renderHoje, renderOfensiva, renderPainel, renderPalavra, renderPodeGastar, renderResumoEntradas, renderUltimos, salvarLimiteDiario } from './telas/inicio.js';
-import { ESTILO_DESC, FOCO_DESC, abrirNovidades, alternarAntigas, alternarEstudio, comecarDoZero, exportBackup, importBackup, montarInfoCaos, onBudgetChange, onRemindTime, onRemindToggle, renderAvisoNovidade, renderBudgets, renderCalculadora, renderGlossario, renderSettings, zerarSaldosELancamentos } from './telas/ajustes.js';
+import { ESTILO_DESC, FOCO_DESC, abrirNovidades, alternarAntigas, alternarEstudio, adiarAvisoBackup, comecarDoZero, exportBackup, importBackup, renderAvisoBackup, montarInfoCaos, onBudgetChange, onRemindTime, onRemindToggle, renderAvisoNovidade, renderBudgets, renderCalculadora, renderGlossario, renderSettings, zerarSaldosELancamentos } from './telas/ajustes.js';
 
 definirRender(render);
 
@@ -461,6 +461,7 @@ export function render() {
   renderGraficos();
   renderPainel();
   renderAvisoRelatorio(); // 2.6.3 (JF, 07/12): relatório do mês no último dia
+  renderAvisoBackup(); // 3.0 (JF, 16/12): lembrete de backup pra quem usa sem conta
 
   // Busca (ideia do AI Studio, 13/11): com algo digitado, procura em todos os meses por nome, categoria ou valor
   const busca = ($('#busca')?.value || '').trim();
@@ -932,7 +933,7 @@ async function renderConta() {
   // 2.5.0: na Empresa a conta é a do Pessoal; entrar, sair e excluir ficam lá (senão uma ponta perde a outra)
   for (const id of ['#conta-sair', '#conta-nick', '#conta-apagar-esta']) $(id).hidden = espacoAtual() !== 'pessoal';
   const c = await conta.contaAtual().catch(() => null);
-  if (!!c !== state.temConta) { state.temConta = !!c; renderComece(); }
+  if (!!c !== state.temConta) { state.temConta = !!c; renderComece(); renderAvisoBackup(); }
   ia.definirCriador(c?.token && state.perfil?.seloCriador ? c.token : null); // criador sem limite na IA (JF, 16/11)
   $('#conta-fora').hidden = !!c;
   $('#conta-dentro').hidden = !c;
@@ -1891,6 +1892,9 @@ function bind() {
   });
   $('#perfil-refazer').addEventListener('click', () => iniciarOnboarding());
   $('#novidade-aviso').addEventListener('click', abrirNovidades);
+  // 3.0 (JF, 16/12): lembrete de backup no Início
+  $('#backup-aviso-sim').addEventListener('click', exportBackup);
+  $('#backup-aviso-nao').addEventListener('click', adiarAvisoBackup);
   $('#conta-entrar').addEventListener('click', () => entrarNaConta(false));
   for (const b of document.querySelectorAll('[data-espaco]')) b.addEventListener('click', () => trocarEspaco(b.dataset.espaco));
   $('#espaco-faixa').addEventListener('click', () => { location.hash = '#ajustes'; });
@@ -2136,10 +2140,12 @@ async function init() {
   renderBudgets();
   await renderSettings();
   renderPerfil();
+  state.backupInfo = await db.getMeta('backupAviso', {}).catch(() => ({})); // 3.0: lembrete de backup
   state.novidadesVistas = await db.getMeta('novidadesVistas').catch(() => null);
   // Primeiro acesso não precisa de aviso: tudo é novidade. Marca a versão atual como vista.
   if (!state.perfil && !state.novidadesVistas) { state.novidadesVistas = VERSAO_APP; db.setMeta('novidadesVistas', VERSAO_APP).catch(() => {}); }
   renderAvisoNovidade();
+  renderAvisoBackup();
   render();
   // ao abrir (JF, 13/11): começa no Início; só fica no Lançar se a pessoa estava lá. Não volta direto pra conversa.
   const abrirEm = location.hash.slice(1) === 'lancar' ? 'lancar' : 'inicio';

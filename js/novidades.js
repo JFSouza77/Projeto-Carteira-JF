@@ -7,6 +7,19 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    // 3.0 (JF, 16/12: ideias do AI Studio, "pode começar pelo lembrete de backup"; pela regra do 9, a 2.9.9.9.9 vira 3.0)
+    v: '3.0 Alfa',
+    data: '16/12/2026',
+    nome: 'Mão na Roda',
+    t: 'Menos atrito no dia a dia, começando por não deixar ninguém perder os dados.',
+    itens: [
+      '💾 Lembrete de backup: sem conta, o Início avisa a cada 30 dias. Toque em Fazer backup e pronto.',
+    ],
+    qol: [
+      '⏰ Agora não: o lembrete de backup some por 7 dias e volta depois, sem insistir.',
+    ],
+  },
+  {
     // 2.9.9.9 (JF, 15/12: "vou lançar hoje um gasto do mês passado, parcelado… já tem que considerar como limite comprometido")
     v: '2.9.9.9 Alfa',
     ate: '2.9.9.9.9', // 2.9.9.9.9: Apple Pay pergunta crédito ou débito, corrida de app não pergunta parcelado; 2.9.9.9.8: aviso só com "cartão" pergunta a forma; 2.9.9.9.7: legenda do print conta o gasto; 2.9.9.9.6: parcela do seguro, clubes de shopping e tags; 2.9.9.9.5: Clube Divino; 2.9.9.9.4: Shein; 2.9.9.9.1: pedido da Shopee (cartão "[*1234]", "Pedido total", "Parcelamento 2x"); 2.9.9.9.2: Mercado Livre; 2.9.9.9.3: iFood
