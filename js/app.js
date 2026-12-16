@@ -55,7 +55,7 @@ async function extratosNoChat(lista) {
     }
   }
 }
-import { comecarComCarteira, contaPeloPapel, contasDaParte2, previaParte2, editar, lerFotoComIA, limparFoto, mostrarFoto, mostrarContaDoEstorno, onDelete, onFoto, onSubmit, perguntarContaDoPix, previaParcelas, previaRacha, previaGasto, atualizarMoedaLancar, renderLancar, salvarEdicao, verFoto } from './telas/lancar.js';
+import { comecarComCarteira, usarAtalhoGasto, contaPeloPapel, contasDaParte2, previaParte2, editar, lerFotoComIA, limparFoto, mostrarFoto, mostrarContaDoEstorno, onDelete, onFoto, onSubmit, perguntarContaDoPix, previaParcelas, previaRacha, previaGasto, atualizarMoedaLancar, renderLancar, salvarEdicao, verFoto } from './telas/lancar.js';
 import { lembrarDoDAS, renderCaixa, abrirLimiteDiario, atalho, fecharGuia, guiar, hojeNaoGastei, mostrarEntradas, recebi, renderAReceber, renderComece, renderContasPraPagar, renderHoje, renderOfensiva, renderPainel, renderPalavra, renderPodeGastar, renderResumoEntradas, renderUltimos, salvarLimiteDiario } from './telas/inicio.js';
 import { ESTILO_DESC, FOCO_DESC, abrirNovidades, alternarAntigas, alternarEstudio, adiarAvisoBackup, comecarDoZero, exportBackup, importBackup, renderAvisoBackup, montarInfoCaos, onBudgetChange, onRemindTime, onRemindToggle, renderAvisoNovidade, renderBudgets, renderCalculadora, renderGlossario, renderSettings, zerarSaldosELancamentos } from './telas/ajustes.js';
 
@@ -1594,6 +1594,10 @@ function bind() {
     $('#auxilio-tipos').querySelectorAll('[data-aux]').forEach(c => c.setAttribute('aria-pressed', String(c === b)));
   });
   // valor rápido (V2 do AI Studio, 13/11): soma ao que já está digitado; Limpar zera
+  $('#atalhos-gasto').addEventListener('click', e => { // 3.0.6: atalho de gasto repetido
+    const b = e.target.closest('[data-atalho-gasto]');
+    if (b) usarAtalhoGasto(b.dataset.atalhoGasto);
+  });
   $('#valor-rapido').addEventListener('click', e => {
     const b = e.target.closest('[data-somar]');
     if (!b) return;

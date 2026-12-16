@@ -12,7 +12,7 @@ Vereditos completos em `revisoes/2026-12-16_aistudio_vereditos.md`. Entram, nest
 3. ✅ 3.0.3 (16/12): Início com "Contas pra pagar" (atrasada, vence hoje, vence amanhã) e botão "Paguei".
 4. ✅ 3.0.4 (16/12): compromisso "toda semana" e "a cada 15 dias" (já era o item 1 do Mercado Pago, abaixo).
 5. ✅ 3.0.5 (16/12): todos os `prompt()` (14) e `confirm()` (30) viraram a janela do app (`js/pergunta.js`).
-6. Atalhos dos gastos mais repetidos no Lançar.
+6. ✅ 3.0.6 (16/12): "De novo?" no ➕ Lançar: até 4 gastos repetidos (3+ vezes em 60 dias) preenchem tudo menos o valor.
 7. Dinheiro em garantia (já era o item 4 abaixo); o C.A.O.S. usar o prazo de resgate ao falar de reserva.
 - Não entram: pausar avatar (já existe desde 13/11), proxy local (não precisa). Depois: busca geral, senha/biometria,
   dividir os arquivos grandes aos poucos.
