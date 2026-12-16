@@ -902,6 +902,11 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; }
 .valor-rapido { margin-top: -4px; display: grid; grid-template-columns: repeat(5, 1fr) 1.3fr; gap: 6px; }
 .valor-rapido .chip { min-width: 0; padding-left: 4px; padding-right: 4px; justify-content: center; font-size: .85rem; font-variant-numeric: tabular-nums; }
 .valor-rapido .chip.limpar { color: var(--muted); }
+/* 3.0.6 (JF, 16/12): atalhos dos gastos repetidos numa fileira só, que rola de lado (não empurra o valor pra baixo) */
+.atalhos-gasto { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; align-items: center; margin-bottom: 8px; scrollbar-width: none; }
+.atalhos-gasto::-webkit-scrollbar { display: none; }
+.atalhos-gasto > span { flex: none; }
+.atalhos-gasto .chip { flex: none; max-width: 60vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chip.colorido .ico { color: var(--cor-chip); }
 .chip.colorido[aria-checked="true"] { background: color-mix(in srgb, var(--cor-chip) 16%, var(--card)); color: var(--text);
   border-color: var(--cor-chip); box-shadow: 0 0 12px -4px var(--cor-chip), inset 0 0 0 1px var(--cor-chip); }

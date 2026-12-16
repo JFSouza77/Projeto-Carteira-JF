@@ -7,7 +7,7 @@ import { categoriaPeloNome, lerPagamento } from '../caos/conversa.js'; // 3.2.5:
 import { comentarioDaRotina } from '../caos/rotinas.js'; // 3.2.8: rotinas (a feira)
 import { printRecusado } from '../caos/recusa.js'; // 3.3.0: compra recusada
 import { $, catById, centsToInput, esc, state, renderizar } from '../estado.js';
-import { createAccount, partesDoPagamento, contaDoPapel, descricaoAutomatica, ritmoCredito, definirPapel, pedeSaldoDePartida, sugestaoDePapel, textoPapel, fontesDoEspaco, transferenciasNaDataDoGasto, FORMAS_PAGAMENTO, INCOME_SOURCES, accountBalance, accountLabel, comReforco, comValorOriginal, cotacaoDe, sugerirCategoria, moedaDaConta, MOEDAS_CONTA, createExpense, createIncome, createTransferencia, guardarACadaCompra, depoisDoSaldo, detectExpenseEvents, previaDoGasto, dividirIgual, editarLancamento, marcarEstorno, tirarEstorno, faturaDoCartao, formatBRL, juntarNomes, parseAmount, toISODate, valorForaDoComum, valorProprio, parcelasQueFaltam } from '../engine.js';
+import { createAccount, partesDoPagamento, contaDoPapel, descricaoAutomatica, ritmoCredito, definirPapel, pedeSaldoDePartida, sugestaoDePapel, textoPapel, fontesDoEspaco, transferenciasNaDataDoGasto, FORMAS_PAGAMENTO, INCOME_SOURCES, accountBalance, accountLabel, comReforco, comValorOriginal, cotacaoDe, sugerirCategoria, moedaDaConta, MOEDAS_CONTA, createExpense, createIncome, createTransferencia, guardarACadaCompra, depoisDoSaldo, detectExpenseEvents, previaDoGasto, dividirIgual, editarLancamento, marcarEstorno, tirarEstorno, faturaDoCartao, formatBRL, gastosRepetidos, juntarNomes, parseAmount, toISODate, valorForaDoComum, valorProprio, parcelasQueFaltam } from '../engine.js';
 import * as conta from '../conta.js';
 import { corCategoria, corFonte, corForma } from '../cores.js';
 import * as db from '../db.js';
@@ -91,6 +91,31 @@ export async function comecarComCarteira() {
   toast(`Pronto: sua Carteira (dinheiro vivo) começou com ${formatBRL(c.balanceCents)}. Pode anotar! Os bancos você cadastra em Contas quando quiser.`);
 }
 
+// 3.0.6 (ideia do AI Studio aprovada, JF 16/12): os gastos que a pessoa mais repete viram botões no topo do Lançar.
+// Um toque preenche descrição, categoria, forma e conta; o valor continua com a pessoa (cada vez é um).
+let atalhosGasto = [];
+function renderAtalhosGasto(gasto) {
+  atalhosGasto = gasto ? gastosRepetidos(state.expenses, toISODate()).filter(a => !a.accountId || state.accounts.some(c => c.id === a.accountId)) : [];
+  $('#atalhos-gasto').hidden = !atalhosGasto.length;
+  $('#atalhos-gasto').innerHTML = atalhosGasto.length ? '<span class="muted small">De novo?</span>' + atalhosGasto.map((a, i) => {
+    const cat = catById(a.categoryId);
+    return `<button type="button" class="chip colorido" style="--cor-chip:${corCategoria(a.categoryId)}" data-atalho-gasto="${i}" aria-label="Repetir ${esc(a.note)}${a.forma ? `, ${esc(FORMAS_PAGAMENTO[a.forma].replace(/^\S+\s/, ''))}` : ''}">${cat ? icCat(cat) : ''} ${esc(a.note)}</button>`;
+  }).join('') : '';
+}
+
+export function usarAtalhoGasto(i) {
+  const a = atalhosGasto[Number(i)];
+  if (!a) return;
+  $('#note').value = a.note;
+  state.selectedCategory = a.categoryId;
+  state.forma = a.forma;
+  renderLancar();
+  if (a.accountId && [...$('#account-select').options].some(o => o.value === a.accountId)) $('#account-select').value = a.accountId;
+  $('#account-select').dispatchEvent(new Event('change', { bubbles: true }));
+  $('#amount').focus();
+  toast(`${a.note}: falta só o valor.`);
+}
+
 export function renderLancar() {
   const gasto = state.kind === 'gasto';
   const semConta = !state.accounts.some(a => a.tipo !== 'cartao');
@@ -98,6 +123,7 @@ export function renderLancar() {
   $('#entry-form').closest('.card').hidden = semConta;
   $('#mes-sem-entrada').hidden = gasto;
   $('#dia-sem-gasto').hidden = !gasto;
+  renderAtalhosGasto(gasto);
   const opcoes = gasto ? state.categories : fontesDoEspaco(espacoAtual()); // 2.5.0: a Empresa tem as entradas dela
   const sel = gasto ? state.selectedCategory : state.selectedSource;
   $('#category-chips').setAttribute('aria-label', gasto ? 'Categoria' : 'De onde veio');

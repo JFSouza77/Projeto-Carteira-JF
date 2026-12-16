@@ -1969,6 +1969,28 @@ function situacaoSemanal(c, expenses, today, month) {
     diaNoMes: Number(proxima.slice(8, 10)), vencimento: proxima, diasParaVencer: daysBetween(today, proxima) };
 }
 
+/**
+ * 3.0.6 (ideia do AI Studio aprovada, JF 16/12): os gastos que a pessoa mais repete (mesma descrição, categoria, forma e
+ * conta, 3 vezes ou mais nos últimos `dias`) viram atalhos no ➕ Lançar. O valor fica de fora: cada vez é um (o pão de
+ * hoje não custa o de ontem). Conta fixa (`compromissoId`), parcelado, gasto em partes e sem descrição não entram.
+ * Os mais repetidos primeiro; no empate, o mais recente.
+ */
+export function gastosRepetidos(expenses, today = toISODate(), { dias = 60, min = 3, limite = 4 } = {}) {
+  const desde = somarDiasISO(today, -dias);
+  const grupos = new Map();
+  for (const e of expenses) {
+    const nota = String(e.note || '').trim();
+    if (!nota || e.compromissoId || (e.parcelas || 1) > 1 || e.grupoPagamento || e.date < desde || e.date > today) continue;
+    const chave = [nota.toLowerCase(), e.categoryId, e.forma || '', e.accountId || ''].join('|');
+    const g = grupos.get(chave);
+    if (g) { g.n++; if (e.date > g.ultimo) { g.ultimo = e.date; g.note = nota; } }
+    else grupos.set(chave, { note: nota, categoryId: e.categoryId, forma: e.forma || null, accountId: e.accountId || null, n: 1, ultimo: e.date });
+  }
+  return [...grupos.values()].filter(g => g.n >= min)
+    .sort((a, b) => b.n - a.n || b.ultimo.localeCompare(a.ultimo))
+    .slice(0, limite);
+}
+
 // 3.0.3 (ideia do AI Studio, JF 16/12: "Ações de hoje" no Início): as contas fixas atrasadas, que vencem hoje ou
 // amanhã, pra pagar sem ir até o Mês. Conta que outra pessoa paga fica de fora. No máximo `limite`, as atrasadas primeiro.
 export function contasPraPagar(compromissos, expenses, today = toISODate(), limite = 4) {

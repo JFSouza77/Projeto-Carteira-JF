@@ -391,6 +391,8 @@
           <label><input type="radio" name="kind" value="entrada"><span><svg class="ico" aria-hidden="true"><use href="#i-entrada"/></svg> Entrada</span></label>
         </div>
         <form id="entry-form" autocomplete="off" novalidate>
+          <!-- 3.0.6 (JF, 16/12): os gastos mais repetidos, um toque preenche tudo menos o valor -->
+          <div class="chips atalhos-gasto" id="atalhos-gasto" aria-label="Repetir um gasto" hidden></div>
           <label class="amount">
             <span id="amount-simbolo">R$</span>
             <input id="amount" name="amount" type="text" inputmode="decimal" placeholder="0,00" aria-label="Valor" required>
