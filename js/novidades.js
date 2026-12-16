@@ -9,14 +9,17 @@ export const NOVIDADES = Object.freeze([
   {
     // 3.0 (JF, 16/12: ideias do AI Studio, "pode começar pelo lembrete de backup"; pela regra do 9, a 2.9.9.9.9 vira 3.0)
     v: '3.0 Alfa',
+    ate: '3.0.1', // 3.0.1: começar com a carteira (dinheiro vivo) no Lançar
     data: '16/12/2026',
     nome: 'Mão na Roda',
     t: 'Menos atrito no dia a dia, começando por não deixar ninguém perder os dados.',
     itens: [
       '💾 Lembrete de backup: sem conta, o Início avisa a cada 30 dias. Toque em Fazer backup e pronto.',
+      '👛 Começar com a carteira: sem banco ainda? No ➕ Lançar, diga quanto tem na carteira e já pode anotar.',
     ],
     qol: [
       '⏰ Agora não: o lembrete de backup some por 7 dias e volta depois, sem insistir.',
+      '💵 Pagou em dinheiro: a Carteira (dinheiro vivo) já vem escolhida em "Saiu de onde?".',
     ],
   },
   {
