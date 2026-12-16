@@ -4,6 +4,19 @@ Um lugar só pra ver o que está aberto (sugestão do Code do Perfil, 12/11/2026
 Os detalhes continuam em `Pedidos_do_JF.md`, `Rascunhos_da_Semana.md` e `Ideias.md`; aqui fica só o resumo.
 Atualizada pelo Wally a cada rodada.
 
+## Ideias do AI Studio (JF, 16/12) — pra rodada de quinta 17/12 (18h) e sexta
+
+Vereditos completos em `revisoes/2026-12-16_aistudio_vereditos.md`. Entram, nesta ordem:
+1. Lembrete de backup a cada 30 dias, só pra quem usa sem conta.
+2. ➕ Lançar travado sem conta: botão de 1 toque "Começar com a carteira (dinheiro vivo)".
+3. Início: conta fixa vencendo hoje/amanhã com botão "Paguei".
+4. Repetição semanal e quinzenal (já era o item 1 do Mercado Pago, abaixo).
+5. Trocar os `prompt()`/`confirm()` do navegador por janela do app, começando pelos que pedem valor.
+6. Atalhos dos gastos mais repetidos no Lançar.
+7. Dinheiro em garantia (já era o item 4 abaixo); o C.A.O.S. usar o prazo de resgate ao falar de reserva.
+- Não entram: pausar avatar (já existe desde 13/11), proxy local (não precisa). Depois: busca geral, senha/biometria,
+  dividir os arquivos grandes aos poucos.
+
 ## Saldo em app e pagamento em duas partes (JF, 13/12) — ✅ tudo feito no mesmo dia (2.9.9.4 e 2.9.9.5)
 
 - ✅ 2.9.9.4: tipo "Saldo em app", grupo de apps na lista de bancos, pagamento em partes pelo Chat (com o mesmo
