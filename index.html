@@ -1106,6 +1106,17 @@
       </div>
     </form>
   </dialog>
+  <!-- 3.0.5 (JF, 16/12): janela do app no lugar do prompt()/confirm() do navegador (js/pergunta.js) -->
+  <dialog id="pergunta-dialog" class="novidades-dialog pix-dialog" aria-labelledby="pergunta-titulo">
+    <form method="dialog">
+      <header><h2 id="pergunta-titulo"></h2></header>
+      <div class="pix-corpo">
+        <p id="pergunta-texto"></p>
+        <label class="field" id="pergunta-campo"><span id="pergunta-rotulo">Resposta</span><input id="pergunta-input" type="text" autocomplete="off"></label>
+        <menu class="pix-botoes"><button value="" class="ghost" id="pergunta-nao">Cancelar</button><button value="ok" class="primary" id="pergunta-sim">OK</button></menu>
+      </div>
+    </form>
+  </dialog>
   <dialog id="pix-dialog" class="novidades-dialog pix-dialog" aria-labelledby="pix-titulo">
     <form method="dialog" id="pix-form">
       <header><h2 id="pix-titulo">Em qual conta caiu?</h2></header>

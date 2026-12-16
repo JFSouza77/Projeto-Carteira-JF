@@ -1,5 +1,6 @@
 // Tela do Mês (16/11, corte do app.js): planejamento, compromissos, planos e metas. Mudou só de arquivo.
 
+import { confirmar, perguntar } from '../pergunta.js';
 import { $, cap, catById, dados, esc, srcById, state, renderizar } from '../estado.js';
 import { SUGESTOES, conversar } from '../caos/index.js';
 import { TIPOS_COMPROMISSO, accountLabel, analisarPlanejamento, createCompromisso, createMeta, createPlano, formatBRL, guardarNaMeta, lerMesAlvo, monthKey, monthLabel, parseAmount, progressoMeta, retrospectivaDoMes, MOTIVOS_GASTO, olhoNoFuturo, planosParaAdiar, faturaDoCartao, comReforco, shiftMonth, simularCompra, situacaoCompromissos, somarDiasISO, sugerirCategoria, summarizeMonth, toISODate, linhasPorFamilia } from '../engine.js';
@@ -341,7 +342,7 @@ export async function lancarCompromisso(id) {
     toast(`${c.nome}: escolha como pagou e de onde saiu, e toca em Adicionar.`);
     return;
   }
-  const r = prompt(`Quanto foi ${c.nome}? (confira o valor)`, (valor / 100).toFixed(2).replace('.', ','));
+  const r = await perguntar('Confira o valor e toca em Lançar.', (valor / 100).toFixed(2).replace('.', ','), { tipo: 'valor', titulo: c.nome, ok: 'Lançar' }); // 3.0.5
   if (r == null) return;
   valor = parseAmount(r);
   if (!valor) return toast('Valor inválido.');
@@ -355,7 +356,7 @@ export async function lancarCompromisso(id) {
 // como pago sem lançar gasto nenhum (não inventa saída de dinheiro), e o aviso some
 export async function jaTinhaPago(id, mes) {
   const c = state.compromissos.find(x => x.id === id);
-  if (!c || !mes || !confirm(`Marcar ${c.nome} de ${nomeMes(mes).toLowerCase()} como pago? Não lanço gasto nenhum, só tiro o aviso.`)) return;
+  if (!c || !mes || !await confirmar(`Marcar ${c.nome} de ${nomeMes(mes).toLowerCase()} como pago? Não lanço gasto nenhum, só tiro o aviso.`)) return;
   const novo = { ...c, quitados: [...new Set([...(c.quitados || []), mes])] };
   await db.put(db.STORES.compromissos, novo);
   state.compromissos = state.compromissos.map(x => (x.id === id ? novo : x));
@@ -365,7 +366,7 @@ export async function jaTinhaPago(id, mes) {
 
 export async function removerCompromisso(id) {
   const c = state.compromissos.find(x => x.id === id);
-  if (!c || !confirm(`Remover o compromisso ${c.nome}? Os lançamentos já feitos continuam.`)) return;
+  if (!c || !await confirmar(`Remover o compromisso ${c.nome}? Os lançamentos já feitos continuam.`, { perigo: true, sim: 'Remover' })) return;
   await db.remove(db.STORES.compromissos, id);
   state.compromissos = state.compromissos.filter(x => x.id !== id);
   renderMes();
@@ -396,7 +397,7 @@ export async function marcarPlano(id, feito) {
   if (!p) return;
   if (feito) {
     // Cancelou? Nada muda: o plano continua pendente e nenhum gasto é gravado (revisão 06/11).
-    if (!confirm(`Lançar ${formatBRL(p.valorCents)} de ${p.nome} como gasto agora?`)) { renderMes(); return; }
+    if (!await confirmar(`Lançar ${formatBRL(p.valorCents)} de ${p.nome} como gasto agora?`)) { renderMes(); return; }
     try {
       const events = await registrarGasto({ amountCents: p.valorCents, categoryId: p.categoryId, note: p.nome, date: toISODate() });
       narrate(events);
@@ -414,7 +415,7 @@ export async function marcarPlano(id, feito) {
 
 export async function removerPlano(id) {
   const p = state.planos.find(x => x.id === id);
-  if (!p || !confirm(`Remover o plano ${p.nome}?`)) return;
+  if (!p || !await confirmar(`Remover o plano ${p.nome}?`, { perigo: true, sim: 'Remover' })) return;
   await db.remove(db.STORES.planos, id);
   state.planos = state.planos.filter(x => x.id !== id);
   renderMes();

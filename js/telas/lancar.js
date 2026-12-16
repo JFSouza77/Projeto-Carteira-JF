@@ -1,6 +1,7 @@
 // Tela de Lançar (16/11, corte do app.js): formulário de gasto e entrada, parcelas, racha, foto, editar e apagar.
 // Mudou só de arquivo. Quem grava continua sendo a UI (via db.js).
 
+import { confirmar } from '../pergunta.js';
 import { dicaDaCompra, notaDoPrint, pagamentoDoPrint, assuntoDaDica, notaComProduto, parcelasDoPrint } from '../caos/economia.js'; // 3.2.4: dica de loja no Lançar; 3.2.5: print de app
 import { categoriaPeloNome, lerPagamento } from '../caos/conversa.js'; // 3.2.5: forma e banco lidos no print
 import { comentarioDaRotina } from '../caos/rotinas.js'; // 3.2.8: rotinas (a feira)
@@ -20,7 +21,7 @@ import { ICONE_FORMA, avatares, ic, icCat, icFonte, narrate, setRosto, toast } f
 import { eventoOfensiva, ofensivaAgora } from './inicio.js';
 
 // Valor fora do comum (13/11): o C.A.O.S. leva um susto (rosto espantado) e pergunta antes de gravar.
-// Era um confirm() do navegador; o JF pediu o C.A.O.S. reagindo ("R$ 17 mil na Cacau Show?!").
+// Era um await confirmar() do navegador; o JF pediu o C.A.O.S. reagindo ("R$ 17 mil na Cacau Show?!").
 export function confirmarEspanto(valorCents, ehGasto) {
   const dlg = $('#espanto-dialog');
   const nota = $('#note').value.trim();
@@ -341,7 +342,7 @@ export function sugerirPapel() {
   const cat = catById(s.categoryId);
   const oQue = a.tipo === 'cartao' ? 'esse cartão' : 'essa conta';
   setTimeout(async () => {
-    const sim = confirm(`C.A.O.S.: tenho percebido que você usa muito ${accountLabel(a)} pra ${cat?.name?.toLowerCase() || 'uma coisa só'} (${s.pct}% das ${s.n} últimas compras nele). Quer marcar ${oQue} como ${a.tipo === 'cartao' ? 'seu cartão' : 'sua conta'} de ${cat?.name?.toLowerCase() || 'uma coisa só'}? Assim eu te mostro pra onde vai o gasto de cada um.`);
+    const sim = await confirmar(`C.A.O.S.: tenho percebido que você usa muito ${accountLabel(a)} pra ${cat?.name?.toLowerCase() || 'uma coisa só'} (${s.pct}% das ${s.n} últimas compras nele). Quer marcar ${oQue} como ${a.tipo === 'cartao' ? 'seu cartão' : 'sua conta'} de ${cat?.name?.toLowerCase() || 'uma coisa só'}? Assim eu te mostro pra onde vai o gasto de cada um.`);
     state.perfil = { ...(state.perfil || {}), papeisOferecidos: [...ja, a.id] };
     await db.setMeta('perfil', state.perfil);
     if (!sim) return toast('Combinado, não pergunto mais desse. Dá pra marcar depois em Contas, no "Editar".');
@@ -358,7 +359,7 @@ export function sugerirPapel() {
 export function levarProlabore(expense) {
   if (espacoAtual() !== 'empresa' || expense.categoryId !== 'prolabore') return;
   setTimeout(async () => {
-    if (!confirm(`Pró-labore de ${formatBRL(valorProprio(expense))} anotado na Empresa. Quer que ele chegue também no seu espaço Pessoal, como entrada (salário)?`)) return;
+    if (!await confirmar(`Pró-labore de ${formatBRL(valorProprio(expense))} anotado na Empresa. Quer que ele chegue também no seu espaço Pessoal, como entrada (salário)?`)) return;
     try {
       await db.deixarNoPessoal({ tipo: 'prolabore', amountCents: valorProprio(expense), date: expense.date, deId: expense.id });
       toast('Combinado: quando você abrir o Pessoal, o pró-labore já vai estar lá como entrada.');
@@ -640,7 +641,7 @@ export async function salvarEdicao(ev) {
 export async function onDelete(id, kind, { jaConfirmou = false } = {}) {
   if (kind === 'transf') {
     const t = state.transferencias.find(x => x.id === id);
-    if (!t || !confirm(`Apagar a transferência de ${formatBRL(t.amountCents)}?`)) return;
+    if (!t || !await confirmar(`Apagar a transferência de ${formatBRL(t.amountCents)}?`, { perigo: true, sim: 'Apagar' })) return;
     state.transferencias = state.transferencias.filter(x => x.id !== id);
     await db.setMeta('transferencias', state.transferencias);
     renderizar(); renderContas();
@@ -648,10 +649,10 @@ export async function onDelete(id, kind, { jaConfirmou = false } = {}) {
   }
   const lista = kind === 'entrada' ? state.incomes : state.expenses;
   const x = lista.find(i => i.id === id);
-  if (!x || (!jaConfirmou && !confirm(`Apagar ${formatBRL(x.amountCents)}${x.note ? ` (${x.note})` : ''}?`))) return false;
+  if (!x || (!jaConfirmou && !await confirmar(`Apagar ${formatBRL(x.amountCents)}${x.note ? ` (${x.note})` : ''}?`, { perigo: true, sim: 'Apagar' }))) return false;
   // 2.9.9.5 (JF, 13/12): gasto pago em partes: pergunta se as outras partes vão junto (senão o gasto fica pela metade)
   const irmas = kind === 'entrada' ? [] : partesDoPagamento(state.expenses, x).filter(p => p.id !== x.id);
-  const todas = irmas.length && confirm(`Esse gasto foi pago em ${irmas.length + 1} partes (total de ${formatBRL([x, ...irmas].reduce((t, p) => t + p.amountCents, 0))}). Apagar ${irmas.length === 1 ? 'a outra parte' : `as outras ${irmas.length} partes`} também?\n\nOK apaga tudo. Cancelar apaga só esta.`)
+  const todas = irmas.length && await confirmar(`Esse gasto foi pago em ${irmas.length + 1} partes (total de ${formatBRL([x, ...irmas].reduce((t, p) => t + p.amountCents, 0))}). Apagar ${irmas.length === 1 ? 'a outra parte' : `as outras ${irmas.length} partes`} também?`, { titulo: 'Apagar as partes?', sim: 'Apagar todas', nao: 'Só esta', perigo: true })
     ? [x, ...irmas] : [x];
   const ids = new Set(todas.map(g => g.id));
   for (const g of todas) {
