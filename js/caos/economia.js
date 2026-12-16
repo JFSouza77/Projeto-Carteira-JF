@@ -32,7 +32,7 @@ export const REDES = Object.freeze([
   // compensa pra quem usa muito. A 99 entra só com cupons: não confirmei um clube dela, então ele não promete.
   { nome: 'iFood', re: /\b(i ?food)\b/, clube: 'o Clube iFood', pago: true, clubeRe: /\bclube (do )?i ?food\b/, beneficio: 'entrega grátis e cupons' },
   { nome: 'Rappi', re: /\brappi\b/, clube: 'o Rappi Prime', pago: true, clubeRe: /\brappi prime\b/, beneficio: 'entrega grátis' },
-  { nome: 'Uber', re: /\buber( ?eats| one)?\b/, clube: 'o Uber One', pago: true, clubeRe: /\buber one\b/, beneficio: 'desconto nas corridas e entrega grátis no Uber Eats' },
+  { nome: 'Uber', re: /\buber( ?eats| one)?\b/, clube: 'o Uber One', pago: true, clubeRe: /\buber one\b/, beneficio: 'até 10% de volta em créditos Uber nas corridas, que vencem, e combo com o Clube iFood' }, // 3.9.2 (JF, 16/12, pesquisado: o Uber Eats de comida saiu do Brasil em 2022; o delivery da Uber hoje é do iFood)
   // 3.2.6 (JF, 08/12, conferido na internet: Meli+ tem plano com frete grátis e cashback, com Disney+ no Total e Netflix,
   // HBO Max, Disney+ e Apple TV+ no Mega; o Mercado Play é grátis com anúncio e o Meli+ libera parte do catálogo; a
   // Shopee VIP saiu em 29/04/2026 com frete grátis e cupons por mês). Preço muda toda hora: ele não diz valor.
@@ -291,8 +291,23 @@ export function avisoDoPagamento(r) {
 }
 
 /** 3.2.5: descrição do gasto lido num print de app: "iFood · Burger do Zé" (o app entra se não estiver no nome). */
+// 3.9.2 (JF, 16/12, comprovante do Pix pra Uber: "UBER DO BRASIL TECNOLOGIA LTDA."): razão social vira o nome que a
+// gente conhece ("Uber"). Só mexe quando tem cara de razão social (LTDA, S.A., EIRELI, ME no fim); tudo maiúsculo
+// vira só a 1ª letra grande em cada palavra.
+const SUFIXO_EMPRESA = /\s*[-,]?\s*\b(ltda|s\/?\.?a\.?|eireli|epp|me)\.?\s*$/i;
+export function nomeDaRazaoSocial(nome) {
+  let n = String(nome || '').trim();
+  if (!SUFIXO_EMPRESA.test(n)) return n;
+  n = n.replace(SUFIXO_EMPRESA, '')
+    .replace(/\s+(do brasil|brasil|tecnologia|servicos|serviços|comercio|comércio|participacoes|participações|instituicao de pagamento|instituição de pagamento|e)\b/gi, ' ')
+    .replace(/\s+(do brasil|brasil|tecnologia|servicos|serviços|comercio|comércio|e)\s*$/gi, '')
+    .replace(/\s+/g, ' ').trim();
+  if (!n) return String(nome).trim();
+  if (n === n.toUpperCase()) n = n.toLowerCase().replace(/(^|\s)(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Da|Do|Das|Dos|E)(?= )/g, w => w.toLowerCase());
+  return n;
+}
 export function notaDoPrint(r) {
-  const est = String(r?.estabelecimento || '').trim();
+  const est = nomeDaRazaoSocial(String(r?.estabelecimento || '').trim());
   const app = String(r?.app || '').trim();
   if (!app || norm(est).includes(norm(app))) return est.slice(0, 120);
   return (est ? `${app} · ${est}` : app).slice(0, 120);
