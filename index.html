@@ -1058,7 +1058,8 @@
         </fieldset>
         <div id="cd-so-conta">
         <label class="field"><span>O que é?</span><select id="cd-tipo"><option value="corrente">Conta corrente</option><option value="poupanca">Poupança</option><option value="cofrinho">Cofrinho / caixinha</option><option value="app">Saldo em app / vale-presente</option></select></label>
-        <label class="field" id="cd-reforca-campo"><span>Esse cofrinho aumenta o limite de qual cartão?</span><select id="cd-reforca"></select></label>
+        <!-- 3.0.7 (C6 e Inter, JF 16/12): é o dinheiro em garantia; o C.A.O.S. não conta ele como reserva livre -->
+        <label class="field" id="cd-reforca-campo"><span>É garantia do limite de qual cartão? (ex.: Limite Garantido, Cofrinho do Cartão)</span><select id="cd-reforca"></select></label>
         <!-- 16/11 (JF): guardar a cada compra, como no Mercado Pago -->
         <fieldset class="guarda-campo" id="cd-guarda-campo" hidden>
           <label class="check"><input type="checkbox" id="cd-guarda"> Guardar um valor aqui a cada compra</label>
