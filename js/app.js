@@ -1,6 +1,7 @@
 // UI: liga a tela ao motor, à persistência e ao narrador.
 // Só este arquivo (via db.js) grava dados. O C.A.O.S. só sugere; quem confirma é a pessoa.
 
+import { confirmar, perguntar } from './pergunta.js';
 import { normalizarApelido } from './sincronia.js';
 import { intensidade } from './caos/emocoes.js';
 import * as db from './db.js';
@@ -996,7 +997,7 @@ async function entrarNaConta(criar, campos = { apelido: '#conta-apelido', senha:
   const dona = await conta.contaDona().catch(() => null);
   const temDados = state.expenses.length + state.incomes.length + state.accounts.length > 0;
   if (temDados && dona && dona !== (normalizarApelido(apelido) || apelido.trim().toLowerCase())) {
-    const ok = confirm(`Os dados deste aparelho são da conta "${dona}". Se você entrar em "${apelido}", eles vão junto pra essa conta.\n\nQuer mesmo juntar?\n\n(Se não, toque em Cancelar, faça um backup e apague os dados em Ajustes antes de entrar.)`);
+    const ok = await confirmar(`Os dados deste aparelho são da conta "${dona}". Se você entrar em "${apelido}", eles vão junto pra essa conta.\n\nQuer mesmo juntar?\n\n(Se não, toque em Cancelar, faça um backup e apague os dados em Ajustes antes de entrar.)`, { titulo: 'Juntar os dados?', sim: 'Juntar' });
     if (!ok) return false;
   }
   const botoes = [$(campos.entrar), $(campos.criar)];
@@ -1467,7 +1468,7 @@ function bind() {
     const ap = e.target.closest('[data-prev-apagar]');
     if (ap) {
       const p = state.previstas.find(x => x.id === ap.dataset.prevApagar);
-      if (!p || !confirm(`Apagar a entrada prevista de ${formatBRL(p.amountCents)}?`)) return;
+      if (!p || !await confirmar(`Apagar a entrada prevista de ${formatBRL(p.amountCents)}?`, { perigo: true, sim: 'Apagar' })) return;
       await db.remove(db.STORES.incomes, p.id);
       state.previstas = state.previstas.filter(x => x.id !== p.id);
       render();
@@ -1911,7 +1912,7 @@ function bind() {
   // trocar o nick (14/11, JF): só o nome que aparece; o login continua igual
   $('#conta-nick').addEventListener('click', async () => {
     const c = await conta.contaAtual().catch(() => null);
-    const novo = prompt('Como seu nome aparece? (pra entrar, continua valendo o apelido da conta)', c?.exibicao || c?.apelido || '');
+    const novo = await perguntar('Como seu nome aparece? (pra entrar, continua valendo o apelido da conta)', c?.exibicao || c?.apelido || '', { titulo: 'Seu nome no app', rotulo: 'Nome', ok: 'Salvar' }); // 3.0.5
     if (novo == null) return;
     try { const n = await conta.trocarExibicao(novo); toast(`Pronto! Agora você aparece como ${n}.`); } catch (e) { toast(e.message); }
     renderConta();
@@ -1921,7 +1922,7 @@ function bind() {
   // aparelho ficam. Dentro da conta, o botão leva pra esses campos com o apelido já preenchido.
   $('#conta-apagar-esta').addEventListener('click', async () => {
     const c = await conta.contaAtual().catch(() => null);
-    if (!confirm('Excluir sua conta? Primeiro você sai dela neste aparelho; depois digita a senha pra confirmar a exclusão.')) return;
+    if (!await confirmar('Excluir sua conta? Primeiro você sai dela neste aparelho; depois digita a senha pra confirmar a exclusão.', { perigo: true, sim: 'Excluir' })) return;
     await conta.sair(servidor());
     await marcarSelo(false);
     renderConta();
@@ -1939,8 +1940,8 @@ function bind() {
       err.textContent = 'Pra excluir, escreva aqui em cima o apelido e a senha da conta que você quer excluir.';
       err.hidden = false; return;
     }
-    if (!confirm(`Excluir a conta "${apelido}"? A cópia dela no servidor é apagada e não dá pra desfazer. O que está neste aparelho continua aqui.`)) return;
-    if (!confirm('Tem certeza? Outros aparelhos que usam essa conta param de sincronizar.')) return;
+    if (!await confirmar(`Excluir a conta "${apelido}"? A cópia dela no servidor é apagada e não dá pra desfazer. O que está neste aparelho continua aqui.`, { perigo: true, sim: 'Excluir' })) return;
+    if (!await confirmar('Tem certeza? Outros aparelhos que usam essa conta param de sincronizar.', { perigo: true, sim: 'Tenho certeza' })) return;
     const b = $('#conta-apagar');
     b.disabled = true;
     try {
@@ -1957,7 +1958,7 @@ function bind() {
     }
   });
   $('#conta-sair').addEventListener('click', async () => {
-    if (!confirm('Sair da conta neste aparelho? Seus dados continuam aqui e na conta; só param de sincronizar.')) return;
+    if (!await confirmar('Sair da conta neste aparelho? Seus dados continuam aqui e na conta; só param de sincronizar.', { titulo: 'Sair da conta?', sim: 'Sair' })) return;
     await conta.sair(servidor());
     await marcarSelo(false);
     toast('Você saiu da conta neste aparelho.');
@@ -1968,14 +1969,14 @@ function bind() {
     const g = e.target.closest('[data-meta-guardar]');
     const del = e.target.closest('[data-meta-del]');
     if (g) {
-      const r = prompt('Quanto você guardou pra essa meta?');
+      const r = await perguntar('Quanto você guardou pra essa meta?', '', { tipo: 'valor', titulo: 'Guardei', ok: 'Guardar' }); // 3.0.5
       if (r == null) return;
       const v = parseAmount(r);
       if (!v) return toast('Valor inválido.');
       await guardarEmMeta(g.dataset.metaGuardar, v);
     } else if (del) {
       const m = state.metas.find(x => x.id === del.dataset.metaDel);
-      if (m && confirm(`Remover a meta ${m.nome}?`)) await salvarMetas(state.metas.filter(x => x.id !== m.id));
+      if (m && await confirmar(`Remover a meta ${m.nome}?`, { perigo: true, sim: 'Remover' })) await salvarMetas(state.metas.filter(x => x.id !== m.id));
     }
   });
   $('#novidades-abrir').addEventListener('click', abrirNovidades);
@@ -2081,7 +2082,7 @@ async function trocarEspaco(e) {
   const msg = e === 'empresa'
     ? 'Abrir o espaço da Empresa? Ele tem bancos, cartões e lançamentos separados do seu dinheiro pessoal. Se você tem conta, a Empresa sincroniza com ela também, num lugar separado. Seus dados pessoais continuam guardados.'
     : 'Voltar pro seu espaço Pessoal? O que você anotou na Empresa continua guardado lá.';
-  if (!confirm(msg)) return;
+  if (!await confirmar(msg)) return;
   try {
     await db.levarPerfilPara(e);
     escolherEspaco(e);

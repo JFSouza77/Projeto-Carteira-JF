@@ -1,6 +1,7 @@
 // Tela de Contas (16/11, corte do app.js): bancos, contas, cartões, raio-X do banco, investimentos e transferência
 // entre contas. Mudou só de arquivo, o jeito de funcionar é o mesmo.
 
+import { confirmar, perguntar } from '../pergunta.js';
 import { descreverInvestimento } from '../caos/investimento.js'; // 2.8.5
 import { CRIPTOS, comCotacoes, criptoPorSimbolo, lerQuantidade, textoQuantidade, textoVar } from '../criptomoedas.js'; // 2.9.0
 import { $, catById, centsToInput, esc, state, renderizar } from '../estado.js';
@@ -40,7 +41,7 @@ export async function onTransferir(ev) {
       { accounts: state.accounts });
     const de = state.accounts.find(a => a.id === t.deId), para = state.accounts.find(a => a.id === t.paraId);
     const txtValor = `${formatMoeda(t.amountCents, moedaDaConta(de))}${t.recebidoCents ? ` (chegam ${formatMoeda(t.recebidoCents, moedaDaConta(para))})` : ''}`;
-    if (!confirm(`Transferir ${txtValor} de ${accountLabel(de)} para ${accountLabel(para)}?`)) return;
+    if (!await confirmar(`Transferir ${txtValor} de ${accountLabel(de)} para ${accountLabel(para)}?`)) return;
     state.transferencias = [...state.transferencias, t];
     await db.setMeta('transferencias', state.transferencias);
     $('#transf-valor').value = ''; $('#transf-chegou').value = '';
@@ -200,12 +201,12 @@ export async function acaoInvestimento(e) {
   if (!inv) return;
   try {
     if (b.dataset.invDel) {
-      if (!confirm(`Remover ${inv.nome} da lista? (Não mexe em nada no banco.)`)) return;
+      if (!await confirmar(`Remover ${inv.nome} da lista? (Não mexe em nada no banco.)`, { perigo: true, sim: 'Remover' })) return;
       return salvarInvestimentos(state.investimentos.filter(x => x.id !== id));
     }
     if (b.dataset.invAtualizar && inv.cripto) {
       // 2.9.0: cripto o valor vem da cotação; o que a pessoa corrige é a quantidade
-      const r = prompt(`Quantos ${inv.cripto.moeda} você tem hoje? (olhe no app ou na carteira)`, String(inv.cripto.qtd).replace('.', ','));
+      const r = await perguntar(`Quantos ${inv.cripto.moeda} você tem hoje? (olhe no app ou na carteira)`, String(inv.cripto.qtd).replace('.', ','), { tipo: 'decimal', titulo: inv.nome, rotulo: 'Quantidade', ok: 'Atualizar' }); // 3.0.5
       if (r == null) return;
       const qtd = lerQuantidade(r);
       if (!qtd) return toast('Quantidade inválida.');
@@ -215,21 +216,21 @@ export async function acaoInvestimento(e) {
       return toast('Quantidade atualizada.');
     }
     if (b.dataset.invAtualizar) {
-      const r = prompt(`Quanto ${inv.nome} vale hoje? (olhe no app do banco)`, (inv.atualCents / 100).toFixed(2).replace('.', ','));
+      const r = await perguntar(`Quanto ${inv.nome} vale hoje? (olhe no app do banco)`, (inv.atualCents / 100).toFixed(2).replace('.', ','), { tipo: 'valor', titulo: inv.nome, ok: 'Atualizar' }); // 3.0.5
       if (r == null) return;
       const v = parseSignedAmount(r);
       if (v == null || v < 0) return toast('Valor inválido.');
       await salvarInvestimentos(state.investimentos.map(x => (x.id === id ? atualizarInvestimento(x, { atualCents: v }) : x)));
       return toast('Valor atualizado.');
     }
-    const r = prompt(`Quanto você colocou a mais em ${inv.nome}? (em reais)`);
+    const r = await perguntar(`Quanto você colocou a mais em ${inv.nome}?`, '', { tipo: 'valor', titulo: 'Aporte', ok: 'Anotar' }); // 3.0.5
     if (r == null) return;
     const v = parseAmount(r);
     if (!v) return toast('Valor inválido.');
     // 2.9.0: cripto pergunta também quantas moedas vieram, pra a cotação seguir certa
     let qtdMais = 0;
     if (inv.cripto) {
-      const q = prompt(`Quantos ${inv.cripto.moeda} vieram com esse aporte? (ex.: 0,001)`);
+      const q = await perguntar(`Quantos ${inv.cripto.moeda} vieram com esse aporte? (ex.: 0,001)`, '', { tipo: 'decimal', titulo: 'Aporte', rotulo: 'Quantidade', ok: 'Anotar' }); // 3.0.5
       if (q == null) return;
       qtdMais = lerQuantidade(q);
       if (!qtdMais) return toast('Quantidade inválida.');
@@ -453,7 +454,7 @@ export async function salvarConta(ev) {
 
 export async function informarCdi() {
   const atual = state.perfil?.cdiAnualPct;
-  const r = prompt('CDI de hoje, em % ao ano (ex.: 10,65). Confira no site do Banco Central ou no app do seu banco:', atual ? String(atual).replace('.', ',') : '');
+  const r = await perguntar('CDI de hoje, em % ao ano (ex.: 10,65). Confira no site do Banco Central ou no app do seu banco.', atual ? String(atual).replace('.', ',') : '', { tipo: 'decimal', titulo: 'CDI de hoje', rotulo: '% ao ano', ok: 'Salvar' }); // 3.0.5
   if (r == null) return;
   const v = Number(r.trim().replace(',', '.').replace('%', ''));
   if (!(v > 0 && v < 100)) return toast('Digite só o número, ex.: 10,65.');
@@ -562,7 +563,7 @@ export async function marcarFaturaPaga(id) {
   const cartao = state.accounts.find(a => a.id === id);
   if (!cartao) return;
   const f = faturaDoCartao(comReforco(cartao, state.accounts, state.expenses, state.incomes, state.transferencias), state.expenses, toISODate());
-  if (!confirm(`Marcar a fatura de ${formatBRL(f.fechadaCents)} do ${accountLabel(cartao)} como paga?`)) return;
+  if (!await confirmar(`Marcar a fatura de ${formatBRL(f.fechadaCents)} do ${accountLabel(cartao)} como paga?`)) return;
   const novo = { ...cartao, faturaPagaAte: f.ultimoFechamento };
   await db.put(db.STORES.accounts, novo);
   state.accounts = state.accounts.map(a => (a.id === id ? novo : a));
@@ -575,11 +576,11 @@ export async function ajustarCartaoPeloBanco(id) {
   const c = state.accounts.find(a => a.id === id);
   if (!c) return;
   const f = faturaDoCartao(comReforco(c, state.accounts, state.expenses, state.incomes, state.transferencias), state.expenses, toISODate());
-  const u = prompt(`${accountLabel(c)}: quanto o app do banco diz que está usado do limite hoje? (ex.: 431,00)`, centsToInput(Math.max(0, f.usadoCents)));
+  const u = await perguntar(`Quanto o app do banco diz que está usado do limite hoje? (ex.: 431,00)`, centsToInput(Math.max(0, f.usadoCents)), { tipo: 'valor', titulo: accountLabel(c), rotulo: 'Usado (R$)', ok: 'Próximo' }); // 3.0.5
   if (u == null) return;
   const usado = u.trim() ? parseAmount(u) : 0;
   if (usado == null) return toast('Digite só o valor, ex.: 431,00.');
-  const l = prompt('E o limite total do cartão? (deixe assim se não mudou)', centsToInput(c.limiteCents));
+  const l = await perguntar('E o limite total do cartão? (deixe assim se não mudou)', centsToInput(c.limiteCents), { tipo: 'valor', titulo: accountLabel(c), rotulo: 'Limite (R$)', ok: 'Salvar' }); // 3.0.5
   if (l == null) return;
   const limite = parseAmount(l);
   try {
@@ -677,7 +678,7 @@ export async function onUpdateAccount(id) {
   if (!a) return;
   const atual = accountBalance(a, state.expenses, state.incomes, state.transferencias);
   const moeda = moedaDaConta(a);
-  const r = prompt(`Saldo atual de ${accountLabel(a)}${moeda !== 'BRL' ? ` em ${MOEDAS_CONTA[moeda].simbolo}` : ''} (como está no app do banco):`, centsToInput(atual) || '0');
+  const r = await perguntar(`Saldo atual${moeda !== 'BRL' ? ` em ${MOEDAS_CONTA[moeda].simbolo}` : ''}, como está no app do banco:`, centsToInput(atual) || '0', { tipo: 'saldo', titulo: accountLabel(a), rotulo: moeda !== 'BRL' ? `Saldo (${MOEDAS_CONTA[moeda].simbolo})` : 'Saldo (R$)', ok: 'Atualizar' }); // 3.0.5
   if (r == null) return;
   const bal = parseSignedAmount(r);
   if (bal == null) return toast('Valor inválido.');
@@ -696,7 +697,7 @@ export async function onUpdateAccount(id) {
   // 2.5.2 (JF, 04/12: "eu já tinha um trocadinho na conta… esse saldo não é lançamento"): conta zerada (recomeço) que
   // aparece com mais dinheiro do que o anotado: pergunta primeiro se é o que já estava lá antes (saldo de partida)
   if (dif && dif.tipo !== 'saldo_sem_gasto' && a.balanceCents === 0 && !a.paraQuem
-    && confirm(`${accountLabel(a)} tem ${formatBRL(dif.valorCents)} a mais do que o anotado.\n\nEsse dinheiro já estava na conta antes dos seus lançamentos (um trocadinho que sobrou)? Se sim, eu guardo como saldo de partida, sem virar entrada.`)) {
+    && await confirmar(`${accountLabel(a)} tem ${formatBRL(dif.valorCents)} a mais do que o anotado.\n\nEsse dinheiro já estava na conta antes dos seus lançamentos (um trocadinho que sobrou)? Se sim, eu guardo como saldo de partida, sem virar entrada.`)) {
     const upd = { ...saldoDePartida(a, dif.valorCents, { expenses: state.expenses, incomes: state.incomes, transferencias: state.transferencias }), partidaPerguntada: true };
     await db.put(db.STORES.accounts, upd);
     state.accounts = state.accounts.map(x => (x.id === id ? upd : x));
@@ -709,7 +710,7 @@ export async function onUpdateAccount(id) {
     const pergunta = gasto
       ? `${accountLabel(a)} tem ${formatBRL(dif.valorCents)} a menos do que estava anotado. Pode ser um gasto que ficou sem anotar.\n\nQuer anotar ${formatBRL(dif.valorCents)} como gasto (em Outros)? Depois dá pra editar e escolher a categoria.`
       : `${accountLabel(a)} tem ${formatBRL(dif.valorCents)} a mais do que estava anotado. Pode ser uma entrada que ficou sem anotar.\n\nQuer anotar ${formatBRL(dif.valorCents)} como entrada (em Outros)? Depois dá pra editar.`;
-    if (confirm(pergunta)) {
+    if (await confirmar(pergunta)) {
       const hoje = toISODate();
       if (gasto) {
         const e = createExpense({ amountCents: dif.valorCents, categoryId: 'outros', note: 'Gasto sem anotar (achado ao atualizar o saldo)', date: hoje, accountId: a.id }, { categories: state.categories });
@@ -738,7 +739,7 @@ export async function informarPartida(id, { item = null, perguntando = false } =
   const texto = perguntando
     ? `${accountLabel(a)} estava zerada aqui no app. Antes desse lançamento, quanto já tinha nela? (um trocadinho que sobrou; deixe vazio se não tinha nada)`
     : `Quanto já tinha em ${accountLabel(a)} antes dos seus lançamentos? (não vira entrada; é o ponto de partida)`;
-  const r = prompt(texto, perguntando ? '' : centsToInput(a.balanceCents));
+  const r = await perguntar(texto, perguntando ? '' : centsToInput(a.balanceCents), { tipo: 'saldo', titulo: accountLabel(a), ok: 'Salvar' }); // 3.0.5
   let upd = { ...a, partidaPerguntada: true };
   if (r != null && r.trim()) {
     const v = parseSignedAmount(r);
@@ -753,7 +754,7 @@ export async function informarPartida(id, { item = null, perguntando = false } =
 
 export async function onRemoveAccount(id) {
   const a = state.accounts.find(x => x.id === id);
-  if (!a || !confirm(`Remover ${accountLabel(a)}? Os lançamentos continuam, só deixam de contar no saldo.`)) return;
+  if (!a || !await confirmar(`Remover ${accountLabel(a)}? Os lançamentos continuam, só deixam de contar no saldo.`, { perigo: true, sim: 'Remover' })) return;
   await db.remove(db.STORES.accounts, id);
   state.accounts = state.accounts.filter(x => x.id !== id);
   // cartão removido: os cofrinhos que aumentavam o limite dele deixam de apontar pra ele (achado do GPT, 13/11)

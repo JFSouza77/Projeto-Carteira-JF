@@ -1,6 +1,7 @@
 // Tela de Início (16/11, corte do app.js): painel do C.A.O.S., abas Gasto/Entradas/Transferir, dá pra gastar,
 // orçamento do dia, últimos lançamentos, a receber, ofensiva e o passo a passo. Mudou só de arquivo.
 
+import { confirmar, perguntar } from '../pergunta.js';
 import { $, cap, catById, centsToInput, dados, esc, srcById, state, renderizar } from '../estado.js';
 import { contasPraPagar, idadeDe, faixaEtaria, createCompromisso, fluxoDeCaixa, monthLabel, parseAmount, MARCOS_OFENSIVA, aReceber, accountLabel, analyze, calendarioOfensiva, formatBRL, marcarRecebido, mensagemCobranca, monthKey, ofensiva, podeGastar, progressoOrcamentoDiario, resumoEntradas, toISODate, totalBalance } from '../engine.js';
 import * as conta from '../conta.js';
@@ -43,7 +44,7 @@ export function renderCaixa() {
 
 // 2.5.0: o DAS do MEI vence todo dia 20; vira uma conta fixa (com lembrete, como as outras)
 export async function lembrarDoDAS() {
-  const r = prompt('Quanto é o seu DAS por mês? (ex.: 81,05; olhe no app do MEI ou no boleto)', '');
+  const r = await perguntar('Quanto é o seu DAS por mês? (ex.: 81,05; olhe no app do MEI ou no boleto)', '', { tipo: 'valor', titulo: 'DAS do MEI', ok: 'Lembrar' }); // 3.0.5
   if (r == null) return;
   const valorCents = r.trim() ? parseAmount(r) : 0;
   if (r.trim() && !valorCents) return toast('Digite só o valor, ex.: 81,05.');
@@ -469,7 +470,7 @@ function ligarCancelarTransf() {
     const b = ev.target.closest('[data-cancela-transf]');
     if (!b) return;
     const t = state.transferencias.find(x => x.id === b.dataset.cancelaTransf);
-    if (!t || !confirm(`Cancelar a transferência agendada de ${formatBRL(t.amountCents)}${t.repete ? ' (e as próximas de todo mês)' : ''}?`)) return;
+    if (!t || !await confirmar(`Cancelar a transferência agendada de ${formatBRL(t.amountCents)}${t.repete ? ' (e as próximas de todo mês)' : ''}?`, { perigo: true, sim: 'Cancelar transferência' })) return;
     state.transferencias = state.transferencias.filter(x => x.id !== t.id);
     await db.setMeta('transferencias', state.transferencias);
     toast('Transferência agendada cancelada.');

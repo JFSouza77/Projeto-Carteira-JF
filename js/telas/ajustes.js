@@ -1,6 +1,7 @@
 // Tela de Ajustes (16/11, corte do app.js): orçamentos, ajustes, lembretes, backup, glossário, calculadora e
 // Novidades. Mudou só de arquivo.
 
+import { confirmar } from '../pergunta.js';
 import { $, catById, centsToInput, esc, state, renderizar } from '../estado.js';
 import { ATUALIZADO_EM, GLOSSARIO, GLOS_TEMAS, temaDoTermo } from '../caos/glossario.js';
 import { CAOS_VERSAO, IDENTIDADE, MOODS } from '../caos/index.js';
@@ -250,7 +251,7 @@ export async function importBackup(file) {
     const v = validarBackup(bruto);
     if (!v.ok) throw new Error(`Não importei: ${v.erros[0]}`);
     const d = v.dados;
-    if (!confirm(`Substituir os dados atuais por ${d.expenses.length} gastos, ${d.incomes.length} entradas, ${d.accounts.length} contas e ${d.compromissos.length} compromissos do backup?`)) return;
+    if (!await confirmar(`Substituir os dados atuais por ${d.expenses.length} gastos, ${d.incomes.length} entradas, ${d.accounts.length} contas e ${d.compromissos.length} compromissos do backup?`, { perigo: true, sim: 'Substituir' })) return;
     // tudo numa gravação só (achado do GPT, 13/11): ou entra o backup inteiro, ou nada muda; a tela só troca depois
     await db.replaceAll({ expenses: d.expenses, categories: d.categories, incomes: d.incomes, accounts: d.accounts, compromissos: d.compromissos, planos: d.planos },
       { perfil: d.perfil, metas: d.metas, investimentos: d.investimentos, transferencias: d.transferencias || [] });
@@ -329,16 +330,16 @@ export function renderAvisoNovidade() {
 //  · Começar do zero: apaga TUDO (bancos, cartões, contas, metas, conversa) e ele esquece quem você é. Ficam só os
 //    ajustes do app (tema, voz, servidor) e a conta da nuvem, se tiver (o que foi apagado some de lá também).
 export async function zerarSaldosELancamentos() {
-  if (!confirm('Zerar os saldos? Zera todo o dinheiro: saldos dos bancos, "já usado" e faturas abertas dos cartões viram R$ 0,00, e TODAS as entradas (salário, auxílios, previstas), gastos e transferências são apagados. O cadastro dos bancos, cartões, contas fixas, planos e metas continua.')) return false;
-  if (!confirm('Tem certeza? Isso não dá pra desfazer (a não ser com um backup).')) return false;
+  if (!await confirmar('Zerar os saldos? Zera todo o dinheiro: saldos dos bancos, "já usado" e faturas abertas dos cartões viram R$ 0,00, e TODAS as entradas (salário, auxílios, previstas), gastos e transferências são apagados. O cadastro dos bancos, cartões, contas fixas, planos e metas continua.', { perigo: true, sim: 'Zerar' })) return false;
+  if (!await confirmar('Tem certeza? Isso não dá pra desfazer (a não ser com um backup).', { perigo: true, sim: 'Tenho certeza' })) return false;
   await apagarLancamentos();
   if (state.perfil) { state.perfil = { ...state.perfil, diasSemGasto: [], mesesSemEntrada: [] }; await db.setMeta('perfil', state.perfil); }
   return true;
 }
 
 export async function comecarDoZero() {
-  if (!confirm('Começar do zero? Apaga TUDO: bancos, cartões, contas a pagar, lançamentos, metas, investimentos, fotos e a nossa conversa. Eu esqueço quem você é e a gente começa de novo. Ficam só os ajustes do app.')) return false;
-  if (!confirm('Tem certeza mesmo? Isso não dá pra desfazer (a não ser com um backup). Se tiver conta, apaga da nuvem também.')) return false;
+  if (!await confirmar('Começar do zero? Apaga TUDO: bancos, cartões, contas a pagar, lançamentos, metas, investimentos, fotos e a nossa conversa. Eu esqueço quem você é e a gente começa de novo. Ficam só os ajustes do app.', { perigo: true, sim: 'Começar do zero' })) return false;
+  if (!await confirmar('Tem certeza mesmo? Isso não dá pra desfazer (a não ser com um backup). Se tiver conta, apaga da nuvem também.', { perigo: true, sim: 'Tenho certeza' })) return false;
   const S = db.STORES;
   for (const store of [S.expenses, S.incomes, S.accounts, S.compromissos, S.planos, S.images]) {
     for (const r of await db.getAll(store)) await db.remove(store, r.id);

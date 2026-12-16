@@ -9,7 +9,7 @@ export const NOVIDADES = Object.freeze([
   {
     // 3.0 (JF, 16/12: ideias do AI Studio, "pode começar pelo lembrete de backup"; pela regra do 9, a 2.9.9.9.9 vira 3.0)
     v: '3.0 Alfa',
-    ate: '3.0.4', // 3.0.4: compromisso toda semana ou a cada 15 dias; 3.0.3: contas pra pagar no Início com Paguei; 3.0.2: apps de corrida, Pix pra Uber e Uber One; 3.0.1: começar com a carteira (dinheiro vivo) no Lançar
+    ate: '3.0.5', // 3.0.5: janela do app no lugar das do navegador; 3.0.4: compromisso toda semana ou a cada 15 dias; 3.0.3: contas pra pagar no Início com Paguei; 3.0.2: apps de corrida, Pix pra Uber e Uber One; 3.0.1: começar com a carteira (dinheiro vivo) no Lançar
     data: '16/12/2026',
     nome: 'Mão na Roda',
     t: 'Menos atrito no dia a dia, começando por não deixar ninguém perder os dados.',
@@ -21,6 +21,7 @@ export const NOVIDADES = Object.freeze([
       '🚕 Mais apps de corrida: InDrive, Maxim, Urbano Norte, Ubiz Car e POP Move já caem em Transporte.',
     ],
     qol: [
+      '🪟 Janelas do app: perguntas de valor e de "tem certeza?" agora têm a cara do app, com a máscara do R$.',
       '⏰ Agora não: o lembrete de backup some por 7 dias e volta depois, sem insistir.',
       '💵 Pagou em dinheiro: a Carteira (dinheiro vivo) já vem escolhida em "Saiu de onde?".',
       '🏢 Nome da empresa limpo: Pix pra "UBER DO BRASIL TECNOLOGIA LTDA." fica só "Uber".',

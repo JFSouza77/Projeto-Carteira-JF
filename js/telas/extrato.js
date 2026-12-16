@@ -1,6 +1,7 @@
 // 2.5.3 (JF, 04/12: "pode fazer isso, pra todos os bancos"): importar o extrato baixado do app do banco (OFX ou CSV).
 // O arquivo é lido aqui no aparelho e não vai pra internet. A pessoa confere a lista e só o que ficar marcado é gravado.
 
+import { perguntar } from '../pergunta.js';
 import { $, esc, state, renderizar } from '../estado.js';
 import { fontesDoEspaco, accountLabel, createAccount, createExpense, createIncome, createTransferencia, formatBRL, sugerirCategoria, toISODate, depoisDoSaldo, palpitePelaHora } from '../engine.js';
 import { cofrinhoDoBanco, lerExtrato, lerExtratoPdf, mesmoBanco, prepararImportacao, propostaDosJaAnotados, resumoImportacao, textoDoArquivo, contaCertaDoExtrato, lugarDoLancamento } from '../extrato.js';
@@ -45,7 +46,7 @@ async function lerArquivo(f) {
   for (let tentativa = 0; ; tentativa++) {
     try { return lerExtratoPdf(await linhasDoPdf(bytes.slice(0), senha)); } catch (e) {
       if (!e.senha || tentativa >= 2) throw e;
-      senha = prompt(`${e.message} Digite a senha do PDF (em muitos bancos é o CPF, só os números). Ela não sai do seu aparelho.`);
+      senha = await perguntar(`${e.message} Digite a senha do PDF (em muitos bancos é o CPF, só os números). Ela não sai do seu aparelho.`, '', { tipo: 'senha', titulo: 'PDF com senha', ok: 'Abrir' }); // 3.0.5
       if (!senha) throw new Error('Sem a senha não dá pra abrir esse PDF.');
     }
   }
