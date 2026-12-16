@@ -9,7 +9,7 @@ import {
   formiguinhas, FORMIGA_LIMITE_CENTS, resumoCartoes, exposicaoCredito, valorProprio, distribuicaoDosSaldos, usoDasContas, textoPapel, sugestaoDePapel,
   palpitePelaHora, cdiEmUso, rendeuDesde, pctCdiDoSaldo, textoRendeCdi, moedaDaConta, cotacaoDe, lancamentoNaConta, formatMoeda, contaEmReais, contaInternacional, resumoInternacional, MOEDAS_CONTA,
   cartaoDeLoja, estimativaAtraso, GRUPOS_CATEGORIA,
-  ehContaBeneficio, BANKS, lancamentosSemConta, parcelaDoMes,
+  ehContaBeneficio, BANKS, lancamentosSemConta, parcelaDoMes, reservaDeEmergencia, textoPrazo,
 } from '../engine.js';
 import { IDENTIDADE, textoPodeNaoPode, textoVida, textoComoFunciona, textoPrivacidade } from './identidade.js';
 import { acharTermo, ATUALIZADO_EM, GLOSSARIO } from './glossario.js';
@@ -2186,6 +2186,9 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
   if (/(quanto|qual).{0,30}\b(juros?|multa)\b.{0,40}(atras|vou pagar|pagar agora|vai ficar|ta|esta|fica)|\b(juros?|multa)\b.{0,30}(da|do|na|no|pela|pelo|de) (parcela|conta|fatura|boleto|divida)s? atrasad|\batrasad\w*\b.{0,30}\b(juros?|multa)\b|\b(vou|vai|to|estou) (pagar|pagando|ter que pagar|dar)( de)? (juros?|multa)\b/.test(t)) return { ...r, intent: 'juros_atraso' };
   // 3.1.1 (JF, 07/12, ideia do PicPay): "onde está meu dinheiro?", "como está distribuído meu saldo?"
   if (/(onde (esta|ta|fica|estao|tao) (o |todo o |os )?(meu|meus) (dinheiro|saldos?)|(meu|o) dinheiro (esta|ta) onde|distribui\w* (do |dos |de )?(meu |meus |o |os )?(saldos?|dinheiro)|como (esta|ta) (distribuido|dividido|espalhado) (o |meu )?(dinheiro|saldo)|em (qual|que) banco (esta|ta|tenho) mais)/.test(t)) return { ...r, intent: 'distribuicao' };
+  // 3.0.7 (ideia do AI Studio + C6 e Inter, JF 16/12): "tenho reserva?", "minha reserva dá quantos meses?". O que é
+  // reserva de emergência (significado) continua no glossário.
+  if (!perguntaDeSignificado && /(\b(minha|tenho|a minha|meu) (reserva|fundo de emergencia)\b|quanto (eu )?tenho de reserva|\breserva (de emergencia )?(da|daria|aguenta|cobre|segura|dura)\b|quantos meses .{0,30}(reserva|guardado|aguento|aguentaria|seguro)|dinheiro (preso|travado|em garantia)|(estou|to|tou|fico) sem reserva)/.test(t)) return { ...r, intent: 'minha_reserva' };
   // Saldo (06/11): "quanto eu tenho guardado no total?", "quanto tem nas contas?", "quanto poupei?"
   // 2.9.9.8: "o que é saldo bloqueado/saldo em app?" é glossário, não o saldo da pessoa
   if (!perguntaDeSignificado && !/(pra|para) (pagar|gastar)/.test(t) && /(\bsaldo\b|quanto (eu )?(tenho|tem|ainda tenho|sobrou)\b(?! (pra|para|de) )|tenho guardado|guardad[oa]s?\b|poupad[oa]s?\b|quanto (eu )?(guardei|poupei|juntei)|dinheiro (no|na|nos|nas) (banco|conta)|tenho no banco|nas contas|no total)/.test(t)
@@ -4329,9 +4332,12 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       // 2.3.5.9: só cartão cadastrado saía "R$ 0,00 ()"
       if (!contas.length) return { fato: 'Você só cadastrou cartão de crédito, nenhuma conta com saldo. Pra ver o limite, pergunta "como está meu cartão?". Pra eu saber o saldo, cadastra o banco em 🏦 Contas.', sugestoes: ['Como está meu cartão?'] };
       const lista = emReais.map(a => `${accountLabel(a)} ${formatBRL(accountBalance(a, expenses, incomes, dados.transferencias || []))}`).join(', ');
+      // 3.0.7 (C6 e Inter): o cofrinho que segura o limite do cartão entra no total, mas avisa que está preso
+      const presos = emReais.filter(a => a.reforcaCartaoId && accountBalance(a, expenses, incomes, dados.transferencias || []) > 0);
+      const notaPreso = presos.length ? ` Desse total, ${formatBRL(presos.reduce((t, a) => t + accountBalance(a, expenses, incomes, dados.transferencias || []), 0))} está preso como garantia do cartão (não é reserva livre).` : '';
       return {
-        fato: `Saldo estimado total: ${formatBRL(totalBalance(accounts, expenses, incomes, dados.transferencias || []))} (${lista}). É o saldo que você informou mais o que foi lançado depois.${notaFora}`,
-        sugestoes: ['Quanto gastei este mês?', 'Tive rendimentos?'],
+        fato: `Saldo estimado total: ${formatBRL(totalBalance(accounts, expenses, incomes, dados.transferencias || []))} (${lista}). É o saldo que você informou mais o que foi lançado depois.${notaPreso}${notaFora}`,
+        sugestoes: ['Quanto gastei este mês?', presos.length ? 'Tenho reserva de emergência?' : 'Tive rendimentos?'],
       };
     }
     case 'orcamento': {
@@ -4837,6 +4843,27 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       const ls = alvo.map(linhaPreco).filter(Boolean);
       if (!ls.length) return { fato: `Essa moeda não veio na última cotação (${quando}).`, cru: true, semDado: true, sugestoes: [] };
       return { fato: `${ls.join('; ')}. (Cotação ${quando}.) ${aviso}`, cru: true, aviso: true, sugestoes: ['Como tá minha cripto?', 'Como está o mercado?'] };
+    }
+    case 'minha_reserva': {
+      // 3.0.7: o que sai rápido conta como reserva; o que demora, o que oscila e o que está preso de garantia do cartão
+      // aparecem à parte, com o prazo de cada um (a garantia nunca entra na conta da reserva).
+      const rv = reservaDeEmergencia(dados, today);
+      const nomes = (l, comPrazo) => l.slice(0, 3).map(x => (comPrazo ? `${x.nome}, ${textoPrazo(x.prazo, x.vencimento)}` : x.nome)).join('; ') + (l.length > 3 ? ` e mais ${l.length - 3}` : '');
+      const partes = [];
+      if (rv.rapidoCents) {
+        const meses = rv.meses == null ? '' : rv.meses >= 6 ? ` Dá uns ${String(rv.meses).replace('.', ',')} meses do seu gasto (média de ${formatBRL(rv.custoMesCents)} por mês): reserva redondinha!`
+          : rv.meses >= 3 ? ` Dá uns ${String(rv.meses).replace('.', ',')} meses do seu gasto (média de ${formatBRL(rv.custoMesCents)} por mês): dentro do que se recomenda (3 a 6).`
+          : ` Dá uns ${String(rv.meses).replace('.', ',')} ${rv.meses === 1 ? 'mês' : 'meses'} do seu gasto (média de ${formatBRL(rv.custoMesCents)} por mês). O comum é mirar em 3 a 6: faltam uns ${formatBRL(Math.max(0, rv.custoMesCents * 3 - rv.rapidoCents))} pra chegar nos 3.`;
+        partes.push(`Pra um imprevisto, você tem ${formatBRL(rv.rapidoCents)} que sai rápido (${nomes(rv.itens.rapido)}).${meses}`);
+      } else partes.push('Dinheiro que sai rápido pra um imprevisto, eu ainda não vi nenhum.');
+      if (rv.demoraCents) partes.push(`Demora pra sair: ${formatBRL(rv.demoraCents)} (${nomes(rv.itens.demora, true)}). Num aperto de hoje pra amanhã, não dá pra contar com ele.`);
+      if (rv.oscilaCents) partes.push(`Sobe e desce: ${formatBRL(rv.oscilaCents)} (${nomes(rv.itens.oscila)}). Pode estar valendo menos bem na hora que precisar, então não é reserva.`);
+      if (rv.presoCents) partes.push(`Preso como garantia do cartão: ${formatBRL(rv.presoCents)} (${rv.itens.preso.slice(0, 3).map(x => `${x.nome}${x.cartao ? `, segura o limite do ${x.cartao}` : ''}`).join('; ')}). Esse eu não conto como reserva: tirar ele baixa o limite.`);
+      if (!rv.rapidoCents && !rv.demoraCents && !rv.oscilaCents && !rv.presoCents) {
+        return { fato: 'Ainda não vi dinheiro guardado. A reserva de emergência é pra imprevisto (conserto, saúde, ficar sem renda): o comum é juntar de 3 a 6 meses do seu gasto num lugar que deixa tirar no mesmo dia. Em 🏦 Contas, marque o cofrinho ou a poupança, ou anote o investimento com a liquidez (diária, D+1, D+30…), que eu faço a conta.',
+          cru: true, sugestoes: ['O que é reserva de emergência?', 'Como começar a investir?'] };
+      }
+      return { fato: partes.join(' '), cru: true, sugestoes: ['Quanto tenho guardado no total?', 'Como estão meus investimentos?'] };
     }
     case 'meus_investimentos': {
       const lista = dados.investimentos || [];

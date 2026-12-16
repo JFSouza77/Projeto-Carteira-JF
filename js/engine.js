@@ -2830,6 +2830,72 @@ export function resumoInvestimentos(lista = []) {
   };
 }
 
+// ---------- Reserva de emergência (3.0.7, ideia do AI Studio + C6 e Inter, JF 16/12) ----------
+/**
+ * Prazo pra o dinheiro do investimento cair na conta, em dias (0 = no mesmo dia). Usa a liquidez anotada (2.8.5:
+ * 'diaria', 'd+N', 'vencimento'); sem ela, poupança e caixinha são do mesmo dia e o resto fica "não anotado" (null).
+ * 'vencimento' devolve Infinity (só sai no vencimento).
+ */
+export function prazoDeResgate(inv) {
+  const l = inv?.liquidez;
+  if (l === 'diaria') return 0;
+  if (l === 'vencimento') return Infinity;
+  const m = /^d\+(\d{1,3})$/.exec(l || '');
+  if (m) return Number(m[1]);
+  return inv && (inv.tipo === 'poupanca' || inv.tipo === 'caixinha') ? 0 : null;
+}
+
+const OSCILA = new Set(['acoes', 'fii', 'cripto']);
+
+/**
+ * 3.0.7: quanto a pessoa tem pra um imprevisto. Separa o dinheiro guardado em:
+ * - rápido: cai na conta em até 1 dia (cofrinho, poupança, conta marcada como Reserva, investimento D+0/D+1);
+ * - demora: investimento com prazo maior, só no vencimento ou sem prazo anotado (e previdência);
+ * - oscila: ações, fundos imobiliários e cripto (pode estar valendo menos na hora de vender);
+ * - preso: cofrinho que aumenta o limite do cartão (C6 Limite Garantido, Inter Mais Limite, PicPay Cofrinho do Cartão):
+ *   é garantia, sair com ele pode baixar o limite. NÃO conta como reserva livre.
+ * Conta corrente comum é dinheiro do dia a dia (fica fora), como saldo em app, conta em outra moeda e guardado pra outra
+ * pessoa. `meses` = o rápido dividido pelo gasto médio dos últimos 3 meses fechados que tiveram gasto. Pura.
+ */
+export function reservaDeEmergencia({ accounts = [], investimentos = [], expenses = [], incomes = [], transferencias = [] }, today = toISODate()) {
+  const itens = { rapido: [], demora: [], oscila: [], preso: [] };
+  for (const a of accounts) {
+    if (a.tipo === 'cartao' || a.subtipo === 'app' || a.paraQuem || contaInternacional(a)) continue;
+    if (!(a.subtipo === 'cofrinho' || a.subtipo === 'poupanca' || a.papel === 'reserva')) continue;
+    const cents = accountBalance(a, expenses, incomes, transferencias);
+    if (cents <= 0) continue;
+    if (a.reforcaCartaoId) {
+      const cartao = accounts.find(c => c.id === a.reforcaCartaoId);
+      itens.preso.push({ nome: accountLabel(a), cents, cartao: cartao ? accountLabel(cartao) : '' });
+    } else itens.rapido.push({ nome: accountLabel(a), cents, prazo: 0 });
+  }
+  for (const i of investimentos) {
+    if (!(i.atualCents > 0)) continue;
+    const prazo = prazoDeResgate(i);
+    const item = { nome: i.nome, cents: i.atualCents, prazo, vencimento: i.vencimento || null };
+    if (OSCILA.has(i.tipo)) itens.oscila.push(item);
+    else if (i.tipo !== 'previdencia' && prazo != null && prazo <= 1) itens.rapido.push(item);
+    else itens.demora.push(item);
+  }
+  const soma = l => l.reduce((t, x) => t + x.cents, 0);
+  const mes = monthKey(today);
+  const gastos = [1, 2, 3].map(k => spentIn(expenses, shiftMonth(mes, -k))).filter(v => v > 0);
+  const custoMesCents = gastos.length ? Math.round(gastos.reduce((t, v) => t + v, 0) / gastos.length) : null;
+  const rapidoCents = soma(itens.rapido);
+  return {
+    rapidoCents, demoraCents: soma(itens.demora), oscilaCents: soma(itens.oscila), presoCents: soma(itens.preso), itens, custoMesCents,
+    meses: custoMesCents ? Math.floor((rapidoCents / custoMesCents) * 10) / 10 : null,
+  };
+}
+
+/** 3.0.7: "no mesmo dia", "em 1 dia", "em 30 dias", "só no vencimento", "prazo não anotado". */
+export function textoPrazo(prazo, vencimento = null) {
+  if (prazo === 0) return 'no mesmo dia';
+  if (prazo === Infinity) return vencimento ? `só no vencimento (${vencimento.split('-').reverse().join('/')})` : 'só no vencimento';
+  if (prazo == null) return 'prazo de resgate não anotado';
+  return `em ${prazo} ${prazo === 1 ? 'dia útil' : 'dias'}`;
+}
+
 // ---------- Simulador "E se eu comprar?" (fase 2 da repaginada, 13/11) ----------
 /**
  * Mostra o efeito de uma compra na sobra prevista do mês. Só leitura: não grava nada.

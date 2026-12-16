@@ -13,7 +13,7 @@ Vereditos completos em `revisoes/2026-12-16_aistudio_vereditos.md`. Entram, nest
 4. ✅ 3.0.4 (16/12): compromisso "toda semana" e "a cada 15 dias" (já era o item 1 do Mercado Pago, abaixo).
 5. ✅ 3.0.5 (16/12): todos os `prompt()` (14) e `confirm()` (30) viraram a janela do app (`js/pergunta.js`).
 6. ✅ 3.0.6 (16/12): "De novo?" no ➕ Lançar: até 4 gastos repetidos (3+ vezes em 60 dias) preenchem tudo menos o valor.
-7. Dinheiro em garantia (já era o item 4 abaixo); o C.A.O.S. usar o prazo de resgate ao falar de reserva.
+7. ✅ 3.0.7 (16/12): "Tenho reserva?" no Chat: conta só o que sai em até 1 dia, diz o prazo do resto e deixa de fora a garantia do cartão (o cofrinho ligado ao limite).
 - Não entram: pausar avatar (já existe desde 13/11), proxy local (não precisa). Depois: busca geral, senha/biometria,
   dividir os arquivos grandes aos poucos.
 
@@ -50,9 +50,9 @@ Vale pra Uber, tag de pedágio (Sem Parar, Veloe, C6 Tag), Mercado Pago, gift ca
   2. **Reserva por gasto**: a pessoa diz "guardo R$ 5 a cada gasto" e o C.A.O.S. mostra quanto isso deu no mês e propõe a
      transferência pro cofrinho (proposta, nunca automático).
   3. **Retirada com rendimento descontado** (Cofrinho Mercado Livre): no print, "Rendimento descontado" não é gasto.
-  4. (C6 e Inter, 12/12) **Dinheiro em garantia**: marcar numa conta ou cofrinho "está preso como garantia do cartão"
+  4. ✅ 3.0.7: (C6 e Inter, 12/12) **Dinheiro em garantia**: marcar numa conta ou cofrinho "está preso como garantia do cartão"
      (C6 Limite Garantido, Inter Poupança Mais Limite, PicPay Cofrinho do Cartão); o C.A.O.S. não conta como reserva livre.
-  5. (C6 e Inter) **Prazo de resgate do investimento** (D+0, D+1, D+30) na ficha do investimento, pra dizer o que dá
+  5. ✅ (2.8.5 + 3.0.7) (C6 e Inter) **Prazo de resgate do investimento** (D+0, D+1, D+30) na ficha do investimento, pra dizer o que dá
      pra usar numa emergência.
   6. (C6) **Busca geral** no app (gasto, conta, compromisso pelo nome).
   - Já existia: pagamento de fatura e "Inclusão de Pagamento" fora dos gastos, IOF à parte, compra em dólar pelo valor em

@@ -9,7 +9,7 @@ export const NOVIDADES = Object.freeze([
   {
     // 3.0 (JF, 16/12: ideias do AI Studio, "pode começar pelo lembrete de backup"; pela regra do 9, a 2.9.9.9.9 vira 3.0)
     v: '3.0 Alfa',
-    ate: '3.0.6', // 3.0.6: atalhos dos gastos repetidos no Lançar; 3.0.5: janela do app no lugar das do navegador; 3.0.4: compromisso toda semana ou a cada 15 dias; 3.0.3: contas pra pagar no Início com Paguei; 3.0.2: apps de corrida, Pix pra Uber e Uber One; 3.0.1: começar com a carteira (dinheiro vivo) no Lançar
+    ate: '3.0.7', // 3.0.7: reserva de emergência com prazo de resgate e garantia do cartão; 3.0.6: atalhos dos gastos repetidos no Lançar; 3.0.5: janela do app no lugar das do navegador; 3.0.4: compromisso toda semana ou a cada 15 dias; 3.0.3: contas pra pagar no Início com Paguei; 3.0.2: apps de corrida, Pix pra Uber e Uber One; 3.0.1: começar com a carteira (dinheiro vivo) no Lançar
     data: '16/12/2026',
     nome: 'Mão na Roda',
     t: 'Menos atrito no dia a dia, começando por não deixar ninguém perder os dados.',
@@ -18,6 +18,7 @@ export const NOVIDADES = Object.freeze([
       '👛 Começar com a carteira: sem banco ainda? No ➕ Lançar, diga quanto tem na carteira e já pode anotar.',
       '✅ Contas pra pagar: no Início, conta fixa atrasada ou que vence hoje ou amanhã, com o botão Paguei.',
       '🔁 De novo?: no ➕ Lançar, o gasto que você repete vira botão. Um toque e falta só o valor.',
+      '🛟 Tenho reserva?: pergunte no 💬 Chat. Conta o que sai rápido e separa a garantia do cartão.',
       '🗓️ Toda semana ou a cada 15 dias: em 📅 Mês → Compromissos, escolha no Repete e o dia da semana.',
       '🚕 Mais apps de corrida: InDrive, Maxim, Urbano Norte, Ubiz Car e POP Move já caem em Transporte.',
     ],
