@@ -10,7 +10,7 @@ Vereditos completos em `revisoes/2026-12-16_aistudio_vereditos.md`. Entram, nest
 1. ✅ 3.0 (16/12): lembrete de backup a cada 30 dias, só pra quem usa sem conta.
 2. ✅ 3.0.1 (16/12): ➕ Lançar travado sem conta: "Começar com a carteira", com o valor que tem nela.
 3. ✅ 3.0.3 (16/12): Início com "Contas pra pagar" (atrasada, vence hoje, vence amanhã) e botão "Paguei".
-4. Repetição semanal e quinzenal (já era o item 1 do Mercado Pago, abaixo).
+4. ✅ 3.0.4 (16/12): compromisso "toda semana" e "a cada 15 dias" (já era o item 1 do Mercado Pago, abaixo).
 5. Trocar os `prompt()`/`confirm()` do navegador por janela do app, começando pelos que pedem valor.
 6. Atalhos dos gastos mais repetidos no Lançar.
 7. Dinheiro em garantia (já era o item 4 abaixo); o C.A.O.S. usar o prazo de resgate ao falar de reserva.
@@ -46,7 +46,7 @@ Vale pra Uber, tag de pedágio (Sem Parar, Veloe, C6 Tag), Mercado Pago, gift ca
 - Esperando: o JF vai olhar o Mercado Pago e o C6 atrás de mais coisa útil.
 - ✅ 2.9.9.2 (documento do Mercado Pago): 5 termos no glossário, "cashback tem limite?", conta do Meli+.
 - Do Mercado Pago, pra dezembro (decisão do Wally, em ordem):
-  1. Repetição **semanal e quinzenal** (hoje só mensal): a reserva por frequência do MP é diária/semanal/quinzenal/mensal.
+  1. ✅ 3.0.4: Repetição **semanal e quinzenal** (antes só mensal): a reserva por frequência do MP é diária/semanal/quinzenal/mensal.
   2. **Reserva por gasto**: a pessoa diz "guardo R$ 5 a cada gasto" e o C.A.O.S. mostra quanto isso deu no mês e propõe a
      transferência pro cofrinho (proposta, nunca automático).
   3. **Retirada com rendimento descontado** (Cofrinho Mercado Livre): no print, "Rendimento descontado" não é gasto.

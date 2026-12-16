@@ -7,7 +7,7 @@ import { limparNomeLoja, notaDaLoja } from './caos/notificacao.js'; // 2.8.7: no
 import { summarizeMonth, incomeIn, totalBalance, analyze, monthKey, toISODate, forecastMonth, situacaoCompromissos } from './engine.js';
 
 // 2.3.9: total das contas fixas que ainda faltam pagar no mês (só o número vai pra IA)
-const aPagarNoMes = (dados, today) => situacaoCompromissos(dados.compromissos || [], dados.expenses || [], today).reduce((t, c) => t + (c.faltaCents || 0), 0);
+const aPagarNoMes = (dados, today) => situacaoCompromissos(dados.compromissos || [], dados.expenses || [], today).reduce((t, c) => t + (c.restoMesCents ?? c.faltaCents ?? 0), 0); // 3.0.4: semanal soma o resto do mês
 
 const TEMPO_MS = 45_000;
 
