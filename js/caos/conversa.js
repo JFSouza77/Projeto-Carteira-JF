@@ -66,7 +66,7 @@ const SINONIMOS = {
   // 2.5.8: "abasteci 100" ficava sem categoria
   transporte: [
     // 2.9.9.8 (JF, 14/12: "varredura pesada nos prints… como é que ele tá separando cada categoria"): nomes como vêm no print
-    'estapar', 'zona azul', 'zul digital', 'bilhete unico', 'recarga do bilhete', 'cartao de transporte', 'top transporte', 'riocard', 'transcol', 'vlt', 'trem', 'cptm', 'supervia', 'brt', 'indriver', 'in driver', 'cabify', 'buser', 'rodoviaria', 'passagem de onibus', 'auto posto', 'autoposto', 'posto atlantica', 'petrobras', 'posto br', 'shell box', 'abastece ai', // 3.3.3 (JF, 08/12): postos com app de desconto
+    'estapar', 'zona azul', 'zul digital', 'bilhete unico', 'recarga do bilhete', 'cartao de transporte', 'top transporte', 'riocard', 'transcol', 'vlt', 'trem', 'cptm', 'supervia', 'brt', 'indriver', 'in driver', 'indrive', 'in drive', 'maxim', 'taxi maxim', 'urbano norte', 'ubiz', 'ubiz car', 'pop move', 'lady driver', '99pop', '99 pop', 'cabify', 'buser', 'rodoviaria', 'passagem de onibus', 'auto posto', 'autoposto', 'posto atlantica', 'petrobras', 'posto br', 'shell box', 'abastece ai', // 3.3.3 (JF, 08/12): postos com app de desconto; 3.9.2 (JF, 16/12, App Store): InDrive, Maxim, Urbano Norte, Ubiz Car, POP Move, Lady Driver (os que rodam no Brasil)
     'transporte', 'uber', '99', 'onibus', 'metro', 'gasolina', 'combustivel', 'abasteci', 'abastecer', 'abastecimento', 'estacionamento', 'pedagio', 'taxi', 'carro', 'posto', 'etanol', 'alcool', 'diesel',
     'gnv', 'gas natural',
     'ipiranga', 'shell', 'posto br', 'posto ale', 'sem parar', 'conectcar', 'veloe', 'moto', 'motoboy'],

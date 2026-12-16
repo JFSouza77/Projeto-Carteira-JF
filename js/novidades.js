@@ -9,17 +9,20 @@ export const NOVIDADES = Object.freeze([
   {
     // 3.0 (JF, 16/12: ideias do AI Studio, "pode começar pelo lembrete de backup"; pela regra do 9, a 2.9.9.9.9 vira 3.0)
     v: '3.0 Alfa',
-    ate: '3.0.1', // 3.0.1: começar com a carteira (dinheiro vivo) no Lançar
+    ate: '3.0.2', // 3.0.2: apps de corrida, Pix pra Uber e Uber One; 3.0.1: começar com a carteira (dinheiro vivo) no Lançar
     data: '16/12/2026',
     nome: 'Mão na Roda',
     t: 'Menos atrito no dia a dia, começando por não deixar ninguém perder os dados.',
     itens: [
       '💾 Lembrete de backup: sem conta, o Início avisa a cada 30 dias. Toque em Fazer backup e pronto.',
       '👛 Começar com a carteira: sem banco ainda? No ➕ Lançar, diga quanto tem na carteira e já pode anotar.',
+      '🚕 Mais apps de corrida: InDrive, Maxim, Urbano Norte, Ubiz Car e POP Move já caem em Transporte.',
     ],
     qol: [
       '⏰ Agora não: o lembrete de backup some por 7 dias e volta depois, sem insistir.',
       '💵 Pagou em dinheiro: a Carteira (dinheiro vivo) já vem escolhida em "Saiu de onde?".',
+      '🏢 Nome da empresa limpo: Pix pra "UBER DO BRASIL TECNOLOGIA LTDA." fica só "Uber".',
+      '🚗 Uber One certinho: a dica fala dos créditos de volta nas corridas e do combo com o Clube iFood.',
     ],
   },
   {
