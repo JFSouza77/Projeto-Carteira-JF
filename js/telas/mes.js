@@ -2,7 +2,7 @@
 
 import { $, cap, catById, dados, esc, srcById, state, renderizar } from '../estado.js';
 import { SUGESTOES, conversar } from '../caos/index.js';
-import { TIPOS_COMPROMISSO, accountLabel, analisarPlanejamento, createCompromisso, createMeta, createPlano, formatBRL, guardarNaMeta, lerMesAlvo, monthKey, monthLabel, parseAmount, progressoMeta, retrospectivaDoMes, MOTIVOS_GASTO, olhoNoFuturo, planosParaAdiar, faturaDoCartao, comReforco, shiftMonth, simularCompra, situacaoCompromissos, sugerirCategoria, summarizeMonth, toISODate, linhasPorFamilia } from '../engine.js';
+import { TIPOS_COMPROMISSO, accountLabel, analisarPlanejamento, createCompromisso, createMeta, createPlano, formatBRL, guardarNaMeta, lerMesAlvo, monthKey, monthLabel, parseAmount, progressoMeta, retrospectivaDoMes, MOTIVOS_GASTO, olhoNoFuturo, planosParaAdiar, faturaDoCartao, comReforco, shiftMonth, simularCompra, situacaoCompromissos, somarDiasISO, sugerirCategoria, summarizeMonth, toISODate, linhasPorFamilia } from '../engine.js';
 import { addMsg, renderChat } from './chat.js';
 import * as db from '../db.js';
 import { opcoesDeConta } from './contas.js';
@@ -134,12 +134,36 @@ export function prepararFormCompromisso() {
   $('#comp-cat').innerHTML = state.categories.map(c => `<option value="${esc(c.id)}" ${c.id === 'contas' ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
   $('#comp-conta-field').hidden = !state.accounts.length;
   $('#comp-conta').innerHTML = opcoesDeConta();
+  $('#comp-semana').value = String(new Date().getDay());
+  ajustarRepeticao();
 }
+
+// 3.0.4 (JF, 16/12): "toda semana" e "a cada 15 dias" trocam o dia do mês e a "próxima vez" pelo dia da semana
+export function ajustarRepeticao() {
+  const semanal = $('#comp-cada').value.startsWith('s');
+  $('#comp-semana-field').hidden = !semanal;
+  $('#comp-dia-field').hidden = semanal;
+  $('#comp-inicio-field').hidden = semanal;
+}
+
+// 3.0.4: a primeira vez é o próximo dia da semana escolhido (hoje, se for hoje)
+function proximoDiaDaSemana(dow) {
+  const hoje = toISODate();
+  const delta = (dow - new Date(`${hoje}T12:00:00`).getDay() + 7) % 7;
+  return somarDiasISO(hoje, delta);
+}
+const DIAS_DA_SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 
 export function textoStatus(c) {
   if (!c.noMes) return `próxima vez: ${nomeMes(c.proximaVez).toLowerCase()}`;
   // 2.8.6: conta de outra pessoa (ou mês marcado "já tinha pago") não tem lançamento: sem o "(R$ 0,00)"
   if (c.status === 'pago') return c.pagaQuem ? `pago este mês (por ${c.pagaQuem})` : c.pagoCents > 0 ? `pago este mês (${formatBRL(c.pagoCents)})` : 'pago este mês';
+  // 3.0.4: semanal diz a próxima vez e quanto ainda falta no mês inteiro
+  if (c.cadaSemanas) {
+    const resto = c.restoMesCents > c.faltaCents ? ` · no mês faltam ${formatBRL(c.restoMesCents)}` : '';
+    if (c.status === 'atrasado') return `venceu dia ${c.diaNoMes}: ${formatBRL(c.faltaCents)} atrasados${resto}`;
+    return `${c.diasParaVencer === 0 ? 'vence hoje' : c.diasParaVencer === 1 ? 'vence amanhã' : `próxima: dia ${c.diaNoMes}`}${resto}`;
+  }
   const parcial = c.parcial ? ` · pagou ${formatBRL(c.pagoCents)}, falta ${formatBRL(c.faltaCents)}` : '';
   // 2.6.5 (JF, 07/12): parcela do mês passado sem pagar: diz quando venceu e lembra dos juros
   if (c.anterior) return `venceu ${c.vencimento.slice(8, 10)}/${c.vencimento.slice(5, 7)}, há ${-c.diasParaVencer} ${-c.diasParaVencer === 1 ? 'dia' : 'dias'}: atraso gera juros e multa${parcial}`;
@@ -201,7 +225,8 @@ export function renderMes() {
   const sit = situacaoCompromissos(state.compromissos, state.expenses, hoje);
   $('#comp-list').innerHTML = sit.length ? sit.map(c => {
     const cat = catById(c.categoryId);
-    const rep = c.cadaMeses === 1 ? 'todo mês' : c.cadaMeses === 12 ? 'todo ano' : `a cada ${c.cadaMeses} meses`;
+    const rep = c.cadaSemanas ? `${c.cadaSemanas === 1 ? 'toda' : 'a cada 15 dias,'} ${DIAS_DA_SEMANA[new Date(`${c.inicioData}T12:00:00`).getDay()]}` // 3.0.4
+      : c.cadaMeses === 1 ? 'todo mês' : c.cadaMeses === 12 ? 'todo ano' : `a cada ${c.cadaMeses} meses`;
     return `
     <li class="${c.status}">
       <span class="comp-info"><span>${icCat(cat)} ${esc(c.nome)}</span>
@@ -277,10 +302,13 @@ export async function onAddCompromisso(ev) {
   try {
     const valor = $('#comp-valor').value.trim() ? parseAmount($('#comp-valor').value) : 0;
     if (valor == null) throw new Error('Valor inválido.');
+    const cada = $('#comp-cada').value;
+    const semanal = cada.startsWith('s') // 3.0.4
+      ? { cadaSemanas: Number(cada.slice(1)), inicioData: proximoDiaDaSemana(Number($('#comp-semana').value)) }
+      : { dia: $('#comp-dia').value || null, cadaMeses: Number(cada), inicioMes: $('#comp-inicio').value };
     const c = createCompromisso({
       nome: $('#comp-nome').value, valorCents: valor, tipo: $('#comp-tipo').value, categoryId: $('#comp-cat').value,
-      dia: $('#comp-dia').value || null, cadaMeses: Number($('#comp-cada').value), inicioMes: $('#comp-inicio').value,
-      accountId: $('#comp-conta').value || null,
+      ...semanal, accountId: $('#comp-conta').value || null,
     }, { categories: state.categories });
     await db.put(db.STORES.compromissos, c);
     state.compromissos.push(c);

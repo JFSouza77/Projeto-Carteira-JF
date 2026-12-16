@@ -568,13 +568,17 @@
               <label class="field"><span>Valor (R$)</span><input id="comp-valor" type="text" inputmode="decimal" placeholder="0,00"></label>
             </div>
             <div class="row2">
-              <label class="field"><span>Dia do vencimento</span><input id="comp-dia" type="number" min="1" max="31" inputmode="numeric" placeholder="ex.: 7"></label>
+              <label class="field" id="comp-dia-field"><span>Dia do vencimento</span><input id="comp-dia" type="number" min="1" max="31" inputmode="numeric" placeholder="ex.: 7"></label>
+              <!-- 3.0.4 (JF, 16/12): conta que repete toda semana ou a cada 15 dias escolhe o dia da semana -->
+              <label class="field" id="comp-semana-field" hidden><span>Dia da semana</span><select id="comp-semana">
+                <option value="0">domingo</option><option value="1">segunda</option><option value="2">terça</option><option value="3">quarta</option>
+                <option value="4">quinta</option><option value="5">sexta</option><option value="6">sábado</option></select></label>
               <label class="field"><span>Repete</span><select id="comp-cada">
-                <option value="1">todo mês</option><option value="2">a cada 2 meses</option><option value="3">a cada 3 meses</option>
+                <option value="1">todo mês</option><option value="s1">toda semana</option><option value="s2">a cada 15 dias</option><option value="2">a cada 2 meses</option><option value="3">a cada 3 meses</option>
                 <option value="6">a cada 6 meses</option><option value="12">todo ano</option></select></label>
             </div>
             <div class="row2">
-              <label class="field"><span>Próxima vez</span><select id="comp-inicio"></select></label>
+              <label class="field" id="comp-inicio-field"><span>Próxima vez</span><select id="comp-inicio"></select></label>
               <label class="field"><span>Categoria</span><select id="comp-cat"></select></label>
             </div>
             <label class="field" id="comp-conta-field" hidden><span>Conta (opcional)</span><select id="comp-conta"></select></label>

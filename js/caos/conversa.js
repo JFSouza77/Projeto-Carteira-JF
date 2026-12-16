@@ -4488,8 +4488,9 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       const abertos = sit.filter(c => c.status !== 'pago' && !c.pagaQuem);
       if (!abertos.length && !faturas.length && deOutro.length) return { fato: `Do seu bolso, tudo pago este mês!${notaOutro}`, sugestoes: ['Cabe no mês?'] };
       if (!abertos.length && !faturas.length) return { fato: `Tudo pago este mês! ${sit.length} ${sit.length === 1 ? 'compromisso' : 'compromissos'} em dia.`, sugestoes: ['Cabe no mês?'] };
-      const lista = [...abertos.map(c => `${c.nome} ${formatBRL(c.faltaCents)}${c.parcial ? ' que falta' : ''}${c.diaNoMes ? ` (${c.status === 'atrasado' ? `venceu dia ${c.diaNoMes}` : `dia ${c.diaNoMes}`})` : ''}`), ...txtFaturas].join('; ');
-      const total = abertos.reduce((a, c) => a + c.faltaCents, 0) + totalFaturas;
+      // 3.0.4: conta semanal/quinzenal mostra o que falta no mês inteiro ("no mês"); o dia é o da próxima vez
+      const lista = [...abertos.map(c => `${c.nome} ${formatBRL(c.restoMesCents ?? c.faltaCents)}${c.cadaSemanas ? ' no mês' : c.parcial ? ' que falta' : ''}${c.diaNoMes ? ` (${c.status === 'atrasado' ? `venceu dia ${c.diaNoMes}` : `dia ${c.diaNoMes}`})` : ''}`), ...txtFaturas].join('; ');
+      const total = abertos.reduce((a, c) => a + (c.restoMesCents ?? c.faltaCents), 0) + totalFaturas;
       const prox = abertos.find(c => c.status === 'atrasado') || abertos[0];
       if (!prox) return { fato: `Falta pagar ${formatBRL(total)}: ${lista}.${dicaFatura}${notaOutro}`, sugestoes: ['Cabe no mês?'] };
       return {

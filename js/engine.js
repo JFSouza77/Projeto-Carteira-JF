@@ -1523,7 +1523,7 @@ export function forecastMonth(expenses, month, today = toISODate(), compromissos
   // P9 (vistoria do JF, 12/11): conta fixa e assinatura do mês que ainda não caíram (ex.: cobrança no cartão lá pelo
   // dia 20) já entram na previsão, em vez de aparecerem de surpresa no fim do mês. Só no mês atual.
   const pendentesCents = monthKey(today) === month
-    ? situacaoCompromissos(compromissos, expenses, today).filter(c => c.noMes && c.status !== 'pago' && !c.pagaQuem).reduce((t, c) => t + c.faltaCents, 0) // 2.8.6: o que outra pessoa paga não sai do seu bolso
+    ? situacaoCompromissos(compromissos, expenses, today).filter(c => c.noMes && c.status !== 'pago' && !c.pagaQuem).reduce((t, c) => t + (c.restoMesCents ?? c.faltaCents), 0) // 2.8.6 (3.0.4: semanal soma o resto do mês): o que outra pessoa paga não sai do seu bolso
     : 0;
   return { spentCents: spent, fixosCents: fixos, pendentesCents, perDayCents: Math.round(perDay),
     projectedCents: Math.round(fixos + perDay * total) + pendentesCents, day, daysTotal: total };
@@ -1709,7 +1709,7 @@ export function analyze({ expenses, incomes = [], categories, accounts = [], com
   if (assinaturas.length && Number(today.slice(8, 10)) <= 7) {
     const c = assinaturas[Number(month.slice(5, 7)) % assinaturas.length];
     out.push({ type: 'auditor_assinatura', severity: 'baixa', compromissoId: c.id, nome: c.nome, valorCents: c.valorCents,
-      anoCents: Math.round((c.valorCents * 12) / (c.cadaMeses || 1)) });
+      anoCents: c.cadaSemanas ? Math.round((c.valorCents * 52) / c.cadaSemanas) : Math.round((c.valorCents * 12) / (c.cadaMeses || 1)) }); // 3.0.4
   }
 
   return out.sort((a, b) => SEVERITY[b.severity] - SEVERITY[a.severity]);
@@ -1746,8 +1746,26 @@ export function monthsBetween(a, b) {
  * Ex. do JF: comida japonesa a cada 2 meses; comeram em outubro → inicioMes = dezembro (próxima vez), cadaMeses = 2.
  * `dia` = dia do vencimento (1–31), opcional pra planos.
  */
-export function createCompromisso({ nome, valorCents = 0, tipo = 'conta', categoryId = 'contas', dia = null, cadaMeses = 1, inicioMes, accountId = null, vezes = null, pagaQuem = '' },
+export function createCompromisso({ nome, valorCents = 0, tipo = 'conta', categoryId = 'contas', dia = null, cadaMeses = 1, inicioMes, accountId = null, vezes = null, pagaQuem = '', cadaSemanas = null, inicioData = null },
   { now = new Date(), id, categories } = {}) {
+  // 3.0.4 (ideia do AI Studio + reserva por frequência do Mercado Pago, JF 16/12: "pode fazer tudo hoje"): conta que
+  // repete toda semana (diarista, feira, mesada) ou a cada 15 dias. Guarda o 1º dia (`inicioData`); o dia da semana sai
+  // dele. Não tem `dia` do mês nem `vezes`.
+  if (cadaSemanas != null) {
+    const sem = Number(cadaSemanas);
+    if (sem !== 1 && sem !== 2) throw new Error('Repetição inválida.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(inicioData || '')) throw new Error('Qual o dia da primeira vez?');
+    const n0 = String(nome || '').trim();
+    if (!n0) throw new Error('Dá um nome pro compromisso.');
+    if (!TIPOS_COMPROMISSO[tipo]) throw new Error('Tipo inválido.');
+    if (!Number.isInteger(valorCents) || valorCents < 0) throw new Error('Valor inválido.');
+    if (categories && !categories.some(c => c.id === categoryId)) throw new Error('Escolha uma categoria.');
+    const pq0 = String(pagaQuem || '').trim().slice(0, 30);
+    return {
+      id: id || newId(), nome: n0.slice(0, 60), valorCents, tipo, categoryId, dia: null, cadaMeses: 1, inicioMes: inicioData.slice(0, 7),
+      cadaSemanas: sem, inicioData, accountId: accountId || null, ativo: true, createdAt: now.getTime(), ...(pq0 ? { pagaQuem: pq0 } : {}),
+    };
+  }
   const n = String(nome || '').trim();
   if (!n) throw new Error('Dá um nome pro compromisso.');
   if (!TIPOS_COMPROMISSO[tipo]) throw new Error('Tipo inválido.');
@@ -1774,8 +1792,27 @@ export function createCompromisso({ nome, valorCents = 0, tipo = 'conta', catego
   };
 }
 
+/** 3.0.4: as datas (YYYY-MM-DD) em que um compromisso semanal/quinzenal cai no mês. */
+export function datasDaSemanaNoMes(c, month) {
+  if (!c.cadaSemanas || !c.inicioData) return [];
+  const passo = 7 * c.cadaSemanas;
+  const ini = `${month}-01`, fim = `${month}-${String(daysInMonth(month)).padStart(2, '0')}`;
+  let d = c.inicioData;
+  if (d < ini) d = somarDiasISO(d, Math.ceil(daysBetween(d, ini) / passo) * passo);
+  const out = [];
+  for (; d <= fim; d = somarDiasISO(d, passo)) out.push(d);
+  return out;
+}
+
+/** 3.0.4: quanto o compromisso pesa no mês (semanal: o valor vezes as semanas em que cai). */
+export function valorNoMes(c, month) {
+  if (c.cadaSemanas) return c.valorCents * datasDaSemanaNoMes(c, month).length;
+  return ocorreNoMes(c, month) ? c.valorCents : 0;
+}
+
 export function ocorreNoMes(c, month) {
   if (!c.ativo) return false;
+  if (c.cadaSemanas) return datasDaSemanaNoMes(c, month).length > 0; // 3.0.4
   const diff = monthsBetween(c.inicioMes, month);
   // 2.3.6.12: com `vezes`, depois da última parcela ela não volta mais
   if (c.vezes && diff / c.cadaMeses >= c.vezes) return false;
@@ -1826,6 +1863,12 @@ export function quitarVencidos(compromissos, today = toISODate()) {
   const hoje = Number(today.slice(8, 10));
   const mudados = [];
   for (const c of compromissos) {
+    // 3.0.4: semanal/quinzenal: tudo até ontem fica pago
+    if (c.cadaSemanas) {
+      const ontem = somarDiasISO(today, -1);
+      if (!c.quitadoAte || c.quitadoAte < ontem) mudados.push({ ...c, quitadoAte: ontem });
+      continue;
+    }
     if (c.dia == null) continue;
     const q = new Set(c.quitados || []);
     const antes = q.size;
@@ -1846,6 +1889,7 @@ export function situacaoCompromissos(compromissos, expenses, today = toISODate()
   const prevMes = shiftMonth(month, -1);
   const anteriores = [];
   const lista = compromissos.filter(c => c.ativo).map(c => {
+    if (c.cadaSemanas) return situacaoSemanal(c, expenses, today, month);
     const noMes = ocorreNoMes(c, month);
     const pagos = expenses.filter(e => e.compromissoId === c.id && e.month === month);
     let pagoCents = pagos.reduce((s, e) => s + e.amountCents, 0);
@@ -1881,7 +1925,7 @@ export function situacaoCompromissos(compromissos, expenses, today = toISODate()
         anteriores.push({
           ...c, anterior: true, mesAnterior: m, vencimento: venc,
           nome: n ? `${base}, parcela ${n}/${c.vezes}` : `${base} de ${MESES_NOME[Number(m.slice(5, 7)) - 1]}`,
-          noMes: true, status: 'atrasado', pagoCents: c.valorCents - divida + cobre, faltaCents: divida - cobre, parcial: divida - cobre < c.valorCents,
+          noMes: true, status: 'atrasado', pagoCents: c.valorCents - divida + cobre, faltaCents: divida - cobre, restoMesCents: divida - cobre, parcial: divida - cobre < c.valorCents,
           diaNoMes: diaAnt, diasParaVencer: -daysBetween(venc, today), proximaVez: month,
         });
       }
@@ -1894,12 +1938,35 @@ export function situacaoCompromissos(compromissos, expenses, today = toISODate()
     if (noMes) status = quitado ? 'pago' : dia == null ? 'pendente' : dia < hoje ? 'atrasado' : 'aberto';
     const faltaCents = noMes && !quitado ? Math.max(0, c.valorCents - pagoCents) : 0;
     return {
-      ...c, noMes, status, pagoCents, faltaCents, parcial: noMes && !quitado && pagoCents > 0, diaNoMes: dia,
+      ...c, noMes, status, pagoCents, faltaCents, restoMesCents: faltaCents, parcial: noMes && !quitado && pagoCents > 0, diaNoMes: dia,
       diasParaVencer: noMes && dia != null ? dia - hoje : null,
       proximaVez: proximaOcorrencia(c, noMes && quitado ? shiftMonth(month, 1) : month),
     };
   }).sort((a, b) => (a.noMes === b.noMes ? (a.diaNoMes ?? 99) - (b.diaNoMes ?? 99) : a.noMes ? -1 : 1));
   return [...anteriores.sort((a, b) => a.vencimento.localeCompare(b.vencimento)), ...lista]; // as atrasadas vêm primeiro, da mais antiga
+}
+
+/**
+ * 3.0.4: situação de um compromisso semanal/quinzenal no mês. O que foi pago no mês cobre as vezes em ordem. `faltaCents`
+ * é o que dá pra pagar agora (as vezes atrasadas, ou a próxima), que é o que o "Paguei" sugere; `restoMesCents` é tudo
+ * o que ainda falta no mês (entra na previsão e na sobra). Semana de mês passado não vira atrasada (fica simples: quem
+ * paga toda semana costuma pagar na hora). `quitadoAte` (Começar do zero) dá como paga toda vez até aquele dia.
+ */
+function situacaoSemanal(c, expenses, today, month) {
+  const datas = datasDaSemanaNoMes(c, month).filter(d => !(c.quitadoAte && d <= c.quitadoAte));
+  const pagoCents = expenses.filter(e => e.compromissoId === c.id && e.month === month).reduce((t, e) => t + e.amountCents, 0);
+  const totalCents = c.valorCents * datas.length;
+  const base = { ...c, noMes: datas.length > 0, pagoCents, vezesNoMes: datas.length, proximaVez: month };
+  if (!datas.length) return { ...base, status: c.quitadoAte && datasDaSemanaNoMes(c, month).length ? 'pago' : 'fora', faltaCents: 0, restoMesCents: 0, parcial: false, diaNoMes: null, diasParaVencer: null };
+  if (!c.valorCents || pagoCents >= totalCents || (c.quitados || []).includes(month)) return { // "Já foi pago" (de outra pessoa) quita o mês
+    ...base, status: 'pago', faltaCents: 0, restoMesCents: 0, parcial: false, diaNoMes: Number(datas[datas.length - 1].slice(8, 10)), diasParaVencer: null };
+  const pagas = Math.floor(pagoCents / c.valorCents);
+  const proxima = datas[pagas];
+  const vencidas = datas.filter(d => d < today).length;
+  const atrasado = vencidas > pagas;
+  const faltaCents = atrasado ? vencidas * c.valorCents - pagoCents : (pagas + 1) * c.valorCents - pagoCents;
+  return { ...base, status: atrasado ? 'atrasado' : 'aberto', faltaCents, restoMesCents: totalCents - pagoCents, parcial: pagoCents % c.valorCents > 0,
+    diaNoMes: Number(proxima.slice(8, 10)), vencimento: proxima, diasParaVencer: daysBetween(today, proxima) };
 }
 
 // 3.0.3 (ideia do AI Studio, JF 16/12: "Ações de hoje" no Início): as contas fixas atrasadas, que vencem hoje ou
@@ -1930,7 +1997,7 @@ export function analisarPlanejamento({ expenses, incomes = [], categories, compr
   const gastos = spentIn(expenses, month);
   const sit = situacaoCompromissos(compromissos, expenses, today).filter(c => c.noMes);
   const compPendentes = sit.filter(c => c.status !== 'pago' && !c.pagaQuem); // 2.8.6: conta paga por outra pessoa fica fora da sobra
-  const compPendentesCents = compPendentes.reduce((s, c) => s + c.faltaCents, 0); // só o que falta pagar
+  const compPendentesCents = compPendentes.reduce((s, c) => s + (c.restoMesCents ?? c.faltaCents), 0); // só o que falta pagar (3.0.4: semanal, o resto do mês)
   const planosMes = planos.filter(p => p.month === month);
   const planosPendentes = planosMes.filter(p => !p.feito);
   const planosPendentesCents = planosPendentes.reduce((s, p) => s + p.valorCents, 0);
@@ -2229,7 +2296,8 @@ export function validarBackup(bruto) {
     if (!obj(c) || !ID_RE.test(c.id ?? '') || !texto(c.nome, 60, 1) || !centavos(c.valorCents, 0) || !TIPOS_COMPROMISSO[c.tipo]
       || !catIds.has(c.categoryId) || !(dia == null || (Number.isInteger(dia) && dia >= 1 && dia <= 31))
       || !(Number.isInteger(c.cadaMeses) && c.cadaMeses >= 1 && c.cadaMeses <= 24) || !MES_RE.test(c.inicioMes ?? '')
-      || !contaOk(c.accountId) || typeof (c.ativo ?? true) !== 'boolean') erro(`Compromisso ${i + 1} do backup está com dado inválido.`);
+      || !contaOk(c.accountId) || typeof (c.ativo ?? true) !== 'boolean'
+      || !(c.cadaSemanas == null || ((c.cadaSemanas === 1 || c.cadaSemanas === 2) && /^\d{4}-\d{2}-\d{2}$/.test(c.inicioData ?? '')))) erro(`Compromisso ${i + 1} do backup está com dado inválido.`); // 3.0.4
   });
   const compIds = unicos(compromissos.filter(obj), 'compromisso');
 
@@ -2516,7 +2584,7 @@ export function olhoNoFuturo({ accounts = [], expenses = [], incomes = [], compr
   }
   for (const c of compromissos) {
     if (c.pagaQuem || c.tipo === 'fatura') continue;
-    for (const m of lista) if (ocorreNoMes(c, m.mes)) { m.fixosCents += c.valorCents; m.fixos.push(c.nome); }
+    for (const m of lista) if (ocorreNoMes(c, m.mes)) { m.fixosCents += valorNoMes(c, m.mes); m.fixos.push(c.nome); } // 3.0.4: semanal pesa toda semana
   }
   const rendas = [1, 2, 3].map(k => shiftMonth(mes0, -k))
     .map(m => incomes.filter(i => (i.month || monthKey(i.date)) === m && !i.prevista).reduce((t, i) => t + i.amountCents, 0))
