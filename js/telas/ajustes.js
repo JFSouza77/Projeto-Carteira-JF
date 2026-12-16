@@ -9,7 +9,7 @@ import { NUCLEO } from '../caos/nucleo.js';
 import { calcularJuros } from '../caos/conversa.js';
 import * as db from '../db.js';
 import { ditadoDisponivel, ritmoDaVoz, vozDisponivel } from '../voz.js';
-import { formatBRL, parseAmount, toISODate, validarBackup, zerarSaldos, quitarVencidos } from '../engine.js';
+import { BACKUP_ADIA_DIAS, avisoDeBackup, formatBRL, parseAmount, somarDiasISO, toISODate, validarBackup, zerarSaldos, quitarVencidos } from '../engine.js';
 import * as lembretes from '../notificacoes.js';
 import { focoAtual } from './chat.js';
 import { descreverUsoIA, textoUsoDia, usoAtual, usoDoDia } from '../ia.js';
@@ -215,6 +215,30 @@ export function exportBackup() {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  // 3.0 (lembrete de backup): guarda o dia do backup neste aparelho (fica no meta do espaço, não sincroniza)
+  state.backupInfo = { feito: toISODate() };
+  db.setMeta('backupAviso', state.backupInfo).catch(() => {});
+  renderAvisoBackup();
+}
+
+// 3.0 (ideia do AI Studio, JF 16/12): quem usa sem conta tem tudo só no aparelho. O Início lembra do backup
+// (regra em avisoDeBackup, no engine); "Fazer backup" baixa na hora e "Agora não" adia 7 dias.
+export function renderAvisoBackup() {
+  const el = $('#backup-aviso');
+  if (!el) return;
+  // só depois de saber que não tem conta (state.temConta começa vazio até a conta ser lida)
+  const av = state.temConta === false && state.backupInfo != null
+    ? avisoDeBackup({ temConta: false, info: state.backupInfo, expenses: state.expenses, incomes: state.incomes }) : null;
+  el.hidden = !av;
+  if (!av) return;
+  $('#backup-aviso-txt').textContent = av.nunca
+    ? 'Seus dados estão só neste aparelho e você ainda não fez backup. Se o navegador for limpo, some tudo. É 1 toque.'
+    : `Seu último backup foi há ${av.dias} dias. Bora guardar outro? Seus dados estão só neste aparelho.`;
+}
+export function adiarAvisoBackup() {
+  state.backupInfo = { ...(state.backupInfo || {}), adiadoAte: somarDiasISO(toISODate(), BACKUP_ADIA_DIAS) };
+  db.setMeta('backupAviso', state.backupInfo).catch(() => {});
+  renderAvisoBackup();
 }
 
 export async function importBackup(file) {

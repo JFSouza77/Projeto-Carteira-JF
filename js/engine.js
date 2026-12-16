@@ -2116,6 +2116,37 @@ function rachaOk(e) {
   return ok && e.racha.reduce((t, p) => t + p.valorCents, 0) <= e.amountCents;
 }
 
+// 3.0 (ideia do AI Studio, JF 16/12: "pode começar pelo lembrete de backup"): quem usa sem conta guarda tudo
+// só no aparelho; se limpar o navegador, perde tudo. O Início lembra de fazer backup: 30 dias depois do último, ou,
+// pra quem nunca fez, 7 dias depois do primeiro lançamento anotado (pela hora em que foi anotado, não pela data do
+// gasto: extrato importado de meses atrás não dispara o aviso no 1º dia). "Agora não" adia 7 dias.
+export const BACKUP_DIAS = 30;
+export const BACKUP_PRIMEIRO_DIAS = 7;
+export const BACKUP_ADIA_DIAS = 7;
+const diasEntreISO = (de, ate) => Math.round((Date.parse(`${ate}T12:00:00Z`) - Date.parse(`${de}T12:00:00Z`)) / 86400000);
+export function somarDiasISO(dia, n) {
+  const d = new Date(`${dia}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+/**
+ * Diz se o Início deve lembrar do backup. `info` = { feito, adiadoAte } (datas YYYY-MM-DD). Devolve null (não lembra)
+ * ou { nunca, dias } (dias desde o último backup ou desde o primeiro lançamento).
+ */
+export function avisoDeBackup({ temConta, info = {}, expenses = [], incomes = [], today = toISODate() } = {}) {
+  if (temConta) return null; // com conta, os dados já estão na nuvem
+  if (info?.adiadoAte && today < info.adiadoAte) return null;
+  if (info?.feito) {
+    const dias = diasEntreISO(info.feito, today);
+    return dias >= BACKUP_DIAS ? { nunca: false, dias } : null;
+  }
+  let primeiro = Infinity;
+  for (const x of [...expenses, ...incomes]) if (Number.isFinite(x.createdAt) && x.createdAt < primeiro) primeiro = x.createdAt;
+  if (!Number.isFinite(primeiro)) return null; // sem nada anotado, nada a perder
+  const dias = diasEntreISO(toISODate(new Date(primeiro)), today);
+  return dias >= BACKUP_PRIMEIRO_DIAS ? { nunca: true, dias } : null;
+}
+
 /**
  * Confere um backup inteiro. Devolve { ok, erros, dados }.
  * `dados` só vem quando ok: listas prontas para gravar (categories, expenses, incomes, accounts, compromissos, planos, perfil).

@@ -148,6 +148,9 @@
       <button type="button" class="espaco-faixa" id="espaco-faixa" hidden>🏢 <span><strong>Espaço Empresa</strong> · o dinheiro da empresa, separado do seu. Toque pra trocar.</span></button>
       <!-- 2.6.3 (JF, 07/12): no último dia do mês (e nos 3 primeiros do seguinte), o relatório em PDF fica a um toque -->
       <button type="button" class="novidade-aviso" id="relatorio-aviso" hidden>📄 <span id="relatorio-aviso-txt">Seu relatório do mês está pronto. Toque pra baixar.</span></button>
+      <!-- 3.0 (ideia do AI Studio, JF 16/12): quem usa sem conta é lembrado de fazer backup (30 em 30 dias) -->
+      <div class="novidade-aviso backup-aviso" id="backup-aviso" hidden>💾 <span id="backup-aviso-txt">Faça um backup dos seus dados.</span>
+        <span class="backup-aviso-botoes"><button type="button" class="ghost small" id="backup-aviso-nao">Agora não</button><button type="button" class="primary small" id="backup-aviso-sim">Fazer backup</button></span></div>
       <button type="button" class="novidade-aviso" id="novidade-aviso" hidden>🆕 <span>Tem novidade no app! Toque pra ver.</span></button>
       <button class="caos" id="caos" aria-live="polite" type="button" aria-label="Conversar com o C.A.O.S.">
         <span class="caos-avatar" id="caos-avatar"></span>
