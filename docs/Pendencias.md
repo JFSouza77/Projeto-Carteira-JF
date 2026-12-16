@@ -9,7 +9,7 @@ Atualizada pelo Wally a cada rodada.
 Vereditos completos em `revisoes/2026-12-16_aistudio_vereditos.md`. Entram, nesta ordem:
 1. ✅ 3.0 (16/12): lembrete de backup a cada 30 dias, só pra quem usa sem conta.
 2. ✅ 3.0.1 (16/12): ➕ Lançar travado sem conta: "Começar com a carteira", com o valor que tem nela.
-3. Início: conta fixa vencendo hoje/amanhã com botão "Paguei".
+3. ✅ 3.0.3 (16/12): Início com "Contas pra pagar" (atrasada, vence hoje, vence amanhã) e botão "Paguei".
 4. Repetição semanal e quinzenal (já era o item 1 do Mercado Pago, abaixo).
 5. Trocar os `prompt()`/`confirm()` do navegador por janela do app, começando pelos que pedem valor.
 6. Atalhos dos gastos mais repetidos no Lançar.
