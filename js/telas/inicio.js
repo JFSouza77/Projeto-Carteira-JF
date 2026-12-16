@@ -2,7 +2,7 @@
 // orçamento do dia, últimos lançamentos, a receber, ofensiva e o passo a passo. Mudou só de arquivo.
 
 import { $, cap, catById, centsToInput, dados, esc, srcById, state, renderizar } from '../estado.js';
-import { idadeDe, faixaEtaria, createCompromisso, fluxoDeCaixa, monthLabel, parseAmount, MARCOS_OFENSIVA, aReceber, accountLabel, analyze, calendarioOfensiva, formatBRL, marcarRecebido, mensagemCobranca, monthKey, ofensiva, podeGastar, progressoOrcamentoDiario, resumoEntradas, toISODate, totalBalance } from '../engine.js';
+import { contasPraPagar, idadeDe, faixaEtaria, createCompromisso, fluxoDeCaixa, monthLabel, parseAmount, MARCOS_OFENSIVA, aReceber, accountLabel, analyze, calendarioOfensiva, formatBRL, marcarRecebido, mensagemCobranca, monthKey, ofensiva, podeGastar, progressoOrcamentoDiario, resumoEntradas, toISODate, totalBalance } from '../engine.js';
 import * as conta from '../conta.js';
 import { corCategoria } from '../cores.js';
 import * as db from '../db.js';
@@ -317,6 +317,18 @@ export async function hojeNaoGastei() {
   renderizar();
   const fala = narrate(eventoOfensiva(antes));
   toast(fala ? fala.texto : 'Anotado: hoje sem gastos. O foguinho continua aceso.');
+}
+
+// 3.0.3 (ideia do AI Studio, JF 16/12): "Paguei" no Início pras contas atrasadas, de hoje e de amanhã (só no mês atual)
+export function renderContasPraPagar() {
+  const hoje = toISODate();
+  const lista = state.viewMonth === monthKey(hoje) ? contasPraPagar(state.compromissos, state.expenses, hoje) : [];
+  $('#pagar-card').hidden = !lista.length;
+  if (!lista.length) return;
+  $('#pagar-total').textContent = `· ${formatBRL(lista.reduce((t, c) => t + c.faltaCents, 0))}`;
+  $('#pagar-list').innerHTML = lista.map(c => `<li class="${c.quando === 'atrasada' ? 'atrasada' : ''}"><span class="exp-main"><span>${esc(c.nome)}</span><small>${c.quando}</small></span>
+      <span class="num">${formatBRL(c.faltaCents)}</span>
+      <button type="button" class="ghost small" data-paguei="${esc(c.id)}" aria-label="Paguei ${esc(c.nome)}">✓ Paguei</button></li>`).join('');
 }
 
 export function renderAReceber() {

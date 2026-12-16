@@ -55,7 +55,7 @@ async function extratosNoChat(lista) {
   }
 }
 import { comecarComCarteira, contaPeloPapel, contasDaParte2, previaParte2, editar, lerFotoComIA, limparFoto, mostrarFoto, mostrarContaDoEstorno, onDelete, onFoto, onSubmit, perguntarContaDoPix, previaParcelas, previaRacha, previaGasto, atualizarMoedaLancar, renderLancar, salvarEdicao, verFoto } from './telas/lancar.js';
-import { lembrarDoDAS, renderCaixa, abrirLimiteDiario, atalho, fecharGuia, guiar, hojeNaoGastei, mostrarEntradas, recebi, renderAReceber, renderComece, renderHoje, renderOfensiva, renderPainel, renderPalavra, renderPodeGastar, renderResumoEntradas, renderUltimos, salvarLimiteDiario } from './telas/inicio.js';
+import { lembrarDoDAS, renderCaixa, abrirLimiteDiario, atalho, fecharGuia, guiar, hojeNaoGastei, mostrarEntradas, recebi, renderAReceber, renderComece, renderContasPraPagar, renderHoje, renderOfensiva, renderPainel, renderPalavra, renderPodeGastar, renderResumoEntradas, renderUltimos, salvarLimiteDiario } from './telas/inicio.js';
 import { ESTILO_DESC, FOCO_DESC, abrirNovidades, alternarAntigas, alternarEstudio, adiarAvisoBackup, comecarDoZero, exportBackup, importBackup, renderAvisoBackup, montarInfoCaos, onBudgetChange, onRemindTime, onRemindToggle, renderAvisoNovidade, renderBudgets, renderCalculadora, renderGlossario, renderSettings, zerarSaldosELancamentos } from './telas/ajustes.js';
 
 definirRender(render);
@@ -402,6 +402,7 @@ export function render() {
 
   renderOfensiva();
   renderAReceber();
+  renderContasPraPagar(); // 3.0.3 (JF, 16/12)
 
   // Alertas (só no mês atual)
   const alertas = isCurrent ? analyze(dados()) : [];
@@ -1542,6 +1543,11 @@ function bind() {
   montarInfoCaos();
   $('#sim-parcelas').innerHTML = Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">${i + 1 === 1 ? 'À vista' : `${i + 1}x`}</option>`).join('');
   $('#sim-form').addEventListener('submit', onSimular);
+  // 3.0.3 (JF, 16/12): "Paguei" no Início usa o mesmo caminho do Mês (com a conta do compromisso, lança; sem, abre o Lançar)
+  $('#pagar-list').addEventListener('click', e => {
+    const b = e.target.closest('[data-paguei]');
+    if (b) lancarCompromisso(b.dataset.paguei).then(() => render()).catch(er => toast(er.message || 'Não deu.'));
+  });
   $('#receber-list').addEventListener('click', e => {
     const b = e.target.closest('[data-recebi]');
     if (b) recebi(b.dataset.recebi, b.dataset.pessoa).catch(er => toast(er.message || 'Não deu.'));

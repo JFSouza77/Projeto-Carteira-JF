@@ -1902,6 +1902,16 @@ export function situacaoCompromissos(compromissos, expenses, today = toISODate()
   return [...anteriores.sort((a, b) => a.vencimento.localeCompare(b.vencimento)), ...lista]; // as atrasadas vêm primeiro, da mais antiga
 }
 
+// 3.0.3 (ideia do AI Studio, JF 16/12: "Ações de hoje" no Início): as contas fixas atrasadas, que vencem hoje ou
+// amanhã, pra pagar sem ir até o Mês. Conta que outra pessoa paga fica de fora. No máximo `limite`, as atrasadas primeiro.
+export function contasPraPagar(compromissos, expenses, today = toISODate(), limite = 4) {
+  return situacaoCompromissos(compromissos, expenses, today)
+    .filter(c => c.noMes && !c.pagaQuem && c.status !== 'pago' && c.faltaCents > 0
+      && (c.status === 'atrasado' || (c.diasParaVencer != null && c.diasParaVencer >= 0 && c.diasParaVencer <= 1)))
+    .slice(0, limite)
+    .map(c => ({ id: c.id, nome: c.nome, faltaCents: c.faltaCents, quando: c.status === 'atrasado' ? 'atrasada' : c.diasParaVencer === 0 ? 'vence hoje' : 'vence amanhã', anterior: !!c.anterior }));
+}
+
 /** Plano do mês: algo que a pessoa planejou comprar/gastar neste mês. */
 export function createPlano({ nome, valorCents, categoryId = 'outros', month }, { now = new Date(), id } = {}) {
   const n = String(nome || '').trim();
