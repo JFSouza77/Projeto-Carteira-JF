@@ -372,6 +372,13 @@
         <h2>Primeiro, cadastre uma conta</h2>
         <p>Pra anotar gastos e entradas, o app precisa saber de onde sai e pra onde vai o dinheiro. É rapidinho: só o banco e o saldo, nada de senha nem número de cartão.</p>
         <button type="button" class="primary" data-guia="banco">Cadastrar minha conta</button>
+        <!-- 3.0 (ideia do AI Studio, JF 16/12): sem banco agora? começa com o dinheiro da carteira, em 1 toque -->
+        <p class="small">Sem banco agora? Comece anotando o dinheiro da carteira e cadastre o banco depois.</p>
+        <div class="trava-carteira">
+          <label class="trava-carteira-campo"><span class="small">Quanto tem nela agora?</span><span class="amount small"><span>R$</span><input id="trava-carteira-valor" type="text" inputmode="decimal" placeholder="0,00" aria-label="Quanto tem na carteira agora" autocomplete="off"></span></label>
+          <button type="button" class="ghost" id="trava-carteira">Começar com a carteira</button>
+        </div>
+        <p class="muted small" id="trava-carteira-erro" role="alert" hidden></p>
       </section>
       <section class="card">
         <div class="segmented two" role="tablist" aria-label="Tipo de lançamento">

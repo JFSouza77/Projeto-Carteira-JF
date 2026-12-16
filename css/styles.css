@@ -1378,6 +1378,9 @@ body.teclado .chat-anexo { bottom: 64px; }
 /* Lançar sem conta e os botões "não entrou/gastei nada" (15/11) */
 .lancar-trava { text-align: center; }
 .lancar-trava p { color: var(--muted); }
+.lancar-trava > .small { margin: 18px 0 8px; } /* 3.0: a saída da carteira, abaixo do botão principal */
+.trava-carteira { display: grid; gap: 8px; max-width: 320px; margin: 0 auto; text-align: left; }
+.trava-carteira-campo { display: grid; gap: 4px; color: var(--muted); }
 .sem-nada { display: flex; justify-content: center; gap: 12px; margin: -2px 0 4px; }
 .sem-nada .link-btn { background: none; border: 0; color: var(--muted); text-decoration: underline; font: inherit; font-size: .88rem; cursor: pointer; min-height: 36px; }
 .sem-nada .link-btn[hidden] { display: none; }

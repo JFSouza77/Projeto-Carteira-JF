@@ -6,7 +6,7 @@ import { categoriaPeloNome, lerPagamento } from '../caos/conversa.js'; // 3.2.5:
 import { comentarioDaRotina } from '../caos/rotinas.js'; // 3.2.8: rotinas (a feira)
 import { printRecusado } from '../caos/recusa.js'; // 3.3.0: compra recusada
 import { $, catById, centsToInput, esc, state, renderizar } from '../estado.js';
-import { partesDoPagamento, contaDoPapel, descricaoAutomatica, ritmoCredito, definirPapel, pedeSaldoDePartida, sugestaoDePapel, textoPapel, fontesDoEspaco, transferenciasNaDataDoGasto, FORMAS_PAGAMENTO, INCOME_SOURCES, accountBalance, accountLabel, comReforco, comValorOriginal, cotacaoDe, sugerirCategoria, moedaDaConta, MOEDAS_CONTA, createExpense, createIncome, createTransferencia, guardarACadaCompra, depoisDoSaldo, detectExpenseEvents, previaDoGasto, dividirIgual, editarLancamento, marcarEstorno, tirarEstorno, faturaDoCartao, formatBRL, juntarNomes, parseAmount, toISODate, valorForaDoComum, valorProprio, parcelasQueFaltam } from '../engine.js';
+import { createAccount, partesDoPagamento, contaDoPapel, descricaoAutomatica, ritmoCredito, definirPapel, pedeSaldoDePartida, sugestaoDePapel, textoPapel, fontesDoEspaco, transferenciasNaDataDoGasto, FORMAS_PAGAMENTO, INCOME_SOURCES, accountBalance, accountLabel, comReforco, comValorOriginal, cotacaoDe, sugerirCategoria, moedaDaConta, MOEDAS_CONTA, createExpense, createIncome, createTransferencia, guardarACadaCompra, depoisDoSaldo, detectExpenseEvents, previaDoGasto, dividirIgual, editarLancamento, marcarEstorno, tirarEstorno, faturaDoCartao, formatBRL, juntarNomes, parseAmount, toISODate, valorForaDoComum, valorProprio, parcelasQueFaltam } from '../engine.js';
 import * as conta from '../conta.js';
 import { corCategoria, corFonte, corForma } from '../cores.js';
 import * as db from '../db.js';
@@ -65,6 +65,31 @@ export function previaRacha() {
   }
 }
 
+// 3.0 (ideia do AI Studio, JF 16/12: "Lançar sem barreira"): a trava continua (o saldo precisa saber de onde sai o
+// dinheiro), mas quem não quer cadastrar banco agora começa em 1 toque com a Carteira (dinheiro vivo) e o que tem nela.
+// O banco entra depois, em Contas. Já com a carteira, não cria outra.
+let formaAnterior = null; // 3.0: pra saber quando a forma acabou de virar dinheiro
+export async function comecarComCarteira() {
+  // 3.0: quanto tem na carteira (vazio = R$ 0,00); sem isso o 1º gasto deixava a carteira negativa
+  const txt = $('#trava-carteira-valor').value.trim();
+  const saldo = !txt || /^0+([.,]0+)?$/.test(txt) ? 0 : parseAmount(txt);
+  const erro = $('#trava-carteira-erro');
+  erro.hidden = saldo != null;
+  if (saldo == null) { erro.textContent = 'Não entendi o valor. Ex.: 50 ou 32,50 (ou deixe vazio).'; return; }
+  let c = state.accounts.find(a => a.tipo !== 'cartao' && /dinheiro vivo/i.test(a.bank));
+  if (!c) {
+    c = createAccount({ bank: 'Carteira (dinheiro vivo)', balanceCents: saldo });
+    await db.put(db.STORES.accounts, c);
+    state.accounts.push(c);
+  }
+  state.forma = 'dinheiro';
+  renderContas();
+  renderLancar();
+  renderizar();
+  $('#trava-carteira-valor').value = '';
+  toast(`Pronto: sua Carteira (dinheiro vivo) começou com ${formatBRL(c.balanceCents)}. Pode anotar! Os bancos você cadastra em Contas quando quiser.`);
+}
+
 export function renderLancar() {
   const gasto = state.kind === 'gasto';
   const semConta = !state.accounts.some(a => a.tipo !== 'cartao');
@@ -110,8 +135,13 @@ export function renderLancar() {
     : forma === 'dinheiro' ? 'Saiu de onde? (se quiser)' : 'Conta';
   const atual = $('#account-select').value;
   $('#account-select').innerHTML = opcoesDeConta(filtro);
-  if (cabem.some(a => a.id === atual)) $('#account-select').value = atual;
+  // 3.0 (JF, 16/12): pagou em dinheiro e tem a Carteira (dinheiro vivo)? Ela já vem escolhida (antes ficava "Sem conta"
+  // e o gasto não descontava da carteira). Só quando a forma acabou de virar dinheiro ou nada estava escolhido.
+  const carteira = forma === 'dinheiro' && cabem.find(a => /dinheiro vivo/i.test(a.bank));
+  if (carteira && (!atual || formaAnterior !== 'dinheiro')) $('#account-select').value = carteira.id;
+  else if (cabem.some(a => a.id === atual)) $('#account-select').value = atual;
   else if (forma === 'credito' && cabem.length === 1) $('#account-select').value = cabem[0].id;
+  formaAnterior = forma;
   $('#parcelas-box').hidden = forma !== 'credito';
   if (!$('#parcelas-select').options.length) {
     $('#parcelas-select').innerHTML = '<option value="1">À vista (1x)</option>' +
