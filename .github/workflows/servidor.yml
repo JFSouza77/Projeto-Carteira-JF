@@ -1,0 +1,56 @@
+# 3.1.2 (JF, 17/12: "tem como automatizar esses deploys? às vezes não tô em casa e tenho que fazer pelo celular"):
+# o servidor (Cloudflare Worker) vai pro ar sozinho quando um merge na main mexe em servidor/, sem precisar do PC.
+# Também dá pra rodar na mão pelo celular: GitHub > Actions > "Servidor no ar" > Run workflow.
+# Precisa de 2 segredos no GitHub (Settings > Secrets and variables > Actions), que só o JF põe:
+#   CLOUDFLARE_API_TOKEN  (token do Cloudflare com o modelo "Edit Cloudflare Workers")
+#   CLOUDFLARE_ACCOUNT_ID (o id da conta, que aparece no painel do Cloudflare)
+# As chaves do servidor (ANTHROPIC_API_KEY, VAPID_PRIVATE_JWK…) continuam só no Cloudflare: o deploy não mexe nelas.
+name: Servidor no ar
+on:
+  push:
+    branches: [main]
+    paths: ['servidor/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: servidor-deploy
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # sem o token ainda, para com recado em vez de falhar com erro feio
+      - name: Conferir o token
+        id: token
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "Falta o segredo CLOUDFLARE_API_TOKEN no GitHub (veja servidor/LEIA-ME.md). Nada foi publicado." >> "$GITHUB_STEP_SUMMARY"
+            echo "tem=nao" >> "$GITHUB_OUTPUT"
+          else
+            echo "tem=sim" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.token.outputs.tem == 'sim'
+      - uses: actions/setup-node@v4
+        if: steps.token.outputs.tem == 'sim'
+        with:
+          node-version: 22
+      # só publica se os testes do servidor passarem
+      - name: Testes do servidor
+        if: steps.token.outputs.tem == 'sim'
+        run: cd servidor && npm ci && npm test
+      - name: Publicar no Cloudflare
+        if: steps.token.outputs.tem == 'sim'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: servidor
+          command: deploy
+      - name: Resumo
+        if: steps.token.outputs.tem == 'sim'
+        run: echo "Servidor publicado no Cloudflare (commit ${GITHUB_SHA::7})." >> "$GITHUB_STEP_SUMMARY"

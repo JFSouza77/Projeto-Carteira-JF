@@ -66,6 +66,29 @@ Mesma conta do Cloudflare do Perfil serve. Tudo dentro da pasta `servidor/`.
 8. No app: **Ajustes → IA online**, cole o endereço que o deploy mostrou (`https://carteira-jf.SEU-USUARIO.workers.dev`),
    ligue e toque em **Testar conexão**.
 
+## Publicar sem o PC (GitHub, 17/12/2026)
+
+Pedido do JF: "às vezes não tô em casa e preciso fazer o deploy pelo celular". O GitHub publica o servidor sozinho
+(`.github/workflows/servidor.yml`): todo merge na `main` que mexe em `servidor/` roda os testes do servidor e, se
+passarem, faz o `wrangler deploy`. Não precisa mais rodar nada no PC.
+
+**Configurar uma vez só (uns 5 minutos, dá pelo celular):**
+
+1. No Cloudflare: ícone da conta (canto de cima) → **My Profile** → **API Tokens** → **Create Token** → modelo
+   **Edit Cloudflare Workers** → **Use template**. Em *Account Resources*, escolha a sua conta; em *Zone Resources*,
+   pode deixar **All zones**. **Continue** → **Create Token** e copie o token (ele só aparece uma vez).
+2. Ainda no Cloudflare: na página inicial da conta, **Workers & Pages**; o **Account ID** fica no lado direito. Copie.
+3. No GitHub, no repositório: **Settings** → **Secrets and variables** → **Actions** → **New repository secret**:
+   - nome `CLOUDFLARE_API_TOKEN`, valor = o token do passo 1;
+   - nome `CLOUDFLARE_ACCOUNT_ID`, valor = o id do passo 2.
+
+Os segredos ficam guardados só no GitHub (ninguém vê o valor, nem o Wally). As chaves do servidor
+(`ANTHROPIC_API_KEY`, `VAPID_PRIVATE_JWK`…) continuam no Cloudflare: o deploy não mexe nelas.
+
+**Publicar na mão (pelo celular):** app do GitHub ou site → repositório → **Actions** → **Servidor no ar** →
+**Run workflow** → **Run workflow**. Em 1 ou 2 minutos fica verde (publicado) ou vermelho (algo deu errado: o resumo
+do passo diz o quê). Sem os segredos, ele para com o recado "Falta o segredo CLOUDFLARE_API_TOKEN" e não publica nada.
+
 ## Voz natural do C.A.O.S. (Microsoft Azure, igual ao Perfil) — 17/11/2026
 
 Com isso, o C.A.O.S. fala com uma voz natural e a boca do avatar mexe no ritmo da fala. Sem isso, ele usa a voz do
