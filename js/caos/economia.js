@@ -5,6 +5,7 @@
 
 // Redes de mercado que têm cartão próprio e/ou clube/app de desconto. `re` lê o texto já sem acento e em minúsculas.
 // `cartao` = nome como aparece na lista de bancos (pra saber se a pessoa já tem); `clube` = como a loja chama.
+import { CORRIDA, corridasDoMes } from './mobilidade.js'; // 4.0.1: o toque da 8ª corrida do mês
 export const REDES = Object.freeze([
   // 3.2.5 (JF, 07/12: "o Atacadão tem um aplicativo de desconto: baixa, instala, ativa e pronto"): `app: true` = o
   // "clube" é um app gratuito de ofertas (o texto fala em baixar e ativar, não em CPF no caixa)
@@ -195,6 +196,14 @@ export function dicaDaCompra({ texto, accountId = null, expenses = [], accounts 
   // 3.3.3 (JF, 08/12: "a Shopee tem o Shopee parcelado… tem juros, e os juros são bem chatinhos"; conferido: o SParcelado
   // é crédito da própria Shopee, com juros que mudam de pessoa pra pessoa): aviso toda vez que aparece
   if (SPARCELADO.test(norm(texto))) return AVISO_SPARCELADO;
+  // 4.0.1 (JF, 17/12: "ele viu que você está gastando muito com Uber, ele fala…"): na 8ª corrida de app do mês, um toque
+  // só (a dica inteira, com a conta e o app de ônibus da cidade, fica no Chat)
+  if (CORRIDA.test(norm(texto)) && data) {
+    const antes = corridasDoMes(expenses.filter(e => e.id !== excluirId), data);
+    if (antes.n === 7) {
+      return `Ei, essa é a 8ª corrida de app do mês (antes dela, ${reais(antes.total)}). Dependendo da categoria, o UberX sai mais barato, e às vezes o ônibus resolve. Me pergunta no 💬 Chat "como gastar menos com Uber?" que eu te mostro a conta.`;
+    }
+  }
   const rede = redeDoTexto(texto);
   if (!rede) return null;
   // 3.2.6: anotou a mensalidade do clube, ou já paga o clube: não oferece o clube que a pessoa já tem

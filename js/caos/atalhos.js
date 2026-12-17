@@ -135,7 +135,9 @@ export function responderAtalho(a, dados = {}, today) {
     if (!lista.length) return { fato: `Neste mês, nada no ${nome} ainda. No mês passado foram ${formatBRL(soma(ant))}.`, sugestoes: ['Resumo do mês'] };
     const v = soma(lista);
     const comp = ant.length ? (v > soma(ant) ? ` Já passou o mês passado (${formatBRL(soma(ant))}).` : ` No mês passado inteiro: ${formatBRL(soma(ant))}.`) : '';
-    return { fato: `No ${nome} neste mês: ${formatBRL(v)}, ${vezes(lista.length)}. Média de ${formatBRL(Math.round(v / lista.length))} por vez.${comp}`, sugestoes: ['Gastos por categoria', 'Resumo do mês'] };
+    // 4.0.1 (JF, 17/12): no Uber/99, o botão da dica de gastar menos com corrida
+    const corrida = /\b(uber|99|indrive|taxi)\b/.test(alvo);
+    return { fato: `No ${nome} neste mês: ${formatBRL(v)}, ${vezes(lista.length)}. Média de ${formatBRL(Math.round(v / lista.length))} por vez.${comp}`, sugestoes: corrida ? ['Como gastar menos com Uber?', 'Resumo do mês'] : ['Gastos por categoria', 'Resumo do mês'] };
   }
 
   if (a.tipo === 'faturas') {
