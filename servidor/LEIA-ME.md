@@ -87,7 +87,7 @@ Os segredos ficam guardados só no GitHub (ninguém vê o valor, nem o Wally). A
 
 **Publicar na mão (pelo celular):** app do GitHub ou site → repositório → **Actions** → **Servidor no ar** →
 **Run workflow** → **Run workflow**. Em 1 ou 2 minutos fica verde (publicado) ou vermelho (algo deu errado: o resumo
-do passo diz o quê). Sem os segredos, ele para com o recado "Falta o segredo CLOUDFLARE_API_TOKEN" e não publica nada.
+do passo diz o quê). Sem os segredos, ele fica vermelho com o recado "Falta o segredo CLOUDFLARE_API_TOKEN" e não publica nada: verde é sempre publicado.
 
 ## Voz natural do C.A.O.S. (Microsoft Azure, igual ao Perfil) — 17/11/2026
 
