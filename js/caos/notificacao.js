@@ -15,7 +15,7 @@ const MARCAS = [
   [/mercado ?livre|mercadolivre|meli\b/, 'Mercado Livre'], [/aliexpress/, 'AliExpress'], [/shein/, 'Shein'],
   [/temu\b/, 'Temu'], [/magalu|magazine ?luiza/, 'Magalu'], [/openai|chatgpt/, 'OpenAI'], [/anthropic|claude\.ai/, 'Anthropic'],
   [/canva/, 'Canva'], [/adobe/, 'Adobe'], [/deezer/, 'Deezer'], [/globoplay/, 'Globoplay'], [/paramount/, 'Paramount+'],
-  [/crunchyroll/, 'Crunchyroll'], [/twitch/, 'Twitch'], [/discord/, 'Discord'], [/smart ?fit/, 'Smart Fit'],
+  [/crunchyroll/, 'Crunchyroll'], [/twitch/, 'Twitch'], [/discord/, 'Discord'], [/smart ?fit/, 'Smart Fit'], [/moovit/, 'Moovit'] /* 3.0.8 (JF, 17/12) */,
 ];
 // quem só passa o dinheiro (o nome de verdade vem depois do "*")
 const INTERMEDIARIOS = [[/^ifd\*|^ifood\*/, 'iFood'], [/^pay ?pal|^pp\*/, 'PayPal'], [/^mp\*|^mercado ?pago|^mercpago/, 'Mercado Pago'], [/^pag\*|^pagseguro|^pags\*/, 'PagSeguro'],
@@ -156,6 +156,7 @@ const CATEGORIA_DA_MARCA = {
   jogos: ['Roblox', 'Steam', 'Microsoft/Xbox', 'PlayStation', 'Nintendo', 'Epic Games', 'Google Play'],
   delivery: ['iFood', 'Uber Eats', 'Rappi'],
   transporte: ['Uber', '99'],
+  'clubes-apps': ['Moovit'], // 3.0.8 (JF, 17/12): o Moovit+ é mensalidade, como o Uber One
   compras: ['Amazon', 'Shopee', 'Mercado Livre', 'AliExpress', 'Shein', 'Temu', 'Magalu'],
 };
 /** 2.8.7: "Netflix" → 'streaming'. Null se a marca não é conhecida. */

@@ -31,6 +31,9 @@ import { textoTendencia, quandoFoi, mercadoVelho, MOEDAS } from '../mercado.js';
 const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
   .replace(/\bc\.\s?a\.\s?o\.\s?s\b\.?/g, 'caos') // "C.A.O.S." = "caos"
   .replace(/%/g, ' porcento ') // "1%" vira "1 porcento" (a calculadora de juros precisa)
+  // 3.0.8 (JF, 17/12, Moovit+): "disney+ 33,90", "moovit+ 59,90" (o + grudado no nome) viram "disney plus" (conta de
+  // somar, com número antes do +, não muda)
+  .replace(/([a-z]{2})\+(?=\s|$|[.,!?])/g, '$1 plus')
   // 2.3.5.12: "Droga Líder", "Droga Raia" são farmácia (o "droga" sozinho é palavrão e sairia da frase)
   .replace(/\bdroga (lider|mais|raia|sil|sao paulo|nossa|leste|bem|vida|popular|center|max|fuji|mil|real|forte|top|net|ville|shop|express|norte|sul|oeste|ponto)\b/g, 'droga$1')
   // 2.3.5.12b (JF: "estacionei do lado de uma farmácia chamada Droga Mil"): "na/da/pela droga X" é nome de farmácia
@@ -134,7 +137,7 @@ const SINONIMOS = {
   criadores: ['criadores e comunidades', 'patreon', 'deviantart', 'deviant art', 'apoia se', 'apoiase', 'catarse', 'substack', 'membro do canal', 'membro do youtube',
     'sub na twitch', 'sub da twitch', 'twitch', 'discord nitro', 'padrim', 'ko fi', 'kofi', 'buy me a coffee', 'onlyfans', 'privacy'],
   // 3.4.4 (debug, 08/12): mensalidade de clube de app é assinatura, não corrida nem delivery (2.8.8: saiu do Streaming)
-  'clubes-apps': ['clubes de apps', 'uber one', 'clube ifood', 'clube do ifood', 'rappi prime', 'meli+', 'meli mais', 'shopee vip', 'clube de assinatura', 'clube do livro'],
+  'clubes-apps': ['clubes de apps', 'uber one', 'moovit', 'moovit plus', 'moovit mais', 'moovit premium', /* 3.0.8 (JF, 17/12: Moovit+ é assinatura de app de transporte, como o Uber One) */ 'clube ifood', 'clube do ifood', 'rappi prime', 'meli+', 'meli plus', 'meli mais', 'shopee vip', 'clube de assinatura', 'clube do livro'],
   leitura: ['leitura e noticias', 'kindle unlimited', 'audible', 'skeelo', 'tag livros', 'ubook', 'storytel', 'assinatura do jornal', 'assinatura de jornal', 'jornal',
     'revista', 'assinatura de revista', 'folha de sao paulo', 'estadao', 'valor economico', 'the economist'],
   compras: ['brinquedo', 'brinquedos', 'skate', 'patins', 'patinete', 'lego', 'boneca', // 2.3.5.2

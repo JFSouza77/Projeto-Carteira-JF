@@ -55,3 +55,15 @@ test('"assinei o game pass ultimate 76,90" é gasto em Assinaturas de jogos', ()
   }
   assert.equal(entender('assinei o game pass ultimate 76,90', op).categoria?.id, 'assin-jogos');
 });
+
+test('Moovit+ (app de ônibus) é assinatura, na casa do Uber One; nome com + grudado entende', () => {
+  for (const f of ['assinei o moovit+ 9,90', 'moovit+ 59,90', 'paguei 59,90 do moovit plus anual', 'assinatura do moovit 9,90', 'uber one 9,90']) {
+    const r = entender(f, op);
+    assert.equal(r.intent, 'registrar_gasto', f);
+    assert.equal(r.categoria?.id, 'clubes-apps', f);
+  }
+  assert.equal(entender('disney+ 33,90', op).categoria?.id, 'streaming');
+  assert.equal(entender('meli+ 19,90', op).categoria?.id, 'clubes-apps');
+  assert.equal(entender('exame no a+ medicina 200', op).intent, 'registrar_gasto');
+  assert.equal(entender('quanto é 2+2', op).intent, 'conta');
+});
