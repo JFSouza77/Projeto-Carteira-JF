@@ -1101,13 +1101,15 @@ const SO_CHAMADO = /^(e ai|eai|fala|oi|ola|opa|salve|bom dia|boa tarde|boa noite
 const PRIVACIDADE = 'Fica tranquilo: esta conversa fica só no seu celular. Pra IA vai só o necessário, sem seu nome, e o servidor do app não guarda sua pergunta. Quer apagar? A lixeira do Chat limpa a conversa e a minha memória dela. ';
 // 2.3.4.6 (JF): pesquisa de tecnologia é "pesada" (vai muito além de uma IA de bolso): uma por dia
 // 2.3.5 (JF, 17/11: "definir o que é pesquisa leve, média e pesada"): pesada = várias buscas e comparação de lojas
-const PESADA = new Set(['ram', 'peca', 'tech', 'eletro', 'viagem']);
+const PESADA = new Set(['ram', 'peca', 'tech', 'eletro', 'viagem', 'rodoviaria']); // 3.1.0.1: rodoviária é pesada, como o avião
 // 2.3.5.4 (JF, 17/11: "quero comprar um carro, trocar de moto… é mais fácil que geladeira, porque existe a tabela
 // FIPE"): carro e moto ganham questionário próprio e ficam na pesquisa MÉDIA (o preço de referência é um só, a FIPE)
 // o caminho das pedras de cada plano, pra quando não tem IA (ou a pesada do dia já foi)
 export const CAMINHO_PLANO = Object.freeze({
   viagem: 'O caminho das pedras pro resto da viagem: hospedagem no Booking ou no Airbnb, filtrando a região e o preço, com nota acima de 8 e cancelamento grátis; some comida, transporte no destino e seguro viagem (e o câmbio, se for pra fora). Pra passagem, compare o site das companhias (Azul, Gol, Latam) com um buscador (Google Voos, Decolar), conferindo bagagem e taxas. Achou os valores? Me fala que eu vejo se cabe no mês.',
   produto: 'Compare em 2 ou 3 lojas (Mercado Livre, Amazon, Magalu) ou num comparador (Buscapé, Zoom). Confira frete, prazo, garantia, parcelamento e a reputação do vendedor.',
+  // 3.1.0.1 (JF, 17/12): passagem de ônibus ou trem de viagem
+  rodoviaria: 'Pra passagem de rodoviária: compare num buscador (ClickBus, Quero Passagem, Guichê Virtual) e no site da própria viação; a Buser também faz muitos trechos. Comprando com antecedência e fora de feriado sai mais barato; confira o tipo de poltrona (convencional, executivo, leito), a bagagem e a taxa de embarque. Trem de passageiros é raro no Brasil: o da Vale (Vitória a Minas) vende no site da Vale.',
   ram: 'Pra memória: confira na placa-mãe (site do fabricante) o tipo (DDR3, DDR4 ou DDR5), a frequência máxima e quantos pentes cabem; notebook usa SO-DIMM. Dois pentes iguais (dual channel) rendem mais que um grande. Compare em 2 ou 3 lojas (Kabum, Pichau, Terabyte, Amazon) ou no Buscapé e no Zoom, e fique de olho no frete.',
   peca: 'Pra peça de PC: confira a compatibilidade antes (soquete do processador, tipo de memória, espaço no gabinete e a fonte em watts pra placa de vídeo). Sites como o PCPartPicker ajudam a checar. Compare em 2 ou 3 lojas (Kabum, Pichau, Terabyte, Amazon) e no Buscapé, e veja garantia e frete.',
   veiculo: 'Pra carro ou moto: o preço de referência é a Tabela FIPE (site da FIPE ou o app). Usado bom costuma sair perto dela; muito abaixo, desconfie. Some o custo de manter: IPVA, seguro (peça cotação antes de fechar), licenciamento, revisão e combustível. Usado: faça a vistoria cautelar e consulte multas e débitos no Detran. Financiado: compare o CET (o custo total), não só a parcela, e veja se não passa de uns 30% do que entra.',
@@ -1138,7 +1140,7 @@ export const MEDIA_ESGOTADA = Object.freeze([
   'Já pesquisei bastante hoje e preciso descansar os circuitos. 😴 Amanhã tem mais. Por enquanto:',
 ]);
 // "o que você pode pesquisar?": os limites, em palavras simples
-export const TEXTO_LIMITES_PESQUISA = 'Eu sou uma IA de bolso, então divido assim. Sem limite (aqui no celular): seus gastos, saldo, metas, contas, glossário, cálculos, dicas e conferir um preço que você me passar. Pesquisa de preço rápida (até 7 por dia): ingresso de cinema, teatro ou show, academia, custo médio de algo, piso salarial. Pesquisa pesada (1 por dia): tecnologia (celular, notebook, peça de PC), eletrodoméstico, impressora, passagem de viagem e conferir o link de uma loja. Na viagem eu acho a passagem que cabe no seu bolso e te ensino o caminho pro resto (hotel, roteiro). O que eu não faço: escolher roupa ou coisa pessoal, procurar loja por você, comprar ou reservar no seu lugar e responder curiosidade que não é de dinheiro. Pra isso, o Google ou um chat de uso geral são melhores.';
+export const TEXTO_LIMITES_PESQUISA = 'Eu sou uma IA de bolso, então divido assim. Sem limite (aqui no celular): seus gastos, saldo, metas, contas, glossário, cálculos, dicas e conferir um preço que você me passar. Pesquisa de preço rápida (até 7 por dia): ingresso de cinema, teatro ou show, academia, custo médio de algo, piso salarial, tarifa de ônibus, metrô ou trem da cidade. Pesquisa pesada (1 por dia): tecnologia (celular, notebook, peça de PC), eletrodoméstico, impressora, passagem de viagem (avião, ou ônibus e trem de rodoviária) e conferir o link de uma loja. Na viagem eu acho a passagem que cabe no seu bolso e te ensino o caminho pro resto (hotel, roteiro). O que eu não faço: escolher roupa ou coisa pessoal, procurar loja por você, comprar ou reservar no seu lugar e responder curiosidade que não é de dinheiro. Pra isso, o Google ou um chat de uso geral são melhores.';
 // 2.3.5.1 (JF, 17/11): o humor muda o jeito de começar a ajuda, mas ele nunca nega a ajuda. Suave: gentil. Normal:
 // uma implicadinha leve. Ácido: zoa com os números do mês. Com quem tem 50+, o ácido maneira. 5 de cada (0 ou 5).
 export const PROVOCA_NORMAL = Object.freeze([
@@ -1174,6 +1176,14 @@ export const PASSOS_PESQUISA = Object.freeze({
     { id: 'quem', rotulo: 'Pessoas', q: 'Quantas pessoas vão?', chips: ['Só eu', '2 pessoas', 'Família'] },
     { id: 'flexivel', rotulo: 'Datas flexíveis', q: 'Dá pra mudar a data uns dias pra achar mais barato?', chips: ['Sim', 'Não'] },
     { id: 'orcamento', rotulo: 'Orçamento da passagem', q: 'Quanto dá pra gastar só com a passagem (ida e volta, todo mundo)? Tipo "até 1500". Se não tiver, diz "sem orçamento".', chips: ['Sem orçamento'] },
+  ],
+  // 3.1.0.1 (JF, 17/12): ônibus ou trem de viagem (rodoviária) é a pesquisa pesada, com as perguntas antes, como o avião
+  rodoviaria: [
+    { id: 'origem', rotulo: 'Saindo de', q: 'De onde você sai? (a cidade)' },
+    { id: 'destino', rotulo: 'Indo pra', q: 'E vai pra onde? (a cidade)' },
+    { id: 'quando', rotulo: 'Quando', q: 'Quando quer ir? E volta? Tipo "dia 10, volta dia 17" ou "só ida".', chips: ['Só ida'] },
+    { id: 'quem', rotulo: 'Pessoas', q: 'Quantas pessoas vão?', chips: ['Só eu', '2 pessoas', 'Família'] },
+    { id: 'orcamento', rotulo: 'Orçamento da passagem', q: 'Quanto dá pra gastar com a passagem (todo mundo)? Tipo "até 400". Se não tiver, diz "sem orçamento".', chips: ['Sem orçamento'] },
   ],
   produto: [
     { id: 'detalhe', rotulo: 'Detalhes', q: 'Me descreve melhor: modelo, tamanho ou o que precisa ter? Tipo "300 litros, frost free".' },
@@ -1267,7 +1277,7 @@ export const PASSOS_PESQUISA = Object.freeze({
     { id: 'prazo', rotulo: 'Prazo', q: 'Em quanto tempo quer ver o resultado?', chips: ['1 mês', '3 meses', '6 meses'] },
   ],
 });
-const NOME_DO_PLANO = { veiculo: 'Pesquisa de carro ou moto (pela Tabela FIPE, com o custo de manter)', academia: 'Plano de academia', eletro: 'Pesquisa de eletrodoméstico ou impressora', ram: 'Pesquisa de memória RAM (compatível com o PC da pessoa)', peca: 'Pesquisa de peça de computador (compatível com o PC da pessoa)', tech: 'Pesquisa de tecnologia', lazer: 'Plano de passeio', viagem: 'Pesquisa de passagem (só a passagem, ida e volta: sem hotel nem roteiro)', produto: 'Pesquisa de compra', pet: 'Plano de pet', moradia: 'Plano de moradia', transporte: 'Plano de transporte', economizar: 'Plano pra economizar' };
+const NOME_DO_PLANO = { veiculo: 'Pesquisa de carro ou moto (pela Tabela FIPE, com o custo de manter)', academia: 'Plano de academia', eletro: 'Pesquisa de eletrodoméstico ou impressora', ram: 'Pesquisa de memória RAM (compatível com o PC da pessoa)', peca: 'Pesquisa de peça de computador (compatível com o PC da pessoa)', tech: 'Pesquisa de tecnologia', lazer: 'Plano de passeio', viagem: 'Pesquisa de passagem (só a passagem, ida e volta: sem hotel nem roteiro)', rodoviaria: 'Pesquisa de passagem de ônibus ou trem de viagem (rodoviária; só a passagem, sem hotel nem roteiro). Dê a faixa de preço por tipo de poltrona e onde comparar', produto: 'Pesquisa de compra', pet: 'Plano de pet', moradia: 'Plano de moradia', transporte: 'Plano de transporte', economizar: 'Plano pra economizar' };
 
 const LAZER = /\b(restaurante|restaurantes|lanchonete|pizzaria|hamburgueria|cinema|cinemark|cinepolis|kinoplex|filme no cinema|ingresso|ingressos|show|shows|teatro|teatros|peca de teatro|peca|musical|stand ?up|comedia|opera|concerto|circo|museu|museus|exposicao|parque de diversao|parque de diversoes|parque aquatico|zoologico|balada|barzinho|rodizio|passeio|role|festival|estadio|jogo de futebol|partida de futebol|jogo de beisebol|beisebol|baseball|jogo de basquete|jogo de volei|boliche|pista de patinacao|patinacao|patinacao no gelo|rinque|kart|paintball|airsoft|tiro esportivo|stand de tiro|clube de tiro|laser tag|fliperama|escape room|karaoke|trilha|evento|eventos)\b/; // 2.3.4.7 (JF): beisebol, boliche, patinação; 2.3.4.8: airsoft, tiro esportivo
 // 2.3.4.5 (JF, 17/11: "preço de notebook, celular, memória RAM… tem que estar ligado à IA"): tecnologia
@@ -1542,6 +1552,43 @@ function bancoDaPesquisa(t) {
   return achou ? achou[1] : null;
 }
 
+// 3.1.0.1 (JF, 17/12: "pode liberar a IA pra pesquisar quanto está a passagem… só ônibus e trem… entre cidades, entre
+// bairros; sair do Espírito Santo pro Rio entra na mesma categoria do avião, leitura com calma"). O balanceamento:
+// tarifa da cidade ou da região (ônibus urbano, metrô, BRT, VLT, trem urbano, barca) é pesquisa MÉDIA, direto pra IA;
+// passagem de rodoviária (outro estado, capital pra capital) é PESADA, com as perguntas antes, igual à do avião;
+// "de X pra Y" sem dizer qual dos dois ele pergunta (sem IA, sem gastar nada).
+const MEIO_TERRESTRE = /\b(onibus|busao|buzao|metro|trem|trens|brt|vlt|barca|catamara|aquaviario|transcol|rodoviaria|interestadual|intermunicipal|leito|semi ?leito|buser|clickbus)\b/;
+// o nome que aparece na fala (o texto chega sem acento)
+const NOME_LUGAR = { rio: 'Rio', sp: 'São Paulo', 'sao paulo': 'São Paulo', bh: 'BH', vitoria: 'Vitória', 'florianopolis': 'Florianópolis', goiania: 'Goiânia', brasilia: 'Brasília', cuiaba: 'Cuiabá', 'joao pessoa': 'João Pessoa', maceio: 'Maceió', 'sao luis': 'São Luís', belem: 'Belém', macapa: 'Macapá', niteroi: 'Niterói', cariacica: 'Cariacica', 'sao goncalo': 'São Gonçalo', guarapari: 'Guarapari' };
+const CAPITAIS = ['rio', 'sao paulo', 'sp', 'belo horizonte', 'bh', 'vitoria', 'salvador', 'curitiba', 'florianopolis', 'floripa', 'porto alegre', 'poa', 'brasilia', 'goiania', 'recife', 'fortaleza', 'campo grande', 'cuiaba', 'natal', 'joao pessoa', 'maceio', 'aracaju', 'teresina', 'sao luis', 'belem', 'manaus', 'palmas', 'porto velho', 'macapa', 'boa vista', 'rio branco'];
+const ESTADOS = /\b(espirito santo|minas( gerais)?|bahia|parana|santa catarina|rio grande do (sul|norte)|goias|pernambuco|ceara|paraiba|alagoas|sergipe|piaui|maranhao|para|amazonas|tocantins|mato grosso( do sul)?|outro estado|fora do estado|interior de \w+)\b/;
+export function acharPassagemTerrestre(tl) {
+  const t = tl.replace(/[?!.,;]/g, ' ').replace(/\brio de janeiro\b/g, 'rio').replace(/\bsao paulo capital\b/g, 'sao paulo').replace(/\s+/g, ' ').trim();
+  if (!MEIO_TERRESTRE.test(t)) return null;
+  if (!/\b(quanto|preco|precos|valor|valores|tarifa|tarifas|custa|custando|pesquis\w*|busca|procura)\b/.test(t)) return null;
+  // "tarifa do ônibus 5" é gasto: com número, só vira pesquisa se perguntar (quanto, pesquisa)
+  if (/\d/.test(t) && !/\b(quanto|pesquis\w*|busca|procura)\b/.test(t)) return null;
+  // avião é o plano de viagem; cartão, saldo, recarga e gasto já anotado são de outras conversas
+  if (/\b(aviao|voo|voos|aereo|aerea|cartao|saldo|recarg\w*|carreg\w*|credito|tenho|gastei|gasto|gastos|gastando|paguei|peguei|anota|anotar|lanca|lancar|uber|99)\b/.test(t)) return null;
+  const meio = (t.match(/\b(metro|trem|trens|brt|vlt|barca|catamara|aquaviario)\b/) || [])[1] || 'onibus';
+  const rotaM = t.match(/\bd[eo] ((?:(?!\bd[eoa]\b)[a-z ])+?) (?:pra|pro|para|ate|a) ((?:(?!\b(?:hoje|agora|amanha|ida|e volta|no|na|em|de|do|da|saindo|indo)\b)[a-z ])+)/);
+  const limpa = s => s.replace(/\b(onibus|busao|buzao|metro|trem|trens|brt|vlt|barca|passagem|tarifa|cidade de|leito|semi ?leito|executivo|convencional|a|o)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  const rota = rotaM && limpa(rotaM[1]) && limpa(rotaM[2]) ? { de: limpa(rotaM[1]), pra: limpa(rotaM[2]) } : null;
+  const ehCapital = s => CAPITAIS.includes(s);
+  const longa = /\b(rodoviaria|interestadual|leito|semi ?leito|executivo|buser|clickbus|viacao|viagem|viajar|ida e volta|trem da vale|vitoria (a|-) minas|estrada de ferro)\b/.test(t)
+    || ESTADOS.test(t) || (rota && ehCapital(rota.de) && ehCapital(rota.pra) && rota.de !== rota.pra);
+  const local = /\b(metro|brt|vlt|transcol|bilhete unico|urbano|urbana|bairro|bairros|centro|circular|integracao|municipal|intermunicipal|metropolitan\w*|na cidade|da cidade|da regiao|grande (vitoria|sp|sao paulo|rio|bh|recife|porto alegre|curitiba|salvador)|barca|catamara|aquaviario)\b/.test(t);
+  const lugarM = t.match(/\b(?:em|no|na|de|do|da)\s+((?:(?!\b(?:onibus|metro|trem|brt|vlt|barca|hoje|agora)\b)[a-z ]){2,25})$/);
+  const lugar = lugarM ? limpa(lugarM[1]) || null : null;
+  const modo = longa ? 'longa' : local || !rota ? 'local' : 'qual';
+  const bonito = x => (x ? NOME_LUGAR[x] || x.replace(/\b[a-z]/g, l => l.toUpperCase()).replace(/\b(De|Do|Da|Dos|Das)\b/g, w => w.toLowerCase()) : x);
+  // Transcol é o ônibus da Grande Vitória: já diz o lugar
+  return { modo, meio, rota: rota && { de: bonito(rota.de), pra: bonito(rota.pra) }, lugar: bonito(lugar) || (/\btranscol\b/.test(t) ? 'Grande Vitória' : null) };
+}
+// "de Rio" → "do Rio", "pra Rio" → "pro Rio", "em Rio" → "no Rio"
+function preposicaoDoRio(s) {
+  return s.replace(/\bde Rio\b/g, 'do Rio').replace(/\bpra Rio\b/g, 'pro Rio').replace(/\bem Rio\b/g, 'no Rio').replace(/\bem Grande\b/g, 'na Grande');
+}
 export function entender(texto, opcoes = {}) {
   const pts = intencaoDosPontos(texto);
   if (pts) return { valor: null, categoria: null, ...pts };
@@ -1563,6 +1610,17 @@ export function entender(texto, opcoes = {}) {
     return { valor: null, categoria: null, intent: 'conferir_saldos', t: texto };
   }
   if (/\b(como|onde|quero|preciso)\b.*\b(export\w*|baix\w*|salv\w*|guard\w*)\b.*\b(meus dados|tudo|backup|copia de seguranca)\b/.test(tl)) return { valor: null, categoria: null, intent: 'backup_como', t: texto };
+  const passagem = acharPassagemTerrestre(tl); // 3.1.0.1 (JF, 17/12): passagem de ônibus, metrô e trem
+  if (passagem && passagem.modo === 'longa') {
+    // de rodoviária: a mesma pesquisa pesada do avião, com as perguntas antes (o que já veio no pedido não é perguntado)
+    const respostas = {};
+    if (passagem.rota) { respostas.origem = passagem.rota.de; respostas.destino = passagem.rota.pra; }
+    const orc = tl.match(/\b(orcamento|ate|teto|no maximo|maximo)\b[^0-9]{0,15}(\d[\d.,]*)/);
+    const orcamento = orc ? Math.round(Number(orc[2].replace(/\./g, '').replace(',', '.')) * 100) : undefined;
+    const item = preposicaoDoRio(`passagem de ${passagem.meio === 'onibus' ? 'ônibus' : passagem.meio}${passagem.rota ? ` de ${passagem.rota.de} pra ${passagem.rota.pra}` : ''}`);
+    return { valor: null, categoria: null, intent: 'pesquisa_compra', tipo: 'rodoviaria', venda: false, pedida: true, comprarPorMim: false, pessoal: false, viagem: false, item, direto: false, respostas, orcamento: orcamento > 0 ? orcamento : undefined, t: texto };
+  }
+  if (passagem) return { valor: null, categoria: null, intent: 'passagem_terrestre', ...passagem, t: texto };
   // 2.8.7 (JF, 10/12: "ele tem que aprender a ler as notificações"): o texto da notificação do banco colado no Chat vira
   // a proposta do gasto (valor, data, cartão e a loja limpa). Recusada fica com a regra da compra recusada (3.3.0).
   // 3.0.8 (JF, 17/12): o código Pix copia e cola colado no Chat (antes caía em "não entendi")
@@ -4056,6 +4114,25 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       if (nova === ult.date) return { fato: `O gasto "${nome}" (${formatBRL(ult.amountCents)}) já está no dia ${dm(nova)}.`, cru: true, sugestoes: [] };
       return { fato: `Mudar a data de "${nome}" (${formatBRL(ult.amountCents)}) de ${dm(ult.date)} pra ${dm(nova)}?`, cru: true, sugestoes: [],
         acao: { tipo: 'editar_data', expenseId: ult.id, date: nova } };
+    }
+    case 'passagem_terrestre': { // 3.1.0.1 (JF, 17/12): tarifa de ônibus, metrô e trem da cidade ou da região
+      const { modo, meio, rota, lugar } = intencao;
+      const nomeMeio = { onibus: 'ônibus', metro: 'metrô', trem: 'trem', trens: 'trem', brt: 'BRT', vlt: 'VLT', barca: 'barca', catamara: 'barca', aquaviario: 'aquaviário' }[meio] || 'ônibus';
+      if (modo === 'qual') {
+        // sem IA: só pergunta se é o ônibus da região (média) ou de rodoviária (pesada); o chip já leva a frase certa
+        return { fato: `${preposicaoDoRio(`de ${rota.de} pra ${rota.pra}`).replace(/^d/, 'D')}: é ${nomeMeio} da região (tarifa do dia a dia) ou de viagem, da rodoviária?`, cru: true, assunto: 'passagem',
+          sugestoes: [`Quanto tá o ${nomeMeio} da região de ${rota.de} pra ${rota.pra}?`, `Quanto tá o ${nomeMeio} de viagem de ${rota.de} pra ${rota.pra}?`] };
+      }
+      if (!rota && !lugar) {
+        return { fato: `Te digo quanto tá a tarifa do ${nomeMeio}! Só me fala onde: tipo "quanto tá o ${nomeMeio} em Vitória?" ou "de Vila Velha pra Serra".`, cru: true, assunto: 'passagem',
+          sugestoes: [`Quanto tá o ${nomeMeio} em Vitória?`] };
+      }
+      const onde = preposicaoDoRio(rota ? `de ${rota.de} pra ${rota.pra}` : `em ${lugar}`);
+      const oMeio = `${/^(barca)$/.test(meio) ? 'a' : 'o'} ${nomeMeio}`;
+      const perguntaIA = `Tarifa de transporte público (${nomeMeio}) ${onde}, no Brasil. Pedido da pessoa: "${intencao.t}". Responda CURTO (2 ou 3 frases): o valor da tarifa hoje, com a fonte (prefeitura, governo do estado ou empresa) e o mês; diga se tem integração, tarifa diferente no cartão ou meia (estudante, idoso). Se não tiver certeza do valor exato, diga a faixa e onde conferir. Só tarifa urbana ou metropolitana: não pesquise rodoviária nem avião.`;
+      return { fato: `Bora! Vou ver quanto tá ${oMeio} ${onde}.`, cru: true, perguntaIA: perguntaIA.slice(0, 600), modoIA: 'pesquisa', pesada: false, assunto: 'passagem',
+        caminho: 'Pra conferir a tarifa: o site ou o app da empresa de ônibus ou do metrô da sua cidade (ou da prefeitura) mostra o valor de hoje; o Moovit e o Google Maps também costumam mostrar o preço da linha.',
+        sugestoes: ['Quanto gastei com transporte?'] };
     }
     case 'conferir_saldos': { // 3.0.9.2
       const l = listaDeSaldos({ accounts, expenses, incomes, transferencias: dados.transferencias || [] });
