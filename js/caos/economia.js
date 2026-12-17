@@ -205,7 +205,7 @@ export function dicaDaCompra({ texto, accountId = null, expenses = [], accounts 
     }
   }
   const rede = redeDoTexto(texto);
-  if (!rede) return null;
+  if (!rede) return dicaDaMeia(texto, expenses, data, excluirId);
   // 3.2.6: anotou a mensalidade do clube, ou já paga o clube: não oferece o clube que a pessoa já tem
   if (rede.clubeRe && (rede.clubeRe.test(norm(texto)) || expenses.some(e => e.id !== excluirId && rede.clubeRe.test(norm(e.note))))) return null;
   const mes = String(data || '').slice(0, 7);
@@ -213,6 +213,22 @@ export function dicaDaCompra({ texto, accountId = null, expenses = [], accounts 
   const doCartao = c => c.tipo === 'cartao' && c.bank === rede.cartao;
   return dicaDaRede(rede, { jaTem: accounts.some(doCartao), pagouComEle: accounts.some(c => c.id === accountId && doCartao(c)), seed,
     uso: rede.pago ? usoDaRede(rede, expenses, String(data).length === 10 ? data : `${mes}-28`) : null });
+}
+
+// 4.0.2 (JF, 17/12: "ei, você tem carteirinha de estudante?… doador, mais de 60, pessoa com deficiência paga meia"):
+// no 1º ingresso ou na 1ª passagem de ônibus do mês, um lembrete de quem paga menos (uma vez por mês de cada)
+const INGRESSO = /\b(cinema|cinemark|cinepolis|kinoplex|uci|moviecom|teatro|show|ingressos?|sympla|eventim|ticket ?master|parque|beto carrero|hopi hari|beach park|zoologico|aquario|museu|estadio|jogo d[oa])\b/;
+const PASSAGEM = /\b(onibus|busao|passagem|transcol|metro|brt|vlt|trem|barca|recarga do (cartao|bilhete)|cartao gv|bilhete unico|riocard|jae)\b/;
+export const INICIO_DICA_MEIA = 'Ei, fica a dica: estud';
+export function dicaDaMeia(texto, expenses = [], data, excluirId = null) {
+  const t = norm(texto);
+  const tipo = INGRESSO.test(t) ? INGRESSO : PASSAGEM.test(t) && !/\b(uber|99|taxi|rodoviaria|viagem)\b/.test(t) ? PASSAGEM : null;
+  if (!tipo || !data) return null;
+  const mes = String(data).slice(0, 7);
+  if (expenses.some(e => e.id !== excluirId && String(e.date).slice(0, 7) === mes && tipo.test(norm(e.note)))) return null;
+  return tipo === INGRESSO
+    ? 'Ei, fica a dica: estudante com carteirinha (e quem tem 60+, pessoa com deficiência e jovem de baixa renda com ID Jovem) paga meia-entrada. Em alguns estados, doador de sangue e professor também. Leve o documento!'
+    : 'Ei, fica a dica: estudante costuma ter meia passagem ou passe escolar (com cadastro na escola ou na empresa de ônibus), e quem tem 65+ anda de graça no ônibus da cidade. Se tiver direito, vale correr atrás!';
 }
 
 /**

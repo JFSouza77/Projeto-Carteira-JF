@@ -26,7 +26,7 @@ import { lerNotificacao, notaDaLoja, categoriaDaMarca, lerPixCopiaECola, marcaDo
 import { lerAtalho, responderAtalho } from './atalhos.js'; // 2.8.7: atalhos do Chat (jeito C6 Assistant)
 import { ehInvestimentoFeito, lerInvestimento, descreverInvestimento, rendeMesEstimado } from './investimento.js'; // 2.8.5
 import { CRIPTOS, criptoDoTexto, criptoPorSimbolo, textoQuantidade, textoVar } from '../criptomoedas.js'; // 2.9.0
-import { dicaDaCompra, textoCartaoDaLoja, textoClubeDoApp, redeDoTexto, usoDaRede, resumoClubes, assuntoDaDica, propostaDeAssinatura } from './economia.js';
+import { dicaDaCompra, textoCartaoDaLoja, textoClubeDoApp, redeDoTexto, usoDaRede, resumoClubes, assuntoDaDica, propostaDeAssinatura, INICIO_DICA_MEIA } from './economia.js';
 
 const GLOSSARIO_POR_TERMO = new Map(GLOSSARIO.map(g => [g.termo, g]));
 import { textoTendencia, quandoFoi, mercadoVelho, MOEDAS } from '../mercado.js';
@@ -1112,7 +1112,7 @@ export const CAMINHO_PLANO = Object.freeze({
   viagem: 'O caminho das pedras pro resto da viagem: hospedagem no Booking ou no Airbnb, filtrando a região e o preço, com nota acima de 8 e cancelamento grátis; some comida, transporte no destino e seguro viagem (e o câmbio, se for pra fora). Pra passagem, compare o site das companhias (Azul, Gol, Latam) com um buscador (Google Voos, Decolar), conferindo bagagem e taxas. Achou os valores? Me fala que eu vejo se cabe no mês.',
   produto: 'Compare em 2 ou 3 lojas (Mercado Livre, Amazon, Magalu) ou num comparador (Buscapé, Zoom). Confira frete, prazo, garantia, parcelamento e a reputação do vendedor.',
   // 3.1.0.1 (JF, 17/12): passagem de ônibus ou trem de viagem
-  rodoviaria: 'Pra passagem de rodoviária: compare num buscador (ClickBus, Quero Passagem, Guichê Virtual) e no site da própria viação; a Buser também faz muitos trechos. Comprando com antecedência e fora de feriado sai mais barato; confira o tipo de poltrona (convencional, executivo, leito), a bagagem e a taxa de embarque. Trem de passageiros é raro no Brasil: o da Vale (Vitória a Minas) vende no site da Vale.',
+  rodoviaria: 'Pra passagem de rodoviária: compare num buscador (ClickBus, Quero Passagem, Guichê Virtual) e no site da própria viação; a Buser também faz muitos trechos. Comprando com antecedência e fora de feriado sai mais barato; confira o tipo de poltrona (convencional, executivo, leito), a bagagem e a taxa de embarque. Trem de passageiros é raro no Brasil: o da Vale (Vitória a Minas) vende no site da Vale. Quem tem 60+ e renda até 2 salários mínimos, e jovem de baixa renda com ID Jovem, tem vaga grátis ou com 50% entre estados: peça na rodoviária com antecedência.',
   ram: 'Pra memória: confira na placa-mãe (site do fabricante) o tipo (DDR3, DDR4 ou DDR5), a frequência máxima e quantos pentes cabem; notebook usa SO-DIMM. Dois pentes iguais (dual channel) rendem mais que um grande. Compare em 2 ou 3 lojas (Kabum, Pichau, Terabyte, Amazon) ou no Buscapé e no Zoom, e fique de olho no frete.',
   peca: 'Pra peça de PC: confira a compatibilidade antes (soquete do processador, tipo de memória, espaço no gabinete e a fonte em watts pra placa de vídeo). Sites como o PCPartPicker ajudam a checar. Compare em 2 ou 3 lojas (Kabum, Pichau, Terabyte, Amazon) e no Buscapé, e veja garantia e frete.',
   veiculo: 'Pra carro ou moto: o preço de referência é a Tabela FIPE (site da FIPE ou o app). Usado bom costuma sair perto dela; muito abaixo, desconfie. Some o custo de manter: IPVA, seguro (peça cotação antes de fechar), licenciamento, revisão e combustível. Usado: faça a vistoria cautelar e consulte multas e débitos no Detran. Financiado: compare o CET (o custo total), não só a parcela, e veja se não passa de uns 30% do que entra.',
@@ -1613,6 +1613,26 @@ export function entender(texto, opcoes = {}) {
     return { valor: null, categoria: null, intent: 'conferir_saldos', t: texto };
   }
   if (/\b(como|onde|quero|preciso)\b.*\b(export\w*|baix\w*|salv\w*|guard\w*)\b.*\b(meus dados|tudo|backup|copia de seguranca)\b/.test(tl)) return { valor: null, categoria: null, intent: 'backup_como', t: texto };
+  // 4.0.2 (JF, 17/12: "estudante, doador de sangue, mais de 60, pessoa com deficiência, gestante… paga meia"): quem
+  // paga meia ou anda de graça. "meia" sozinha é roupa: só vale junto de quem tem direito ou de "entrada/passagem/direito".
+  {
+    const quem = tl.match(/\b(estudantes?|carteirinha|doador(es|a)? de (sangue|orgaos?|medula)|doador(es|a)?|gestantes?|gravidas?|idos[oa]s?|terceira idade|60 anos|65 anos|aposentad[oa]s?|deficien\w*|pcd|cadeirante|autista|professor(es|a)?|jovem|jovens|id jovem)\b/);
+    const meia = /\b(meia entrada|meia passagem|meia(?= (no|na|do|da|em|pra|pro)\b)|pagar? meia|pago meia|paga meia|direito a meia|tem meia|desconto|gratuidade|de graca|gratis|paga(r)? menos|nao paga|paga passagem|pagam passagem)\b/.test(tl);
+    if (meia && (quem || /\b(quem|direito|como funciona)\b/.test(tl)) && !/\b(gastei|paguei|comprei)\b.*\d/.test(tl)) {
+      const q = quem ? quem[1] : '';
+      const transporte = /\b(onibus|passagem|metro|trem|brt|transporte|viagem|viajar|rodoviaria)\b/.test(tl);
+      if (/^doador/.test(q)) return { valor: null, categoria: null, intent: 'meia_direito', caso: 'doador', t: texto };
+      if (/^(gestante|gravida)/.test(q)) return { valor: null, categoria: null, intent: 'meia_direito', caso: 'gestante', t: texto };
+      if (/^professor/.test(q)) return { valor: null, categoria: null, intent: 'meia_direito', caso: 'professor', t: texto };
+      const chave = /^(idos|terceira|60|65|aposentad)/.test(q) ? (transporte ? 'gratuidade do idoso' : 'meia entrada')
+        : /^(deficien|pcd|cadeirante|autista)/.test(q) ? (transporte ? 'passe livre interestadual' : 'meia entrada')
+        : /jovem/.test(q) ? 'id jovem'
+        : /^(estudante|carteirinha)/.test(q) && transporte ? 'passe escolar'
+        : 'meia entrada';
+      return { valor: null, categoria: null, intent: 'glossario', termo: acharTermo(chave), quem: null, comMais: true, t: texto };
+    }
+  }
+  if (/\b(como|onde)\b.*\b(tiro|tirar|faco|fazer|consigo|emito|emitir|peco|pedir)\b.*\b(carteirinha|carteira) (de |do )?(estudante|estudantil)\b/.test(tl)) return { valor: null, categoria: null, intent: 'glossario', termo: acharTermo('carteirinha de estudante'), quem: null, comMais: true, t: texto };
   // 4.0.1 (JF, 17/12): "tô gastando muito com Uber" → os números dele, a categoria mais barata, o ônibus e o app da cidade
   if (/\b(uber|99|indrive|in drive|app de corrida|corridas?( de app)?|taxi)\b/.test(tl) && !/\b(gastei|paguei|peguei)\b.*\d/.test(tl)
     && /\b(gast\w* (muito|demais|bastante|horrores)|(muito|demais) caro|ta caro|caro demais|economiz\w*|gastar menos|reduzir|diminuir|baratear|mais barato)\b/.test(tl)
@@ -3727,7 +3747,7 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
           dados.espaco === 'empresa' && COISA_PESSOAL.test(intencao.t) ? 'Isso parece gasto seu, não da empresa. Se foi pessoal, anote no espaço Pessoal; se a empresa pagou pra você, o certo é pró-labore.' : null,
           ...cuidados.textos].filter(Boolean).join(' ') || null,
         // 3.4.0 (JF, 08/12): dica de posto é do Frentista (assunto combustivel), passa na frente do resto
-        avatar: (dicaLojaChat && assuntoDaDica(intencao.t) !== 'plano_economizar' ? assuntoDaDica(intencao.t) : null) || cuidados.assunto || (FAZ_TUDO.test(intencao.t) ? 'faz_tudo' : null) || (dicaLojaChat ? 'plano_economizar' : null),
+        avatar: (dicaLojaChat && assuntoDaDica(intencao.t) !== 'plano_economizar' ? assuntoDaDica(intencao.t) : null) || cuidados.assunto || (FAZ_TUDO.test(intencao.t) ? 'faz_tudo' : null) || (dicaLojaChat && !dicaLojaChat.startsWith(INICIO_DICA_MEIA) ? 'plano_economizar' : null), // 4.0.2: a dica da meia não troca o avatar (cinema continua cinéfilo)
         vars: { valor: formatBRL(intencao.valor), categoria: cat?.name ?? 'Outros' },
         acao: { tipo: 'registrar_gasto', ...(TROCA_OLEO.test(intencao.t) ? (lerKm(intencao.t) ? { carroOleo: { km: lerKm(intencao.t) } } : { pedirKmOleo: true }) : {}), amountCents: intencao.valor, categoryId: (planoFeito?.categoryId && !intencao.categoria ? planoFeito.categoryId : cat?.id) ?? 'outros', date: dataDoTexto(intencao.t, today), ...(planoFeito?.fonte === 'plano' ? { planoId: planoFeito.id } : {}),
           // 3.0.9.2: passagem que sai do cartão de transporte leva o nome da viagem ("Metrô"), não o do cartão ("Jae")
@@ -4121,6 +4141,15 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       if (nova === ult.date) return { fato: `O gasto "${nome}" (${formatBRL(ult.amountCents)}) já está no dia ${dm(nova)}.`, cru: true, sugestoes: [] };
       return { fato: `Mudar a data de "${nome}" (${formatBRL(ult.amountCents)}) de ${dm(ult.date)} pra ${dm(nova)}?`, cru: true, sugestoes: [],
         acao: { tipo: 'editar_data', expenseId: ult.id, date: nova } };
+    }
+    case 'meia_direito': { // 4.0.2 (JF, 17/12): os casos que dependem de lei do estado ou da cidade
+      const txt = {
+        doador: 'Doador de sangue (ou de medula) paga meia em alguns estados e cidades, por lei local: não é lei do país todo. Onde vale, costuma pedir o comprovante de doação recente do hemocentro. Confira no Procon do seu estado antes de comprar.',
+        gestante: 'Gestante tem atendimento e fila preferencial em todo lugar, mas meia-entrada não está na lei do país: só se uma lei do seu estado ou cidade der. No ônibus, ela tem o assento preferencial; desconto na passagem, só onde a lei local prevê. Vale perguntar no Procon.',
+        professor: 'Professor paga meia em alguns estados e cidades (geralmente o da rede pública), por lei local: não é lei do país todo. Confira no Procon do seu estado e leve o comprovante (contracheque ou carteira funcional).',
+      }[intencao.caso];
+      return { fato: `${txt} Pela lei do país, têm meia: estudante com carteirinha, pessoa com deficiência, jovem de baixa renda com ID Jovem e quem tem 60 anos ou mais.`, cru: true, assunto: 'glossario',
+        sugestoes: ['Quem paga meia?', 'O que é ID Jovem?'] };
     }
     case 'corridas_demais': // 4.0.1 (JF, 17/12)
       return { fato: dicaDasCorridas(dados, today, intencao.t), cru: true, assunto: 'corridas', sugestoes: ['Quanto gastei com Uber?', 'Quanto tá o ônibus em Vitória?'] };

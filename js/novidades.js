@@ -7,6 +7,22 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    // 3.1.1 (JF, 17/12: "o filho do motorista do Uber paga meia no ônibus com o cartão de estudante… cinema, parque")
+    v: '3.1.1 Alfa',
+    data: '17/12/2026',
+    nome: 'Meia-entrada',
+    t: 'Estudante, 60+, pessoa com deficiência e jovem de baixa renda pagam menos: o C.A.O.S. lembra e explica.',
+    itens: [
+      '🎟️ Quem paga meia: pergunte no 💬 Chat. Estudante, 60+, pessoa com deficiência e ID Jovem.',
+      '🎓 Lembrete da carteirinha: no 1º ingresso ou passagem de ônibus do mês, eu lembro da meia.',
+      '🧓 Idoso e ID Jovem na viagem: vaga grátis ou 50% entre estados. Pergunte "idoso paga passagem?".',
+      '🩸 Doador, gestante e professor: digo o que vale no país todo e o que depende do seu estado.',
+    ],
+    qol: [
+      '📚 Glossário maior: 5 termos novos (meia-entrada, carteirinha, ID Jovem, idoso, Passe Livre).',
+    ],
+  },
+  {
     // 3.1.0 (JF, 17/12: "senta o pau e faz tudo": metrô e trem, glossário do transporte, Pix de série, cofrinhos e saldos)
     v: '3.1.0 Alfa',
     ate: '3.1.0.2', // 3.1.0.2 (JF, 17/12): dica das corridas de app e o ",99" dos centavos; 3.1.0.1: preço da passagem de ônibus, metrô e trem
