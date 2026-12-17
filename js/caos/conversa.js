@@ -19,7 +19,7 @@ import { lerComparacaoPreco, textoComparacaoPreco } from './precos.js';
 import { nomeImproprio, AVISO_NOME_IMPROPRIO } from './nome.js';
 import { comentarioDaRotina, textoRotinas } from './rotinas.js'; // 3.2.8
 import { ehRecusa, fatoDaRecusa } from './recusa.js'; // 3.3.0: compra recusada
-import { lerNotificacao, notaDaLoja, categoriaDaMarca } from './notificacao.js'; // 2.8.7: notificação do banco
+import { lerNotificacao, notaDaLoja, categoriaDaMarca, lerPixCopiaECola } from './notificacao.js'; // 2.8.7: notificação do banco; 3.0.8: código Pix
 import { lerAtalho, responderAtalho } from './atalhos.js'; // 2.8.7: atalhos do Chat (jeito C6 Assistant)
 import { ehInvestimentoFeito, lerInvestimento, descreverInvestimento, rendeMesEstimado } from './investimento.js'; // 2.8.5
 import { CRIPTOS, criptoDoTexto, criptoPorSimbolo, textoQuantidade, textoVar } from '../criptomoedas.js'; // 2.9.0
@@ -1539,6 +1539,9 @@ export function entender(texto, opcoes = {}) {
   }
   // 2.8.7 (JF, 10/12: "ele tem que aprender a ler as notificações"): o texto da notificação do banco colado no Chat vira
   // a proposta do gasto (valor, data, cartão e a loja limpa). Recusada fica com a regra da compra recusada (3.3.0).
+  // 3.0.8 (JF, 17/12): o código Pix copia e cola colado no Chat (antes caía em "não entendi")
+  const pixCod = lerPixCopiaECola(texto);
+  if (pixCod) return { valor: pixCod.valorCents, categoria: null, intent: 'pix_codigo', pixCod, t: texto };
   const notif = lerNotificacao(texto, opcoes.today);
   if (notif && !notif.recusada) return { valor: notif.valorCents, categoria: null, intent: 'notificacao', notif, t: texto };
   // 2.8.8: "arruma as assinaturas" move o que estava na casa errada da família (com Confirmar)
@@ -2079,7 +2082,7 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
     if (/\b(vou receber|vou ganhar|vai cair|vai entrar|tenho (a|pra|para) receber|vao me pagar|vai me pagar|vou ser pago)\b/.test(t)) return { ...r, intent: 'registrar_entrada', prevista: true };
     // 2.9.9.8: "depositei um cheque de 100" é dinheiro entrando (quem paga com cheque é quem gasta)
     if (/\b(recebi|recebo|ganhei|ganho|entrou|caiu|recebemos|me pagaram)\b|\bdepositei (um |o |uns |os )?cheques?\b|\bcompensou o cheque\b/.test(t)) return { ...r, intent: 'registrar_entrada' };
-    if (/\b(gastei|paguei|comprei|torrei|saiu|pedi|abasteci|gasto de|gastamos|passei|deixei|foram|foi|consertei|arrumei|troquei|mandei arrumar|mandei consertar|almocei|jantei|lanchei|estacionei)\b/.test(t)) return { ...r, intent: 'registrar_gasto' }; // 2.3.6.17: conserto também é gasto; 3.8.8 (JF, 15/12): "almocei 45 no Divino Fogão do Shopping Vitória" (frase longa) também
+    if (/\b(gastei|paguei|comprei|torrei|saiu|pedi|abasteci|gasto de|gastamos|passei|deixei|foram|foi|consertei|arrumei|troquei|mandei arrumar|mandei consertar|almocei|jantei|lanchei|estacionei|assinei|renovei|contratei)\b/.test(t)) return { ...r, intent: 'registrar_gasto' }; // 2.3.6.17: conserto também é gasto; 3.0.8 (JF, 17/12): "assinei o game pass ultimate 76,90" também; 3.8.8 (JF, 15/12): "almocei 45 no Divino Fogão do Shopping Vitória" (frase longa) também
     // 2.3.0.1 (JF): "joguei 10 no bolão da mega", "fiz uma fezinha de 20 na quina" (aposta é gasto, em Lazer)
     if (LOTERIA.test(t) && /\b(joguei|apostei|jogamos|apostamos|fiz|fizemos|entrei)\b/.test(t)) return { ...r, intent: 'registrar_gasto' };
     // 2.3.4 (JF): "apostei 50 na bet", "perdi 100 no tigrinho", "depositei 30 na betano" (gasto em Apostas)
@@ -3718,6 +3721,8 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       const partes = [
         `Li a notificação: ${formatBRL(n.valorCents)} em ${nome}${onde ? ` (${onde})` : ''}, dia ${Number(data.slice(8, 10))}/${Number(data.slice(5, 7))}${n.hora ? ` às ${n.hora}` : ''}${n.forma === 'credito' ? `, no crédito${n.final ? ` (final ${n.final})` : ''}` : n.forma === 'debito' ? ', no débito' : n.forma === 'pix' ? ', no Pix' : ''}.`,
         `Vai em ${cat?.name || 'Outros'}${conta ? `, no ${accountLabel(conta)}` : ''}.`,
+        // 3.0.8 (JF, 17/12): Pix Automático cobra sozinho; vale virar compromisso pra entrar na previsão
+        n.automatico ? `É Pix Automático: cobra sozinho${n.frequencia ? ` (${n.frequencia})` : ''}. Pra eu contar na previsão, cadastra em 📅 Mês → Compromissos${n.frequencia === 'semanal' ? ' com "Toda semana"' : ''}; pra cancelar, é na área Pix Automático do banco.` : '',
         n.loja.internacional ? 'Compra lá fora: o banco costuma lançar o IOF (3,5%) separado, na fatura. Quando aparecer, me manda que eu anoto também.' : '',
         jaTem ? `Ah: já tem um gasto de ${formatBRL(n.valorCents)} nesse dia (${jaTem.note || 'sem descrição'}). Se for o mesmo, não confirma.` : '',
         // 2.9.9.8.1 (JF, 14/12: assinatura do meio do mês que ele sempre esquece)
@@ -3728,6 +3733,22 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       return { fato: partes.filter(Boolean).join(' '), cru: true, sugestoes: [],
         acao: { tipo: 'registrar_gasto', amountCents: n.valorCents, categoryId: catId, date: data, note: notaDaLoja(n.loja) || nome,
           forma: n.forma === 'pix' ? 'pix' : n.forma || null, accountId: conta?.id || null, parcelas: n.parcelas || 1 } }; // a notificação já diz se foi parcelado
+    }
+    case 'pix_codigo': { // 3.0.8 (JF, 17/12): código Pix copia e cola → quem recebe, valor e se cobra sozinho
+      const p = intencao.pixCod;
+      const nome = p.nome || 'Pix';
+      const quem = `${nome}${p.cidade ? ` (${p.cidade})` : ''}`;
+      const ebanx = /ebanx/i.test(nome) ? ' A Ebanx só passa o dinheiro: ela recebe em nome de apps e lojas (muitas de fora). O nome de quem cobra de verdade aparece no app onde você gerou o código.' : '';
+      const auto = p.automatico ? ' É Pix Automático: depois que você autoriza, ele cobra sozinho (toda semana, todo mês…). Dá pra ver e cancelar na área Pix Automático do seu banco. Se for cobrança fixa, cadastra em 📅 Mês → Compromissos que eu te lembro antes.' : '';
+      if (!p.valorCents) {
+        return { fato: `Li o código Pix: é pra ${quem}. O código não traz o valor (quem define é o app na hora de pagar).${ebanx}${auto} Depois de pagar, me diz o valor, tipo "paguei 25,90 de pix pra ${nome}", que eu anoto.`, cru: true, sugestoes: [] };
+      }
+      const daMarca = categoriaDaMarca(nome);
+      const peloNome = categoriaPeloNome(nome, categories);
+      const cid = (daMarca && categories.some(c => c.id === daMarca) ? daMarca : null) || peloNome?.id || (typeof peloNome === 'string' ? peloNome : null) || 'outros';
+      const cat = categories.find(c => c.id === cid);
+      return { fato: `Li o código Pix: ${formatBRL(p.valorCents)} pra ${quem}.${ebanx}${auto} Vai em ${cat?.name || 'Outros'}, no Pix. Se já pagou, confirma aí embaixo.`, cru: true, sugestoes: [],
+        acao: { tipo: 'registrar_gasto', amountCents: p.valorCents, categoryId: cid, date: today, note: nome, forma: 'pix', accountId: null, parcelas: 1 } };
     }
     case 'investimento_feito': {
       // 2.8.5 (JF, 09/12): entende o investimento (banco, valor, rendimento, vencimento, liquidez, taxa) e propõe anotar

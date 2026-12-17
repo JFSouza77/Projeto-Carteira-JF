@@ -297,6 +297,11 @@ export function avisoDoPagamento(r) {
 const SUFIXO_EMPRESA = /\s*[-,]?\s*\b(ltda|s\/?\.?a\.?|eireli|epp|me)\.?\s*$/i;
 export function nomeDaRazaoSocial(nome) {
   let n = String(nome || '').trim();
+  // 3.0.8 (JF, 17/12, Pix pelo Mercado Pago pra um MEI): "12.345.678 NOME DA PESSOA" → o número da frente é o CNPJ
+  if (/^\d{2}\.\d{3}\.\d{3}\s+\S/.test(n)) {
+    n = n.replace(/^\d{2}\.\d{3}\.\d{3}\s+/, '');
+    if (!SUFIXO_EMPRESA.test(n)) return n === n.toUpperCase() ? n.toLowerCase().replace(/(^|\s)(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Da|Do|Das|Dos|E)(?= )/g, w => w.toLowerCase()) : n;
+  }
   if (!SUFIXO_EMPRESA.test(n)) return n;
   n = n.replace(SUFIXO_EMPRESA, '')
     .replace(/\s+(do brasil|brasil|tecnologia|servicos|serviços|comercio|comércio|participacoes|participações|instituicao de pagamento|instituição de pagamento|e)\b/gi, ' ')
