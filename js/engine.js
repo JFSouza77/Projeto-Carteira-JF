@@ -787,7 +787,22 @@ export const GRUPO_MENOR = ['C6 Yellow', 'NextJoy (Bradesco)', 'Inter Kids', 'In
 export const GRUPO_APP = ['iFood', 'Uber', '99', 'Rappi', 'Sem Parar', 'Veloe', 'ConectCar', 'C6 Tag', 'Shopee (saldo)',
   'Amazon (vale-presente)', 'Google Play', 'App Store (Apple)', 'Steam', 'PlayStation Store', 'Xbox (vale-presente)',
   'Roblox (vale-presente)']; // Sem Parar saiu dos bancos e veio pra cá (é saldo de pedágio); a lista toda fecha em 125
-const APP_SET = new Set(GRUPO_APP);
+// 3.0.9 (JF, 17/12: "o nosso aplicativo tem que atender cartão de ônibus… coloquei R$ 100 de crédito e hoje peguei o
+// ônibus de R$ 5,50, então desses R$ 100 já desconta"): cartão de transporte com saldo, da prefeitura ou do consórcio.
+// Vira conta "Saldo em app": a recarga é transferência (o dinheiro muda de lugar) e cada passagem é gasto em Transporte.
+export const GRUPO_TRANSPORTE = ['Cartão GV (GVBus)', 'Bilhete Único (SP)', 'Cartão TOP (SP)', 'Riocard Mais', 'Jaé (Rio)',
+  'Cartão BHBUS', 'VEM (Recife)', 'Salvador Card', 'Cartão TRI (Porto Alegre)', 'Cartão Mobilidade (DF)']; // 125 → 135
+const TRANSPORTE_SET = new Set(GRUPO_TRANSPORTE);
+const APP_SET = new Set([...GRUPO_APP, ...GRUPO_TRANSPORTE]);
+/** 3.0.9: o banco é de saldo guardado (app, vale-presente ou cartão de transporte)? */
+export const ehBancoDeSaldo = b => APP_SET.has(b);
+/** 3.0.9: a conta é um cartão de ônibus/metrô (pelo banco da lista ou pelo apelido)? */
+export function ehCartaoTransporte(conta) {
+  if (!conta || conta.tipo === 'cartao') return false;
+  if (TRANSPORTE_SET.has(conta.bank)) return true;
+  const n = `${conta.bank || ''} ${conta.nickname || ''}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return conta.subtipo === 'app' && /\b(onibus|metro|bilhete unico|passe|cartao transporte|vale transporte|brt)\b/.test(n);
+}
 const BENEFICIO_SET = new Set(GRUPO_BENEFICIO);
 /** 2.7.7: a conta é um cartão de benefício (vale-refeição/alimentação)? Pelo banco da lista ou pelo apelido ("VR", "VA"). */
 export function ehContaBeneficio(conta) {
@@ -804,8 +819,9 @@ export const GRUPOS_BANCO = Object.freeze([
   { nome: 'Vale-refeição e alimentação', itens: az(GRUPO_BENEFICIO) },
   { nome: 'Contas de criança e adolescente', itens: az(GRUPO_MENOR) },
   { nome: 'Saldo em apps e vale-presente', itens: az(GRUPO_APP) },
+  { nome: 'Cartões de ônibus e metrô', itens: az(GRUPO_TRANSPORTE) }, // 3.0.9
 ]);
-const BANCOS_AZ = az([...GRUPO_BANCOS, ...GRUPO_LOJA, ...GRUPO_MERCADO, ...GRUPO_BENEFICIO, ...GRUPO_MENOR, ...GRUPO_APP]);
+const BANCOS_AZ = az([...GRUPO_BANCOS, ...GRUPO_LOJA, ...GRUPO_MERCADO, ...GRUPO_BENEFICIO, ...GRUPO_MENOR, ...GRUPO_APP, ...GRUPO_TRANSPORTE]);
 // Em ordem alfabética (pedido do JF, 06/11) pra achar fácil; "dinheiro vivo" e "Outro" sempre no fim.
 export const BANKS = Object.freeze([...BANCOS_AZ, 'Carteira (dinheiro vivo)', 'Outro']);
 
