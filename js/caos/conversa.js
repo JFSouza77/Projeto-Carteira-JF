@@ -9,7 +9,7 @@ import {
   formiguinhas, FORMIGA_LIMITE_CENTS, resumoCartoes, exposicaoCredito, valorProprio, distribuicaoDosSaldos, usoDasContas, textoPapel, sugestaoDePapel,
   palpitePelaHora, cdiEmUso, rendeuDesde, pctCdiDoSaldo, textoRendeCdi, moedaDaConta, cotacaoDe, lancamentoNaConta, formatMoeda, contaEmReais, contaInternacional, resumoInternacional, MOEDAS_CONTA,
   cartaoDeLoja, estimativaAtraso, GRUPOS_CATEGORIA,
-  ehContaBeneficio, BANKS, lancamentosSemConta, parcelaDoMes, reservaDeEmergencia, textoPrazo,
+  ehContaBeneficio, ehCartaoTransporte, BANKS, lancamentosSemConta, parcelaDoMes, reservaDeEmergencia, textoPrazo,
 } from '../engine.js';
 import { IDENTIDADE, textoPodeNaoPode, textoVida, textoComoFunciona, textoPrivacidade } from './identidade.js';
 import { acharTermo, ATUALIZADO_EM, GLOSSARIO } from './glossario.js';
@@ -19,7 +19,7 @@ import { lerComparacaoPreco, textoComparacaoPreco } from './precos.js';
 import { nomeImproprio, AVISO_NOME_IMPROPRIO } from './nome.js';
 import { comentarioDaRotina, textoRotinas } from './rotinas.js'; // 3.2.8
 import { ehRecusa, fatoDaRecusa } from './recusa.js'; // 3.3.0: compra recusada
-import { lerNotificacao, notaDaLoja, categoriaDaMarca, lerPixCopiaECola } from './notificacao.js'; // 2.8.7: notificação do banco; 3.0.8: código Pix
+import { lerNotificacao, notaDaLoja, categoriaDaMarca, lerPixCopiaECola, marcaDoTexto } from './notificacao.js'; // 2.8.7: notificação do banco; 3.0.8: código Pix
 import { lerAtalho, responderAtalho } from './atalhos.js'; // 2.8.7: atalhos do Chat (jeito C6 Assistant)
 import { ehInvestimentoFeito, lerInvestimento, descreverInvestimento, rendeMesEstimado } from './investimento.js'; // 2.8.5
 import { CRIPTOS, criptoDoTexto, criptoPorSimbolo, textoQuantidade, textoVar } from '../criptomoedas.js'; // 2.9.0
@@ -89,7 +89,7 @@ const SINONIMOS = {
     'aro', 'troquei o aro', 'aro da roda', 'roda do carro', 'roda da bike', 'cambio do carro', 'caixa de cambio', 'troquei o cambio', 'embreagem', 'marcha', 'bike', 'bicicleta',
     'corrente da bike', 'corrente da bicicleta', 'camara de ar', 'raio da roda', 'selim', 'bicicletaria', 'suspensao', 'amortecedor', 'escapamento', 'bateria do carro',
     'completar oleo', 'completei o oleo', 'completar o oleo', 'coloquei oleo', 'oleo no carro', 'oleo 5w30', 'higienizacao',
-    'pneu', 'pneus', 'borracharia', 'alinhamento', 'balanceamento', 'mecanico', 'oficina', 'revisao do carro', 'revisao da moto', 'freio', 'pastilha de freio', 'bateria do carro', 'filtro de oleo',
+    'pneu', 'pneus', 'borracharia', 'alinhamento', 'balanceamento', 'mecanico', 'oficina', 'vistoria', 'vistoria do carro', 'conserto do carro', 'conserto da moto', 'vistoria da moto', 'vistoria cautelar', 'diagnostico do carro', /* 3.0.9 (JF, 17/12: carro no mecânico) */ 'revisao do carro', 'revisao da moto', 'freio', 'pastilha de freio', 'bateria do carro', 'filtro de oleo',
     'revisao', 'mecanica', 'funilaria', 'lanternagem', 'vidro do carro', 'troca de pneu', 'calibragem', 'correia dentada', 'filtro de ar', 'filtro de combustivel'],
   impostos: ['detran', 'licenciamento anual', // 2.9.9.8: pagamento no Detran é taxa/imposto do carro
     'impostos', 'imposto', 'ipva', 'iptu', 'imposto de renda', 'irpf', 'darf', 'das do mei', 'guia do mei', 'licenciamento', 'taxa do detran',
@@ -2076,6 +2076,12 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
     if (valor && !/\b(ultima|etiqueta|anotad[oa])\b/.test(t)) return { ...r, valor, intent: 'registrar_gasto' };
     return { ...r, valor: null, categoria: null, intent: 'oleo_trocado', km: kmDito };
   }
+  // 3.0.9 (JF, 17/12: "se eu falar que o orçamento do meu carro deu tanto, ele não anota como gasto, anota como
+  // referência. Mas… a vistoria pode ser um gasto"): orçamento de conserto/serviço é preço pra decidir, não dinheiro que
+  // saiu. Vira proposta de plano do mês; o que já foi cobrado (vistoria, diagnóstico) continua sendo gasto.
+  if (r.valor && /\b(orcamento|orcaram|orcou|orcado)\b/.test(t) && !/\b(paguei|pagamos|gastei|cobrou|cobraram|meu orcamento|orcamento (do|de|deste|desse) mes|limite|pesquis\w*|precos?|orcamento (de )?ate|quero comprar)\b/.test(t) /* "orçamento até 5000" é teto de compra */
+    && /\b(carro|moto|mecanic[oa]|oficina|conserto|consertar|funilaria|pintura|reforma|pedreiro|eletricista|encanador|marceneiro|tecnico|dentista|celular|notebook|geladeira|pneus?|peca|pecas|servico)\b/.test(t))
+    return { ...r, intent: 'orcamento_servico' };
   // Registro ("gastei 30 no mercado", "paguei 120 de luz", "recebi 1500 de salario")
   if (r.valor && !/\bquanto\b/.test(t)) {
     // sem verbo, mas dizendo como pagou (JF, 14/11: "7 reais no débito do Inter", "5,50 numa casquinha pelo débito")
@@ -2085,7 +2091,7 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
     if (/\b(vou receber|vou ganhar|vai cair|vai entrar|tenho (a|pra|para) receber|vao me pagar|vai me pagar|vou ser pago)\b/.test(t)) return { ...r, intent: 'registrar_entrada', prevista: true };
     // 2.9.9.8: "depositei um cheque de 100" é dinheiro entrando (quem paga com cheque é quem gasta)
     if (/\b(recebi|recebo|ganhei|ganho|entrou|caiu|recebemos|me pagaram)\b|\bdepositei (um |o |uns |os )?cheques?\b|\bcompensou o cheque\b/.test(t)) return { ...r, intent: 'registrar_entrada' };
-    if (/\b(gastei|paguei|comprei|torrei|saiu|pedi|abasteci|gasto de|gastamos|passei|deixei|foram|foi|consertei|arrumei|troquei|mandei arrumar|mandei consertar|almocei|jantei|lanchei|estacionei|assinei|renovei|contratei)\b/.test(t)) return { ...r, intent: 'registrar_gasto' }; // 2.3.6.17: conserto também é gasto; 3.0.8 (JF, 17/12): "assinei o game pass ultimate 76,90" também; 3.8.8 (JF, 15/12): "almocei 45 no Divino Fogão do Shopping Vitória" (frase longa) também
+    if (/\b(gastei|paguei|comprei|torrei|saiu|pedi|abasteci|gasto de|gastamos|passei|deixei|foram|foi|consertei|arrumei|troquei|mandei arrumar|mandei consertar|almocei|jantei|lanchei|estacionei|assinei|renovei|contratei|cobrou|cobraram)\b/.test(t)) return { ...r, intent: 'registrar_gasto' }; // 2.3.6.17: conserto também é gasto; 3.0.8 (JF, 17/12): "assinei o game pass ultimate 76,90" também; 3.0.9: "o mecânico cobrou 150 da vistoria"; 3.8.8 (JF, 15/12): "almocei 45 no Divino Fogão do Shopping Vitória" (frase longa) também
     // 2.3.0.1 (JF): "joguei 10 no bolão da mega", "fiz uma fezinha de 20 na quina" (aposta é gasto, em Lazer)
     if (LOTERIA.test(t) && /\b(joguei|apostei|jogamos|apostamos|fiz|fizemos|entrei)\b/.test(t)) return { ...r, intent: 'registrar_gasto' };
     // 2.3.4 (JF): "apostei 50 na bet", "perdi 100 no tigrinho", "depositei 30 na betano" (gasto em Apostas)
@@ -2219,7 +2225,11 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
   // 3.7.3: "qual a diferença de trocar e completar o óleo?" também pede a explicação
   if (termo && (contexto || /(o que (e|sao|significa|quer dizer)|\bque (e|sao)\b|me explica|explica|me ensina|como funciona|ouvi falar|vi falar|nunca entendi|nao entendo|nao sei o que|(qual|que) (e )?a diferenca)/.test(t))) {
     return { ...r, intent: 'glossario', termo, quem: contexto ? contexto[2] : null };
-  }
+  }  // 3.0.9 (JF, 17/12, imposto do pecado): "o que muda com a reforma tributária?", "quando começa o imposto seletivo?"
+  // e o termo de governo sozinho ("reforma tributária") também pedem a explicação
+  if (termo && termo.governo && !r.valor && (/(o que muda|como (vai )?fica|vai funcionar|quando (comeca|entra|vale|chega))/.test(t)
+    || termo.chaves.includes(t.replace(/[?!.]+$/, '').trim()))) return { ...r, categoria: null, intent: 'glossario', termo, quem: null };
+
   // 2.3.0 (JF): iene, dólar canadense, franco suíço, yuan e rublo ("rubra" também, do jeito que o JF escreveu)
   const ativo = /\b(dolar(es)? canadense(s)?|cad)\b/.test(t) ? 'CAD' : /\b(ienes?|yen|yenes|jpy)\b/.test(t) ? 'JPY'
     : /\b(francos? suicos?|chf)\b/.test(t) ? 'CHF' : /\b(yuan|yuans|iuane?s?|renminbi|cny)\b/.test(t) ? 'CNY'
@@ -2387,7 +2397,7 @@ function textoSobra(a, dados = null, today = null) {
 
 // 3.4.4 (debug, 08/12): Pix não sai de cartão de vale (VR/VA); o vale só aparece como opção no débito
 // 2.8.4.6 (JF, 08/12: "o cofrinho não entra nessas perguntas"): o cofrinho só paga quando a pessoa fala dele
-const CONTA_DE = { credito: a => a.tipo === 'cartao', pix: a => a.tipo !== 'cartao' && !ehContaBeneficio(a) && !ehCofrinho(a), debito: a => a.tipo !== 'cartao' && !ehCofrinho(a) };
+const CONTA_DE = { credito: a => a.tipo === 'cartao', pix: a => a.tipo !== 'cartao' && !ehContaBeneficio(a) && !ehCofrinho(a) && !ehCartaoTransporte(a) /* 3.0.9: cartão de ônibus não faz Pix */, debito: a => a.tipo !== 'cartao' && !ehCofrinho(a) };
 
 /** Tira da descrição as palavras do pagamento (pix, crédito, 3x, nome do banco). */
 function limparPagamento(desc, accounts = []) {
@@ -2510,11 +2520,30 @@ export function pagamentoEmPartes(texto, accounts = []) {
   });
   return { principal: princ, totalCents: somaCents, partes: itens, faltaConta };
 }
-const CARREGA_APP = /\b(gift ?cards?|vale presente|cartao presente|recarga|recarreguei|carreguei|recarregar|carregar)\b|\b(coloquei|botei|adicionei|pus|depositei|mandei)\b.*\bsaldo\b/;
+const CARREGA_APP = /\b(gift ?cards?|vale presente|cartao presente|recarga|recarreguei|carreguei|recarregar|carregar)\b|\b(coloquei|botei|adicionei|pus|depositei|mandei)\b.*\bsaldo\b|\b(coloquei|botei|adicionei|pus|depositei)\b.*\b(cartao (do|de) (onibus|metro|transporte)|bilhete unico|passe)\b/; // 3.0.9: "coloquei 100 no cartão do ônibus"
 /** 2.9.9.5: a conta "Saldo em app" citada na frase (pelo nome do app ou apelido), ou null. */
 function contaAppDoTexto(t, accounts = []) {
   const apps = accounts.filter(a => a.subtipo === 'app' && a.tipo !== 'cartao' && nomesDaConta(a).some(n => new RegExp(`\\b${esc(n)}\\b`).test(t)));
-  return apps.length === 1 ? apps[0] : null;
+  if (apps.length === 1) return apps[0];
+  // 3.0.9 (JF, 17/12): "cartão do ônibus" sem o nome do cartão: o único cartão de transporte cadastrado
+  if (!apps.length && ONIBUS_CARTAO.test(t)) { const bus = accounts.filter(ehCartaoTransporte); return bus.length === 1 ? bus[0] : null; }
+  return null;
+}
+// 3.0.9: o cartão de ônibus dito sem nome, e a viagem que sai dele
+const ONIBUS_CARTAO = /\b(cartao (do|de) (onibus|metro|transporte|passagem)|cartao transporte|bilhete unico|passe (do|de) onibus)\b/;
+const VIAGEM_DE_ONIBUS = /\b(onibus|metro|brt|vlt|trem|passagem|passagens|busao|buzao)\b/;
+/** 3.0.9 (JF, 17/12): "peguei o ônibus, 5,50" sai do cartão de ônibus cadastrado (se só tem um e a frase não diz outro jeito). */
+function passagemDoCartao(t, catId, accounts = []) {
+  if (catId !== 'transporte' || !VIAGEM_DE_ONIBUS.test(t)) return {};
+  const pag = lerPagamento(t, accounts);
+  if (pag.accountId || /\b(pix|dinheiro|credito|debito)\b/.test(t)) return {};
+  const bus = accounts.filter(ehCartaoTransporte);
+  return bus.length === 1 ? { accountId: bus[0].id, forma: 'debito' } : {};
+}
+/** 3.0.9: nome da viagem quando a frase não deu outro ("peguei o ônibus 5,50" → "Ônibus"). */
+function nomeDaViagem(t) {
+  const m = t.match(/\b(onibus|metro|brt|vlt|trem|busao|buzao)\b/);
+  return m ? { onibus: 'Ônibus', metro: 'Metrô', brt: 'BRT', vlt: 'VLT', trem: 'Trem', busao: 'Ônibus', buzao: 'Ônibus' }[m[1]] : '';
 }
 const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** 2.9.9.4: nomes pelos quais a frase pode citar a conta (banco sem o "(saldo)", apelido). */
@@ -3529,7 +3558,7 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
         dica: [avisoDaData(dataDoTexto(intencao.t, today), today),
           // 3.4.4/3.4.5 (debug e JF, 08/12): "20 no bobs e 30 no mequi" anotava só o 20 e o outro sumia calado
           textoLista,
-          recorrente && !movel ? 'Isso parece conta de todo mês. Se for, cadastra em 📅 Mês → Compromissos que eu passo a lembrar do vencimento e já entra no planejamento.' : null,
+          recorrente && !movel && /\b(anual|anuidade|por ano|todo ano)\b/.test(intencao.t) ? 'Isso parece conta de todo ano: depois de confirmar, eu ofereço lembrar quando renovar.' : recorrente && !movel ? 'Isso parece conta de todo mês. Se for, cadastra em 📅 Mês → Compromissos que eu passo a lembrar do vencimento e já entra no planejamento.' : null,
           // 3.2.3 (JF, 07/12, no Atacadão): compra numa rede com cartão/clube próprio ganha a dica, uma vez por mês por rede
           dicaLojaChat,
           // 2.7.7: o vale é saldo, não fatura
@@ -3566,7 +3595,8 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
         avatar: (dicaLojaChat && assuntoDaDica(intencao.t) !== 'plano_economizar' ? assuntoDaDica(intencao.t) : null) || cuidados.assunto || (FAZ_TUDO.test(intencao.t) ? 'faz_tudo' : null) || (dicaLojaChat ? 'plano_economizar' : null),
         vars: { valor: formatBRL(intencao.valor), categoria: cat?.name ?? 'Outros' },
         acao: { tipo: 'registrar_gasto', ...(TROCA_OLEO.test(intencao.t) ? (lerKm(intencao.t) ? { carroOleo: { km: lerKm(intencao.t) } } : { pedirKmOleo: true }) : {}), amountCents: intencao.valor, categoryId: (planoFeito?.categoryId && !intencao.categoria ? planoFeito.categoryId : cat?.id) ?? 'outros', date: dataDoTexto(intencao.t, today), ...(planoFeito?.fonte === 'plano' ? { planoId: planoFeito.id } : {}),
-          note: intencao.vaquinha ? 'Vaquinha (minha parte)' : LOTERIA.test(intencao.t) && cat?.id === 'lazer' ? nomeDaFezinha(intencao.t) : desc ? desc[0].toUpperCase() + desc.slice(1) : TROCA_OLEO.test(intencao.t) ? 'Troca de óleo' : COMPLETA_OLEO.test(intencao.t) ? 'Completar o óleo' : '', ...lerPagamento(intencao.t, dados.accounts) },
+          note: intencao.vaquinha ? 'Vaquinha (minha parte)' : LOTERIA.test(intencao.t) && cat?.id === 'lazer' ? nomeDaFezinha(intencao.t) : desc ? desc[0].toUpperCase() + desc.slice(1) : TROCA_OLEO.test(intencao.t) ? 'Troca de óleo' : COMPLETA_OLEO.test(intencao.t) ? 'Completar o óleo' : marcaDoTexto(intencao.t) || (cat?.id === 'transporte' ? nomeDaViagem(intencao.t) : '') || '', // 3.0.9: sem descrição, a marca citada ("Amazon Prime")
+          ...(/\b(anual|anuidade|por ano|todo ano|plano anual)\b/.test(intencao.t) ? { anual: true } : {}), ...lerPagamento(intencao.t, dados.accounts), ...passagemDoCartao(intencao.t, cat?.id, dados.accounts) }, // 3.0.9 (JF, 17/12): assinatura anual; passagem sai do cartão de ônibus
         aprendeu: !!aprendida,
         pagamento: true,
       };
@@ -3737,6 +3767,13 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
         acao: { tipo: 'registrar_gasto', amountCents: n.valorCents, categoryId: catId, date: data, note: notaDaLoja(n.loja) || nome,
           forma: n.forma === 'pix' ? 'pix' : n.forma || null, accountId: conta?.id || null, parcelas: n.parcelas || 1 } }; // a notificação já diz se foi parcelado
     }
+    case 'orcamento_servico': { // 3.0.9 (JF, 17/12): orçamento é referência, não gasto
+      const carro = /\b(carro|moto|mecanic[oa]|oficina|funilaria|pneus?|vistoria)\b/.test(intencao.t);
+      const catId = carro && categories.some(c => c.id === 'veiculo') ? 'veiculo' : (intencao.categoria?.id || 'outros');
+      const nome = carro ? (/\bmoto\b/.test(intencao.t) ? 'Conserto da moto' : 'Conserto do carro') : 'Serviço orçado';
+      return { fato: `Orçamento de ${formatBRL(intencao.valor)} é referência, não gasto: o dinheiro ainda não saiu, então não entra no mês. Quer pôr em 📅 Mês → Planos deste mês (${nome}, ${formatBRL(intencao.valor)})? Aí eu te digo se cabe no mês e o que dá pra adiar. Se já te cobraram alguma coisa (vistoria, diagnóstico, peça), me fala tipo "paguei 150 da vistoria" que eu anoto como gasto.${carro ? ' Dica: pede o orçamento por escrito, com peça e mão de obra separadas, e, se for alto, pega um segundo orçamento.' : ''}`,
+        cru: true, sugestoes: [], acao: { tipo: 'criar_plano', nome, valorCents: intencao.valor, categoryId: catId, month: today.slice(0, 7) } };
+    }
     case 'pix_codigo': { // 3.0.8 (JF, 17/12): código Pix copia e cola → quem recebe, valor e se cobra sozinho
       const p = intencao.pixCod;
       const nome = p.nome || 'Pix';
@@ -3854,6 +3891,19 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       const base = { tipo: 'registrar_gasto', amountCents: intencao.valor, categoryId: cat?.id ?? 'outros', date: dataDoTexto(intencao.t, today), note: `${tipoTxt} ${nomeApp}`, parcelas: 1, limiteModo: 'total' };
       const pagaveis = (dados.accounts || []).filter(a => a.id !== app.id && a.subtipo !== 'app' && !ehContaBeneficio(a) && !a.paraQuem);
       const cartao = pag.accountId && pagaveis.find(a => a.id === pag.accountId && a.tipo === 'cartao');
+      // 3.0.9 (JF, 17/12, cartão de ônibus): recarga sai da conta e entra no saldo do cartão (transferência, não gasto);
+      // cada passagem é que vira gasto em Transporte, descontando do saldo. No crédito fica o jeito de sempre.
+      if (ehCartaoTransporte(app) && !cartao && pag.forma !== 'credito') {
+        const contasT = pagaveis.filter(a => a.tipo !== 'cartao');
+        const deT = (pag.accountId && contasT.find(a => a.id === pag.accountId)) || (contasT.length === 1 ? contasT[0] : null);
+        const comoT = `Não conta como gasto agora: o dinheiro só muda de lugar. Cada passagem que você me contar ("peguei o ônibus, 5,50") sai do saldo do ${nomeApp} e entra em Transporte.`;
+        if (!deT) {
+          return { fato: `Recarga de ${formatBRL(intencao.valor)} no ${nomeApp}: saiu de qual conta? ${comoT}`, cru: true, sugestoes: contasT.slice(0, 4).map(a => a.bank || accountLabel(a)),
+            aguardar: { tipo: 'refazer', intents: ['carregar_app'], modelo: `recarreguei ${reaisTxt(intencao.valor)} no ${nomesDaConta(app)[1] || nomesDaConta(app)[0]} pelo {r}` } };
+        }
+        return { fato: `Recarga de ${formatBRL(intencao.valor)} no ${nomeApp}, saindo de ${accountLabel(deT)}? ${comoT}`, cru: true, sugestoes: [],
+          acao: { tipo: 'transferir', deId: deT.id, paraId: app.id, amountCents: intencao.valor, date: dataDoTexto(intencao.t, today) } };
+      }
       if (cartao || pag.forma === 'credito') {
         return { fato: `${tipoTxt} de ${formatBRL(intencao.valor)} do ${nomeApp} no crédito${cartao ? ` (${accountLabel(cartao)})` : ''}? ${lembrete}`, cru: true, sugestoes: [],
           acao: { ...base, forma: 'credito', accountId: cartao?.id || null } };

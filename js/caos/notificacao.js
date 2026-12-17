@@ -5,7 +5,7 @@
 // ("APPLE.COM/BILL SAO PAU", "PAYPAL *ROBLOXCORPO SA") e devolvem o nome limpo, onde foi e por qual intermediário.
 
 const MARCAS = [
-  [/apple\.?com|itunes/, 'Apple'], [/amazon ?prime|amazonprime|primevideo/, 'Amazon Prime'], [/amazon|amzn/, 'Amazon'],
+  [/game ?pass/, 'Xbox Game Pass'], [/ps ?plus|playstation ?plus/, 'PS Plus'], /* 3.0.9: assinatura de jogo antes da loja */ [/apple\.?com|itunes/, 'Apple'], [/amazon ?prime|amazonprime|primevideo/, 'Amazon Prime'], [/amazon|amzn/, 'Amazon'],
   [/patreon/, 'Patreon'], [/netflix/, 'Netflix'], [/spotify/, 'Spotify'], [/deviantart/, 'DeviantArt'],
   [/roblox/, 'Roblox'], [/hbo ?max|helphbomax|max\.com/, 'HBO Max'], [/disney/, 'Disney+'], [/youtube/, 'YouTube'],
   [/google ?play|googleplay/, 'Google Play'], [/google ?one|googleone/, 'Google One'], [/google/, 'Google'], [/microsoft ?365|office ?365|ms ?365|microsoft ?36\b|microsoft\W+microsoft/, 'Microsoft 365'] /* 2.9.9.8.1 (JF, 14/12, notificação do C6: o banco corta o nome em "Microsoft*Microsoft 36") */, [/microsoft|xbox/, 'Microsoft/Xbox'], [/icloud/, 'iCloud'],
@@ -153,6 +153,7 @@ const CATEGORIA_DA_MARCA = {
   streaming: ['Amazon Prime', 'Netflix', 'Spotify', 'HBO Max', 'Disney+', 'YouTube', 'Deezer', 'Globoplay', 'Paramount+', 'Crunchyroll'],
   criadores: ['Patreon', 'DeviantArt', 'Twitch'],
   'servicos-online': ['OpenAI', 'Anthropic', 'Canva', 'Adobe', 'Google One', 'Microsoft 365', 'iCloud'], // 2.9.9.8: Google One e Microsoft 365 não são jogo
+  'assin-jogos': ['Xbox Game Pass', 'PS Plus'], // 3.0.9
   jogos: ['Roblox', 'Steam', 'Microsoft/Xbox', 'PlayStation', 'Nintendo', 'Epic Games', 'Google Play'],
   delivery: ['iFood', 'Uber Eats', 'Rappi'],
   transporte: ['Uber', '99'],
@@ -191,4 +192,10 @@ export function lerPixCopiaECola(texto) {
   const cidade = (campos['60'] || '').trim();
   return { nome: nome && nome === nome.toUpperCase() ? titulo(nome) : nome, cidade: cidade && cidade === cidade.toUpperCase() ? titulo(cidade) : cidade,
     valorCents: valor && valor > 0 ? valor : null, automatico: '80' in campos || /\/rec\//i.test(t) };
+}
+
+/** 3.0.9 (JF, 17/12: "assinei o amazon prime anual" ficava sem descrição): a marca conhecida citada no texto, ou ''. */
+export function marcaDoTexto(texto) {
+  const m = MARCAS.find(([re]) => re.test(sem(texto)));
+  return m ? m[1] : '';
 }

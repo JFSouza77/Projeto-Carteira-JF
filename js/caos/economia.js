@@ -385,8 +385,17 @@ export function propostaDeAssinatura(gasto, { compromissos = [], formatar = v =>
   if (jaTem) return null;
   const dia = Number(gasto.date.slice(8, 10));
   const [a, m] = gasto.date.slice(0, 7).split('-').map(Number);
-  const prox = m === 12 ? `${a + 1}-01` : `${a}-${String(m + 1).padStart(2, '0')}`;
   const meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  // 3.0.9 (JF, 17/12: "a minha Amazon Prime agora é anual… pago uma vez só"): plano anual vira compromisso todo ano,
+  // no mesmo mês do ano que vem
+  if (gasto.anual || /\b(anual|anuidade)\b/.test(norm(nome))) {
+    const ano = `${a + 1}-${String(m).padStart(2, '0')}`;
+    return {
+      texto: `${nome} é plano anual: cobra uma vez por ano e é fácil esquecer quando volta. Quer que eu ponha em 📅 Mês → Compromissos, ${formatar(gasto.amountCents)} todo ano em ${meses[m - 1]} (dia ${dia})? Eu te lembro antes de renovar, pra você decidir se continua.`,
+      acao: { tipo: 'criar_compromisso', nome: nome.slice(0, 60), valorCents: gasto.amountCents, dia, inicioMes: ano, cadaMeses: 12, categoryId: gasto.categoryId, accountId: gasto.accountId || null, vezes: null },
+    };
+  }
+  const prox = m === 12 ? `${a + 1}-01` : `${a}-${String(m + 1).padStart(2, '0')}`;
   return {
     texto: `${nome} tem cara de assinatura, e assinatura que cai no meio do mês é a que a gente esquece. Quer que eu ponha em 📅 Mês → Compromissos, ${formatar(gasto.amountCents)} todo dia ${dia}? Aí ela entra na previsão do mês e eu te lembro antes de cobrar. Começa em ${meses[Number(prox.slice(5)) - 1]}, porque a deste mês já está anotada.`,
     acao: { tipo: 'criar_compromisso', nome: nome.slice(0, 60), valorCents: gasto.amountCents, dia, inicioMes: prox, categoryId: gasto.categoryId, accountId: gasto.accountId || null, vezes: null },

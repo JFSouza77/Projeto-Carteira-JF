@@ -6,7 +6,7 @@ import { $, catById, dados, esc, renderizar, state } from '../estado.js';
 import { FORMAS, criarAvatar, formaPara, rostoDaForma } from '../avatar.js';
 import { aplicarVariante, expressaoNaFala, pararExpressao, varianteDaMsg } from '../avatar_variantes.js'; // 2.6.2 (JF, 07/12): 4 caras extras por emoção
 import { IDENTIDADE, SUGESTOES, ajeitarRapaz, comoChamar, conversar, curiosidadeDoGasto, humorParaIA, emocaoDoMomento, rostoAvulso, LEVA_MS } from '../caos/index.js';
-import { cadastroCompleto, accountBalance, createAccount, createCartao, lancamentoNaConta, formatMoeda, moedaDaConta, saldoDePartida, contaDoPapel, textoPapel, createCompromisso, createIncome, createInvestimento, ajustarCartao, transferenciasNaDataDoGasto, accountLabel, createTransferencia, marcarEstorno, diaDoMes, shiftMonth, depoisDoSaldo, marcarRecebido, editarConta, editarLancamento, formatBRL, textoRendeCdi, sugerirCategoria, toISODate, palpitePelaHora, faturaDoCartao, parcelasQueFaltam } from '../engine.js';
+import { cadastroCompleto, createPlano, accountBalance, createAccount, createCartao, lancamentoNaConta, formatMoeda, moedaDaConta, saldoDePartida, contaDoPapel, textoPapel, createCompromisso, createIncome, createInvestimento, ajustarCartao, transferenciasNaDataDoGasto, accountLabel, createTransferencia, marcarEstorno, diaDoMes, shiftMonth, depoisDoSaldo, marcarRecebido, editarConta, editarLancamento, formatBRL, textoRendeCdi, sugerirCategoria, toISODate, palpitePelaHora, faturaDoCartao, parcelasQueFaltam } from '../engine.js';
 import * as conta from '../conta.js';
 import { pareceConversa } from '../caos/nome.js'; // 3.7.0
 import { assuntoDeDinheiro, contaCitada, cartaoDaFatura, categoriaPeloNome, lerPagamento, perguntaDePesquisaGeral, MEDIA_ESGOTADA, MEDIA_POR_DIA, PESADA_ESGOTADA, PESADA_USADA, respostaAcordando, respostaTextoLongo, textoLongoDemais, respostaForaDoFoco, respostaPapoLivre, seguirPagamento } from '../caos/conversa.js';
@@ -29,7 +29,12 @@ import { onDelete, registrarEntrada, registrarGasto } from './lancar.js';
 import { guardarEmMeta, iniciarMeta, metaResposta, renderMes, salvarMetas } from './mes.js';
 import { ligarFinalAoCartao, renderContas } from './contas.js';
 
+// 3.0.9: lembra quais assinaturas o print já ofereceu como compromisso, pra o Confirmar do gasto não oferecer de novo
+const assinaturaOferecida = new Set();
+const chaveAssinatura = g => `${g.note || ''}|${g.amountCents || 0}`;
+
 // A IA online não recebe o nome da pessoa (privacidade): ela escreve {nome} e o app troca aqui, no aparelho (JF, 16/11)
+
 export function trocarNome(texto, nome) {
   const t = String(texto ?? '');
   if (!t.includes('{nome}')) return t;
@@ -885,17 +890,26 @@ export async function confirmarAcao(i, ok) {
       addMsg({ de: 'caos', texto: n ? `Pronto: acertei ${n === 1 ? '1 lançamento' : `${n} lançamentos`} pela data do extrato. Nada foi anotado duas vezes.` : 'Não achei mais esses lançamentos. Confere no Mês?' });
       return;
     }
+    if (a.tipo === 'criar_plano') { // 3.0.9 (JF, 17/12): orçamento do mecânico vira plano do mês (referência, não gasto)
+      const catId = a.categoryId && state.categories.some(x => x.id === a.categoryId) ? a.categoryId : 'outros';
+      const p = createPlano({ nome: a.nome, valorCents: a.valorCents, categoryId: catId, month: a.month });
+      await db.put(db.STORES.planos, p);
+      state.planos.push(p);
+      renderMes(); renderizar();
+      addMsg({ de: 'caos', texto: `Pronto: "${p.nome}" está em 📅 Mês → Planos deste mês, como referência. Quando pagar, me fala quanto foi que eu anoto o gasto.` });
+      return;
+    }
     if (a.tipo === 'criar_compromisso') { // 3.5.0 (JF, 08/12): agendamento do print que é conta → Mês → Compromissos
       // 2.8.6 (JF, 10/12): também vem do chat ("tenho que pagar academia dia 11"), com categoria e, quando outra pessoa
       // paga ("meus pais pagam a psicóloga"), o `pagaQuem`
       const catId = a.categoryId && state.categories.some(x => x.id === a.categoryId) ? a.categoryId : 'contas';
-      const c = createCompromisso({ nome: a.nome, valorCents: a.valorCents || 0, tipo: 'conta', categoryId: catId, dia: a.dia, cadaMeses: 1, inicioMes: a.inicioMes, accountId: a.accountId, vezes: a.vezes, pagaQuem: a.pagaQuem }, { categories: state.categories });
+      const c = createCompromisso({ nome: a.nome, valorCents: a.valorCents || 0, tipo: 'conta', categoryId: catId, dia: a.dia, cadaMeses: [1, 2, 3, 6, 12].includes(a.cadaMeses) ? a.cadaMeses : 1 /* 3.0.9: plano anual */, inicioMes: a.inicioMes, accountId: a.accountId, vezes: a.vezes, pagaQuem: a.pagaQuem }, { categories: state.categories });
       await db.put(db.STORES.compromissos, c);
       state.compromissos.push(c);
       renderMes(); renderizar();
       addMsg({ de: 'caos', texto: c.pagaQuem
         ? `Pronto: "${c.nome}" está em 📅 Mês → Compromissos, pago por ${c.pagaQuem}. Não mexe no seu saldo; eu pergunto todo mês se já foi pago. Quando pagarem, me fala "já pagaram ${c.nome.toLowerCase()}".`
-        : `Pronto: "${c.nome}" está em 📅 Mês → Compromissos${a.vezes === 1 ? ', só essa vez' : ', todo mês'}. Quando pagar, me fala "paguei" ou toca em Lançar lá.` });
+        : `Pronto: "${c.nome}" está em 📅 Mês → Compromissos${a.vezes === 1 ? ', só essa vez' : c.cadaMeses === 12 ? ', todo ano' : ', todo mês'}. Quando pagar, me fala "paguei" ou toca em Lançar lá.` });
       return;
     }
     if (a.tipo === 'quitar_compromisso') { // 2.8.6: "já pagaram a psicóloga": marca o mês como pago, sem lançar gasto
@@ -1005,6 +1019,13 @@ export async function confirmarAcao(i, ok) {
       addMsg({ de: 'caos', texto: `Só lembrando: como isso foi dia ${Number(a.date.slice(8, 10))}/${Number(a.date.slice(5, 7))}, antes do saldo de ${accountLabel(conta)} que você informou, o valor já está dentro dele. Anotei pra conta do mês, mas o saldo do banco não mudou.` });
     }
     if (state.settings.voice && fala) falar(fala.texto, fala.emocao);
+    // 3.0.9 (JF, 17/12: "compromisso anual é muito bom… a minha Amazon Prime agora é anual"): gasto de assinatura digitado
+    // no Chat também ganha a oferta de virar compromisso (mensal ou todo ano). Antes só o print oferecia; se o print já
+    // ofereceu pra esse mesmo gasto, não repete.
+    if (a.tipo === 'registrar_gasto' && !a.compromissoId && !assinaturaOferecida.has(chaveAssinatura(a))) {
+      const assin = propostaDeAssinatura(a, { compromissos: state.compromissos || [], formatar: formatBRL });
+      if (assin) setTimeout(() => addMsg({ de: 'caos', texto: assin.texto, acao: assin.acao }), 700);
+    }
     // 2.1.4 (JF, 16/11): pergunta curiosa de amigo depois do gasto ("valeu a pena?"), às vezes e nunca junto de alerta
     if (a.tipo === 'registrar_gasto' && !fala?.alerta && !a.pedirKmOleo) { // 2.3.9: a pergunta do km vem no lugar
       const c = curiosidadeDoGasto({ categoryId: a.categoryId, amountCents: a.amountCents, compromissoId: a.compromissoId || null },
@@ -1486,7 +1507,7 @@ export async function fotoNoChat(arquivo, legenda = '') {
       if (avisoPag) addMsg({ de: 'caos', texto: avisoPag });
       // 2.9.9.8.1 (JF, 14/12: "o Microsoft 365 vem no meio do mês e eu sempre esqueço"): assinatura vira compromisso
       const assin = !segue.aguardar && propostaDeAssinatura({ ...acao, ...(segue.acao || {}) }, { compromissos: state.compromissos || [], formatar: formatBRL });
-      if (assin) addMsg({ de: 'caos', texto: assin.texto, acao: assin.acao });
+      if (assin) { assinaturaOferecida.add(chaveAssinatura({ ...acao, ...(segue.acao || {}) })); addMsg({ de: 'caos', texto: assin.texto, acao: assin.acao }); }
       if (!segue.aguardar) perguntarAgendados([r], legenda); // 3.5.0 (com pergunta aberta, o agendamento espera)
     } else {
       if (await legendaComoGasto(img, legenda)) return;
