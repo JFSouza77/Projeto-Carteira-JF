@@ -9,6 +9,7 @@ export const NOVIDADES = Object.freeze([
   {
     // 3.1.1 (JF, 17/12: "o filho do motorista do Uber paga meia no ônibus com o cartão de estudante… cinema, parque")
     v: '3.1.1 Alfa',
+    ate: '3.1.1.1', // 3.1.1.1 (JF, 17/12, Pix "Para GOWD" de jogo da Epic): GOWD vai em Jogos e lembra das Recompensas Epic
     data: '17/12/2026',
     nome: 'Meia-entrada',
     t: 'Estudante, 60+, pessoa com deficiência e jovem de baixa renda pagam menos: o C.A.O.S. lembra e explica.',
@@ -20,6 +21,7 @@ export const NOVIDADES = Object.freeze([
     ],
     qol: [
       '📚 Glossário maior: 5 termos novos (meia-entrada, carteirinha, ID Jovem, idoso, Passe Livre).',
+      '🎮 Pix pra GOWD vai em Jogos: na Epic eu lembro das Recompensas Epic (5% a 20% de volta).',
     ],
   },
   {
