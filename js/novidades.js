@@ -9,7 +9,7 @@ export const NOVIDADES = Object.freeze([
   {
     // 3.1.0 (JF, 17/12: "senta o pau e faz tudo": metrô e trem, glossário do transporte, Pix de série, cofrinhos e saldos)
     v: '3.1.0 Alfa',
-    ate: '3.1.0.1', // 3.1.0.1 (JF, 17/12): preço da passagem de ônibus, metrô e trem
+    ate: '3.1.0.2', // 3.1.0.2 (JF, 17/12): dica das corridas de app e o ",99" dos centavos; 3.1.0.1: preço da passagem de ônibus, metrô e trem
     data: '17/12/2026',
     nome: 'Cofrinhos e Saldos',
     t: 'Cada cofrinho mostra quanto rende, e os saldos se conferem numa tela só pra recomeçar o controle sem susto.',
@@ -23,6 +23,8 @@ export const NOVIDADES = Object.freeze([
       '🪪 Saldo do cartão: "quanto tenho no cartão do ônibus?" diz o saldo e pra quantas passagens dá.',
     ],
     qol: [
+      '🚗 Gastar menos com Uber: pergunte no 💬 Chat e eu mostro a conta, o UberX e o ônibus.',
+      '🪙 Centavos certos: "uber 22,99" agora anota R$ 22,99, não R$ 22,00.',
       '🚌 Preço da passagem: "quanto tá o ônibus em Vitória?". De rodoviária, pesquiso com calma.',
       '🎬 Séries e filmes: "pix de 19,90 pro site de séries" já vai em Streaming.',
       '🔢 Pix sem nome: "fiz um pix de 30" pergunta em quê, em vez de anotar "30" como descrição.',

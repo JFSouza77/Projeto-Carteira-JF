@@ -14,6 +14,7 @@ import {
 } from '../engine.js';
 import { IDENTIDADE, textoPodeNaoPode, textoVida, textoComoFunciona, textoPrivacidade } from './identidade.js';
 import { acharTermo, ATUALIZADO_EM, GLOSSARIO } from './glossario.js';
+import { dicaDasCorridas } from './mobilidade.js';
 import { BANCOS_INFO, BANCOS_INFO_EM, infoDoBanco, textoCofrinhoDoBanco } from './bancos_info.js'; // 3.0.9.2
 import { acharMoedaJogo, lerPacote, DICA_SEGURANCA, MOEDAS_JOGOS } from './moedas_jogos.js';
 import { lerPorcentagem, textoPorcentagem, lerOfertas, analisarOfertas, textoOfertas, lerOfertaUnica, textoOfertaUnica } from './ofertas.js';
@@ -823,7 +824,9 @@ function avisoDaData(data, today) {
 // Hora não é dinheiro (JF, 14/11: "foi na quarta 09:15 da manhã" virava R$ 9,00)
 const HORAS = /\b\d{1,2}[:h]\d{2}\b|\b\d{1,2}h\b|\bas \d{1,2}(?:h| horas?)?\b|\b\d{1,2} ?(?:h|horas?)?(?= (?:da manha|da tarde|da noite|da madrugada)\b)/g;
 // Nome de banco com número não é valor (16/11: "já paguei a fatura do C6" virava gasto de R$ 6)
-const BANCO_COM_NUMERO = /\b(c6( bank)?|99( ?pay| ?food)?|bs2|b3|n26)\b/g;
+// 4.0.1 (JF, 17/12, print do Uber: "uber 22,99 comfort" virava R$ 22,00): o ",99" dos centavos não é o app 99
+// e "gastei 99 no mercado" (antes não achava valor): o 99 sozinho só é o app depois de "no", "do", "pelo", "app"…
+const BANCO_COM_NUMERO = /(?<!\d[.,])\b(c6( bank)?|99 ?(pay|food|pop|moto|taxi)|bs2|b3|n26)\b(?![.,]\d)|(?<=\b(no|na|do|da|pelo|pela|app|o|e|corrida|corridas|via|com) )99\b(?![.,]\d)|^99(?= (r\$ ?)?\d)/g;
 // 3.8.8 (JF, 15/12: "primeira parcela do seguro, 15ª parcela do seguro, o seguro está quitado"): qual parcela a frase
 // diz ("15ª parcela", "parcela 15 de 24", "15 de 24 parcelas", "primeira", "última"). O número sai do valor.
 const PARCELA_NUM = /\b\d{1,3} ?(?:a|o|ª|º|°)? ?(?:parcela|prestacao|mensalidade)\b|\b(?:parcela|prestacao|mensalidade) (?:n(?:umero|o|º)? ?)?\d{1,3}(?: de \d{1,3})?\b|\b\d{1,3} de \d{1,3} (?:parcelas|prestacoes)\b/g;
@@ -1610,6 +1613,10 @@ export function entender(texto, opcoes = {}) {
     return { valor: null, categoria: null, intent: 'conferir_saldos', t: texto };
   }
   if (/\b(como|onde|quero|preciso)\b.*\b(export\w*|baix\w*|salv\w*|guard\w*)\b.*\b(meus dados|tudo|backup|copia de seguranca)\b/.test(tl)) return { valor: null, categoria: null, intent: 'backup_como', t: texto };
+  // 4.0.1 (JF, 17/12): "tô gastando muito com Uber" → os números dele, a categoria mais barata, o ônibus e o app da cidade
+  if (/\b(uber|99|indrive|in drive|app de corrida|corridas?( de app)?|taxi)\b/.test(tl) && !/\b(gastei|paguei|peguei)\b.*\d/.test(tl)
+    && /\b(gast\w* (muito|demais|bastante|horrores)|(muito|demais) caro|ta caro|caro demais|economiz\w*|gastar menos|reduzir|diminuir|baratear|mais barato)\b/.test(tl)
+    && !/\b(uber one|clube)\b/.test(tl)) return { valor: null, categoria: null, intent: 'corridas_demais', t: texto };
   const passagem = acharPassagemTerrestre(tl); // 3.1.0.1 (JF, 17/12): passagem de ônibus, metrô e trem
   if (passagem && passagem.modo === 'longa') {
     // de rodoviária: a mesma pesquisa pesada do avião, com as perguntas antes (o que já veio no pedido não é perguntado)
@@ -4115,6 +4122,8 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       return { fato: `Mudar a data de "${nome}" (${formatBRL(ult.amountCents)}) de ${dm(ult.date)} pra ${dm(nova)}?`, cru: true, sugestoes: [],
         acao: { tipo: 'editar_data', expenseId: ult.id, date: nova } };
     }
+    case 'corridas_demais': // 4.0.1 (JF, 17/12)
+      return { fato: dicaDasCorridas(dados, today, intencao.t), cru: true, assunto: 'corridas', sugestoes: ['Quanto gastei com Uber?', 'Quanto tá o ônibus em Vitória?'] };
     case 'passagem_terrestre': { // 3.1.0.1 (JF, 17/12): tarifa de ônibus, metrô e trem da cidade ou da região
       const { modo, meio, rota, lugar } = intencao;
       const nomeMeio = { onibus: 'ônibus', metro: 'metrô', trem: 'trem', trens: 'trem', brt: 'BRT', vlt: 'VLT', barca: 'barca', catamara: 'barca', aquaviario: 'aquaviário' }[meio] || 'ônibus';
