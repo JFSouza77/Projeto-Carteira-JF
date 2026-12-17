@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      # sem o token ainda, para com recado em vez de falhar com erro feio
+      # sem o token ainda, fica vermelho com recado claro (verde tem que querer dizer publicado)
       - name: Conferir o token
         id: token
         env:
@@ -29,7 +29,8 @@ jobs:
         run: |
           if [ -z "$TOKEN" ]; then
             echo "Falta o segredo CLOUDFLARE_API_TOKEN no GitHub (veja servidor/LEIA-ME.md). Nada foi publicado." >> "$GITHUB_STEP_SUMMARY"
-            echo "tem=nao" >> "$GITHUB_OUTPUT"
+            echo "::error::Falta o segredo CLOUDFLARE_API_TOKEN no GitHub (servidor/LEIA-ME.md). Nada foi publicado."
+            exit 1
           else
             echo "tem=sim" >> "$GITHUB_OUTPUT"
           fi
