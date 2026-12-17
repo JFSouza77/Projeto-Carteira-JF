@@ -51,7 +51,7 @@ test('comprovante da GOWD sem forma escrita: Jogos, pergunta a forma, aviso sem 
 
 // 4.0.5 (JF, 17/12, print dos Pontos Steam): a Steam lembra que os pontos não viram desconto. Valores inventados.
 test('Steam: dica dos pontos, sem pegar o Steam Deck', () => {
-  assert.match(dicaDaCompra({ texto: 'Steam', expenses: [], data: '2026-12-17' }), /20 Pontos Steam.*não viram desconto/);
+  assert.match(dicaDaCompra({ texto: 'Steam', expenses: [], data: '2026-12-17' }), /20 Pontos Steam.*nem dá desconto/ /* 3.1.2: texto novo, conferido na internet */);
   const f = falar('gastei 21,90 na steam');
   assert.equal(f.acao.categoryId, 'jogos');
   assert.match(f.texto, /Pontos Steam/);

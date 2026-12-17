@@ -14,7 +14,7 @@ import * as db from '../db.js';
 import { nomeDoPrint, separarRepetidos, lugarDoLancamento } from '../extrato.js';
 import { falar, falaTerminou } from '../voz.js';
 import { fraseDoPrint, resumoDoPrint } from '../caos/ofertas.js';
-import { avisoDoPagamento, descricaoDaLegenda, dicaDaCompra, jurosDoPrint, lojaOnline, notaComProduto, notaDoPrint, pagamentoDoPrint, parcelasDoPrint, propostaDeAssinatura } from '../caos/economia.js'; // 3.2.5: print de app
+import { avisoDaTaxa, avisoDoPagamento, descricaoDaLegenda, dicaDaCompra, jurosDoPrint, lojaOnline, notaComProduto, notaDoPrint, pagamentoDoPrint, parcelasDoPrint, propostaDeAssinatura } from '../caos/economia.js'; // 3.2.5: print de app
 import { ehRecusa, fatoDaRecusa, printRecusado } from '../caos/recusa.js'; // 3.3.0: compra recusada
 import { ehInvestimentoFeito } from '../caos/investimento.js'; // 2.8.5
 import { propostaDoCartao } from '../caos/cartao_print.js'; // 2.8.5.1
@@ -1522,6 +1522,8 @@ export async function fotoNoChat(arquivo, legenda = '') {
       }
       if (dicaPrint) addMsg({ de: 'caos', texto: dicaPrint, assunto: 'plano_economizar' });
       const avisoPag = avisoDoPagamento(r); // 2.9.9.8: cheque especial lido no print ganha o aviso dos juros
+      const avisoTaxa = avisoDaTaxa(r); // 3.1.2 (JF, 17/12, cobrança da Pay2All): taxa a mais lida no print
+      if (avisoTaxa) addMsg({ de: 'caos', texto: avisoTaxa });
       if (avisoPag) addMsg({ de: 'caos', texto: avisoPag });
       // 2.9.9.8.1 (JF, 14/12: "o Microsoft 365 vem no meio do mês e eu sempre esqueço"): assinatura vira compromisso
       const assin = !segue.aguardar && propostaDeAssinatura({ ...acao, ...(segue.acao || {}) }, { compromissos: state.compromissos || [], formatar: formatBRL });

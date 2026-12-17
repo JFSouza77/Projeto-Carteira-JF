@@ -387,6 +387,9 @@ export function esquemaImagem(ids) {
       // 2.9.9.8 (JF, 14/12: "cartão, Pix, crédito, débito, cheque especial, cheque… saldo de aplicativo"): boleto, cheque e cheque especial
       forma: { type: 'string', enum: ['pix', 'debito', 'credito', 'dinheiro', 'vale', 'saldo_app', 'boleto', 'cheque', 'cheque_especial', ''], description: 'A forma de pagamento que está escrita no print. "Debitamos/debitado da sua conta" = debito. Saldo guardado num app ou loja (Uber Cash, saldo 99Pay, saldo Mercado Pago, saldo da conta Amazon, saldo iFood, gift card) = saldo_app. Vale-refeição/alimentação = vale. Conta paga com boleto = boleto. Saldo ficou negativo ou usou "limite da conta"/"cheque especial" = cheque_especial. Vazio se não estiver escrita.' },
       app: { type: 'string', description: 'App ou plataforma onde a compra foi feita, se o print for de um app (iFood, 99, Uber, Rappi, Mercado Livre, app do mercado). Vazio se não for print de app.' },
+      // 3.1.2 (JF, 17/12, cobrança Pix da Steam pela Pay2All: "Valor Original R$ 15,54", "Valor total R$ 16,48"): a taxa
+      // cobrada a mais por pagar desse jeito. O C.A.O.S. mostra quanto foi e quanto isso dá em porcentagem.
+      taxa_centavos: { type: 'integer', description: 'Taxa, tarifa ou juros cobrados a mais nesse pagamento, quando o print mostra o valor original e um total maior (ex.: "Valor original R$ 15,54" e "Valor total R$ 16,48" = 94), ou uma linha de taxa/tarifa de serviço/conveniência. Em centavos. 0 se não aparecer. Frete não é taxa.' },
       desconto_centavos: { type: 'integer', description: 'Desconto que aparece escrito no print (cupom, clube, oferta do app), em centavos. 0 se não aparecer.' },
       // 3.3.0 (JF, 08/12: "meu cartão foi recusado; se eu mando o print, ele anota mesmo recusado"): o print diz se a compra passou
       recusado: { type: 'boolean', description: 'true se o print mostra que a compra ou o pagamento NÃO passou (recusado, negado, não autorizado, não aprovado, cancelado, saldo ou limite insuficiente, cheque devolvido/sem fundos). false se foi pago.' },
@@ -518,7 +521,7 @@ export function esquemaImagem(ids) {
         },
       },
     },
-    required: ['tipo', 'parcelas', 'produto', 'valor_centavos', 'data', 'hora', 'estabelecimento', 'categoria', 'pagamento', 'forma', 'app', 'desconto_centavos', 'recusado', 'resumo', 'confianca', 'pagamentos', 'saldos', 'agendados', 'cofrinho', 'estornos', 'banco', 'rendimento_centavos', 'rendimento_texto', 'investimento', 'cartao', 'pontos'],
+    required: ['tipo', 'parcelas', 'produto', 'valor_centavos', 'data', 'hora', 'estabelecimento', 'categoria', 'pagamento', 'forma', 'app', 'desconto_centavos', 'taxa_centavos', 'recusado', 'resumo', 'confianca', 'pagamentos', 'saldos', 'agendados', 'cofrinho', 'estornos', 'banco', 'rendimento_centavos', 'rendimento_texto', 'investimento', 'cartao', 'pontos'],
     additionalProperties: false,
   };
 }
@@ -635,6 +638,8 @@ async function iaImagem(req, env) {
     produto: String(dados.produto || '').replace(/[<>]/g, '').slice(0, 60),
     app: String(dados.app || '').slice(0, 40),
     desconto_centavos: Number.isInteger(dados.desconto_centavos) && dados.desconto_centavos > 0 ? dados.desconto_centavos : 0,
+    // 3.1.2: taxa maior que o próprio total é leitura errada; joga fora
+    taxa_centavos: Number.isInteger(dados.taxa_centavos) && dados.taxa_centavos > 0 && dados.taxa_centavos < (dados.valor_centavos || 0) ? dados.taxa_centavos : 0,
     recusado: dados.recusado === true, // 3.3.0
     resumo: String(dados.resumo || '').slice(0, 200),
     confianca: ['alta', 'media', 'baixa'].includes(dados.confianca) ? dados.confianca : 'baixa',
