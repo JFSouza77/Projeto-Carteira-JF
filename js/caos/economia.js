@@ -52,6 +52,9 @@ export const REDES = Object.freeze([
   // 4.0.3 (JF, 17/12, prints da loja e do pagamento da Epic): compra qualificável devolve de 5% a 20% em Recompensas
   // Epic (num jogo de R$ 14,59 a tela mostrou R$ 0,73, os 5%), que só servem pra outras compras na própria Epic. Ele lembra disso pra pessoa não esquecer o saldo parado lá.
   { nome: 'Epic Games', re: /\bepic( games| store)?\b/, dica: 'na Epic Games, cada compra qualificável devolve de 5% a 20% em Recompensas Epic (a tela do pagamento mostra quanto). Esse saldo só vale lá dentro: usa no próximo jogo antes de pagar do bolso.' },
+  // 4.0.5 (JF, 17/12, print da página dos Pontos Steam: "20 pontos a cada R$ 1,00", "personalizar a sua presença no
+  // Steam"): diferente da Epic, os pontos não viram desconto. Ele avisa pra ninguém comprar jogo só pra ganhar ponto.
+  { nome: 'Steam', re: /\bsteam\b(?! ?deck)/, dica: 'na Steam, cada R$ 1 vira 20 Pontos Steam, mas eles só enfeitam o perfil (avatar, fundo, prêmios); não viram desconto. Não vale comprar jogo pra ganhar ponto.' },
   { nome: 'Multishow', re: /\bmultishow\b/, clube: 'o clube de ofertas do Multishow' }, // JF, 08/12 (rede que ele conhece)
   { nome: 'Comper', re: /\b(comper|fort atacadista)\b/, clube: 'o Clube Mais' }, // 3.2.6: Comper e Fort, clube no CPF
   // 3.3.3 (JF, 08/12: "farmácias também dão desconto pelo app ou no clube; dando o CPF"; conferido na internet). Em 2026
