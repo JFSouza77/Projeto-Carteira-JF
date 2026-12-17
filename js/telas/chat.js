@@ -890,6 +890,16 @@ export async function confirmarAcao(i, ok) {
       addMsg({ de: 'caos', texto: n ? `Pronto: acertei ${n === 1 ? '1 lançamento' : `${n} lançamentos`} pela data do extrato. Nada foi anotado duas vezes.` : 'Não achei mais esses lançamentos. Confere no Mês?' });
       return;
     }
+    if (a.tipo === 'guardar_a_cada_compra') { // 3.0.9.1 (JF, 17/12): reserva por gasto ligada pelo Chat
+      const cof = state.accounts.find(x => x.id === a.cofrinhoId);
+      if (!cof) { addMsg({ de: 'caos', texto: 'Não achei mais esse cofrinho. Confere em 🏦 Contas?' }); return; }
+      const novo = editarConta(cof, { guardaCompra: { valorCents: a.valorCents, origemId: a.origemId, quando: a.quando || 'todas' } }, { accounts: state.accounts });
+      await db.put(db.STORES.accounts, novo);
+      state.accounts = state.accounts.map(x => (x.id === novo.id ? novo : x));
+      renderContas(); renderizar();
+      addMsg({ de: 'caos', texto: `Pronto: a cada compra, ${formatBRL(a.valorCents)} vão pro ${accountLabel(novo)}. Pra mudar ou desligar: 🏦 Contas → ${accountLabel(novo)} → Editar. Quer saber quanto deu? Pergunta "quanto guardei a cada compra?".` });
+      return;
+    }
     if (a.tipo === 'criar_plano') { // 3.0.9 (JF, 17/12): orçamento do mecânico vira plano do mês (referência, não gasto)
       const catId = a.categoryId && state.categories.some(x => x.id === a.categoryId) ? a.categoryId : 'outros';
       const p = createPlano({ nome: a.nome, valorCents: a.valorCents, categoryId: catId, month: a.month });
@@ -972,7 +982,7 @@ export async function confirmarAcao(i, ok) {
     const events = a.tipo === 'registrar_entrada'
       ? await registrarEntrada({ amountCents: a.amountCents, sourceId: a.sourceId, note: a.note, date: a.date, accountId: a.accountId || null, prevista: !!a.prevista, ...extraMoeda })
       : await registrarGasto({ amountCents: a.amountCents, categoryId: a.categoryId, note: a.note, date: a.date, imageId: a.imageId || fotoDaLegenda(a.amountCents), compromissoId: a.compromissoId, accountId: a.accountId,
-          forma: a.forma || null, parcelas: a.parcelas || 1, limiteModo: a.limiteModo || 'total', ...extraMoeda });
+          forma: a.forma || null, parcelas: a.parcelas || 1, limiteModo: a.limiteModo || 'total', ...extraMoeda, creditaId: a.creditaId || null }); // 3.0.9.1: recarga sobe o saldo do app
     // 2.9.9.8.2: o final do cartão lido no print fica ligado ao cartão escolhido (da próxima vez não pergunta)
     if (a.final && a.accountId && await ligarFinalAoCartao(a.final, a.accountId)) {
       setTimeout(() => addMsg({ de: 'caos', texto: `Guardei: cartão final ${a.final} é o ${accountLabel(state.accounts.find(x => x.id === a.accountId))}. Da próxima vez eu já sei.` }), 500);
@@ -1012,7 +1022,9 @@ export async function confirmarAcao(i, ok) {
       if (p && !p.feito) { const upd = { ...p, feito: true }; await db.put(db.STORES.planos, upd); state.planos = state.planos.map(x => (x.id === p.id ? upd : x)); renderMes(); }
     }
     const fala = narrate(events, { ignoreCooldown: true });
-    addMsg({ de: 'caos', texto: fala ? fala.texto : 'Anotado!', rosto: fala?.rosto });
+    // 3.0.9.1: uso de saldo pré-pago (passagem no cartão de ônibus, compra com gift card) diz de onde saiu e quanto sobrou
+    const pre = !fala && a.tipo === 'registrar_gasto' && a.accountId && state.accounts.find(x => x.id === a.accountId && x.subtipo === 'app' && x.tipo !== 'cartao');
+    addMsg({ de: 'caos', texto: fala ? fala.texto : pre ? `Anotado: saiu ${formatBRL(a.amountCents)} do saldo do ${pre.nickname || pre.bank}, sobram ${formatBRL(accountBalance(pre, state.expenses, state.incomes, state.transferencias))}. Não conta de novo como gasto: a recarga já contou.` : 'Anotado!', rosto: fala?.rosto });
     // JF, 14/11: lançamento com data de antes do saldo informado já está dentro dele; o C.A.O.S. explica
     const conta = a.accountId && state.accounts.find(x => x.id === a.accountId && x.tipo !== 'cartao');
     if (conta && a.date && !depoisDoSaldo({ date: a.date, createdAt: Date.now() }, conta)) {

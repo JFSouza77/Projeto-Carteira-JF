@@ -171,7 +171,7 @@ export const MOTIVOS_GASTO = Object.freeze({
   precisava: '✅ Precisava', vontade: '😋 Vontade', impulso: '⚡ Impulso', cansaco: '😮‍💨 Cansaço ou estresse', presente: '🎁 Presente',
 });
 
-export function createExpense({ amountCents, categoryId, note = '', date, accountId = null, imageId = null, compromissoId = null, forma = null, parcelas = 1, limiteModo = 'total', motivo = null, grupoPagamento = null }, { categories, now = new Date(), id } = {}) {
+export function createExpense({ amountCents, categoryId, note = '', date, accountId = null, imageId = null, compromissoId = null, forma = null, parcelas = 1, limiteModo = 'total', motivo = null, grupoPagamento = null, creditaId = null, prePago = false }, { categories, now = new Date(), id } = {}) {
   if (!Number.isInteger(amountCents) || amountCents <= 0) throw new Error('Valor inválido.');
   if (forma != null && !FORMAS_PAGAMENTO[forma]) throw new Error('Como você pagou?');
   if (!(Number.isInteger(parcelas) && parcelas >= 1 && parcelas <= 24)) throw new Error('Parcelas: de 1 a 24.');
@@ -201,6 +201,11 @@ export function createExpense({ amountCents, categoryId, note = '', date, accoun
     // 2.9.9.4 (JF, 13/12: "paguei 19 no Pix do Inter e 1 do saldo do iFood"): as partes de UM gasto pago de dois jeitos
     // dividem o mesmo id de grupo. Cada parte é um lançamento com o seu valor; a soma das partes é o gasto (nunca o dobro).
     ...(grupoPagamento ? { grupoPagamento } : {}),
+    // 3.0.9.1 (JF, 17/12: "eu comprar algo pra me dar saldo em outro lugar é um gasto… e ao mesmo tempo conta como
+    // saldo"): a recarga (cartão de ônibus, gift card, saldo de app) é gasto de quem pagou E vira saldo na conta do app.
+    ...(creditaId ? { creditaId: String(creditaId) } : {}),
+    // ...e o que sai desse saldo depois (a passagem, a compra com o gift card) só desconta do saldo: já contou na recarga
+    ...(prePago ? { prePago: true } : {}),
   };
 }
 
@@ -242,6 +247,8 @@ export const RACHA_MAX_PESSOAS = 20;
 
 /** Quanto do gasto é meu de verdade (total menos a parte dos amigos). */
 export function valorProprio(e) {
+  // 3.0.9.1: gasto pago com saldo pré-pago (recarga já contada como gasto) não pesa de novo no que você gastou
+  if (e?.prePago) return 0;
   // 2.9.9.1 (JF, 11/12, reembolso do Mercado Livre): compra reembolsada (estornada) deixa de pesar no que você gastou
   const volta = estornoDe(e);
   if (!e || !Array.isArray(e.racha) || !e.racha.length) return Math.max(0, (e?.amountCents ?? 0) - volta);
@@ -418,12 +425,12 @@ export function fatoDaSemana(expenses, categories = [], today = toISODate()) {
   const desta = expenses.filter(e => e.date >= ini && e.date <= today);
   const antes = expenses.filter(e => e.date >= iniAntes && e.date <= fimAntes);
   if (new Set(desta.map(e => e.date)).size < 3 || new Set(antes.map(e => e.date)).size < 3) return null;
-  const soma = l => l.reduce((t, e) => t + e.amountCents, 0);
+  const soma = l => l.reduce((t, e) => t + valorProprio(e), 0); // 3.0.9.1: valorProprio tira o uso de saldo pré-pago
   const diff = soma(desta) - soma(antes);
   if (Math.abs(diff) < 1000) return null;
   const porCat = new Map();
-  for (const e of desta) porCat.set(e.categoryId, (porCat.get(e.categoryId) || 0) + e.amountCents);
-  for (const e of antes) porCat.set(e.categoryId, (porCat.get(e.categoryId) || 0) - e.amountCents);
+  for (const e of desta) porCat.set(e.categoryId, (porCat.get(e.categoryId) || 0) + valorProprio(e));
+  for (const e of antes) porCat.set(e.categoryId, (porCat.get(e.categoryId) || 0) - valorProprio(e));
   // a categoria que mais ajudou (semana menor) ou mais pesou (semana maior)
   const [catId, catDiff] = [...porCat].sort((a, b) => (diff < 0 ? a[1] - b[1] : b[1] - a[1]))[0] || [];
   const cat = categories.find(c => c.id === catId);
@@ -789,7 +796,7 @@ export const GRUPO_APP = ['iFood', 'Uber', '99', 'Rappi', 'Sem Parar', 'Veloe', 
   'Roblox (vale-presente)']; // Sem Parar saiu dos bancos e veio pra cá (é saldo de pedágio); a lista toda fecha em 125
 // 3.0.9 (JF, 17/12: "o nosso aplicativo tem que atender cartão de ônibus… coloquei R$ 100 de crédito e hoje peguei o
 // ônibus de R$ 5,50, então desses R$ 100 já desconta"): cartão de transporte com saldo, da prefeitura ou do consórcio.
-// Vira conta "Saldo em app": a recarga é transferência (o dinheiro muda de lugar) e cada passagem é gasto em Transporte.
+// Vira conta "Saldo em app". 3.0.9.1 (JF): a recarga é gasto em Transporte e sobe o saldo; a passagem só desconta o saldo.
 export const GRUPO_TRANSPORTE = ['Cartão GV (GVBus)', 'Bilhete Único (SP)', 'Cartão TOP (SP)', 'Riocard Mais', 'Jaé (Rio)',
   'Cartão BHBUS', 'VEM (Recife)', 'Salvador Card', 'Cartão TRI (Porto Alegre)', 'Cartão Mobilidade (DF)']; // 125 → 135
 const TRANSPORTE_SET = new Set(GRUPO_TRANSPORTE);
@@ -1228,7 +1235,7 @@ export function saldoDePartida(conta, valorCents, { expenses = [], incomes = [],
   if (!conta || conta.tipo === 'cartao') throw new Error('Saldo de partida é de conta, não de cartão.');
   if (!Number.isInteger(valorCents)) throw new Error('Quanto já tinha na conta? Ex.: 230,00.');
   const datas = [
-    ...[...incomes, ...expenses].filter(x => x.accountId === conta.id && depoisDoSaldo(x, conta)),
+    ...[...incomes, ...expenses].filter(x => (x.accountId === conta.id || x.creditaId === conta.id) && depoisDoSaldo(x, conta)), // 3.0.9.1
     ...transferencias.filter(t => !t.agendada && (t.deId === conta.id || t.paraId === conta.id) && depoisDoSaldo(t, conta)),
   ].map(x => x.date).filter(Boolean).concat(desde ? [desde] : []).sort();
   // `desde`: o lançamento que puxou a pergunta (ex.: salário de dia 2 anotado depois do "Começar do zero")
@@ -1240,7 +1247,8 @@ export function saldoDePartida(conta, valorCents, { expenses = [], incomes = [],
 /** 2.5.2: a conta está "do zero" (saldo 0 informado) e este é o único lançamento contando nela? Aí vale perguntar o saldo de partida. */
 export function pedeSaldoDePartida(conta, item, { expenses = [], incomes = [], transferencias = [] } = {}) {
   if (!conta || conta.tipo === 'cartao' || conta.balanceCents !== 0 || conta.partidaPerguntada || conta.paraQuem) return false;
-  const outros = [...incomes, ...expenses].filter(x => x.accountId === conta.id && x.id !== item.id && depoisDoSaldo(x, conta)).length
+  // 3.0.9.1: a recarga paga por outra conta (creditaId) também é movimento do cartão de ônibus/app: não pergunta de novo
+  const outros = [...incomes, ...expenses].filter(x => (x.accountId === conta.id || x.creditaId === conta.id) && x.id !== item.id && depoisDoSaldo(x, conta)).length
     + transferencias.filter(t => !t.agendada && (t.deId === conta.id || t.paraId === conta.id) && depoisDoSaldo(t, conta)).length;
   return outros === 0;
 }
@@ -1360,6 +1368,8 @@ export function accountBalance(account, expenses, incomes, transferencias = []) 
   for (const i of incomes) if (i.accountId === account.id && depoisDoSaldo(i, account)) v += doLanc(i);
   for (const e of expenses) {
     if (e.accountId === account.id && depoisDoSaldo(e, account)) v -= doLanc(e);
+    // 3.0.9.1: a recarga paga por outra conta entra no saldo do app/cartão de ônibus
+    if (e.creditaId === account.id && e.accountId !== account.id && depoisDoSaldo(e, account)) v += e.amountCents;
     // 2.9.9.1: o reembolso voltou pra conta da compra (no dia do estorno)
     if (e.estorno && contaDoEstorno(e) === account.id && depoisDoSaldo({ date: e.estorno.data, createdAt: Infinity }, account)) v += e.estorno.valorCents; // 2.9.9.5: ou na conta escolhida
     // parte da rachadinha recebida depois do saldo informado: o dinheiro caiu na conta escolhida (ou na do gasto)
@@ -3034,4 +3044,40 @@ export function valorForaDoComum(amountCents, lista = [], { tipo = 'gasto' } = {
   if (ultimos.length < 5) return amountCents >= piso;
   const mediana = ultimos[Math.floor(ultimos.length / 2)];
   return amountCents >= Math.max(tipo === 'entrada' ? 500_000 : 100_000, mediana * 5);
+}
+
+// ---------- Busca geral (JF, 17/12: "pode fazer… a busca geral no app"; ideia do C6, Pendências) ----------
+// Uma busca só pra tudo o que a pessoa anotou: lançamentos de qualquer mês, contas, compromissos, planos e metas.
+// Pura: recebe as listas e devolve os achados por grupo (o mais novo primeiro), sem mexer em nada.
+const semAcentoBusca = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+export function buscaGeral(termo, { expenses = [], incomes = [], accounts = [], compromissos = [], planos = [], metas = [], categories = [] } = {}, { limite = 30 } = {}) {
+  const q = semAcentoBusca(termo);
+  const vazio = { lancamentos: [], contas: [], compromissos: [], planos: [], metas: [], total: 0, mais: 0 };
+  if (q.length < 2) return vazio;
+  // "30" acha R$ 30,xx; "30,50" acha só R$ 30,50 (o mesmo jeito da busca de Análise)
+  const valor = /^r?\$?\s*\d+([.,]\d{1,2})?$/.test(q) ? parseAmount(q.replace(/^r?\$?\s*/, '')) : null;
+  const inteiro = valor != null && !/[.,]/.test(q);
+  const bateValor = c => valor != null && Number.isInteger(c) && (inteiro ? Math.floor(c / 100) === valor / 100 : c === valor);
+  const tem = (...ts) => valor == null && ts.some(t => semAcentoBusca(t).includes(q));
+  const nomeCat = id => categories.find(c => c.id === id)?.name || '';
+  const nomeFonte = id => INCOME_SOURCES.find(s => s.id === id)?.name || '';
+  const contaTxt = id => { const a = id && accounts.find(x => x.id === id); return a ? `${a.bank} ${a.nickname || ''}` : ''; };
+  const lanc = [
+    ...expenses.filter(e => bateValor(e.amountCents) || tem(e.note, nomeCat(e.categoryId), contaTxt(e.accountId)))
+      .map(e => ({ tipo: 'gasto', id: e.id, nome: e.note || nomeCat(e.categoryId), detalhe: nomeCat(e.categoryId), valorCents: e.amountCents, date: e.date, month: e.month, createdAt: e.createdAt || 0 })),
+    ...incomes.filter(i => bateValor(i.amountCents) || tem(i.note, nomeFonte(i.sourceId), contaTxt(i.accountId)))
+      .map(i => ({ tipo: 'entrada', id: i.id, nome: i.note || nomeFonte(i.sourceId), detalhe: nomeFonte(i.sourceId), valorCents: i.amountCents, date: i.date, month: i.month, createdAt: i.createdAt || 0 })),
+  ].sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.createdAt - a.createdAt);
+  const out = {
+    lancamentos: lanc.slice(0, limite),
+    contas: accounts.filter(a => tem(a.bank, a.nickname, a.paraQuem) || bateValor(a.limiteCents)).map(a => ({ tipo: 'conta', id: a.id, nome: accountLabel(a) })),
+    compromissos: compromissos.filter(c => tem(c.nome, nomeCat(c.categoryId)) || bateValor(c.valorCents))
+      .map(c => ({ tipo: 'compromisso', id: c.id, nome: c.nome, detalhe: nomeCat(c.categoryId), valorCents: c.valorCents || 0 })),
+    planos: planos.filter(p => tem(p.nome, nomeCat(p.categoryId)) || bateValor(p.valorCents))
+      .map(p => ({ tipo: 'plano', id: p.id, nome: p.nome, valorCents: p.valorCents || 0, month: p.month })),
+    metas: metas.filter(m => tem(m.nome) || bateValor(m.alvoCents)).map(m => ({ tipo: 'meta', id: m.id, nome: m.nome, valorCents: m.alvoCents || 0 })),
+  };
+  out.mais = Math.max(0, lanc.length - limite);
+  out.total = lanc.length + out.contas.length + out.compromissos.length + out.planos.length + out.metas.length;
+  return out;
 }

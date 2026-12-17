@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { entender, responder } from '../js/caos/conversa.js';
 import { propostaDeAssinatura } from '../js/caos/economia.js';
 import { acharTermo, GLOSSARIO } from '../js/caos/glossario.js';
-import { DEFAULT_CATEGORIES, BANKS, createAccount, ehCartaoTransporte } from '../js/engine.js';
+import { DEFAULT_CATEGORIES, BANKS, accountBalance, createAccount, createExpense, ehCartaoTransporte, spentIn, valorProprio } from '../js/engine.js';
 
 const hoje = '2026-12-17';
 const op = (accounts = []) => ({ today: hoje, categories: DEFAULT_CATEGORIES, accounts });
@@ -33,14 +33,26 @@ test('impostos do print: todos têm explicação, e o glossário fecha em 0 ou 5
   assert.equal(entender('paguei 900 de ipva', op()).intent, 'registrar_gasto');
 });
 
-test('cartão de ônibus: vira saldo, recarga é transferência e a passagem sai dele em Transporte', () => {
+// 3.0.9.1 (JF, 17/12): recarga é gasto em Transporte E sobe o saldo do cartão; a passagem só desconta o saldo
+test('cartão de ônibus: recarga é gasto e sobe o saldo; a passagem só desconta o saldo', () => {
   assert.equal(BANKS.length % 5, 0);
   const bus = createAccount({ bank: 'Cartão GV (GVBus)', balanceCents: 10000 }, { id: 'bus' });
   assert.equal(bus.subtipo, 'app');
   assert.ok(ehCartaoTransporte(bus));
-  const contas = [{ id: 'c1', bank: 'Banco Teste', tipo: 'corrente', subtipo: 'corrente', balanceCents: 100000 }, bus];
+  const contas = [{ id: 'c1', bank: 'Banco Teste', tipo: 'corrente', subtipo: 'corrente', balanceCents: 100000, balanceAt: 0 }, { ...bus, balanceAt: 0 }];
   const rec = resp('coloquei 100 no cartão do ônibus', contas);
-  assert.deepEqual(rec.acao, { tipo: 'transferir', deId: 'c1', paraId: 'bus', amountCents: 10000, date: hoje });
+  assert.equal(rec.acao.tipo, 'registrar_gasto');
+  assert.equal(rec.acao.accountId, 'c1');
+  assert.equal(rec.acao.creditaId, 'bus');
+  assert.equal(rec.acao.categoryId, 'transporte');
+  assert.equal(rec.acao.amountCents, 10000);
+  // no motor: o banco desce 100, o cartão sobe 100; a passagem (pré-paga) desce o cartão e não pesa de novo no gasto
+  const g1 = createExpense({ amountCents: 10000, categoryId: 'transporte', date: hoje, accountId: 'c1', creditaId: 'bus' }, { id: 'g1' });
+  const g2 = createExpense({ amountCents: 550, categoryId: 'transporte', date: hoje, accountId: 'bus', prePago: true }, { id: 'g2' });
+  assert.equal(accountBalance(contas[0], [g1, g2], []), 90000);
+  assert.equal(accountBalance(contas[1], [g1, g2], []), 10000 + 10000 - 550);
+  assert.equal(valorProprio(g2), 0);
+  assert.equal(spentIn([g1, g2], hoje.slice(0, 7), 'transporte'), 10000);
   const ida = resp('peguei o ônibus 5,50', contas).acao;
   assert.equal(ida.amountCents, 550);
   assert.equal(ida.categoryId, 'transporte');

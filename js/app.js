@@ -32,6 +32,7 @@ import * as conta from './conta.js';
 import { criarAvatar, formaPara, configurarAvatar, FORMAS, rostoDaForma } from './avatar.js';
 import { temporadaAgora } from './temporada.js'; // 2.3.8: roupa da temporada em todos os avatares
 import { abrirBoasVindas } from './telas/tour.js';
+import { ligarBusca } from './telas/busca.js'; // 3.0.9.1 (JF, 17/12): busca geral
 
 import { $, esc, cap, centsToInput, SERVIDOR_PADRAO, state, dados, catById, srcById, definirRender } from './estado.js';
 import { addMsg, confirmarAcao, enviarPergunta, fotosNoChat, FOTOS_POR_VEZ, ligarTeclado, processarFila, renderChat, tirarAnexo } from './telas/chat.js';
@@ -2102,6 +2103,7 @@ async function init() {
   ligarBocaNaVoz(); // 2.1.7: voz natural (Azure) e boca que mexe com a fala
   ligarPalco();
   ligarTeclado();
+  ligarBusca(); // 3.0.9.1: a lupa do Início
   bind();
   $('#date').value = toISODate();
   try {
