@@ -1991,6 +1991,12 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
     && !/\b(eu|paguei|gastei|comprei)\b/.test(t) && !pergunta) {
     return { ...r, categoria: null, intent: 'racha_pago' };
   }
+  // 3.0.9.1 (JF, 17/12: "reserva por gasto… pode fazer"): "guardo 5 a cada gasto" liga o guardar a cada compra num
+  // cofrinho (o mesmo de 🏦 Contas, como no Mercado Pago); "quanto guardei a cada compra?" mostra quanto deu no mês.
+  if (!/\bo que (e|significa)\b/.test(t) && (/\breserva por (gasto|compra)\b/.test(t)
+    || (/\b(guard|separ|reserv|poup|junt)[a-z]*\b/.test(t) && /\b(a cada|em cada|por|toda|cada) (gasto|compra)s?\b/.test(t)))) {
+    return { ...r, categoria: null, intent: 'reserva_por_gasto', ver: !r.valor || /\bquanto\b/.test(t) };
+  }
   // 2.9.9.5: pôr saldo num app cadastrado como "Saldo em app" ("comprei gift card de 50 do iFood", "recarreguei 100 no
   // Sem Parar", "coloquei 30 de saldo na Uber"). 2.9.9.6 (JF, 13/12): é GASTO na compra (o dinheiro não volta pro banco);
   // a intenção existe pra explicar isso e não lançar de novo quando usar. Pagar COM o saldo fica no lerPagamento.
@@ -2547,7 +2553,9 @@ function nomeDaViagem(t) {
 }
 const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** 2.9.9.4: nomes pelos quais a frase pode citar a conta (banco sem o "(saldo)", apelido). */
-const nomesDaConta = a => [a.bank, String(a.bank || '').replace(/\s*\(.*\)$/, ''), a.nickname].filter(Boolean).map(norm).filter(n => n.length >= 2);
+// 3.0.9.1 (JF, 17/12: "comprei um gift card de R$ 50 da Apple"): apelidos que a pessoa fala e não estão no nome da lista
+const APELIDOS_APP = { 'App Store (Apple)': ['apple', 'app store', 'itunes'], 'Cartão GV (GVBus)': ['gvbus', 'cartao gv'], 'Google Play': ['play store'] };
+const nomesDaConta = a => [a.bank, String(a.bank || '').replace(/\s*\(.*\)$/, ''), a.nickname, ...(APELIDOS_APP[a.bank] || [])].filter(Boolean).map(norm).filter(n => n.length >= 2);
 
 /** 2.3.6.12: "dia 30", "30", "30/11", "dia 5 de dezembro" → { dia, inicioMes } da 1ª parcela (mês que vem se o dia já passou). */
 export function lerVencimento(texto, today) {
@@ -3767,6 +3775,42 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
         acao: { tipo: 'registrar_gasto', amountCents: n.valorCents, categoryId: catId, date: data, note: notaDaLoja(n.loja) || nome,
           forma: n.forma === 'pix' ? 'pix' : n.forma || null, accountId: conta?.id || null, parcelas: n.parcelas || 1 } }; // a notificação já diz se foi parcelado
     }
+    case 'reserva_por_gasto': { // 3.0.9.1 (JF, 17/12): guardar um valor a cada compra, pelo Chat
+      const accs = dados.accounts || [];
+      const cofs = accs.filter(a => a.tipo !== 'cartao' && a.subtipo === 'cofrinho' && !a.paraQuem);
+      const ligados = cofs.filter(a => a.guardaCompra);
+      const mes = today.slice(0, 7);
+      if (intencao.ver) {
+        if (!ligados.length) {
+          return { fato: `Ainda não tem nenhum cofrinho guardando a cada compra. Quer ligar? Fala tipo "guardo 5 a cada compra"${cofs.length ? '' : ' (antes, crie um cofrinho em 🏦 Contas)'}: a cada compra do banco, o valor vai sozinho pro cofrinho.`, cru: true, sugestoes: [] };
+        }
+        const linhas = ligados.map(c => {
+          const lista = (dados.transferencias || []).filter(x => x.paraId === c.id && x.autoDe && (x.date || '').slice(0, 7) === mes);
+          const tot = lista.reduce((t2, x) => t2 + (x.amountCents || 0), 0);
+          return `${accountLabel(c)}: ${formatBRL(c.guardaCompra.valorCents)} a cada compra, ${lista.length === 1 ? '1 vez' : `${lista.length} vezes`} este mês, ${formatBRL(tot)} guardados`;
+        });
+        return { fato: `Reserva por gasto: ${linhas.join('; ')}. Pouquinho de cada vez, mas soma.`, cru: true, sugestoes: [] };
+      }
+      if (!cofs.length) {
+        return { fato: `Pra guardar ${formatBRL(intencao.valor)} a cada compra, preciso de um cofrinho: crie um em 🏦 Contas (Nova conta, tipo Cofrinho) e me fala de novo. Aí a cada compra do banco o valor vai sozinho pra ele.`, cru: true, sugestoes: [] };
+      }
+      const citado = acharConta(` ${intencao.t} `, cofs);
+      const cof = citado || (cofs.length === 1 ? cofs[0] : null);
+      if (!cof) {
+        return { fato: `Você tem ${cofs.length} cofrinhos. Em qual guardo ${formatBRL(intencao.valor)} a cada compra?`, cru: true,
+          sugestoes: cofs.slice(0, 4).map(c => c.bank || accountLabel(c)),
+          aguardar: { tipo: 'refazer', intents: ['reserva_por_gasto'], modelo: `guardo ${reaisTxt(intencao.valor)} a cada compra no cofrinho do {r}` } };
+      }
+      const origens = accs.filter(a => a.tipo !== 'cartao' && a.subtipo !== 'cofrinho' && a.subtipo !== 'app' && !a.paraQuem && a.id !== cof.id && !ehContaBeneficio(a));
+      const doBanco = origens.filter(a => norm(a.bank || '') && norm(a.bank) === norm(cof.bank || ''));
+      const origem = doBanco.length === 1 ? doBanco[0] : origens.length === 1 ? origens[0] : null;
+      if (!origem) {
+        return { fato: `De qual conta sai o dinheiro guardado no ${accountLabel(cof)}? Dá pra escolher em 🏦 Contas → ${accountLabel(cof)} → Editar, em "Guardar a cada compra".`, cru: true, sugestoes: [] };
+      }
+      if (intencao.valor > 100000) return { fato: 'Guardar a cada compra vai até R$ 1.000,00 por compra. Tenta um valor menor?', cru: true, sugestoes: [] };
+      return { fato: `Ligo o guardar a cada compra? A cada compra no ${origem.bank} (débito, Pix ou cartão de crédito do mesmo banco), ${formatBRL(intencao.valor)} saem de ${accountLabel(origem)} e vão pro ${accountLabel(cof)}. Só guarda se tiver saldo, e eu te conto quanto deu no fim do mês se você perguntar.`, cru: true, sugestoes: [],
+        acao: { tipo: 'guardar_a_cada_compra', cofrinhoId: cof.id, origemId: origem.id, valorCents: intencao.valor, quando: 'todas' } };
+    }
     case 'orcamento_servico': { // 3.0.9 (JF, 17/12): orçamento é referência, não gasto
       const carro = /\b(carro|moto|mecanic[oa]|oficina|funilaria|pneus?|vistoria)\b/.test(intencao.t);
       const catId = carro && categories.some(c => c.id === 'veiculo') ? 'veiculo' : (intencao.categoria?.id || 'outros');
@@ -3880,30 +3924,24 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
     case 'carregar_app': {
       // 2.9.9.6 (JF, 13/12: "comprar gift card ainda é um gasto… o dinheiro que gastei ali n volta mais / Mesmo que vire
       // saldo, vira saldo em outra coisa que não é o banco"): gift card / recarga de app é GASTO na hora da compra, saindo
-      // do banco ou do cartão. O saldo do app não sobe (senão o mesmo dinheiro contaria duas vezes quando for usado).
+      // do banco ou do cartão. (3.0.9.1: agora o saldo do app sobe junto; o uso do saldo é que não conta de novo.)
       const app = (dados.accounts || []).find(a => a.id === intencao.appId);
       if (!app) return { fato: 'Não achei mais essa conta do app. Confere em 🏦 Contas?', cru: true, sugestoes: [] };
       const nomeApp = app.nickname || app.bank.replace(/\s*\(.*\)$/, '');
       const tipoTxt = /\b(gift ?cards?|vale presente|cartao presente)\b/.test(intencao.t) ? 'Gift card' : 'Recarga';
-      const pag = lerPagamento(intencao.t.replace(new RegExp(`\\b(${nomesDaConta(app).map(esc).join('|')})\\b`, 'g'), ' '), dados.accounts);
-      const cat = acharCategoria(norm(nomeApp), categories) || categories.find(c => c.id === 'outros') || categories[0];
-      const lembrete = `Conta como gasto agora, porque esse dinheiro não volta mais pro banco. Quando usar esse saldo no ${nomeApp}, não anota de novo (senão conta duas vezes).`;
-      const base = { tipo: 'registrar_gasto', amountCents: intencao.valor, categoryId: cat?.id ?? 'outros', date: dataDoTexto(intencao.t, today), note: `${tipoTxt} ${nomeApp}`, parcelas: 1, limiteModo: 'total' };
+      // 3.0.9.1: "cartão do ônibus" é o nome do cartão, não a forma de pagar (antes virava forma "cartao" e travava)
+      const pag = lerPagamento(intencao.t.replace(new RegExp(`\\b(${nomesDaConta(app).map(esc).join('|')})\\b`, 'g'), ' ').replace(new RegExp(ONIBUS_CARTAO.source, 'g'), ' '), dados.accounts);
+      // 3.0.9.1 (JF, 17/12: "comprar algo pra me dar saldo em outro lugar é um gasto… mas ao mesmo tempo conta como
+      // saldo"): a recarga é gasto de quem pagou E o saldo do app sobe (creditaId). O que sair desse saldo depois (a
+      // passagem, a compra com o gift card) só desconta o saldo: não conta como gasto de novo. Cartão de ônibus: Transporte.
+      const onibus = ehCartaoTransporte(app);
+      const cat = (onibus && categories.find(c => c.id === 'transporte')) || acharCategoria(norm(nomeApp), categories) || categories.find(c => c.id === 'outros') || categories[0];
+      const lembrete = onibus
+        ? `Conta como gasto em Transporte agora (o dinheiro não volta pro banco) e o saldo do ${nomeApp} sobe. Cada passagem que você me contar ("peguei o ônibus, 5,50") só desconta do saldo, sem contar de novo.`
+        : `Conta como gasto agora (esse dinheiro não volta mais pro banco) e o saldo do ${nomeApp} sobe. Quando usar esse saldo, me conta: eu desconto do saldo sem contar como gasto de novo.`;
+      const base = { tipo: 'registrar_gasto', amountCents: intencao.valor, categoryId: cat?.id ?? 'outros', date: dataDoTexto(intencao.t, today), note: `${tipoTxt} ${nomeApp}`, parcelas: 1, limiteModo: 'total', creditaId: app.id };
       const pagaveis = (dados.accounts || []).filter(a => a.id !== app.id && a.subtipo !== 'app' && !ehContaBeneficio(a) && !a.paraQuem);
       const cartao = pag.accountId && pagaveis.find(a => a.id === pag.accountId && a.tipo === 'cartao');
-      // 3.0.9 (JF, 17/12, cartão de ônibus): recarga sai da conta e entra no saldo do cartão (transferência, não gasto);
-      // cada passagem é que vira gasto em Transporte, descontando do saldo. No crédito fica o jeito de sempre.
-      if (ehCartaoTransporte(app) && !cartao && pag.forma !== 'credito') {
-        const contasT = pagaveis.filter(a => a.tipo !== 'cartao');
-        const deT = (pag.accountId && contasT.find(a => a.id === pag.accountId)) || (contasT.length === 1 ? contasT[0] : null);
-        const comoT = `Não conta como gasto agora: o dinheiro só muda de lugar. Cada passagem que você me contar ("peguei o ônibus, 5,50") sai do saldo do ${nomeApp} e entra em Transporte.`;
-        if (!deT) {
-          return { fato: `Recarga de ${formatBRL(intencao.valor)} no ${nomeApp}: saiu de qual conta? ${comoT}`, cru: true, sugestoes: contasT.slice(0, 4).map(a => a.bank || accountLabel(a)),
-            aguardar: { tipo: 'refazer', intents: ['carregar_app'], modelo: `recarreguei ${reaisTxt(intencao.valor)} no ${nomesDaConta(app)[1] || nomesDaConta(app)[0]} pelo {r}` } };
-        }
-        return { fato: `Recarga de ${formatBRL(intencao.valor)} no ${nomeApp}, saindo de ${accountLabel(deT)}? ${comoT}`, cru: true, sugestoes: [],
-          acao: { tipo: 'transferir', deId: deT.id, paraId: app.id, amountCents: intencao.valor, date: dataDoTexto(intencao.t, today) } };
-      }
       if (cartao || pag.forma === 'credito') {
         return { fato: `${tipoTxt} de ${formatBRL(intencao.valor)} do ${nomeApp} no crédito${cartao ? ` (${accountLabel(cartao)})` : ''}? ${lembrete}`, cru: true, sugestoes: [],
           acao: { ...base, forma: 'credito', accountId: cartao?.id || null } };
@@ -3916,7 +3954,7 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
           aguardar: { tipo: 'refazer', intents: ['carregar_app'], modelo: `comprei ${tipoTxt.toLowerCase()} de ${reaisTxt(intencao.valor)} do ${nomesDaConta(app)[1] || nomesDaConta(app)[0]} pelo {r}` } };
       }
       return { fato: `${tipoTxt} de ${formatBRL(intencao.valor)} do ${nomeApp}, saindo de ${accountLabel(de)}? ${lembrete}`, cru: true, sugestoes: [],
-        acao: { ...base, forma: pag.forma && pag.forma !== 'credito' ? pag.forma : 'debito', accountId: de.id } };
+        acao: { ...base, forma: ['dinheiro', 'pix', 'debito'].includes(pag.forma) ? pag.forma : 'debito', accountId: de.id } }; // 3.0.9.1: só forma que existe
     }
     case 'registrar_transferencia': {
       const contas = (dados.accounts || []).filter(a => a.tipo !== 'cartao');

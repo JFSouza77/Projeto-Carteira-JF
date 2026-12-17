@@ -9,19 +9,23 @@ export const NOVIDADES = Object.freeze([
   {
     // 3.0.9 (JF, 17/12: cartão de ônibus, Amazon Prime anual, print "O imposto do pecado" e o carro no mecânico)
     v: '3.0.9 Alfa',
+    ate: '3.0.9.1', // 3.0.9.1 (JF, 17/12): recarga é gasto e sobe o saldo (cartão de ônibus, gift card), busca geral e reserva por gasto no Chat
     data: '17/12/2026',
     nome: 'Ônibus e Impostos',
     t: 'Do cartão do ônibus ao imposto novo: menos conta de cabeça na semana sem carro.',
     itens: [
       '🚌 Cartão de ônibus: em 🏦 Contas, escolha o seu (Cartão GV, Bilhete Único…). Cada passagem desconta o saldo.',
-      '🔄 Recarga não é gasto: "coloquei 100 no cartão do ônibus" só muda o dinheiro de lugar; a passagem é que conta.',
+      '🔄 Recarga vira saldo: "coloquei 100 no cartão do ônibus" é gasto e sobe o saldo. A passagem só desconta.',
       '📆 Assinatura anual: diga no 💬 Chat "assinei o Amazon Prime anual 166,80" e eu ofereço lembrar todo ano.',
       '🧾 Impostos explicados: pergunte "o que é ICMS?" ou "o que é o imposto do pecado?". São 10 novos.',
       '🔧 Orçamento não é gasto: "orçamento do carro deu 2300" vira plano do mês, pra ver se cabe.',
+      '🔍 Busca geral: no Início, toque em Buscar em tudo e ache gasto, conta, compromisso ou meta.',
+      '🐷 Reserva por gasto: diga no 💬 Chat "guardo 5 a cada compra" e o cofrinho recebe sozinho.',
     ],
     qol: [
       '🛠️ Vistoria e mecânico: "o mecânico cobrou 150 da vistoria" já vai como gasto em Veículo.',
       '🎮 Nome da assinatura: "assinei o game pass 76,90" já anota com o nome Xbox Game Pass.',
+      '🎁 Gift card vira saldo: a compra é gasto e o saldo do app sobe. Usar o saldo não conta de novo.',
     ],
   },
   {

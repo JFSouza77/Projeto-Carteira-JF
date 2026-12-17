@@ -144,6 +144,9 @@
       <a href="#ajustes" class="ajustes-btn" id="abrir-ajustes" aria-label="Ajustes"><svg class="ico" aria-hidden="true"><use href="#i-ajustes"/></svg><small>Ajustes</small></a>
     </header>
     <main>
+      <!-- 3.0.9.1 (JF, 17/12): busca geral (lançamentos de todos os meses, contas, compromissos, planos e metas). Fica
+           numa barra abaixo do topo: no topo, um botão a mais espremia o nome do mês em celular pequeno -->
+      <button type="button" class="busca abrir-busca" id="abrir-busca"><svg class="ico" aria-hidden="true"><use href="#i-lupa"/></svg><span>Buscar em tudo: gasto, conta, meta…</span></button>
       <!-- 2.4.1 (JF: Pessoal × Empresa): deixa claro quando o app está no espaço da Empresa -->
       <button type="button" class="espaco-faixa" id="espaco-faixa" hidden>🏢 <span><strong>Espaço Empresa</strong> · o dinheiro da empresa, separado do seu. Toque pra trocar.</span></button>
       <!-- 2.6.3 (JF, 07/12): no último dia do mês (e nos 3 primeiros do seguinte), o relatório em PDF fica a um toque -->
@@ -1135,6 +1138,14 @@
     <header><h2 id="novidades-titulo">🆕 Novidades</h2><form method="dialog"><button class="icon-btn" aria-label="Fechar">×</button></form></header>
     <div id="novidades-lista"></div>
     <form method="dialog" class="nov-fim"><button class="primary">Entendi</button></form>
+  </dialog>
+
+  <!-- 3.0.9.1 (JF, 17/12): busca geral -->
+  <dialog id="busca-dialog" class="novidades-dialog busca-dialog" aria-labelledby="bg-titulo">
+    <header><h2 id="bg-titulo">🔍 Buscar em tudo</h2><form method="dialog"><button class="icon-btn" aria-label="Fechar">×</button></form></header>
+    <label class="busca bg-busca"><svg class="ico" aria-hidden="true"><use href="#i-lupa"/></svg>
+      <input id="bg-campo" type="search" placeholder="Nome, categoria, conta ou valor" aria-label="Buscar em tudo" autocomplete="off" enterkeyhint="search"></label>
+    <div id="bg-lista" aria-live="polite"></div>
   </dialog>
 
   <!-- 15/11 (Anne): o passo a passo "pega na mão": leva até o lugar e explica num balão -->

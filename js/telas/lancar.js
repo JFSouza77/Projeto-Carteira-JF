@@ -280,11 +280,15 @@ export async function limparFoto({ apagar }) {
   mostrarFoto();
 }
 
-export async function registrarGasto({ amountCents, categoryId, note, date, accountId, imageId, compromissoId, rachaNomes = null, forma = null, parcelas = 1, limiteModo = 'total', moeda = null, valorMoedaCents = null, motivo = null, grupoPagamento = null }) {
+export async function registrarGasto({ amountCents, categoryId, note, date, accountId, imageId, compromissoId, rachaNomes = null, forma = null, parcelas = 1, limiteModo = 'total', moeda = null, valorMoedaCents = null, motivo = null, grupoPagamento = null, creditaId = null }) {
   const ofAntes = ofensivaAgora();
+  // 3.0.9.1 (JF, 17/12: "o saldo do cartão do ônibus só serve pra passagem"): gasto pago com saldo de app, gift card ou
+  // cartão de ônibus só desconta o saldo; o gasto já contou na recarga. A recarga (creditaId) é o gasto que sobe o saldo.
+  const contaPaga = accountId && state.accounts.find(a => a.id === accountId);
+  const prePago = !creditaId && contaPaga?.subtipo === 'app' && contaPaga.tipo !== 'cartao';
   // escolheu um cartão sem dizer a forma: é crédito
   if (!forma && accountId && state.accounts.find(a => a.id === accountId)?.tipo === 'cartao') forma = 'credito';
-  const expense = comValorOriginal(createExpense({ amountCents, categoryId, note, date, accountId, imageId, compromissoId, forma, parcelas, limiteModo, motivo, grupoPagamento }, { categories: state.categories }), moeda, valorMoedaCents); // 2.5.9; 2.9.7: motivo; 2.9.9.4: pagamento em partes
+  const expense = comValorOriginal(createExpense({ amountCents, categoryId, note, date, accountId, imageId, compromissoId, forma, parcelas, limiteModo, motivo, grupoPagamento, creditaId: creditaId && creditaId !== accountId ? creditaId : null, prePago }, { categories: state.categories }), moeda, valorMoedaCents); // 2.5.9; 2.9.7: motivo; 2.9.9.4: pagamento em partes
   if (rachaNomes?.length) expense.racha = dividirIgual(amountCents, rachaNomes);
   const conta = accountId && state.accounts.find(a => a.id === accountId);
   const cartao = conta?.tipo === 'cartao';
@@ -293,6 +297,11 @@ export async function registrarGasto({ amountCents, categoryId, note, date, acco
   avisarAntesDoSaldo(expense);
   state.expenses.push(expense);
   const events = detectExpenseEvents({ expenses: state.expenses, categories: state.categories, newExpense: expense });
+  if (prePago) { // 3.0.9.1: sem "Transporte: mais R$ 5,50" (não é gasto novo); o aviso diz de onde saiu e quanto sobrou
+    events.splice(0, events.length);
+    const sobra = accountBalance(contaPaga, state.expenses, state.incomes, state.transferencias);
+    if (location.hash.slice(1) !== 'conversa') setTimeout(() => toast(`Saiu ${formatBRL(amountCents)} do saldo do ${contaPaga.nickname || contaPaga.bank}: sobram ${formatBRL(sobra)}. Não conta de novo como gasto: a recarga já contou.`), 600); // no Chat, quem avisa é o C.A.O.S.
+  }
   if (conta && cartao) {
     // passou de 80% ou de 100% do limite com esta compra: o C.A.O.S. avisa na hora
     const f = faturaDoCartao(comReforco(conta, state.accounts, state.expenses, state.incomes, state.transferencias), state.expenses, toISODate());

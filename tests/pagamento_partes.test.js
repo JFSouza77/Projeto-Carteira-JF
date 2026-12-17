@@ -119,7 +119,9 @@ test('partes do pagamento e formiguinha: R$ 1 do saldo num lanche de R$ 40 não 
 
 // 2.9.9.5 tratava como transferência pro saldo do app. 2.9.9.6 (JF, 13/12: "comprar gift card ainda é um gasto… o
 // dinheiro que gastei ali n volta mais"): vira gasto na hora, saindo do banco/cartão, e o saldo do app não sobe.
-test('gift card e recarga do app cadastrado: gasto na compra, saldo do app não sobe', () => {
+// 3.0.9.1 (JF, 17/12: "comprei gift card de 50 da Apple… gasto de 50 no Mercado Pago e entrada de 50 na carteira da
+// Apple"): continua gasto na compra, mas agora o saldo do app sobe junto (creditaId); usar o saldo não conta de novo.
+test('gift card e recarga do app cadastrado: gasto na compra e o saldo do app sobe', () => {
   const so = { ...dados, accounts: [inter, ifood] };
   const r = conversar('comprei um gift card de 50 do ifood no pix do inter', so, opc);
   assert.equal(r.fala.acao.tipo, 'registrar_gasto');
@@ -127,7 +129,8 @@ test('gift card e recarga do app cadastrado: gasto na compra, saldo do app não 
   assert.equal(r.fala.acao.amountCents, 5000);
   assert.equal(r.fala.acao.parcelas, 1);
   assert.match(r.fala.acao.note, /Gift card iFood/);
-  assert.match(r.fala.texto, /não anota de novo/);
+  assert.match(r.fala.texto, /saldo do iFood sobe/);
+  assert.equal(r.fala.acao.creditaId, 'ifood');
   const c = conversar('coloquei 30 de saldo no ifood', so, opc).fala.acao;
   assert.equal(c.tipo, 'registrar_gasto');
   assert.equal(c.accountId, 'inter'); // nunca a conta do app
