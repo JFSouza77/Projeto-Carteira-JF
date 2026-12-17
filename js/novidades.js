@@ -7,6 +7,28 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    // 3.1.0 (JF, 17/12: "senta o pau e faz tudo": metrô e trem, glossário do transporte, Pix de série, cofrinhos e saldos)
+    v: '3.1.0 Alfa',
+    data: '17/12/2026',
+    nome: 'Cofrinhos e Saldos',
+    t: 'Cada cofrinho mostra quanto rende, e os saldos se conferem numa tela só pra recomeçar o controle sem susto.',
+    itens: [
+      '🐷 Área dos cofrinhos: em 🏦 Contas, veja todos juntos e quanto cada um rende por mês e por ano.',
+      '🏦 Conferir todos os saldos: em 🏦 Contas → Bancos, ponha o saldo de cada banco de uma vez ou copie a lista.',
+      '💸 Pix pra pessoa: diga "paguei 25 no pix pro João" e eu pergunto com o quê, pra ir na categoria certa.',
+      '🚇 Metrô, trem e barca: Jaé, Riocard, Bilhete Único e outros. "Peguei o metrô 7,90 no jaé" já desconta.',
+      '🏧 Cofrinho de cada banco: pergunte no 💬 Chat "como é o cofrinho do PicPay?" ou "o Inter dá cashback?".',
+      '🚌 Onde recarregar: pergunte "onde recarrego o cartão do ônibus?". São 5 termos novos de transporte.',
+      '🪪 Saldo do cartão: "quanto tenho no cartão do ônibus?" diz o saldo e pra quantas passagens dá.',
+    ],
+    qol: [
+      '🎬 Séries e filmes: "pix de 19,90 pro site de séries" já vai em Streaming.',
+      '🔢 Pix sem nome: "fiz um pix de 30" pergunta em quê, em vez de anotar "30" como descrição.',
+      '👩 Pix pra família: "mandei um pix de 20 pra minha mãe" é gasto, não transferência entre contas.',
+      '📤 Exportar saldos: "quero exportar meus saldos" no 💬 Chat mostra a lista e o caminho.',
+    ],
+  },
+  {
     // 3.0.9 (JF, 17/12: cartão de ônibus, Amazon Prime anual, print "O imposto do pecado" e o carro no mecânico)
     v: '3.0.9 Alfa',
     ate: '3.0.9.1', // 3.0.9.1 (JF, 17/12): recarga é gasto e sobe o saldo (cartão de ônibus, gift card), busca geral e reserva por gasto no Chat

@@ -798,7 +798,10 @@ export const GRUPO_APP = ['iFood', 'Uber', '99', 'Rappi', 'Sem Parar', 'Veloe', 
 // ônibus de R$ 5,50, então desses R$ 100 já desconta"): cartão de transporte com saldo, da prefeitura ou do consórcio.
 // Vira conta "Saldo em app". 3.0.9.1 (JF): a recarga é gasto em Transporte e sobe o saldo; a passagem só desconta o saldo.
 export const GRUPO_TRANSPORTE = ['Cartão GV (GVBus)', 'Bilhete Único (SP)', 'Cartão TOP (SP)', 'Riocard Mais', 'Jaé (Rio)',
-  'Cartão BHBUS', 'VEM (Recife)', 'Salvador Card', 'Cartão TRI (Porto Alegre)', 'Cartão Mobilidade (DF)']; // 125 → 135
+  'Cartão BHBUS', 'VEM (Recife)', 'Salvador Card', 'Cartão TRI (Porto Alegre)', 'Cartão Mobilidade (DF)', // 125 → 135
+  // 3.0.9.2 (JF, 17/12: "vale também pra trem e metrô… ver quais cartões são usados no Brasil"; conferido na internet):
+  // Curitiba (URBS), Florianópolis, Fortaleza, Goiânia e o BOM da EMTU (ônibus metropolitano e trem em SP). 135 → 140
+  'Cartão Transporte (Curitiba)', 'Passe Rápido (Florianópolis)', 'Bilhete Único (Fortaleza)', 'SitPass (Goiânia)', 'Cartão BOM (SP)'];
 const TRANSPORTE_SET = new Set(GRUPO_TRANSPORTE);
 const APP_SET = new Set([...GRUPO_APP, ...GRUPO_TRANSPORTE]);
 /** 3.0.9: o banco é de saldo guardado (app, vale-presente ou cartão de transporte)? */
@@ -808,7 +811,7 @@ export function ehCartaoTransporte(conta) {
   if (!conta || conta.tipo === 'cartao') return false;
   if (TRANSPORTE_SET.has(conta.bank)) return true;
   const n = `${conta.bank || ''} ${conta.nickname || ''}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  return conta.subtipo === 'app' && /\b(onibus|metro|bilhete unico|passe|cartao transporte|vale transporte|brt)\b/.test(n);
+  return conta.subtipo === 'app' && /\b(onibus|metro|trem|barca|bilhete unico|passe|cartao transporte|vale transporte|brt|riocard|jae|bhbus|sitpass)\b/.test(n); // 3.0.9.2: trem, barca e nomes de cartão
 }
 const BENEFICIO_SET = new Set(GRUPO_BENEFICIO);
 /** 2.7.7: a conta é um cartão de benefício (vale-refeição/alimentação)? Pelo banco da lista ou pelo apelido ("VR", "VA"). */
@@ -826,7 +829,7 @@ export const GRUPOS_BANCO = Object.freeze([
   { nome: 'Vale-refeição e alimentação', itens: az(GRUPO_BENEFICIO) },
   { nome: 'Contas de criança e adolescente', itens: az(GRUPO_MENOR) },
   { nome: 'Saldo em apps e vale-presente', itens: az(GRUPO_APP) },
-  { nome: 'Cartões de ônibus e metrô', itens: az(GRUPO_TRANSPORTE) }, // 3.0.9
+  { nome: 'Cartões de ônibus, metrô e trem', itens: az(GRUPO_TRANSPORTE) }, // 3.0.9 (3.0.9.2: trem e barca também)
 ]);
 const BANCOS_AZ = az([...GRUPO_BANCOS, ...GRUPO_LOJA, ...GRUPO_MERCADO, ...GRUPO_BENEFICIO, ...GRUPO_MENOR, ...GRUPO_APP, ...GRUPO_TRANSPORTE]);
 // Em ordem alfabética (pedido do JF, 06/11) pra achar fácil; "dinheiro vivo" e "Outro" sempre no fim.
@@ -3080,4 +3083,23 @@ export function buscaGeral(termo, { expenses = [], incomes = [], accounts = [], 
   out.mais = Math.max(0, lanc.length - limite);
   out.total = lanc.length + out.contas.length + out.compromissos.length + out.planos.length + out.metas.length;
   return out;
+}
+
+/**
+ * 3.0.9.2 (JF, 17/12: "não lancei nada desde sábado… preciso exportar todos os meus saldos pra poder refazer o
+ * controle"): a lista de todas as contas com o saldo que o app calcula, pra conferir com os bancos de uma vez só (e
+ * copiar como texto). Cartão de crédito fica de fora (ele tem o "Ajustar pelo banco"). Só lê.
+ */
+export function listaDeSaldos({ accounts = [], expenses = [], incomes = [], transferencias = [] } = {}) {
+  return accounts.filter(a => a.tipo !== 'cartao').map(a => ({
+    id: a.id, nome: accountLabel(a), moeda: moedaDaConta(a), deOutro: !!a.paraQuem,
+    saldoCents: accountBalance(a, expenses, incomes, transferencias), informadoEm: a.balanceAt || null,
+  })).sort((x, y) => (y.moeda === 'BRL') - (x.moeda === 'BRL') || x.nome.localeCompare(y.nome, 'pt-BR')); // reais primeiro, depois A-Z
+}
+
+/** O texto pra copiar/compartilhar: uma linha por conta, o total em reais e a data. */
+export function textoDosSaldos(lista, hojeISO = toISODate()) {
+  const linhas = lista.map(l => `${l.nome}: ${formatMoeda(l.saldoCents, l.moeda)}${l.deOutro ? ' (de outra pessoa)' : ''}`);
+  const total = lista.filter(l => l.moeda === 'BRL' && !l.deOutro).reduce((t, l) => t + l.saldoCents, 0);
+  return `Saldos no app em ${hojeISO.split('-').reverse().join('/')}\n${linhas.join('\n')}\nTotal em reais: ${formatBRL(total)}`;
 }

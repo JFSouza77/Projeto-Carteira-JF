@@ -1506,6 +1506,12 @@ export async function fotoNoChat(arquivo, legenda = '') {
       if (segue.aguardar) {
         guardarMemoria({ ...state.caosMemory, aguardando: { ...segue.aguardar, em: Date.now() } });
         addMsg({ de: 'caos', ia: true, texto: `${leitura} ${segue.fato}`, sugestoes: segue.sugestoes });
+      } else if (cat.id === 'outros' && !leva && !legDesc && !r.produto && (segue.acao?.forma === 'pix' || /\bpix\b/i.test(`${r.pagamento || ''} ${r.resumo || ''}`))) {
+        // 3.0.9.2 (JF, 17/12: prints de Pix de série e de site: "beleza, é um Pix, mas você gastou com o que exatamente?"):
+        // comprovante de Pix pra pessoa ou nome que não diz nada pergunta o que foi; a resposta vira categoria e nota
+        const quem = nota || notaDoPrint(r) || 'Pix';
+        guardarMemoria({ ...state.caosMemory, aguardando: { tipo: 'produto_print', acao: segue.acao, loja: quem, em: Date.now() } });
+        addMsg({ de: 'caos', ia: true, texto: `${leitura} Beleza, é um Pix. Mas foi com o quê? Tipo "séries", "mercado" ou "lanche". Assim o mês fica certinho. Se não quiser dizer, toca em Pular.`, sugestoes: ['Streaming', 'Mercado', 'Restaurante', 'Pular'] });
       } else if (lojaOnline(nota) && !r.produto && !legenda.trim()) {
         // 2.9.9.8.2 (JF, 15/12: "pode até não aparecer o que eu comprei… o C.A.O.S. pode perguntar: o que você comprou?")
         const loja = notaDoPrint(r) || nota;

@@ -651,7 +651,16 @@
       <details class="card bloco tile-bloco bancos-bloco" id="bancos-card" data-bloco="bancos">
         <summary class="bloco-topo"><svg class="ico" aria-hidden="true"><use href="#i-contas"/></svg><span class="bloco-tit">Bancos</span><span class="bloco-res" id="res-bancos"></span></summary>
         <ul class="account-list" id="account-list"></ul>
+        <!-- 3.0.9.2 (JF, 17/12: "preciso exportar todos os meus saldos pra refazer o controle") -->
+        <button type="button" class="ghost" id="conferir-saldos">Conferir todos os saldos de uma vez</button>
         <button type="button" class="link-btn recomecar-link" id="ir-recomecar">Zerar os saldos ou começar do zero</button>
+      </details>
+      <!-- 3.0.9.2 (JF, 17/12: "uma área só de cofrinhos… mostrando quanto cada cofrinho rende") -->
+      <details class="card bloco tile-bloco cofre-bloco" id="cofre-card" data-bloco="cofre" hidden>
+        <summary class="bloco-topo"><svg class="ico" aria-hidden="true"><use href="#a-poupanca"/></svg><span class="bloco-tit">Cofrinhos</span><span class="bloco-res" id="res-cofre"></span></summary>
+        <div class="cofre-resumo" id="cofre-resumo"></div>
+        <ul class="account-list" id="cofre-list"></ul>
+        <p class="muted small" id="cofre-nota"></p>
       </details>
       <!-- 2.5.9 (JF, 07/12): contas em dólar, euro… separadas do saldo em reais -->
       <details class="card bloco tile-bloco fora-bloco" id="fora-card" data-bloco="fora" hidden>
@@ -1146,6 +1155,14 @@
     <label class="busca bg-busca"><svg class="ico" aria-hidden="true"><use href="#i-lupa"/></svg>
       <input id="bg-campo" type="search" placeholder="Nome, categoria, conta ou valor" aria-label="Buscar em tudo" autocomplete="off" enterkeyhint="search"></label>
     <div id="bg-lista" aria-live="polite"></div>
+  </dialog>
+
+  <!-- 3.0.9.2: conferência de todos os saldos (copiar a lista e pôr o saldo de verdade de cada banco) -->
+  <dialog id="saldos-dialog" class="novidades-dialog saldos-dialog" aria-labelledby="sd-titulo">
+    <header><h2 id="sd-titulo">🏦 Conferir os saldos</h2><form method="dialog"><button class="icon-btn" aria-label="Fechar">×</button></form></header>
+    <p class="muted small">Abra o app de cada banco e ponha aqui o saldo de agora. O que mudar vira o saldo novo (não vira gasto nem entrada). Cartão de crédito se ajusta no "Ajustar pelo banco" dele.</p>
+    <ul class="sd-lista" id="sd-lista"></ul>
+    <div class="sd-botoes"><button type="button" class="ghost" id="sd-copiar">Copiar a lista</button><button type="button" class="primary" id="sd-salvar">Salvar</button></div>
   </dialog>
 
   <!-- 15/11 (Anne): o passo a passo "pega na mão": leva até o lugar e explica num balão -->
