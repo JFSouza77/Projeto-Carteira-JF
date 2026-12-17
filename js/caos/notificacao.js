@@ -130,13 +130,20 @@ export function lerNotificacao(texto, hoje) {
   const ems = [...t.matchAll(/\bem\s+(?!\d{1,2}\/)([^,;]+?)(?=,|;|\s+foi\b|\s+para o\b|\s+no cart|\s+com o cart|\s+às\b|\s+as\b\s+\d|\.\s|\.$|$)/gi)].map(m => m[1].trim())
     .filter(x => !/^(R\$|\d{1,2}\/|seu cart|sua conta|\d{1,2}x\b)/i.test(x) && !/^(\d+ ?vezes|parcelas?)$/i.test(x));
   if (ems.length) lugar = ems[ems.length - 1];
-  if (!lugar && /\bvoce pagou\b/.test(n)) { const p = t.match(/\bpagou\s+(?:a |o |em )?([^,.;\n]+?)(?=\s+debitamos\b|\s+no valor|\s+R\$|,|\.|;|$)/i); if (p) lugar = p[1].trim(); }
+  // 3.0.8 (JF, 17/12, comprovante do Mercado Pago: "Você pagou R$ 23,79 / Esse Pix Automático…"): o valor logo depois
+  // do "pagou" não é a loja (virava "R$ 23")
+  if (!lugar && /\bvoce pagou\b/.test(n)) { const p = t.match(/\bpagou\s+(?:a |o |em )?([^,.;\n]+?)(?=\s+debitamos\b|\s+no valor|\s+R\$|,|\.|;|$)/i); if (p && !/^R\$/i.test(p[1].trim())) lugar = p[1].trim(); }
+  const automatico = /\bpix automatico\b/.test(n);
+  if (!lugar && automatico) lugar = 'Pix Automático';
   if (!lugar && pix) { const p = t.match(/\bpara\s+([^,.;]+?)(?=,|\.|;|\s+foi\b|\s+no valor|$)/i); if (p) lugar = p[1].trim(); }
   if (!lugar) { const s = t.match(/R\$\s?[\d.,]+\s+(?:-\s+)?([A-Z0-9*][A-Z0-9 *.&'/-]{2,40})/); if (s) lugar = s[1].trim(); }
   const recusada = /\b(recusad|negad|nao autorizad|nao aprovad|cancelad)/.test(n);
   const banco = (n.match(/\b(c6 ?bank|c6|nubank|inter|itau|bradesco|santander|caixa|banco do brasil|mercado pago|picpay|neon|next|pan|will bank|original|sicoob|sicredi|banestes|xp|btg)\b/) || [])[1] || '';
   const parc = n.match(/\b(\d{1,2}) ?x\b|em (\d{1,2}) (?:vezes|parcelas)/);
-  return { valorCents, data, hora, forma, final: fin ? fin[1] : '', recusada, banco, parcelas: parc ? Number(parc[1] || parc[2]) : 1,
+  // 3.0.8: Pix Automático cobra sozinho de tempos em tempos (o comprovante diz "todo domingo", "semanal", "mensal")
+  const frequencia = !automatico ? '' : /\b(semanal|toda semana|todo (domingo|sabado)|toda (segunda|terca|quarta|quinta|sexta))\b/.test(n) ? 'semanal'
+    : /\bquinzenal\b/.test(n) ? 'quinzenal' : /\b(mensal|todo mes|todo dia \d{1,2})\b/.test(n) ? 'mensal' : '';
+  return { valorCents, data, hora, forma, final: fin ? fin[1] : '', recusada, banco, parcelas: parc ? Number(parc[1] || parc[2]) : 1, automatico, frequencia,
     loja: lugar ? limparNomeLoja(lugar) : { nome: pix ? 'Pix' : '', via: '', local: '', internacional: false } };
 }
 
@@ -155,4 +162,32 @@ const CATEGORIA_DA_MARCA = {
 export function categoriaDaMarca(nome) {
   for (const [cat, marcas] of Object.entries(CATEGORIA_DA_MARCA)) if (marcas.includes(nome)) return cat;
   return null;
+}
+
+/**
+ * 3.0.8 (JF, 17/12: "exemplos de pagamentos avulsos pra testarmos se o app reconhece", com o código Pix copia e cola
+ * colado no chat): lê o código Pix (padrão EMV do Banco Central: campos de 2 dígitos de id + 2 de tamanho). Devolve
+ * quem recebe, a cidade, o valor (quando o código traz) e se é Pix Automático (campo 80, cobrança recorrente).
+ * Null se o texto não é um código Pix. Não guarda chave nem identificador: só o que vira o gasto.
+ */
+export function lerPixCopiaECola(texto) {
+  const t = String(texto || '').replace(/\s+/g, ' ').trim();
+  if (!/^000201/.test(t) || !/br\.gov\.bcb\.pix/i.test(t) || t.length > 600) return null;
+  const campos = {};
+  let i = 0;
+  while (i + 4 <= t.length) {
+    const id = t.slice(i, i + 2), tam = Number(t.slice(i + 2, i + 4));
+    if (!/^\d{2}$/.test(id) || !Number.isInteger(tam) || i + 4 + tam > t.length) break;
+    campos[id] = t.slice(i + 4, i + 4 + tam);
+    i += 4 + tam;
+    if (id === '63') break;
+  }
+  if (!campos['59'] && !campos['54'] && !campos['26']) return null;
+  const valor = campos['54'] && /^\d+(\.\d{1,2})?$/.test(campos['54']) ? Math.round(Number(campos['54']) * 100) : null;
+  const nomeBruto = (campos['59'] || '').trim();
+  // MEI aparece como "12.345.678 NOME DA PESSOA": o número da frente é o CNPJ, não o nome
+  const nome = nomeBruto.replace(/^\d{2}\.?\d{3}\.?\d{3}\s+/, '').replace(/\s*\b(ltda|s\/?a|eireli|me)\.?\s*$/i, '').trim();
+  const cidade = (campos['60'] || '').trim();
+  return { nome: nome && nome === nome.toUpperCase() ? titulo(nome) : nome, cidade: cidade && cidade === cidade.toUpperCase() ? titulo(cidade) : cidade,
+    valorCents: valor && valor > 0 ? valor : null, automatico: '80' in campos || /\/rec\//i.test(t) };
 }

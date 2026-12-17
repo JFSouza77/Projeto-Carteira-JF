@@ -9,7 +9,7 @@ export const NOVIDADES = Object.freeze([
   {
     // 3.0 (JF, 16/12: ideias do AI Studio, "pode começar pelo lembrete de backup"; pela regra do 9, a 2.9.9.9.9 vira 3.0)
     v: '3.0 Alfa',
-    ate: '3.0.7', // 3.0.7: reserva de emergência com prazo de resgate e garantia do cartão; 3.0.6: atalhos dos gastos repetidos no Lançar; 3.0.5: janela do app no lugar das do navegador; 3.0.4: compromisso toda semana ou a cada 15 dias; 3.0.3: contas pra pagar no Início com Paguei; 3.0.2: apps de corrida, Pix pra Uber e Uber One; 3.0.1: começar com a carteira (dinheiro vivo) no Lançar
+    ate: '3.0.8', // 3.0.8: código Pix copia e cola, Pix Automático, Pix pra MEI e "assinei"; 3.0.7: reserva de emergência com prazo de resgate e garantia do cartão; 3.0.6: atalhos dos gastos repetidos no Lançar; 3.0.5: janela do app no lugar das do navegador; 3.0.4: compromisso toda semana ou a cada 15 dias; 3.0.3: contas pra pagar no Início com Paguei; 3.0.2: apps de corrida, Pix pra Uber e Uber One; 3.0.1: começar com a carteira (dinheiro vivo) no Lançar
     data: '16/12/2026',
     nome: 'Mão na Roda',
     t: 'Menos atrito no dia a dia, começando por não deixar ninguém perder os dados.',
@@ -28,6 +28,7 @@ export const NOVIDADES = Object.freeze([
       '💵 Pagou em dinheiro: a Carteira (dinheiro vivo) já vem escolhida em "Saiu de onde?".',
       '🏢 Nome da empresa limpo: Pix pra "UBER DO BRASIL TECNOLOGIA LTDA." fica só "Uber".',
       '🚗 Uber One certinho: a dica fala dos créditos de volta nas corridas e do combo com o Clube iFood.',
+      '🔑 Pix copia e cola no Chat: cola ali que eu digo pra quem é, o valor e se é Pix Automático.',
     ],
   },
   {
