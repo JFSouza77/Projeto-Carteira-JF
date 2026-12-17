@@ -4,6 +4,15 @@ Um lugar só pra ver o que está aberto (sugestão do Code do Perfil, 12/11/2026
 Os detalhes continuam em `Pedidos_do_JF.md`, `Rascunhos_da_Semana.md` e `Ideias.md`; aqui fica só o resumo.
 Atualizada pelo Wally a cada rodada.
 
+## Rodada grande de quinta 17/12 (JF: "senta o pau e faz tudo") — ✅ 3.1.0
+- ✅ Cartões de metrô, trem e barca (Jaé, Riocard, Bilhete Único, TOP/BOM, VEM, BHBUS, SitPass, Passe Rápido…), recarga e passagem certinhas.
+- ✅ Glossário 200: cartão de transporte, recarga (pontos de recarga, Banestes no ES), integração, passe escolar/gratuidade, aproximação.
+- ✅ Pix pra pessoa pergunta "foi com o quê?" (Chat, notificação e print).
+- ✅ Área dos Cofrinhos em Contas e cofrinho/cashback de cada banco (`js/caos/bancos_info.js`, taxas de dez/2026: revisar de tempos em tempos).
+- ✅ Conferir todos os saldos de uma vez (pro JF refazer o controle depois de dias sem anotar).
+- ⏳ Servidor: CDI pela BrasilAPI. **Falta o JF rodar `wrangler deploy`** na pasta `servidor`.
+- Depois: botão "Recarregar" direto no cartão de transporte em Contas; Will Bank, Caixa e Banestes sem taxa confirmada na pesquisa.
+
 ## Ideias do AI Studio (JF, 16/12) — pra rodada de quinta 17/12 (18h) e sexta
 
 Vereditos completos em `revisoes/2026-12-16_aistudio_vereditos.md`. Entram, nesta ordem:

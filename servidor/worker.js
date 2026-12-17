@@ -812,6 +812,8 @@ const FONTES = {
   historico: m => `https://economia.awesomeapi.com.br/json/daily/${m}-BRL/21`,
   ibov: 'https://query1.finance.yahoo.com/v8/finance/chart/%5EBVSP?range=2mo&interval=1d',
   sgs: (serie, n = 1) => `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${serie}/dados/ultimos/${n}?formato=json`,
+  // 3.0.9.2 (17/12, /mercado sem CDI desde 10/12: o Banco Central devolve 403 pro Cloudflare): plano B público e grátis
+  taxas: 'https://brasilapi.com.br/api/taxas/v1',
 };
 const SERIES_BC = { selic: 432, cdi: 4389, ipca12: 13522 };
 // Plano B das moedas (JF, 16/11: "Como está o dólar?" e o dólar não tinha vindo): cotação PTAX de venda do Banco Central
@@ -878,6 +880,19 @@ export async function buscarMercado(f = fetch, agora = new Date()) {
       resumo[k] = { valor: Number(String(x.valor).replace(',', '.')), data: x.data };
     } catch (e) { resumo.falhas.push(`${k} (${e.message})`); }
   }));
+  // 3.0.9.2: sem Selic/CDI/IPCA do Banco Central, a BrasilAPI (taxas do dia: Selic, CDI e IPCA 12 meses, em % ao ano)
+  const faltamTaxas = Object.keys(SERIES_BC).filter(k => !resumo[k]);
+  if (faltamTaxas.length) {
+    try {
+      const lista = await baixarJson(FONTES.taxas, f);
+      const nomes = { selic: 'selic', cdi: 'cdi', ipca12: 'ipca' };
+      for (const k of faltamTaxas) {
+        const x = (Array.isArray(lista) ? lista : []).find(t => String(t?.nome || '').toLowerCase() === nomes[k]);
+        const v = Number(x?.valor);
+        if (Number.isFinite(v) && v > 0) resumo[k] = { valor: v, data: agora.toISOString().slice(0, 10).split('-').reverse().join('/'), fonte: 'BrasilAPI' };
+      }
+    } catch (e) { resumo.falhas.push(`taxas da BrasilAPI (${e.message})`); }
+  }
   return resumo;
 }
 
@@ -893,6 +908,9 @@ async function atualizarMercadoSeHora(env, agora = new Date(), f = fetch) {
   const { dia, pode } = horaDeAtualizar(agora);
   if (!pode || (await env.CARTEIRA_KV.get('mercado:dia')) === dia) return null;
   const resumo = await buscarMercado(f, agora);
+  // 3.0.9.2: taxa que não veio hoje fica a última boa (com a data dela), em vez de sumir do app; o CDI muda pouco
+  const antes = JSON.parse((await env.CARTEIRA_KV.get('mercado:resumo')) || 'null');
+  for (const k of Object.keys(SERIES_BC)) if (!resumo[k] && antes?.[k]?.valor) resumo[k] = { ...antes[k], guardado: true };
   if (Object.keys(resumo.moedas).length || resumo.ibov || resumo.selic) {
     await env.CARTEIRA_KV.put('mercado:resumo', JSON.stringify(resumo));
     await env.CARTEIRA_KV.put('mercado:dia', dia);

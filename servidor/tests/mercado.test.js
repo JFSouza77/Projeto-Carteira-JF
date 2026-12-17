@@ -28,6 +28,7 @@ function fetchFalso(falhar = []) {
     if (u.includes('sgs.4389')) return ok([{ data: '05/11/2026', valor: '10,65' }]);
     if (u.includes('sgs.13522')) return ok([{ data: '01/10/2026', valor: '4,20' }]);
     if (u.includes('api.coinbase.com')) return ok({ data: { currency: 'BRL', rates: {} } }); // 2.9.0.3: reserva das moedas
+    if (u.includes('brasilapi.com.br/api/taxas')) return ok([{ nome: 'Selic', valor: 15 }, { nome: 'CDI', valor: 14.9 }, { nome: 'IPCA', valor: 4.5 }]); // 3.0.9.2
     return new Response('?', { status: 404 });
   };
   return { f, chamadas };
@@ -115,4 +116,17 @@ test('sem AwesomeAPI e sem Banco Central, dólar e euro vêm da Coinbase (só o 
   assert.equal(r.moedas.USD.fonte, 'Coinbase');
   assert.equal(r.moedas.USD.media20, null, 'sem histórico, sem tendência');
   assert.ok(r.moedas.EUR && r.moedas.BTC && !r.moedas.JPY);
+});
+
+// 3.0.9.2 (17/12, /mercado do servidor sem CDI: o Banco Central dá 403 pro Cloudflare): a BrasilAPI cobre e, se ela também
+// cair, fica o último CDI bom (o cofrinho continua mostrando quanto rende)
+test('sem o Banco Central, Selic/CDI/IPCA vêm da BrasilAPI; sem as duas, fica a última taxa boa', async () => {
+  const r = await buscarMercado(fetchFalso(['api.bcb.gov.br']).f, new Date('2026-12-17T13:10:00Z'));
+  assert.equal(r.cdi.valor, 14.9); assert.equal(r.selic.valor, 15); assert.equal(r.ipca12.valor, 4.5);
+  assert.equal(r.cdi.fonte, 'BrasilAPI');
+  const env = { CARTEIRA_KV: kv() };
+  await env.CARTEIRA_KV.put('mercado:resumo', JSON.stringify({ moedas: {}, cdi: { valor: 14.9, data: '16/12/2026' } }));
+  const novo = await atualizarMercadoSeHora(env, new Date('2026-12-17T13:10:00Z'), fetchFalso(['api.bcb.gov.br', 'brasilapi']).f);
+  assert.equal(novo.cdi.valor, 14.9); assert.equal(novo.cdi.guardado, true);
+  assert.equal(JSON.parse(env.CARTEIRA_KV.m.get('mercado:resumo')).cdi.valor, 14.9);
 });

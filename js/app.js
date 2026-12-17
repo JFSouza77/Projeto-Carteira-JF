@@ -33,6 +33,7 @@ import { criarAvatar, formaPara, configurarAvatar, FORMAS, rostoDaForma } from '
 import { temporadaAgora } from './temporada.js'; // 2.3.8: roupa da temporada em todos os avatares
 import { abrirBoasVindas } from './telas/tour.js';
 import { ligarBusca } from './telas/busca.js'; // 3.0.9.1 (JF, 17/12): busca geral
+import { ligarConferencia } from './telas/saldos.js'; // 3.0.9.2 (JF, 17/12): conferir todos os saldos de uma vez
 
 import { $, esc, cap, centsToInput, SERVIDOR_PADRAO, state, dados, catById, srcById, definirRender } from './estado.js';
 import { addMsg, confirmarAcao, enviarPergunta, fotosNoChat, FOTOS_POR_VEZ, ligarTeclado, processarFila, renderChat, tirarAnexo } from './telas/chat.js';
@@ -1818,6 +1819,13 @@ function bind() {
     const d = e.target.closest('[data-acc-del]');
     if (d) onRemoveAccount(d.dataset.accDel);
   });
+  // 3.0.9.2: área dos cofrinhos (atualizar o saldo e editar o quanto rende)
+  $('#cofre-list')?.addEventListener('click', e => {
+    const u = e.target.closest('[data-acc-update]');
+    if (u) return onUpdateAccount(u.dataset.accUpdate);
+    const ed = e.target.closest('[data-acc-edit]');
+    if (ed) return abrirEditarConta(ed.dataset.accEdit);
+  });
   // 2.5.9: contas internacionais (atualizar, já tinha antes, editar, remover)
   $('#fora-list')?.addEventListener('click', e => {
     const u = e.target.closest('[data-acc-update]');
@@ -2104,6 +2112,7 @@ async function init() {
   ligarPalco();
   ligarTeclado();
   ligarBusca(); // 3.0.9.1: a lupa do Início
+  ligarConferencia(); // 3.0.9.2: conferir todos os saldos (Contas → Bancos)
   bind();
   $('#date').value = toISODate();
   try {

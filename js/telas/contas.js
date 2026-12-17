@@ -3,6 +3,7 @@
 
 import { confirmar, perguntar } from '../pergunta.js';
 import { descreverInvestimento } from '../caos/investimento.js'; // 2.8.5
+import { infoDoBanco } from '../caos/bancos_info.js'; // 3.0.9.2: como é o cofrinho de cada banco (pesquisa de dez/2026)
 import { CRIPTOS, comCotacoes, criptoPorSimbolo, lerQuantidade, textoQuantidade, textoVar } from '../criptomoedas.js'; // 2.9.0
 import { $, catById, centsToInput, esc, state, renderizar } from '../estado.js';
 import { distribuicaoDosSaldos, PAPEIS_CONTA, definirPapel, saldoDePartida, textoPapel, ajustarCartao, resumoCartoes, exposicaoCredito, faturasFuturas, monthLabel, BANKS, GRUPOS_BANCO, ehBancoDeSaldo, TIPOS_CONTA, TIPOS_INVESTIMENTO, accountBalance, accountLabel, agruparPorBanco, atualizarInvestimento, comReforco, createAccount, createCartao, createExpense, createIncome, createInvestimento, createTransferencia, diferencaDoSaldo, editarConta, faturaDoCartao, folgaDoPiso, formatBRL, parseAmount, parseSignedAmount, raioXCartao, gastosDoBanco, monthKey, rendimentoEstimado, rendeuDesde, pctCdiDoSaldo, textoRendeCdi, cdiEmUso, contaInternacional, moedaDaConta, formatMoeda, MOEDAS_CONTA, resumoInternacional, QUANDO_GUARDA, resumoInvestimentos, toISODate, totalBalance } from '../engine.js';
@@ -62,6 +63,7 @@ export function renderContas() {
   // 2.5.9: conta em outra moeda sai dos bancos em reais e vai pro bloco Contas internacionais
   const gruposBanco = agruparPorBanco(state.accounts.filter(a => !contaInternacional(a)));
   renderInternacionais();
+  renderCofrinhos(); // 3.0.9.2
   $('#res-bancos').textContent = gruposBanco.length ? `${gruposBanco.length} ${gruposBanco.length === 1 ? 'banco' : 'bancos'}` : 'nenhum ainda';
   $('#account-list').innerHTML = gruposBanco.map(g => {
     const dinheiro = g.contas.filter(a => a.tipo !== 'cartao' && !a.paraQuem).reduce((t, a) => t + accountBalance(a, state.expenses, state.incomes, state.transferencias), 0);
@@ -88,6 +90,50 @@ export function renderContas() {
     $('#card-bank').innerHTML = gruposCartao + `<optgroup label="Outros">${opts(['Outro'])}</optgroup>`;
   }
   renderFormConta();
+}
+
+// 3.0.9.2 (JF, 17/12: "os cofrinhos estão bem divididos? cria uma área só de cofrinhos… mostrando quanto cada cofrinho
+// rende"): todos os cofrinhos juntos, de qualquer banco, com o saldo, o % do CDI e quanto rende por mês e por ano
+// (estimativa pelo CDI em uso). Cofrinho sem taxa mostra o que é comum no banco dele (pesquisa em bancos_info.js), como
+// sugestão pra conferir no app; nunca preenche sozinho. Sem animação (celular batata).
+export function renderCofrinhos() {
+  const card = $('#cofre-card');
+  if (!card) return;
+  const cofs = state.accounts.filter(a => a.tipo !== 'cartao' && a.subtipo === 'cofrinho' && !contaInternacional(a));
+  card.hidden = !cofs.length;
+  if (!cofs.length) return;
+  const cdi = cdiEmUso(state.perfil, state.mercado)?.valor || null;
+  const linhas = cofs.map(a => {
+    const bal = accountBalance(a, state.expenses, state.incomes, state.transferencias);
+    const r = cdi ? rendimentoEstimado(bal, pctCdiDoSaldo(a, bal), cdi) : null;
+    return { a, bal, r };
+  }).sort((x, y) => y.bal - x.bal);
+  const meus = linhas.filter(l => !l.a.paraQuem);
+  const total = meus.reduce((t, l) => t + l.bal, 0);
+  const mes = meus.reduce((t, l) => t + (l.r?.mesCents || 0), 0);
+  const ano = meus.reduce((t, l) => t + (l.r?.anoCents || 0), 0);
+  $('#res-cofre').textContent = `${cofs.length} ${cofs.length === 1 ? 'cofrinho' : 'cofrinhos'}`;
+  $('#cofre-resumo').innerHTML = `<dl class="rx-conta">
+      <dt>Guardado nos cofrinhos</dt><dd class="num">${saldoTxt(total)}</dd>
+      ${cdi ? `<dt>Rende uns (por mês)</dt><dd class="num">${saldoVisivel() ? `~${formatBRL(mes)}` : '••••'}</dd>
+      <dt>Em 1 ano, mantendo assim</dt><dd class="num">${saldoVisivel() ? `~${formatBRL(ano)}` : '••••'}</dd>` : ''}
+    </dl>`;
+  $('#cofre-list').innerHTML = linhas.map(({ a, bal, r }) => {
+    const info = !a.rendeCdiPct ? infoDoBanco(a.bank) : null;
+    const rende = a.rendeCdiPct
+      ? `rende ${esc(textoRendeCdi(a, formatBRL))}${r && saldoVisivel() ? ` · ~${formatBRL(r.mesCents)}/mês · ~${formatBRL(r.anoCents)}/ano` : ''}`
+      : `<span class="muted">quanto rende? toque em Editar e diga o % do CDI${info?.cdiPct ? ` (no ${esc(info.banco)} costuma ser ${info.cdiPct}%; confira no app)` : ''}</span>`;
+    return `<li class="${a.paraQuem ? 'de-outro' : ''}">
+      <div class="account-head"><strong>${iconeConta(a)} ${esc(accountLabel(a))}</strong><span class="num">${saldoTxt(bal)}</span></div>
+      <small>${rende}</small>
+      ${a.guardaCompra ? `<small class="muted">Guarda ${formatBRL(a.guardaCompra.valorCents)} ${esc(QUANDO_GUARDA[a.guardaCompra.quando] || '')}.</small>` : ''}
+      ${a.paraQuem ? `<small class="muted">Guardado pra ${esc(a.paraQuem)}: fora do seu total.</small>` : ''}
+      <div class="account-actions"><button class="ghost" data-acc-update="${esc(a.id)}">Atualizar saldo</button><button class="ghost" data-acc-edit="${esc(a.id)}">Editar</button></div>
+    </li>`;
+  }).join('');
+  $('#cofre-nota').textContent = cdi
+    ? `Estimativa pelo CDI de ${String(cdi).replace('.', ',')}% ao ano, antes do imposto. O banco é quem manda: confira no app de vez em quando e atualize o saldo.`
+    : 'Pra eu calcular quanto rende, preciso do CDI: toque em "Informar o CDI" no raio-X de um banco (ou aguarde o servidor trazer).';
 }
 
 // 2.5.9 (JF, 07/12): contas em dólar, euro… num bloco só delas, com o equivalente em reais pela cotação do dia
