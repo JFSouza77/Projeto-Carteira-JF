@@ -53,8 +53,8 @@ export const REDES = Object.freeze([
   // Epic (num jogo de R$ 14,59 a tela mostrou R$ 0,73, os 5%), que só servem pra outras compras na própria Epic. Ele lembra disso pra pessoa não esquecer o saldo parado lá.
   { nome: 'Epic Games', re: /\bepic( games| store)?\b/, dica: 'na Epic Games, cada compra qualificável devolve de 5% a 20% em Recompensas Epic (a tela do pagamento mostra quanto). Esse saldo só vale lá dentro: usa no próximo jogo antes de pagar do bolso.' },
   // 4.0.5 (JF, 17/12, print da página dos Pontos Steam: "20 pontos a cada R$ 1,00", "personalizar a sua presença no
-  // Steam"): diferente da Epic, os pontos não viram desconto. Ele avisa pra ninguém comprar jogo só pra ganhar ponto.
-  { nome: 'Steam', re: /\bsteam\b(?! ?deck)/, dica: 'na Steam, cada R$ 1 vira 20 Pontos Steam, mas eles só enfeitam o perfil (avatar, fundo, prêmios); não viram desconto. Não vale comprar jogo pra ganhar ponto.' },
+  // Steam"): diferente da Epic, os pontos não viram desconto (conferido na internet em 17/12: só itens de perfil). Ele avisa pra ninguém comprar jogo só pra ganhar ponto.
+  { nome: 'Steam', re: /\bsteam\b(?! ?deck)/, dica: 'na Steam, cada R$ 1 vira 20 Pontos Steam: comprar jogo dá ponto, mas ponto não compra jogo nem dá desconto; só enfeita o perfil (avatar, fundo, prêmios). Não vale comprar jogo pra ganhar ponto.' },
   { nome: 'Multishow', re: /\bmultishow\b/, clube: 'o clube de ofertas do Multishow' }, // JF, 08/12 (rede que ele conhece)
   { nome: 'Comper', re: /\b(comper|fort atacadista)\b/, clube: 'o Clube Mais' }, // 3.2.6: Comper e Fort, clube no CPF
   // 3.3.3 (JF, 08/12: "farmácias também dão desconto pelo app ou no clube; dando o CPF"; conferido na internet). Em 2026
@@ -313,6 +313,19 @@ export function pagamentoDoPrint(r, legenda = '') {
   const app = String(r?.app || '').slice(0, 30);
   const doApp = app && (r?.forma === 'saldo_app' || /\b(saldo|carteira)\b/i.test(txt)) && !norm(txt).includes(norm(app)) ? `saldo ${app}` : '';
   return { legenda: String(legenda || ''), print: `${forma} ${txt} ${banco} ${doApp}`.replace(/\s+/g, ' ').trim(), ...(semTipo ? { semTipo: true } : {}) };
+}
+
+/**
+ * 3.1.2 (JF, 17/12, cobrança Pix da Steam pela Pay2All: original R$ 15,54, total R$ 16,48): o print mostra uma taxa a
+ * mais. Diz quanto foi e quantos % em cima da compra, e lembra que outro jeito de pagar pode sair sem. Pura; null se nada.
+ */
+export function avisoDaTaxa(r) {
+  const taxa = r?.taxa_centavos, total = r?.valor_centavos;
+  if (!(taxa > 0) || !(total > taxa)) return null;
+  const original = total - taxa;
+  const pct = Math.round((taxa / original) * 1000) / 10;
+  const reais = c => `R$ ${(c / 100).toFixed(2).replace('.', ',')}`;
+  return `Esse pagamento teve ${reais(taxa)} de taxa: ${String(pct).replace('.', ',')}% em cima dos ${reais(original)} da compra. Da próxima vez, vale olhar se outro jeito de pagar (cartão, Pix direto da loja) sai sem.`;
 }
 
 /**

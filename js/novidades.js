@@ -7,6 +7,19 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    // 3.1.2 (JF, 17/12, cobrança Pix de jogo com "valor original" e "valor total" maior): a taxa a mais aparece
+    v: '3.1.2 Alfa',
+    data: '17/12/2026',
+    nome: 'Taxa à Vista',
+    t: 'Pagou mais que o preço por causa de taxa? Mande o print que o C.A.O.S. mostra quanto foi e quantos %.',
+    itens: [
+      '💸 Taxa no print: mande o comprovante no 💬 Chat e eu digo quanto de taxa você pagou e quantos %.',
+    ],
+    qol: [
+      '🕹️ Pontos Steam conferidos: comprar jogo dá ponto, mas ponto não compra jogo nem dá desconto.',
+    ],
+  },
+  {
     // 3.1.1 (JF, 17/12: "o filho do motorista do Uber paga meia no ônibus com o cartão de estudante… cinema, parque")
     v: '3.1.1 Alfa',
     ate: '3.1.1.2', // 3.1.1.2 (JF, 17/12, print dos Pontos Steam): dica da Steam; 3.1.1.1 (JF, 17/12, Pix "Para GOWD" de jogo da Epic): GOWD vai em Jogos e lembra das Recompensas Epic
