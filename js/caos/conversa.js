@@ -129,7 +129,7 @@ const SINONIMOS = {
     'mega sena', 'megasena', 'mega da virada', 'mega', 'quina', 'lotofacil', 'lotomania', 'dupla sena', 'timemania', 'dia de sorte', 'super sete', 'loteria', 'raspadinha', 'raspadinhas', 'fezinha', 'bolao'],
   // revisão do Gemini (16/11): jogo tinha ficado em Lazer depois que a categoria Jogos nasceu (2.2.8)
   // 3.2.6 (JF, 08/12: "Steam, Roblox, Epic Games… cai direto na categoria, pra não ter erro"): lojas de jogo pelo nome
-  jogos: ['jogos', 'jogo', 'game', 'games', 'steam', 'psn', 'xbox', 'nintendo', 'skin', 'passe de batalha', 'robux', 'vbucks', 'roblox', 'epic', 'epic games', 'riot', 'riot points', 'valorant', 'league of legends', 'garena', 'free fire', 'nuuvem', 'blizzard', 'battle net', 'ubisoft', 'gog', 'playstation', 'fortnite', 'minecraft', 'genshin'],
+  jogos: ['jogos', 'jogo', 'game', 'games', 'steam', 'psn', 'xbox', 'nintendo', 'skin', 'passe de batalha', 'robux', 'vbucks', 'roblox', 'epic', 'epic games', 'gowd', 'epic games', /* 4.0.3 (JF, 17/12, print do Pix "Para GOWD" de um jogo na Epic Games) */ 'riot', 'riot points', 'valorant', 'league of legends', 'garena', 'free fire', 'nuuvem', 'blizzard', 'battle net', 'ubisoft', 'gog', 'playstation', 'fortnite', 'minecraft', 'genshin'],
   // Streaming (06/11, pedido do JF): fica explícito, separado de Lazer e de Contas
   // 2.8.8 (JF, 10/12): Streaming é filme, série e música; o resto das mensalidades tem casa própria (família Assinaturas)
   streaming: ['streaming', 'netflix', 'mercado play', 'disney', 'disney plus', 'hbo', 'hbo max', 'max', 'paramount',
@@ -189,6 +189,10 @@ const SINONIMOS = {
     'udemy', 'alura', 'coursera', 'domestika', 'rocketseat', 'descomplica', 'estrategia concursos', 'gran cursos', 'wizard', 'ccaa', 'fisk', 'cna', 'open english', 'livraria', 'saraiva', 'livraria cultura', 'leitura livraria', 'educacao', 'faculdade', 'mensalidade', 'curso', 'escola', 'colegio', 'material escolar', 'livro', 'apostila', 'matricula', 'pos graduacao', 'pos', 'ingles', 'idiomas', 'cursinho', 'universidade', 'fies'],
   outros: ['outros', 'outro', 'diversos'],
 };
+// 4.0.3 (JF, 17/12: Pix "Para GOWD" de jogo da Epic): loja que é sigla volta em maiúscula na anotação
+// ("GOWD", não "Gowd"). As outras seguem com só a primeira letra maiúscula, como antes.
+const SIGLAS_DE_LOJA = { gowd: 'GOWD', 'epic games': 'Epic Games' };
+const nomeDaLoja = desc => SIGLAS_DE_LOJA[norm(desc)] || desc[0].toUpperCase() + desc.slice(1);
 
 // 2.3.5.7 (JF, 19/11): as fontes novas vêm antes do salário ("13o salario" é 13º, "vale transporte" é auxílio)
 const FONTES = {
@@ -3751,7 +3755,7 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
         vars: { valor: formatBRL(intencao.valor), categoria: cat?.name ?? 'Outros' },
         acao: { tipo: 'registrar_gasto', ...(TROCA_OLEO.test(intencao.t) ? (lerKm(intencao.t) ? { carroOleo: { km: lerKm(intencao.t) } } : { pedirKmOleo: true }) : {}), amountCents: intencao.valor, categoryId: (planoFeito?.categoryId && !intencao.categoria ? planoFeito.categoryId : cat?.id) ?? 'outros', date: dataDoTexto(intencao.t, today), ...(planoFeito?.fonte === 'plano' ? { planoId: planoFeito.id } : {}),
           // 3.0.9.2: passagem que sai do cartão de transporte leva o nome da viagem ("Metrô"), não o do cartão ("Jae")
-          note: intencao.vaquinha ? 'Vaquinha (minha parte)' : cat?.id === 'transporte' && nomeDaViagem(intencao.t) && (!desc || norm(desc) === norm(nomeDaViagem(intencao.t)) || dados.accounts?.some(a => ehCartaoTransporte(a) && nomesDaConta(a).includes(norm(desc)))) ? nomeDaViagem(intencao.t) : LOTERIA.test(intencao.t) && cat?.id === 'lazer' ? nomeDaFezinha(intencao.t) : desc ? desc[0].toUpperCase() + desc.slice(1) : TROCA_OLEO.test(intencao.t) ? 'Troca de óleo' : COMPLETA_OLEO.test(intencao.t) ? 'Completar o óleo' : marcaDoTexto(intencao.t) || (cat?.id === 'transporte' ? nomeDaViagem(intencao.t) : '') || '', // 3.0.9: sem descrição, a marca citada ("Amazon Prime")
+          note: intencao.vaquinha ? 'Vaquinha (minha parte)' : cat?.id === 'transporte' && nomeDaViagem(intencao.t) && (!desc || norm(desc) === norm(nomeDaViagem(intencao.t)) || dados.accounts?.some(a => ehCartaoTransporte(a) && nomesDaConta(a).includes(norm(desc)))) ? nomeDaViagem(intencao.t) : LOTERIA.test(intencao.t) && cat?.id === 'lazer' ? nomeDaFezinha(intencao.t) : desc ? nomeDaLoja(desc) : TROCA_OLEO.test(intencao.t) ? 'Troca de óleo' : COMPLETA_OLEO.test(intencao.t) ? 'Completar o óleo' : marcaDoTexto(intencao.t) || (cat?.id === 'transporte' ? nomeDaViagem(intencao.t) : '') || '', // 3.0.9: sem descrição, a marca citada ("Amazon Prime")
           ...(/\b(anual|anuidade|por ano|todo ano|plano anual)\b/.test(intencao.t) ? { anual: true } : {}), ...lerPagamento(intencao.t, dados.accounts), ...passagemDoCartao(intencao.t, cat?.id, dados.accounts) }, // 3.0.9 (JF, 17/12): assinatura anual; passagem sai do cartão de ônibus
         aprendeu: !!aprendida,
         pagamento: true,

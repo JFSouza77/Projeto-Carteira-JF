@@ -45,6 +45,12 @@ export const REDES = Object.freeze([
   // mais pra quem é Prime). Limite e parcelas dependem da análise e da oferta: ele não promete valor.
   { nome: 'Amazon', re: /\bamazon\b/, clube: 'o Amazon Prime', pago: true, clubeRe: /\b(amazon )?prime\b(?! ?video)/, beneficio: 'frete grátis mais rápido e o Prime Video',
     cartao: 'Cartão Amazon', sobreCartao: 'é sem anuidade e devolve pontos nas compras da Amazon (mais ainda pra quem é Prime). Usado só pra Amazon, ele tira essas compras da fatura do seu cartão principal. Antes de parcelar, confere no fechamento do pedido se tem juros' },
+  // 4.0.3 (JF, 17/12, print do Pix "Para GOWD" de um jogo na Epic Games): a GOWD é quem recebe o Pix pela loja. Não achei
+  // confirmação de que ela só atende a Epic, então ele vai em Jogos e avisa que dá pra trocar se foi outra loja.
+  { nome: 'GOWD', re: /\bgowd\b/, aviso: 'O Pix pra GOWD costuma ser compra de jogo (a Epic Games recebe por ela), por isso foi em Jogos. Se foi outra loja, é só trocar a categoria. Se foi na Epic, de 5% a 20% voltam em Recompensas Epic pro próximo jogo.' },
+  // 4.0.3 (JF, 17/12, prints da loja e do pagamento da Epic): compra qualificável devolve de 5% a 20% em Recompensas
+  // Epic (num jogo de R$ 14,59 a tela mostrou R$ 0,73, os 5%), que só servem pra outras compras na própria Epic. Ele lembra disso pra pessoa não esquecer o saldo parado lá.
+  { nome: 'Epic Games', re: /\bepic( games| store)?\b/, dica: 'na Epic Games, cada compra qualificável devolve de 5% a 20% em Recompensas Epic (a tela do pagamento mostra quanto). Esse saldo só vale lá dentro: usa no próximo jogo antes de pagar do bolso.' },
   { nome: 'Multishow', re: /\bmultishow\b/, clube: 'o clube de ofertas do Multishow' }, // JF, 08/12 (rede que ele conhece)
   { nome: 'Comper', re: /\b(comper|fort atacadista)\b/, clube: 'o Clube Mais' }, // 3.2.6: Comper e Fort, clube no CPF
   // 3.3.3 (JF, 08/12: "farmácias também dão desconto pelo app ou no clube; dando o CPF"; conferido na internet). Em 2026
@@ -147,6 +153,7 @@ const CUIDADO_CARTAO = 'Só compensa se pagar a fatura inteira em dia: juros de 
 export function dicaDaRede(rede, { jaTem = false, pagouComEle = false, seed = 0, uso = null } = {}) {
   if (!rede) return null;
   if (rede.pago || rede.cupons) return dicaDoApp(rede, uso, jaTem);
+  if (rede.aviso) return rede.aviso; // 4.0.3: recado de quem recebe o pagamento (não é dica de economia)
   if (rede.dica) return `Dica de economia: ${rede.dica}`; // 3.3.3: farmácia e posto
   if (pagouComEle) return rede.clube ? `E se ainda não entrou ${no(rede.clube)}, vale: desconto de membro em cima do desconto do cartão.` : null;
   const partes = [];

@@ -18,7 +18,7 @@ test('acha a rede no texto e monta a dica do cartão e do clube', () => {
   assert.equal(dicaDaRede(redeDoTexto('zaffari'), { jaTem: true }), null, 'já tem o cartão: não insiste');
   // 3.2.5: já tem o Cartão Atacadão: sobra só o app de ofertas (gratuito)
   assert.match(dicaDaRede(redeDoTexto('atacadão'), { jaTem: true }), /baixa o app do Atacadão/);
-  for (const r of REDES) assert.ok(r.cartao || r.clube || r.cupons || r.dica, r.nome); // 3.3.3: farmácia e posto têm dica pronta
+  for (const r of REDES) assert.ok(r.cartao || r.clube || r.cupons || r.dica || r.aviso, r.nome); // 3.3.3: farmácia e posto têm dica pronta; 4.0.3: GOWD tem aviso (quem recebe o Pix)
 });
 
 test('compra no Atacadão ganha a dica, uma vez por mês', () => {
