@@ -47,7 +47,8 @@ export const REDES = Object.freeze([
     cartao: 'Cartão Amazon', sobreCartao: 'é sem anuidade e devolve pontos nas compras da Amazon (mais ainda pra quem é Prime). Usado só pra Amazon, ele tira essas compras da fatura do seu cartão principal. Antes de parcelar, confere no fechamento do pedido se tem juros' },
   // 4.0.3 (JF, 17/12, print do Pix "Para GOWD" de um jogo na Epic Games): a GOWD é quem recebe o Pix pela loja. Não achei
   // confirmação de que ela só atende a Epic, então ele vai em Jogos e avisa que dá pra trocar se foi outra loja.
-  { nome: 'GOWD', re: /\bgowd\b/, aviso: 'O Pix pra GOWD costuma ser compra de jogo (a Epic Games recebe por ela), por isso foi em Jogos. Se foi outra loja, é só trocar a categoria. Se foi na Epic, de 5% a 20% voltam em Recompensas Epic pro próximo jogo.' },
+  // 4.0.4 (JF, 17/12, o mesmo comprovante pago no crédito): o aviso diz "pagamento", não "Pix" (a GOWD recebe dos dois jeitos).
+  { nome: 'GOWD', re: /\bgowd\b/, aviso: 'Pagamento pra GOWD costuma ser compra de jogo (a Epic Games recebe por ela), por isso foi em Jogos. Se foi outra loja, é só trocar a categoria. Se foi na Epic, de 5% a 20% voltam em Recompensas Epic pro próximo jogo.' },
   // 4.0.3 (JF, 17/12, prints da loja e do pagamento da Epic): compra qualificável devolve de 5% a 20% em Recompensas
   // Epic (num jogo de R$ 14,59 a tela mostrou R$ 0,73, os 5%), que só servem pra outras compras na própria Epic. Ele lembra disso pra pessoa não esquecer o saldo parado lá.
   { nome: 'Epic Games', re: /\bepic( games| store)?\b/, dica: 'na Epic Games, cada compra qualificável devolve de 5% a 20% em Recompensas Epic (a tela do pagamento mostra quanto). Esse saldo só vale lá dentro: usa no próximo jogo antes de pagar do bolso.' },
