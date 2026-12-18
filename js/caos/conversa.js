@@ -1913,6 +1913,12 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
     if (g) return { ...r, categoria: null, intent: 'glossario', termo: g, quem: null };
   }
   // 2.9.9.2 (documento do Mercado Pago): "cashback tem limite?" é o teto do cashback, não o orçamento
+  // 4.0.8 (JF, 18/12: "a Amazon tem pontos… pesquisa como funciona"): pontos de loja (até "pontos amazon" sozinho) vão
+  // pro glossário já com o passo a passo; com valor ("paguei 30 com pontos") continua sendo gasto
+  if (!r.valor && /\b(pontos? (da |do |de )?(amazon|steam)|steam points|pontos (do|de|no) cartao|recompensas? (da )?epic|(pagar|paguei|comprar|comprei|usar|usei|trocar|troquei) (com |os |meus )?pontos)\b/.test(t)) {
+    const chave = /amazon/.test(t) ? 'pontos amazon' : /steam/.test(t) ? 'pontos steam' : /epic/.test(t) ? 'recompensas epic' : /pontos (do|de|no) cartao/.test(t) ? 'pontos do cartao' : 'pagar com pontos';
+    return { ...r, categoria: null, intent: 'glossario', termo: GLOSSARIO.find(g => g.chaves.includes(chave)), quem: null, comMais: true };
+  }
   if (!r.valor && /\bcashback\b/.test(t) && /\b(limite|teto|maximo)\b/.test(t)) return { ...r, categoria: null, intent: 'glossario', termo: GLOSSARIO.find(g => g.termo === 'Teto do cashback'), quem: null };
   // 3.0.9.2 (JF, 17/12: "pontos de recarga, terminais, apps"): "onde recarrego o cartão do ônibus?" explica a recarga
   // (antes caía no cartão de crédito). Sem valor: com valor é recarga de verdade ("recarreguei 50 no cartão gv").
@@ -3907,7 +3913,21 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       // o cartão: o do banco da notificação; sem banco, o único cartão que a pessoa tem
       const cartoes = accounts.filter(a => a.tipo === 'cartao');
       const doBanco = n.banco ? cartoes.filter(a => norm(a.bank).replace(/\s+bank$/, '').startsWith(norm(n.banco).replace(/\s+bank$/, ''))) : [];
-      const conta = n.forma === 'credito' ? (doBanco.length === 1 ? doBanco[0] : !n.banco && cartoes.length === 1 ? cartoes[0] : null) : null;
+      // 3.1.2.3 (JF, 18/12, SMS "CARTAO AMAZON… FINAL 0019"): primeiro o cartão que já tem esse final guardado; depois o
+      // cartão de loja citado no começo do SMS ("Cartão Amazon")
+      const peloFinal = n.final ? cartoes.find(a => Array.isArray(a.finais) && a.finais.includes(n.final)) : null;
+      const tn = norm(intencao.t);
+      const peloNome = !n.banco ? cartoes.filter(a => /^cartao /.test(norm(a.bank)) && tn.includes(norm(a.bank))) : [];
+      const conta = n.forma === 'credito' ? (peloFinal || (peloNome.length === 1 ? peloNome[0] : null) || (doBanco.length === 1 ? doBanco[0] : !n.banco && cartoes.length === 1 ? cartoes[0] : null)) : null;
+      // 3.1.2.3: o limite que o banco diz que sobrou × o que eu calculo (já tirando esta compra, inteira)
+      let avisoLimite = '';
+      if (n.limiteDisponivelCents != null) {
+        const f = conta && conta.limiteCents ? faturaDoCartao(comReforco(conta, accounts, expenses, dados.incomes || [], dados.transferencias || []), expenses, today) : null;
+        const meu = f ? f.disponivelCents - n.valorCents : null;
+        avisoLimite = meu == null ? `O banco diz que sobraram ${formatBRL(n.limiteDisponivelCents)} de limite nesse cartão.`
+          : Math.abs(meu - n.limiteDisponivelCents) <= 100 ? `O banco diz que sobraram ${formatBRL(n.limiteDisponivelCents)} de limite: bate com a minha conta.`
+          : `O banco diz que sobraram ${formatBRL(n.limiteDisponivelCents)} de limite; pela minha conta seriam ${formatBRL(meu)}. Se o banco estiver certo, em 🏦 Contas, no cartão, toca em "Atualizar com o app do banco".`;
+      }
       const data = n.data || today;
       const jaTem = expenses.find(e => e.amountCents === n.valorCents && e.date === data);
       const onde = [n.loja.via ? `via ${n.loja.via}` : '', n.loja.local && n.loja.local !== 'internet' ? n.loja.local : ''].filter(Boolean).join(', ');
@@ -3916,6 +3936,7 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
         `Vai em ${cat?.name || 'Outros'}${conta ? `, no ${accountLabel(conta)}` : ''}.`,
         // 3.0.8 (JF, 17/12): Pix Automático cobra sozinho; vale virar compromisso pra entrar na previsão
         n.automatico ? `É Pix Automático: cobra sozinho${n.frequencia ? ` (${n.frequencia})` : ''}. Pra eu contar na previsão, cadastra em 📅 Mês → Compromissos${n.frequencia === 'semanal' ? ' com "Toda semana"' : ''}; pra cancelar, é na área Pix Automático do banco.` : '',
+        avisoLimite,
         n.loja.internacional ? 'Compra lá fora: o banco costuma lançar o IOF (3,5%) separado, na fatura. Quando aparecer, me manda que eu anoto também.' : '',
         jaTem ? `Ah: já tem um gasto de ${formatBRL(n.valorCents)} nesse dia (${jaTem.note || 'sem descrição'}). Se for o mesmo, não confirma.` : '',
         // 2.9.9.8.1 (JF, 14/12: assinatura do meio do mês que ele sempre esquece)
@@ -3924,7 +3945,8 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
         'Confirma aí embaixo?',
       ];
       const acaoN = { tipo: 'registrar_gasto', amountCents: n.valorCents, categoryId: catId, date: data, note: notaDaLoja(n.loja) || nome,
-        forma: n.forma === 'pix' ? 'pix' : n.forma || null, accountId: conta?.id || null, parcelas: n.parcelas || 1 }; // a notificação já diz se foi parcelado
+        forma: n.forma === 'pix' ? 'pix' : n.forma || null, accountId: conta?.id || null, parcelas: n.parcelas || 1, // a notificação já diz se foi parcelado
+        ...(n.final && n.forma === 'credito' ? { final: n.final } : {}) }; // 3.1.2.3: confirmado, o app guarda o final no cartão
       // 3.0.9.2 (JF, 17/12: "beleza, é um Pix, mas você gastou com o que exatamente?"): Pix pra pessoa (ou nome que não diz
       // nada) pergunta o que foi antes de propor; a resposta vira a categoria e entra na nota ("Maria Souza · Séries")
       if (n.forma === 'pix' && catId === 'outros' && !jaTem && !n.automatico) {

@@ -136,6 +136,9 @@ export function lerNotificacao(texto, hoje) {
   const automatico = /\bpix automatico\b/.test(n);
   if (!lugar && automatico) lugar = 'Pix Automático';
   if (!lugar && pix) { const p = t.match(/\bpara\s+([^,.;]+?)(?=,|\.|;|\s+foi\b|\s+no valor|$)/i); if (p) lugar = p[1].trim(); }
+  // 3.1.2.3 (JF, 18/12, SMS do Cartão Amazon: "VALOR DE R$ X em 7X, AMAZON BR. LIMITE DISPONIVEL…"): a loja vem depois
+  // do valor (e das parcelas), separada por vírgula
+  if (!lugar) { const s = t.match(/R\$\s?[\d.,]*\d(?:\s+em\s+\d{1,2}\s?x)?\s*,\s*([A-Z0-9*][A-Z0-9 *.&'/-]{2,40}?)(?=\.\s|\.$|,|;|$)/i); if (s && !/^(limite|saldo|parcela|valor)/i.test(s[1])) lugar = s[1].trim(); }
   if (!lugar) { const s = t.match(/R\$\s?[\d.,]+\s+(?:-\s+)?([A-Z0-9*][A-Z0-9 *.&'/-]{2,40})/); if (s) lugar = s[1].trim(); }
   const recusada = /\b(recusad|negad|nao autorizad|nao aprovad|cancelad)/.test(n);
   const banco = (n.match(/\b(c6 ?bank|c6|nubank|inter|itau|bradesco|santander|caixa|banco do brasil|mercado pago|picpay|neon|next|pan|will bank|original|sicoob|sicredi|banestes|xp|btg)\b/) || [])[1] || '';
@@ -143,7 +146,10 @@ export function lerNotificacao(texto, hoje) {
   // 3.0.8: Pix Automático cobra sozinho de tempos em tempos (o comprovante diz "todo domingo", "semanal", "mensal")
   const frequencia = !automatico ? '' : /\b(semanal|toda semana|todo (domingo|sabado)|toda (segunda|terca|quarta|quinta|sexta))\b/.test(n) ? 'semanal'
     : /\bquinzenal\b/.test(n) ? 'quinzenal' : /\b(mensal|todo mes|todo dia \d{1,2})\b/.test(n) ? 'mensal' : '';
+  // 3.1.2.3 (JF, 18/12): o SMS do cartão traz quanto sobrou de limite; o C.A.O.S. compara com o que ele calcula
+  const lim = n.match(/limite disponivel (?:de |e |:)?\s*r\$\s?(\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2})/);
   return { valorCents, data, hora, forma, final: fin ? fin[1] : '', recusada, banco, parcelas: parc ? Number(parc[1] || parc[2]) : 1, automatico, frequencia,
+    limiteDisponivelCents: lim ? reais(lim[1]) : null,
     loja: lugar ? limparNomeLoja(lugar) : { nome: pix ? 'Pix' : '', via: '', local: '', internacional: false } };
 }
 

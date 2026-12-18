@@ -9,7 +9,7 @@ export const NOVIDADES = Object.freeze([
   {
     // 3.1.2 (JF, 17/12, cobrança Pix de jogo com "valor original" e "valor total" maior): a taxa a mais aparece
     v: '3.1.2 Alfa',
-    ate: '3.1.2.2', // 3.1.2.2: aviso do Will Bank liquidado; 3.1.2.1 (pendência do JF): botão Recarregar no cartão de transporte, em Contas
+    ate: '3.1.2.3', // 3.1.2.3 (JF, 18/12): SMS do Cartão Amazon e pontos de loja; 3.1.2.2: aviso do Will Bank liquidado; 3.1.2.1 (pendência do JF): botão Recarregar no cartão de transporte, em Contas
     data: '17/12/2026',
     nome: 'Taxa à Vista',
     t: 'Pagou mais que o preço por causa de taxa? Mande o print que o C.A.O.S. mostra quanto foi e quantos %.',
@@ -19,6 +19,8 @@ export const NOVIDADES = Object.freeze([
     qol: [
       '🕹️ Pontos Steam conferidos: comprar jogo dá ponto, mas ponto não compra jogo nem dá desconto.',
       '🚌 Recarregar o cartão: em 🏦 Contas, toque em Recarregar no cartão do ônibus, diga o valor e confirme.',
+      '💳 SMS do cartão de loja: cole no 💬 Chat; eu acho o cartão, as parcelas e confiro o limite que sobrou.',
+      '🎁 Pontos Amazon: pergunte "pontos amazon" no 💬 Chat e eu explico como virar desconto.',
       '⚠️ Will Bank fechado: o Banco Central liquidou o banco em janeiro; o app avisa e explica o FGC.',
     ],
   },
