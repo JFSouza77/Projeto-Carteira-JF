@@ -1420,6 +1420,12 @@ export async function fotoNoChat(arquivo, legenda = '') {
     state.chat = state.chat.filter(m => !m.temp);
     // 3.3.0: print de compra recusada não vira gasto
     if (printRecusado(r, legenda)) return avisarRecusa(r.valor_centavos, notaDoPrint(r));
+    // 3.1.3 (JF, 18/12, "Comprar Dólar" no Inter pra Global Account): compra de moeda não é gasto. Vira a frase de
+    // câmbio e a conversa monta a transferência real → moeda (com o custo do IOF e do spread)
+    if (r.cambio && (r.tipo === 'cambio' || !(r.itens || []).length)) {
+      const frase = `comprei ${formatMoeda(r.cambio.valor_moeda_centavos, r.cambio.moeda)}${r.valor_centavos > 0 ? ` com ${formatBRL(r.valor_centavos)}` : ''}${r.banco ? ` no ${r.banco}` : ''}${r.cambio.destino ? ` pra ${r.cambio.destino}` : ''}`;
+      return enviarPergunta(frase, { doPrint: true });
+    }
     // 2.8.6 (JF, 09/12): saldo de C6 Átomos ou Meli Dólar no print: proposta de guardar; se o print só tinha isso, pronto
     const pp = propostaDosPontos(r.pontos, toISODate());
     if (pp) {

@@ -272,7 +272,7 @@ test('foto com vários pagamentos: esquema pede a lista e a limpeza joga fora o 
   const { limparPagamentos } = await import('../worker.js');
   assert.ok(esquemaImagem(['mercado']).required.includes('pagamentos'));
   // 3.2.5 (JF, 07/12: "ler o print pagando com esses apps"): a forma escrita, o app e o desconto vêm da leitura
-  for (const k of ['pagamento', 'forma', 'app', 'desconto_centavos', 'taxa_centavos', 'recusado']) assert.ok(esquemaImagem(['mercado']).required.includes(k), k);
+  for (const k of ['pagamento', 'forma', 'app', 'desconto_centavos', 'taxa_centavos', 'recusado', 'cambio']) assert.ok(esquemaImagem(['mercado']).required.includes(k), k);
   const l = limparPagamentos([
     { valor_centavos: 1250, data: '2026-11-13', estabelecimento: 'Padaria', categoria: 'mercado' },
     { valor_centavos: 0, data: '', estabelecimento: 'zero', categoria: '' },
@@ -397,4 +397,13 @@ test('uso do dia: resposta leva o uso, foto conta junto e /ia/uso não gasta', a
   } finally {
     api.restaurar();
   }
+});
+
+// 3.1.3 (JF, 18/12, compra de dólar no Inter): o print de câmbio traz a moeda e quanto chegou; o resto é jogado fora
+test('câmbio no print: limpa moeda e valor', async () => {
+  const { limparCambio } = await import('../worker.js');
+  assert.deepEqual(limparCambio({ moeda: 'USD', valor_moeda_centavos: 250, iof_centavos: 47, destino: 'Conta Global' }), { moeda: 'USD', valor_moeda_centavos: 250, iof_centavos: 47, destino: 'Conta Global' });
+  assert.equal(limparCambio({ moeda: '', valor_moeda_centavos: 0, iof_centavos: 0, destino: '' }), null);
+  assert.equal(limparCambio({ moeda: 'XYZ', valor_moeda_centavos: 100, iof_centavos: 0, destino: '' }), null);
+  assert.ok(esquemaImagem(['mercado']).properties.tipo.enum.includes('cambio'));
 });

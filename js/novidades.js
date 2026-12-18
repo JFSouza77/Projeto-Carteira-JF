@@ -7,6 +7,20 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    // 3.1.3 (JF, 18/12, "Comprar Dólar" no Inter pra Global Account: "se eu mandar no chat, ele vai entender?")
+    v: '3.1.3 Alfa',
+    data: '18/12/2026',
+    nome: 'Câmbio Certo',
+    t: 'Comprou dólar ou euro? Não é gasto: o dinheiro só muda de moeda. O C.A.O.S. anota certo e mostra o custo.',
+    itens: [
+      '💱 Compra de dólar: mande o print ou diga "comprei 10 dólares com 57 reais" no 💬 Chat; vira transferência.',
+      '🧾 Custo do câmbio: eu mostro quanto o IOF e o spread custaram, em reais e em %.',
+    ],
+    qol: [
+      '🏦 Sem conta em dólar: eu explico como criar em 🏦 Contas antes de anotar.',
+    ],
+  },
+  {
     // 3.1.2 (JF, 17/12, cobrança Pix de jogo com "valor original" e "valor total" maior): a taxa a mais aparece
     v: '3.1.2 Alfa',
     ate: '3.1.2.3', // 3.1.2.3 (JF, 18/12): SMS do Cartão Amazon e pontos de loja; 3.1.2.2: aviso do Will Bank liquidado; 3.1.2.1 (pendência do JF): botão Recarregar no cartão de transporte, em Contas
