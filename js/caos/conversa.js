@@ -191,6 +191,33 @@ const SINONIMOS = {
 };
 // 4.0.3 (JF, 17/12: Pix "Para GOWD" de jogo da Epic): loja que é sigla volta em maiúscula na anotação
 // ("GOWD", não "Gowd"). As outras seguem com só a primeira letra maiúscula, como antes.
+// 4.0.9 (JF, 18/12, "Comprar Dólar" no Inter pra Global Account: "se eu mandar no chat, ele vai entender?"): comprar
+// moeda não é gasto, é dinheiro mudando de moeda (transferência). Lê "comprei 1,68 dólar com 10 reais", "comprei 10
+// reais de dólar", "comprei US$ 1,68 por R$ 10", "troquei 10 reais por euro". A moeda tem que ser o que foi comprado:
+// "comprei um tênis de 20 dólares" continua gasto. Pura.
+const MOEDA_PALAVRA = { dolar: 'USD', dolares: 'USD', euro: 'EUR', euros: 'EUR', libra: 'GBP', libras: 'GBP' };
+const numBR = s => Math.round(Number(String(s).replace(/\.(?=\d{3}\b)/g, '').replace(',', '.')) * 100);
+export function lerCambio(texto) {
+  const t = norm(texto).replace(/u\$\$/g, 'us$');
+  const verbo = /\b(comprei|troquei|converti)\b/; // só o que já aconteceu: "comprar dólar vale a pena?" é pergunta de mercado
+  if (!verbo.test(t)) return null;
+  const m = t.match(/\b(?:comprei|troquei|converti)\s+(.{0,40}?)\b(dolar(?:es)?|euros?|libras?)\b/);
+  const simb = t.match(/\b(?:comprei|troquei|converti)\s+(us\$|€)\s?\d/);
+  if (!simb && !(m && /^((r\$|us\$|€)?\s?[\d.,]*\s*(reais|real)?\s*(de|em|por|uns|umas)?\s*)*$/.test(m[1]))) return null;
+  const moeda = simb ? (simb[1] === '€' ? 'EUR' : 'USD') : MOEDA_PALAVRA[m[2]];
+  let brl = null, fora = null;
+  for (const x of t.matchAll(/(r\$|us\$|€)?\s?(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:,\d{1,2})?)\s*(reais|real|dolar(?:es)?|euros?|libras?)?/g)) {
+    if (!x[1] && !x[3]) continue;
+    const v = numBR(x[2]); if (!(v > 0)) continue;
+    if (x[1] === 'r$' || /^rea/.test(x[3] || '')) brl ??= v; else fora ??= v;
+  }
+  // "comprei 10 de dólar": número sem marca antes de "de dólar" é em reais
+  if (brl == null && fora == null) { const n = t.match(/\b(\d+(?:,\d{1,2})?)\s+(?:de|em)\s+(?:dolar|euro|libra)/); if (n) brl = numBR(n[1]); }
+  // número solto ("comprei dolar 500"): o que sai é em reais, a moeda do dia a dia
+  if (brl == null && fora == null) { const n = t.match(/\b(\d+(?:,\d{1,2})?)\b/); if (n) brl = numBR(n[1]); }
+  return { moeda, brlCents: brl, foraCents: fora };
+}
+
 const SIGLAS_DE_LOJA = { gowd: 'GOWD', 'epic games': 'Epic Games' };
 const nomeDaLoja = desc => SIGLAS_DE_LOJA[norm(desc)] || desc[0].toUpperCase() + desc.slice(1);
 
@@ -1599,6 +1626,8 @@ function preposicaoDoRio(s) {
 export function entender(texto, opcoes = {}) {
   const pts = intencaoDosPontos(texto);
   if (pts) return { valor: null, categoria: null, ...pts };
+  const cambio = lerCambio(texto); // 4.0.9 (JF, 18/12): compra de moeda é transferência, não gasto
+  if (cambio) return { valor: null, categoria: null, intent: 'cambio', cambio, t: texto };
   // 2.8.5.2 (JF, 09/12: "nos próximos prints, até eu falar que acabou, serão todos comprovantes… foi feira? então vai
   // tudo na categoria da feira"): a leva de prints com a mesma categoria. A UI usa a memória (lote) ao ler as fotos.
   const tl = norm(texto);
@@ -4135,6 +4164,31 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       }
       return { fato: `${tipoTxt} de ${formatBRL(intencao.valor)} do ${nomeApp}, saindo de ${accountLabel(de)}? ${lembrete}`, cru: true, sugestoes: [],
         acao: { ...base, forma: ['dinheiro', 'pix', 'debito'].includes(pag.forma) ? pag.forma : 'debito', accountId: de.id } }; // 3.0.9.1: só forma que existe
+    }
+    case 'cambio': { // 4.0.9 (JF, 18/12, compra de dólar pra Global Account do Inter)
+      const { moeda, brlCents, foraCents } = intencao.cambio;
+      const contas = (dados.accounts || []).filter(a => a.tipo !== 'cartao');
+      const nomeMoeda = (MOEDAS_CONTA[moeda]?.nome || 'Dólar').toLowerCase();
+      const tn = ` ${norm(intencao.t)} `;
+      const fora = contas.filter(a => moedaDaConta(a) === moeda);
+      const para = acharConta(tn, fora) || (fora.length === 1 ? fora[0] : null);
+      if (!para) {
+        return { fato: `Comprar ${nomeMoeda} não é gasto: o dinheiro só muda de moeda e continua seu. ${fora.length ? `Pra qual conta em ${nomeMoeda} foi? Fala tipo "comprei 10 reais de ${nomeMoeda} pra ${accountLabel(fora[0])}".` : `Pra eu anotar certo, cadastra a conta em ${nomeMoeda} em 🏦 Contas (Nova conta, moeda ${MOEDAS_CONTA[moeda]?.nome || 'Dólar'}; ex.: Global Account do Inter, Wise, Nomad) e me manda de novo. Se o ${nomeMoeda} foi gasto direto numa compra, aí sim é gasto.`}`, cru: true, sugestoes: [] };
+      }
+      const reais = contas.filter(a => moedaDaConta(a) === 'BRL');
+      const de = acharConta(tn, reais) || reais.find(a => norm(a.bank) === norm(para.bank)) || (reais.length === 1 ? reais[0] : null);
+      const cot = cotacaoDe(moeda, dados.mercado);
+      const brl = brlCents ?? (foraCents && cot ? Math.round(foraCents * cot * 1.045) : null); // sem o valor em reais: cotação + IOF e spread (uns 4,5%)
+      const chega = foraCents ?? (brlCents && cot ? Math.round(brlCents / cot / 1.045) : null);
+      if (!de || !brl || !chega) {
+        return { fato: `Comprar ${nomeMoeda} é transferência, não gasto. Me fala de onde saiu e quanto, tipo "comprei US$ 1,68 com R$ 10 do Inter".${!cot ? ' (Estou sem a cotação de hoje, então preciso dos dois valores.)' : ''}`, cru: true, sugestoes: [] };
+      }
+      // custo do câmbio (IOF + spread + tarifa): o que pagou a mais que a cotação comercial
+      const custo = cot ? brl - Math.round(chega * cot) : null;
+      const pct = custo && brl ? Math.round((custo / brl) * 1000) / 10 : null;
+      const estimado = brlCents == null || foraCents == null;
+      return { fato: `Compra de ${nomeMoeda}: saem ${formatBRL(brl)} de ${accountLabel(de)} e chegam ${formatMoeda(chega, moeda)} em ${accountLabel(para)}. Não é gasto: o dinheiro só muda de moeda.${estimado ? ' Um dos valores eu estimei pela cotação de hoje; confere no app do banco.' : ''}${custo > 0 && !estimado ? ` IOF, spread e tarifa custaram uns ${formatBRL(custo)} (${String(pct).replace('.', ',')}% do que saiu), pela cotação comercial de hoje.` : ''} Confirma?`, cru: true, sugestoes: [],
+        acao: { tipo: 'transferir', deId: de.id, paraId: para.id, amountCents: brl, recebidoCents: chega, date: dataDoTexto(intencao.t, today) } };
     }
     case 'registrar_transferencia': {
       const contas = (dados.accounts || []).filter(a => a.tipo !== 'cartao');
