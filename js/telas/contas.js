@@ -126,6 +126,7 @@ export function renderCofrinhos() {
     return `<li class="${a.paraQuem ? 'de-outro' : ''}">
       <div class="account-head"><strong>${iconeConta(a)} ${esc(accountLabel(a))}</strong><span class="num">${saldoTxt(bal)}</span></div>
       <small>${rende}</small>
+      ${info?.fechado ? `<small class="bad" style="display:block;margin-top:6px">⚠️ ${esc(info.como)}</small>` : ''}${/* 3.1.2.2: Will Bank liquidado em 21/01/2026 */''}
       ${a.guardaCompra ? `<small class="muted">Guarda ${formatBRL(a.guardaCompra.valorCents)} ${esc(QUANDO_GUARDA[a.guardaCompra.quando] || '')}.</small>` : ''}
       ${a.paraQuem ? `<small class="muted">Guardado pra ${esc(a.paraQuem)}: fora do seu total.</small>` : ''}
       <div class="account-actions"><button class="ghost" data-acc-update="${esc(a.id)}">Atualizar saldo</button><button class="ghost" data-acc-edit="${esc(a.id)}">Editar</button></div>
@@ -310,6 +311,7 @@ export function itemConta(a) {
       <summary class="account-head"><strong>${iconeConta(a)} ${esc(accountLabel(a))}${moeda !== 'BRL' ? ` <span class="tag moeda">${esc(moeda)}</span>` : ''}</strong><span class="num ${bal < 0 && saldoVisivel() ? 'bad' : ''}">${saldoDaConta(bal)}</span></summary>
       ${tags ? `<div class="tags">${tags}</div>` : ''}
       <small class="muted">${saldoVisivel() ? `Saldo informado ${fmt(a.balanceCents)} em ${desde}${bal !== a.balanceCents ? ', mais os lançamentos desde então' : ''}.` : `Saldo atualizado em ${desde}. Toque no olhinho pra ver os valores.`}${a.paraQuem ? ' Não entra no seu saldo total.' : ''}${(() => { const r = saldoVisivel() && rendeuDesde(a, bal, cdiEmUso(state.perfil, state.mercado)?.valor); return r ? ` Pelo CDI, rendeu uns ${formatBRL(r.cents)} desde então (estimativa, antes do imposto): quando conferir no banco, atualize o saldo.` : ''; })()}</small>
+      ${(() => { const i = infoDoBanco(a.bank); return i?.fechado ? `<small class="bad" style="display:block;margin-top:6px">⚠️ ${esc(i.como)}</small>` : ''; })()}${/* 3.1.2.2: conta em banco liquidado (Will Bank) avisa */''}
       <div class="account-actions">
         <button class="ghost" data-acc-update="${esc(a.id)}">Atualizar saldo</button>
         ${/* 3.1.2.1 (pendência do JF): recarga direto no cartão de transporte, sem ir ao Chat digitar */''}${ehCartaoTransporte(a) ? `<button class="ghost" data-acc-recarga="${esc(a.id)}">Recarregar</button>` : ''}
