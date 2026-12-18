@@ -38,7 +38,9 @@ export const BANCOS_INFO = Object.freeze({
     extra: '', cashback: '' },
   'Caixa Tem': { cofrinho: 'Poupança social', cdiPct: null, como: 'A conta do Caixa Tem é uma poupança social: rende como a poupança.',
     extra: '', cashback: '' },
-  'Will Bank': { cofrinho: 'Cofrinho', cdiPct: null, como: 'Tem cofrinho no app; não achei a taxa atual: confira no app.', extra: '', cashback: '' },
+  // 3.1.2.2 (janela de sexta, 18/12, achado na pesquisa): o Banco Central liquidou o Will Bank em 21/01/2026 (caso
+  // Banco Master). Falar de "cofrinho" dele levaria alguém a guardar dinheiro num banco fechado.
+  'Will Bank': { cofrinho: 'fechado', fechado: true, cdiPct: null, como: 'O Banco Central liquidou o Will Bank em 21/01/2026 (caso Banco Master): conta e aplicações ficaram bloqueadas. Não guarde dinheiro novo lá. O FGC cobre até R$ 250 mil por pessoa; o pedido é feito pelo app do FGC.', extra: '', cashback: '' },
 });
 
 /** As informações do banco (pelo nome da lista; "Nubank (conta de menor)" acha "Nubank"). */
@@ -53,5 +55,6 @@ export function infoDoBanco(nome) {
 export function textoCofrinhoDoBanco(nome) {
   const i = infoDoBanco(nome);
   if (!i) return null;
+  if (i.fechado) return `${i.banco}: ${i.como}`; // 3.1.2.2: banco fechado não tem taxa pra conferir
   return `${i.banco} (${i.cofrinho}): ${i.como}${i.extra ? ` ${i.extra}` : ''} Taxas de ${BANCOS_INFO_EM}; mudam sempre, confira no app do banco.`;
 }

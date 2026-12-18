@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 3.1.2.2 Alfa | 18/12/2026 | Will Bank liquidado (achado na pesquisa dos bancos): o BC liquidou o Will Bank em 21/01/2026 (caso Master). `bancos_info.js` marca `fechado`; o Chat avisa do bloqueio e do FGC e tira o banco da lista de cofrinhos; Contas mostra o aviso na conta. C.A.O.S. 4.0.7. Teste `tests/will_bank_3_1_2_2.test.js`. |
 | 3.1.2.1 Alfa | 18/12/2026 | Botão Recarregar (pendência do JF): no cartão de transporte, em Contas, pergunta o valor e manda "recarreguei X no <cartão>" pro Chat, que monta a recarga de sempre (gasto em Transporte + saldo do cartão sobe, com Confirmar). Teste `tests/botao_recarga_3_1_2_1.test.js`. |
 | 3.1.2 Alfa | 17/12/2026 | Taxa à Vista (JF, 17/12, cobrança Pix de jogo pela Pay2All com valor original e total maior). Servidor: campo `taxa_centavos` na leitura de imagem (taxa maior que o total é jogada fora). App: `avisoDaTaxa` no Chat (valor e % em cima da compra). Steam: "ponto não compra jogo" (conferido na internet). C.A.O.S. 4.0.6. **Precisa de `wrangler deploy`.** |
 | 3.1.1.2 Alfa | 17/12/2026 | Pontos Steam (JF, 17/12, print da página dos pontos). REDES ganha a Steam com dica: 20 pontos por R$ 1, só servem pra enfeitar o perfil, não viram desconto. "Steam Deck" fica de fora. C.A.O.S. 4.0.5. |
