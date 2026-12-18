@@ -10,8 +10,9 @@ Atualizada pelo Wally a cada rodada.
 - ✅ Pix pra pessoa pergunta "foi com o quê?" (Chat, notificação e print).
 - ✅ Área dos Cofrinhos em Contas e cofrinho/cashback de cada banco (`js/caos/bancos_info.js`, taxas de dez/2026: revisar de tempos em tempos).
 - ✅ Conferir todos os saldos de uma vez (pro JF refazer o controle depois de dias sem anotar).
-- ⏳ Servidor: CDI pela BrasilAPI. **Falta o JF rodar `wrangler deploy`** na pasta `servidor`.
-- Depois: botão "Recarregar" direto no cartão de transporte em Contas; Will Bank, Caixa e Banestes sem taxa confirmada na pesquisa.
+- ✅ Servidor: CDI pela BrasilAPI no ar (17/12). O servidor agora publica sozinho pelo GitHub (Actions "Servidor no ar") a cada mudança em `servidor/` na `main`; o JF também pode rodar pelo celular (Run workflow).
+- ✅ 3.1.2.1 (18/12): botão "Recarregar" no cartão de transporte em Contas.
+- ✅ 3.1.2.2 (18/12): Will Bank foi liquidado pelo BC em 21/01/2026: o app avisa (Chat e Contas). Caixa e Banestes continuam sem taxa de cofrinho confirmada (nada novo na pesquisa de 18/12).
 
 ## Ideias do AI Studio (JF, 16/12) — pra rodada de quinta 17/12 (18h) e sexta
 
@@ -51,7 +52,7 @@ Vale pra Uber, tag de pedágio (Sem Parar, Veloe, C6 Tag), Mercado Pago, gift ca
 ## Estorno, cofrinho e PicPay (JF, 11/12 à tarde)
 
 - ✅ 2.9.9.1: estorno/reembolso e "Reserva programada" no print, "Foi reembolsado" no lápis, reembolsos na
-  Retrospectiva, glossário com os cofrinhos do PicPay. **Falta o JF publicar o servidor** (campos `estornos` e `cofrinho`).
+  Retrospectiva, glossário com os cofrinhos do PicPay. ✅ Servidor publicado em 17/12 (campos `estornos` e `cofrinho` no ar).
 - Esperando: o JF vai olhar o Mercado Pago e o C6 atrás de mais coisa útil.
 - ✅ 2.9.9.2 (documento do Mercado Pago): 5 termos no glossário, "cashback tem limite?", conta do Meli+.
 - Do Mercado Pago, pra dezembro (decisão do Wally, em ordem):
