@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 3.1.2.1 Alfa | 18/12/2026 | Botão Recarregar (pendência do JF): no cartão de transporte, em Contas, pergunta o valor e manda "recarreguei X no <cartão>" pro Chat, que monta a recarga de sempre (gasto em Transporte + saldo do cartão sobe, com Confirmar). Teste `tests/botao_recarga_3_1_2_1.test.js`. |
 | 3.1.2 Alfa | 17/12/2026 | Taxa à Vista (JF, 17/12, cobrança Pix de jogo pela Pay2All com valor original e total maior). Servidor: campo `taxa_centavos` na leitura de imagem (taxa maior que o total é jogada fora). App: `avisoDaTaxa` no Chat (valor e % em cima da compra). Steam: "ponto não compra jogo" (conferido na internet). C.A.O.S. 4.0.6. **Precisa de `wrangler deploy`.** |
 | 3.1.1.2 Alfa | 17/12/2026 | Pontos Steam (JF, 17/12, print da página dos pontos). REDES ganha a Steam com dica: 20 pontos por R$ 1, só servem pra enfeitar o perfil, não viram desconto. "Steam Deck" fica de fora. C.A.O.S. 4.0.5. |
 | 3.1.1.1 Alfa | 17/12/2026 | GOWD e Epic Games (JF, 17/12, print de Pix "Para GOWD" de jogo da Epic e print da loja). 'gowd' e 'epic games' em Jogos (conversa e motor); REDES ganha `aviso` (GOWD: costuma ser a Epic, dá pra trocar) e a Epic Games com a dica das Recompensas Epic (de 5% a 20% de volta, só valem lá dentro); a anotação sai "GOWD" e "Epic Games" (`nomeDaLoja`). C.A.O.S. 4.0.3. Ajuste (C.A.O.S. 4.0.4): comprovante da GOWD pago no crédito; o aviso diz "pagamento", não "Pix". |

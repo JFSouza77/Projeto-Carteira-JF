@@ -1796,6 +1796,16 @@ function bind() {
   };
   $('#cartoes-resumo').addEventListener('click', abrirBancoDoResumo);
   $('#dist-resumo').addEventListener('click', abrirBancoDoResumo); // 2.6.1: na distribuição, o mesmo toque abre o banco
+  // 3.1.2.1 (pendência do JF): o botão só pergunta o valor e manda a frase pro Chat. Quem monta a recarga é a
+  // conversa (carregar_app), que já sabe de qual conta sai, conta como Transporte e pede o Confirmar.
+  const recarregarCartao = async id => {
+    const a = state.accounts.find(x => x.id === id); if (!a) return;
+    const nome = a.nickname || a.bank; // o nome do cartão, sem o "· Saldo em app" do rótulo
+    const r = await perguntar(`Quanto você colocou no ${nome}?`, '', { tipo: 'valor', titulo: 'Recarregar', ok: 'Recarregar' });
+    const cents = r == null ? 0 : parseAmount(r); if (!cents || cents <= 0) return;
+    location.hash = '#conversa';
+    enviarPergunta(`recarreguei ${centsToInput(cents)} no ${nome}`);
+  };
   $('#account-list').addEventListener('click', e => {
     const u = e.target.closest('[data-acc-update]');
     if (u) return onUpdateAccount(u.dataset.accUpdate);
@@ -1803,6 +1813,8 @@ function bind() {
     if (ex) return abrirImportar(ex.dataset.extrato);
     const pt = e.target.closest('[data-acc-partida]'); // 2.5.2: saldo de partida
     if (pt) return informarPartida(pt.dataset.accPartida).catch(er => toast(er.message));
+    const rc = e.target.closest('[data-acc-recarga]'); // 3.1.2.1 (pendência do JF): recarregar o cartão de transporte
+    if (rc) return recarregarCartao(rc.dataset.accRecarga).catch(er => toast(er.message));
     const fp = e.target.closest('[data-fatura-paga]');
     if (fp) return marcarFaturaPaga(fp.dataset.faturaPaga);
     const aj = e.target.closest('[data-cartao-ajustar]');
