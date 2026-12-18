@@ -177,7 +177,8 @@ const reais = c => `R$ ${(c / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\
  */
 function dicaDoApp(rede, uso, jaTemCartao = false) {
   const vezes = uso?.vezes || 0;
-  const cupom = `${rede.nome === 'Shopee' ? 'Na' : 'No'} ${rede.nome}, antes de fechar o pedido, dá uma olhada na parte de cupons e promoções: quase sempre tem algum.`;
+  // 4.0.8 (JF, 18/12, compra na Amazon): loja que a gente chama no feminino ("na Amazon", "na Steam") não vira "no Amazon"
+  const cupom = `${/^(Shopee|Amazon|Steam|Americanas|Epic Games|Drogasil|Pague Menos|Keeta|Atlântica|Divino Fogão|Cacau Show)$/.test(rede.nome) ? 'Na' : 'No'} ${rede.nome}, antes de fechar o pedido, dá uma olhada na parte de cupons e promoções: quase sempre tem algum.`;
   if (!rede.pago) return `Dica de economia: ${cupom.replace(/^N/, 'n')}`;
   const temQue = rede.beneficio ? ` (${rede.beneficio})` : '';
   // 3.3.3 (JF, 08/12): comprando muito na Amazon, além do Prime, o cartão Amazon (se a pessoa ainda não tem)
