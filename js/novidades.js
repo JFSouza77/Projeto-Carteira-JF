@@ -7,6 +7,25 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    // 3.1.4 (JF, 19/12: "perguntas de cotidiano… ele precisa entender e responder com facilidade e naturalidade")
+    v: '3.1.4 Alfa',
+    data: '19/12/2026',
+    nome: 'Papo de Amigo',
+    t: 'O C.A.O.S. entende melhor as perguntas do dia a dia e responde como amigo, comparando com o seu normal.',
+    itens: [
+      '🗓️ Como tá meu mês: pergunte do seu jeito no 💬 Chat; ele diz se vai dar bom, a fase do mês e o que pesou.',
+      '🧊 Compra grande: a geladeira do dia 3 não conta como ritmo; a previsão do mês fica mais certa.',
+      '📊 Gastando muito: "tô gastando muito com jogos?" compara o mês com a sua média dos meses anteriores.',
+      '💼 Meu salário caiu: ele diz quando o salário entrou e quanto ainda sobra dele.',
+      '🧭 Plano do mês: peça "me ajuda a montar um plano" e ele monta com os seus números.',
+      '🌎 Global Account: comprou dólar sem conta em dólar? Ele cria a conta em 🏦 Contas e anota a compra.',
+    ],
+    qol: [
+      '🎯 Quero juntar 5000 pra viagem: agora vira meta, não gasto.',
+      '💡 Onde eu invisto: a pergunta agora cai nas dicas de investimento.',
+    ],
+  },
+  {
     // 3.1.3 (JF, 18/12, "Comprar Dólar" no Inter pra Global Account: "se eu mandar no chat, ele vai entender?")
     v: '3.1.3 Alfa',
     data: '18/12/2026',

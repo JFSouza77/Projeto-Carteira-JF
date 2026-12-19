@@ -1547,15 +1547,30 @@ export function forecastMonth(expenses, month, today = toISODate(), compromissos
   // Conta fixa paga (lançada a partir de um compromisso) não vira "ritmo": no começo do mês, aluguel e contas
   // fariam a média diária parecer enorme (sugestão do Gemini, 06/11). Projeção = fixos + variáveis por dia × dias.
   const fixos = expenses.filter(e => e.month === month && e.compromissoId).reduce((s, e) => s + valorProprio(e), 0);
-  const variaveis = spent - fixos;
+  // 3.1.4 (JF, 19/12: "lembra que esse mês você comprou aquela geladeira de 2.000 e poucos? tá apertando"): compra
+  // grande de uma vez só (R$ 500 ou mais e 5x a mediana dos outros gastos do mês, com pelo menos 3 outros) não vira
+  // ritmo: entra uma vez na previsão, senão a geladeira do dia 3 "se repetia" o mês inteiro.
+  const doMes = expenses.filter(e => e.month === month && !e.compromissoId);
+  const valores = doMes.map(e => valorProprio(e));
+  const grandes = doMes.filter((e, i) => {
+    const v = valores[i];
+    const outros = valores.filter((_, j) => j !== i).sort((a, b) => a - b);
+    if (v < 50000 || outros.length < 3 || v < 5 * outros[Math.floor(outros.length / 2)]) return false;
+    // o mercado grande de todo mês não é "compra de uma vez": se a categoria já teve gasto parecido (metade ou mais)
+    // nos 3 meses anteriores, é rotina e continua no ritmo
+    const antes = [1, 2, 3].map(k => shiftMonth(month, -k));
+    return !expenses.some(o => antes.includes(o.month) && o.categoryId === doMes[i].categoryId && valorProprio(o) >= v / 2);
+  });
+  const grandesCents = grandes.reduce((t, e) => t + valorProprio(e), 0);
+  const variaveis = spent - fixos - grandesCents;
   const perDay = day > 0 ? variaveis / day : 0;
   // P9 (vistoria do JF, 12/11): conta fixa e assinatura do mês que ainda não caíram (ex.: cobrança no cartão lá pelo
   // dia 20) já entram na previsão, em vez de aparecerem de surpresa no fim do mês. Só no mês atual.
   const pendentesCents = monthKey(today) === month
     ? situacaoCompromissos(compromissos, expenses, today).filter(c => c.noMes && c.status !== 'pago' && !c.pagaQuem).reduce((t, c) => t + (c.restoMesCents ?? c.faltaCents), 0) // 2.8.6 (3.0.4: semanal soma o resto do mês): o que outra pessoa paga não sai do seu bolso
     : 0;
-  return { spentCents: spent, fixosCents: fixos, pendentesCents, perDayCents: Math.round(perDay),
-    projectedCents: Math.round(fixos + perDay * total) + pendentesCents, day, daysTotal: total };
+  return { spentCents: spent, fixosCents: fixos, pendentesCents, perDayCents: Math.round(perDay), grandes, grandesCents,
+    projectedCents: Math.round(fixos + grandesCents + perDay * total) + pendentesCents, day, daysTotal: total };
 }
 
 const SEVERITY = { alta: 3, media: 2, baixa: 1 };
