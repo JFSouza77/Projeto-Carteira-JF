@@ -14,11 +14,12 @@ const fala = f => { const i = entender(f, { categories }); return { i, r: respon
 test('gastando demais com cafezinho olha os lançamentos (e "padaria" não vira Mercado)', () => {
   const { i, r } = fala('acho que tô gastando demais com cafezinho na padaria');
   assert.equal(i.intent, 'gasto_demais');
-  assert.match(r.fato, /5 vezes com cafezinho, somando R\$\s37,50/);
-  assert.match(r.fato, /cortar pela metade/);
+  // 4.1.1: os números vão como {fato} do gerador (o conselho de amigo varia)
+  assert.match(r.vars.fato, /5 vezes com cafezinho, somando R\$\s37,50/);
+  assert.match(r.vars.fato, /cortar pela metade/);
   const fora = fala('tô almoçando muito fora');
   assert.equal(fora.i.intent, 'gasto_demais');
-  assert.match(fora.r.fato, /de delivery/);
+  assert.match(fora.r.vars.fato, /de delivery/);
 });
 
 test('pergunta de custo vai curta pra IA e oferece juntar', () => {

@@ -7,6 +7,26 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    // 3.1.5 (JF, 19/12: "integrar aos motores de fala e memória pra ele não ficar se repetindo nem cair em frase genérica")
+    v: '3.1.5 Alfa',
+    data: '19/12/2026',
+    nome: 'Conversa Viva',
+    t: 'O C.A.O.S. lembra do que já disse no dia, varia as respostas e entende mais jeitos de perguntar.',
+    itens: [
+      '🔁 Sem disco riscado: perguntou de novo no 💬 Chat? Ele resume e não repete o mesmo texto.',
+      '💡 Dica nova: "me dá outra dica" traz uma dica diferente, com os seus números.',
+      '🎮 Conta a categoria toda: "gastando muito com jogos?" soma todos os jogos, não só 1, e dá um conselho.',
+      '↪️ E com uber?: depois de uma pergunta, é só trocar o assunto que ele entende.',
+      '📅 Em novembro: "quanto gastei em novembro?" olha o mês certo, não o atual.',
+      '💸 Quanto posso gastar: agora conta também o que sobra das suas entradas.',
+    ],
+    qol: [
+      '😂 kkkk: ele ri junto em vez de dizer que não entendeu.',
+      '🧭 Tô indo bem? / tô ferrado: viram o balanço do mês.',
+      '✂️ Onde posso cortar: cai nas dicas de economia.',
+    ],
+  },
+  {
     // 3.1.4 (JF, 19/12: "perguntas de cotidiano… ele precisa entender e responder com facilidade e naturalidade")
     v: '3.1.4 Alfa',
     data: '19/12/2026',

@@ -1520,6 +1520,15 @@ export function daysInMonth(key) {
 export function periodRange(name, today = toISODate()) {
   const [y, m, d] = today.split('-').map(Number);
   const iso = dt => toISODate(dt);
+  if (/^mes:\d{1,2}$/.test(name || '')) {
+    // 4.1.1 (JF, 19/12: "quanto gastei em novembro?"): mês pelo nome; mês que ainda não chegou é do ano passado
+    const n = Number(name.slice(4));
+    const ano = n > m ? y - 1 : y;
+    const k = `${ano}-${String(n).padStart(2, '0')}`;
+    if (k === monthKey(today)) return { from: `${k}-01`, to: today, label: 'neste mês', month: k };
+    const nomes = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+    return { from: `${k}-01`, to: `${k}-${String(daysInMonth(k)).padStart(2, '0')}`, label: `em ${nomes[n - 1]}${ano !== y ? ` de ${ano}` : ''}`, month: k };
+  }
   switch (name) {
     case 'hoje': return { from: today, to: today, label: 'hoje' };
     case 'ontem': { const o = iso(new Date(y, m - 1, d - 1)); return { from: o, to: o, label: 'ontem' }; }

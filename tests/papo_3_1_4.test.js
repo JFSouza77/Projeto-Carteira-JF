@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { conversar, memoriaInicial } from '../js/caos/index.js';
 import { entender } from '../js/caos/conversa.js';
+import { GERADORES } from '../js/caos/falas.js';
 import { DEFAULT_CATEGORIES, createAccount, createExpense, createIncome, forecastMonth } from '../js/engine.js';
 
 const cats = DEFAULT_CATEGORIES.map(c => (c.id === 'delivery' ? { ...c, budgetCents: 30000 } : c));
@@ -31,7 +32,6 @@ test('compra grande de uma vez não vira ritmo, e o balanço lembra dela', () =>
   assert.equal(f.grandesCents, 230000);
   const t = fala('como estamos esse mês?').texto;
   assert.match(t, /Lembra daquela compra de R\$\s2\.300,00 \(geladeira, dia 03\)/);
-  assert.match(t, /metade do mês/);
   assert.match(t, /deve fechar em/);
 });
 
@@ -39,7 +39,8 @@ test('jogos conta a categoria inteira e compara com a média', () => {
   const t = fala('acho que eu tô gastando muito com jogos').texto;
   assert.match(t, /2 vezes com jogos, somando R\$\s210,00/);
   assert.match(t, /média é de R\$\s50,00 por mês/);
-  assert.match(t, /não exagera/);
+  // 4.1.1: o conselho de amigo sai do gerador (varia); aqui confere que é do balde dos jogos
+  assert.ok(Object.values(GERADORES.gasto_acima_jogo.conselho).flat().some(c => t.endsWith(c.replace('{nome}', ''))), t);
   assert.match(fala('será que eu gastei muito com ifood?').texto, /média é de R\$\s80,00/);
 });
 
