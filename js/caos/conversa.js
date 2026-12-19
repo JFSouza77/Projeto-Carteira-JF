@@ -218,6 +218,51 @@ export function lerCambio(texto) {
   return { moeda, brlCents: brl, foraCents: fora };
 }
 
+// 3.1.4 (JF, 19/12: "ele compara, faz uma média do quanto geralmente se gasta com isso"): média por mês de um filtro
+// nos 3 meses anteriores, contando só os meses em que a pessoa já usava o app (tinha algum gasto anotado).
+export function mediaDosMeses(expenses, filtro, mes, n = 3) {
+  const meses = [];
+  for (let k = 1; k <= n; k++) {
+    const m = shiftMonth(mes, -k);
+    if (expenses.some(e => e.date.slice(0, 7) === m)) meses.push(m);
+  }
+  if (!meses.length) return null;
+  const total = expenses.filter(e => meses.includes(e.date.slice(0, 7)) && filtro(e)).reduce((x, e) => x + e.amountCents, 0);
+  return { mediaCents: Math.round(total / meses.length), meses: meses.length };
+}
+
+// 3.1.4 (JF, 19/12): o balanço do mês do jeito que um amigo fala (veredito, fase, compra grande, categoria acima da média)
+function balancoDoMes({ f, s, inc, fato, expenses, categories, mes, today }) {
+  const proj = f.projectedCents;
+  const base = inc || s.budgetTotalCents || 0;
+  const razao = base ? proj / base : 0;
+  const veredito = !base ? 'Vamos ver como tá.'
+    : razao <= 0.85 ? 'Acho que esse mês vai dar bom.'
+      : razao <= 1 ? 'Esse mês tá no limite, mas dá.'
+        : `Olha, esse mês estamos no alerta: do jeito que vai, sai mais do que ${inc ? 'entra' : 'o orçamento'}.`;
+  const dia = Number(today.slice(8, 10));
+  const fase = dia <= 10 ? 'Ainda é começo de mês.' : dia <= 20 ? 'Já estamos na metade do mês.' : 'Já é reta final do mês.';
+  const ate = `Até agora saíram ${formatBRL(f.spentCents)}${inc ? ` e entraram ${formatBRL(inc)}` : ''}.`;
+  const g = [...(f.grandes || [])].sort((a, b) => b.amountCents - a.amountCents)[0];
+  const nomeG = g ? (g.note?.trim() || categories.find(c => c.id === g.categoryId)?.name.toLowerCase() || 'aquela compra') : '';
+  const lembra = g ? `Lembra daquela compra de ${formatBRL(g.amountCents)} (${nomeG}, dia ${g.date.slice(8, 10)})? Compra assim não se repete, então não conto ela no ritmo, mas ${razao > 0.85 ? 'é ela que tá apertando o orçamento. Toma cuidado.' : 'ela pesou no mês.'}` : '';
+  // categoria que mais passou da média (pelo menos R$ 50 e 20% acima), sem contar a compra grande
+  let pior = null;
+  for (const c of categories) {
+    const doMes = expenses.filter(e => e.date.slice(0, 7) === mes && e.categoryId === c.id && e !== g);
+    const tot = doMes.reduce((x, e) => x + e.amountCents, 0);
+    if (!tot) continue;
+    const med = mediaDosMeses(expenses, e => e.categoryId === c.id, mes);
+    if (!med || !med.mediaCents) continue;
+    const exc = tot - med.mediaCents;
+    if (exc >= 5000 && tot >= med.mediaCents * 1.2 && (!pior || exc > pior.exc)) pior = { c, tot, med: med.mediaCents, exc };
+  }
+  const cat = pior ? `${pior.c.emoji || ''} ${pior.c.name} já tá em ${formatBRL(pior.tot)}, acima da sua média de ${formatBRL(pior.med)} por mês.`.trim() : '';
+  const fecho = razao > 1 ? (dia <= 20 ? 'Dá pra segurar um pouquinho até o fim do mês.' : 'Segura o que der nesses últimos dias.')
+    : razao > 0.85 ? 'Vai com calma que fecha.' : base ? 'Segue assim.' : '';
+  return [veredito, fase, ate, lembra, fato, cat, fecho].filter(Boolean).join(' ');
+}
+
 const SIGLAS_DE_LOJA = { gowd: 'GOWD', 'epic games': 'Epic Games' };
 const nomeDaLoja = desc => SIGLAS_DE_LOJA[norm(desc)] || desc[0].toUpperCase() + desc.slice(1);
 
@@ -1702,6 +1747,21 @@ export function entender(texto, opcoes = {}) {
   if (ag) return { valor: ag.valorCents || null, categoria: null, ...ag };
   // 2.8.5 (JF, 09/12: "comecei a investir, tá aqui o investimento que eu fiz"): investimento feito vira proposta
   if (ehInvestimentoFeito(texto)) return { valor: null, categoria: null, intent: 'investimento_feito', t: texto };
+  // 3.1.4 (JF, 19/12): "quero juntar 5000 pra viagem" virava gasto de R$ 5.000. Querer juntar é meta, não gasto.
+  const tm = norm(texto);
+  if (/^(eu )?(quero|queria|preciso|pretendo|to querendo|estou querendo) (juntar|guardar|economizar|poupar)\b/.test(tm) && /\b(pra|para|dinheiro|grana)\b/.test(tm)) {
+    return { valor: null, categoria: null, intent: 'meta_nova', metaNome: nomeDaMeta(tm), t: tm };
+  }
+  // "vou guardar 100 pra viagem" também virava gasto: é dinheiro indo pra meta
+  if (/^(eu )?vou (guardar|juntar|separar|poupar)\b/.test(tm) && /\d/.test(tm)) {
+    const rg = entenderBase(texto, opcoes);
+    if (rg?.valor) return { ...rg, intent: 'meta_guardar' };
+  }
+  // 3.1.4 (JF, 19/12: "me ajuda a montar um plano de finanças pra esse mês?", "tô pensando em fazer um investimento"):
+  // plano do mês feito com os dados da pessoa, sem IA
+  if (/\b(plano (de financas|financeiro|de gastos|de investimento)|montar um plano|organizar (minhas|as) financas|planejar (o |meu |esse |este )?mes|(pensando|penso) em (fazer (um )?|comecar a )?invest\w*|(fazer|montar) um investimento)\b/.test(tm) && !/\d/.test(tm)) {
+    return { valor: null, categoria: null, intent: 'plano_financas', investir: /invest/.test(tm), t: tm };
+  }
   const r = entenderBase(texto, opcoes);
   if (r && r.valor && ['registrar_gasto', 'registrar_entrada'].includes(r.intent)) {
     const moeda = moedaDoTexto(texto);
@@ -1715,7 +1775,9 @@ const CONTA_FORA = /\b(wise|nomad|avenue|inter global|conta global|contas? inter
 const CHEGADA_OI = /^(fala+|e a+i+|ea+i+|opa+|o+i+e*|ola+|bom dia|boa tarde|boa noite|salve+|he+y+|alo+|coe|qual e|beleza|blz|bao|bom)\b/;
 const CHEGADA_PAPO = /(como (e que )?(estao|tao|ta|esta|vai|vao|anda|andam|vamos) ?(as coisas|tudo|o dia|a vida|voce|vc|por ai|ai|hoje)?\b|tudo (certo|bem|bom|em cima|joia|tranquilo|nos conformes|em ordem)|preparad[oa]|pront[oa] (pra|para)|bora (la|organizar|comecar|ver|trabalhar|pro trabalho|cuidar)|vamos (la|organizar|comecar)|\bbeleza\b|\bfirmeza\b|\bsuave\b|de boa)/;
 // "bom dia, quanto gastei?" e "oi, gastei 30" seguem o caminho de sempre: chegada é só o papo
-const CHEGADA_NAO = /\d|\b(quanto|quais|qual (o|a|meu|minha)|gastei|paguei|recebi|anota|lanca|saldo|fatura|cartao|meu mes|o mes|cotacao|dolar|me (ajuda|explica|fala|da|conta|mostra))\b/;
+const CHEGADA_NAO = /\d|\b(quanto|quais|qual (o|a|meu|minha)|gastei|paguei|recebi|anota|lanca|saldo|fatura|cartao|meu mes|o mes|(esse|este|nesse|neste) mes|cotacao|dolar|me (ajuda|explica|fala|da|conta|mostra))\b/;
+// 3.1.4 (JF, 19/12): as perguntas de rotina sobre o mês, do jeito que a gente fala
+const PERGUNTA_DO_MES = /\b(como (e que )?(ta|tá|esta|estamos|tamo|tamos|anda|andamos|vai|vamos|ficou|fica) (o |meu |esse |este |nesse |neste |o meu )?mes|(meu|o|esse|este) mes (ta|esta|anda|vai|ficou) (como|bem|mal|ok)|como (eu )?(to|estou|tou|fiquei) (esse|este|nesse|neste|no) mes|vai dar bom|da (pra|para) segurar|(to|estou) (apertad[oa]|no aperto)|(meu|o) orcamento (ta|esta) (como|apertado|ok))\b/;
 export function ehChegada(t) {
   return CHEGADA_OI.test(t) && CHEGADA_PAPO.test(t) && !CHEGADA_NAO.test(t) && t.split(/\s+/).length <= 25;
 }
@@ -2296,7 +2358,7 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
   }
   // Metas (1.8.0): montar junto, ver o progresso e guardar dinheiro nelas
   if (r.valor && /\b(guardei|juntei|separei|coloquei|poupei|depositei)\b/.test(t) && /\b(meta|pr[oa]|para o|para a|no|na)\b/.test(t)) return { ...r, intent: 'meta_guardar' };
-  if (/((criar|montar|nova|fazer|comecar) (uma )?meta|quero (guardar|juntar|economizar|poupar)( dinheiro)? (pra|para)|juntar dinheiro (pra|para)|me ajuda a (guardar|juntar)|quero (ter|fazer) uma reserva)/.test(t)) return { ...r, intent: 'meta_nova', metaNome: nomeDaMeta(t) };
+  if (/((criar|montar|nova|fazer|comecar) (uma )?meta|quero (guardar|juntar|economizar|poupar)( dinheiro)? (pra|para)|juntar dinheiro (pra|para)|me ajuda a (guardar|juntar)|quero (ter|fazer) uma reserva|^(fazer|montar|criar|comecar) (uma |a |minha )?reserva( de emergencia)?$)/.test(t)) return { ...r, intent: 'meta_nova', metaNome: nomeDaMeta(t) };
   if (/(minhas metas|minha meta|\bmetas?\b.*(como|quanto|esta|estao|vai)|(como|quanto).*\bmetas?\b|quanto falta (pra|para) (a )?meta)/.test(t)) return { ...r, intent: 'metas' };
   // Compromissos, planos e "cabe no mês?" (1.3.0)
   if (/(qual (e )?(o )?meu nome|como (e|eh) meu nome|voce sabe (o )?meu nome|lembra (de )?mim|quem sou eu)/.test(t)) return { ...r, intent: 'meu_nome' };
@@ -2358,7 +2420,7 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
   if (/(quem (me|ta me|esta me) dev|quanto (me )?devem|me deve[mn]?\b|(tenho|falta|faltam) (a|pra|para) receber|a receber\b|rachadinha|conta rachada|quem (nao )?(me )?pagou)/.test(t) && !r.valor) return { ...r, intent: 'a_receber' };
   // 2.3.3.5 (JF, 17/11, pergunta da Dona Débora): "como faço pra investir?" caía no passeio geral pelas abas.
   // Agora tem resposta de verdade: o básico (reserva, prazo, renda fixa) e onde anota no app, sem indicar produto.
-  if (/(como (eu )?(faco|faz) (pra|para) investir|como (eu )?(comeco|comecar|posso|devo|consigo) (a )?investir|como investir|(quero|queria|gostaria de|preciso) (comecar a |aprender a )?investir|onde (eu )?(posso |devo )?investir|por onde (eu )?comec\w* (a )?investir|(qual|quais) (e |eh |sao )?(o |os )?melhor(es)? investimentos?|como funciona(m)? (o |os )?investimentos?|dicas? de investimentos?|nunca investi|(adicion|cadastr|anot|coloc|lanc|registr)\w* (um |uma |meu |o |os |meus )?(investimento|aplicacao)|^investimentos?\W*$|^investir\W*$)/.test(t)) return { ...r, intent: 'como_investir' };
+  if (/(como (eu )?(faco|faz) (pra|para) investir|como (eu )?(comeco|comecar|posso|devo|consigo) (a )?investir|como investir|(quero|queria|gostaria de|preciso) (comecar a |aprender a )?investir|onde (eu )?(posso |devo )?investir|onde (eu )?invisto|por onde (eu )?comec\w* (a )?investir|(qual|quais) (e |eh |sao )?(o |os )?melhor(es)? investimentos?|como funciona(m)? (o |os )?investimentos?|dicas? de investimentos?|nunca investi|(adicion|cadastr|anot|coloc|lanc|registr)\w* (um |uma |meu |o |os |meus )?(investimento|aplicacao)|^investimentos?\W*$|^investir\W*$)/.test(t)) return { ...r, intent: 'como_investir' };
   // 2.9.0 (JF, 10/12: cripto "tem que ler, analisar, mostrar… se está rendendo bem"): "como tá minha cripto?",
   // "meu bitcoin subiu?", "cotação do ethereum". "sol", "ada" e "eth" ficam de fora aqui (o "sol" de hoje não é moeda).
   {
@@ -2379,6 +2441,8 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
   if (!perguntaDeSignificado && /(\b(minha|tenho|a minha|meu) (reserva|fundo de emergencia)\b|quanto (eu )?tenho de reserva|\breserva (de emergencia )?(da|daria|aguenta|cobre|segura|dura)\b|quantos meses .{0,30}(reserva|guardado|aguento|aguentaria|seguro)|dinheiro (preso|travado|em garantia)|(estou|to|tou|fico) sem reserva)/.test(t)) return { ...r, intent: 'minha_reserva' };
   // Saldo (06/11): "quanto eu tenho guardado no total?", "quanto tem nas contas?", "quanto poupei?"
   // 2.9.9.8: "o que é saldo bloqueado/saldo em app?" é glossário, não o saldo da pessoa
+  // 3.1.4 (JF, 19/12: "quanto sobrou do salário?", "meu salário já caiu?"): é a conta do salário, não o saldo do banco
+  if (/\bsalario\b/.test(t) && /\b(sobrou|sobra|resta|restou|caiu|pingou|chegou)\b/.test(t) && !r.valor && !/\b(caiu meu salario|aumento|reajuste)\b/.test(t)) return { ...r, intent: 'entradas', fonte: 'salario' };
   if (!perguntaDeSignificado && !/(pra|para) (pagar|gastar)/.test(t) && /(\bsaldo\b|quanto (eu )?(tenho|tem|ainda tenho|sobrou)\b(?! (pra|para|de) )|tenho guardado|guardad[oa]s?\b|poupad[oa]s?\b|quanto (eu )?(guardei|poupei|juntei)|dinheiro (no|na|nos|nas) (banco|conta)|tenho no banco|nas contas|no total)/.test(t)
     && !/(gast|entrada|recebi|rendimento|planej)/.test(t)) return { ...r, intent: 'saldo' };
   // Mercado (1.3.0): moedas, bolsa, juros e "vale investir?"
@@ -2422,6 +2486,9 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
   // Brincadeira com o criador: "quanto ele te deve de salário?" (06/11)
   if (/((quanto|qual).*(te deve|seu salario|teu salario|voce ganha|ce ganha)|(ele|jf|criador).*(paga|deve|pagar).*(salario|voce)|seu salario|voce recebe salario)/.test(t) && !r.valor) return { ...r, intent: 'salario_caos' };
   // Memória da conversa: "e agora?", "já sabe responder essa?" voltam na última pergunta que ficou sem resposta
+  // 3.1.4 (JF, 19/12: "cara, como estamos esse mês?", "e aí, meu mês está como?" caíam em "não entendi" e "tô por
+  // aqui"): pergunta do dia a dia sobre o mês vai pro balanço (previsão), antes do "e aí" de retomar a conversa
+  if (PERGUNTA_DO_MES.test(t)) return { ...r, intent: 'previsao' };
   if (/^(e agora|e ai|e entao|ja (sabe|consegue|saber|sabes) (responder|me responder)|ja sabe|conseguiu (responder)?|lembra (da|daquela) (minha )?pergunta)\b/.test(t)) return { ...r, intent: 'retomar' };
   if (/(quem (te |o )?(criou|fez|programou|inventou|desenvolveu|construiu)|seu criador|seu pai|seu dono|quem e (o )?jf|quem manda em voce)/.test(t)) return { ...r, intent: 'criador' };
   // a vida dele (núcleo único, 12/11): quando nasceu, aniversário, a história toda
@@ -4172,6 +4239,24 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       const tn = ` ${norm(intencao.t)} `;
       const fora = contas.filter(a => moedaDaConta(a) === moeda);
       const para = acharConta(tn, fora) || (fora.length === 1 ? fora[0] : null);
+      // 4.1.0 (JF, 19/12: "se a conta não existe, tem que fazer: a Global Account é do próprio Inter, fica no app dele"):
+      // sem conta na moeda, ele propõe criar (no mesmo banco de onde saiu o real) e já anotar a compra
+      if (!para && !fora.length) {
+        const reaisN = contas.filter(a => moedaDaConta(a) === 'BRL');
+        const deN = acharConta(tn, reaisN) || (reaisN.length === 1 ? reaisN[0] : null);
+        const cotN = cotacaoDe(moeda, dados.mercado);
+        const brlN = brlCents ?? (foraCents && cotN ? Math.round(foraCents * cotN * 1.045) : null);
+        const chegaN = foraCents ?? (brlCents && cotN ? Math.round(brlCents / cotN / 1.045) : null);
+        const marca = /\bwise\b/.test(tn) ? 'Wise' : /\bnomad\b/.test(tn) ? 'Nomad' : /\bavenue\b/.test(tn) ? 'Avenue' : null;
+        const global = /\b(global account|conta global|global)\b/.test(tn) || (deN && /inter\b/.test(norm(deN.bank)));
+        if (deN && brlN && chegaN) {
+          const conta = marca ? { bank: marca, nickname: '', moeda } : { bank: deN.bank, nickname: global ? 'Global Account' : `Conta em ${nomeMoeda}`, moeda };
+          const nomeConta = conta.nickname ? `${conta.nickname} (${conta.bank})` : conta.bank;
+          return { fato: `Comprar ${nomeMoeda} não é gasto: o dinheiro só muda de moeda e continua seu. Ainda não tem conta em ${nomeMoeda} aqui${global && !marca ? `. A Global Account fica dentro do app do ${deN.bank}, mas é uma conta separada, em ${nomeMoeda}` : ''}. Quer que eu crie a ${nomeConta} em 🏦 Contas e já anote: saem ${formatBRL(brlN)} de ${accountLabel(deN)} e chegam ${formatMoeda(chegaN, moeda)} lá? Se já tinha ${nomeMoeda} nela antes, depois acerta o saldo em Contas.`,
+            cru: true, sugestoes: [],
+            acao: { tipo: 'criar_conta_cambio', conta, deId: deN.id, amountCents: brlN, recebidoCents: chegaN, date: dataDoTexto(intencao.t, today) } };
+        }
+      }
       if (!para) {
         return { fato: `Comprar ${nomeMoeda} não é gasto: o dinheiro só muda de moeda e continua seu. ${fora.length ? `Pra qual conta em ${nomeMoeda} foi? Fala tipo "comprei 10 reais de ${nomeMoeda} pra ${accountLabel(fora[0])}".` : `Pra eu anotar certo, cadastra a conta em ${nomeMoeda} em 🏦 Contas (Nova conta, moeda ${MOEDAS_CONTA[moeda]?.nome || 'Dólar'}; ex.: Global Account do Inter, Wise, Nomad) e me manda de novo. Se o ${nomeMoeda} foi gasto direto numa compra, aí sim é gasto.`}`, cru: true, sugestoes: [] };
       }
@@ -4514,6 +4599,30 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       const especifica = intencao.fonte === 'salario' || intencao.fonte === 'freela'
         || (intencao.fonte === 'rendimento' && /invest|juros|dividend|cdb|poupanca|tesouro/.test(intencao.t));
       const filtro = especifica ? i => i.sourceId === intencao.fonte : () => true;
+      // 3.1.4 (JF, 19/12: "já recebi meu salário esse mês?" → "seu salário de tantos reais já caiu; desse salário você já
+      // pagou tanto"): ele aprende o salário pelo que foi anotado (valor e dia de costume) e faz a conta do que sobrou
+      if (intencao.fonte === 'salario' && /\b(ja|caiu|chegou|pingou|entrou|recebi|veio|cai|sobrou|sobra|resta)\b/.test(intencao.t || '')) {
+        const mesAtual = monthKey(today);
+        const sal = incomes.filter(i => i.sourceId === 'salario').sort((a, b) => a.date.localeCompare(b.date));
+        const desteMes = sal.filter(i => i.date.slice(0, 7) === mesAtual);
+        const ultimo = sal.filter(i => i.date.slice(0, 7) < mesAtual).pop();
+        if (!desteMes.length) {
+          return { fato: ultimo
+            ? `Ainda não anotei salário este mês. No mês passado caiu ${formatBRL(ultimo.amountCents)} no dia ${ultimo.date.slice(8, 10)}. Quando cair, me fala tipo "recebi ${Math.round(ultimo.amountCents / 100)} de salário" que eu faço a conta do que sobra.`
+            : 'Ainda não sei do seu salário: nenhum anotado. Quando cair, me fala tipo "recebi 2500 de salário" que eu aprendo o valor e o dia e faço a conta do que sobra.',
+          cru: true, sugestoes: ['Recebi meu salário', 'Como está meu mês?'] };
+        }
+        const valor = desteMes.reduce((x, i) => x + i.amountCents, 0);
+        const desde = desteMes[0].date;
+        // conta o mês inteiro (o que saiu antes do salário cair também sai do mês dele): mais seguro que contar a menos
+        const saiu = expenses.filter(e => e.date.slice(0, 7) === mesAtual).reduce((x, e) => x + e.amountCents, 0);
+        const fixos = expenses.filter(e => e.date.slice(0, 7) === mesAtual && e.compromissoId).reduce((x, e) => x + e.amountCents, 0);
+        const sobra = valor - saiu;
+        const pend = forecastMonth(expenses, mesAtual, today, compromissos).pendentesCents;
+        const abre = /\b(sobrou|sobra|resta|restou)\b/.test(intencao.t || '') ? `Seu salário de ${formatBRL(valor)} caiu no dia ${desde.slice(8, 10)}.` : `Já caiu sim: seu salário de ${formatBRL(valor)} entrou no dia ${desde.slice(8, 10)}.`;
+        return { fato: `${abre} Este mês já saíram ${formatBRL(saiu)}${fixos ? ` (${formatBRL(fixos)} de contas fixas)` : ''}, então ${sobra >= 0 ? `sobram uns ${formatBRL(sobra)} dele` : `já foi tudo e mais ${formatBRL(-sobra)}`}.${pend ? ` Ainda vão cair ${formatBRL(pend)} de contas este mês${sobra - pend >= 0 ? `, aí ficam uns ${formatBRL(sobra - pend)}` : ', e aí não fecha: segura um pouco'}.` : ''}`,
+          cru: true, sugestoes: ['Como está meu mês?', 'Quanto ainda posso gastar?'] };
+      }
       const { totalCents, count } = sumInRange(incomes, range, filtro);
       if (!count) {
         return {
@@ -4602,6 +4711,28 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
     }
     case 'explicar_print':
       return { fato: 'Manda o print aqui pelo 📎 que eu te explico o que o banco quis dizer. A imagem só vai pro servidor do C.A.O.S. Finanças pra isso, e eu não repito números de conta nem de cartão.', modoFoto: 'explicar', sugestoes: [] };
+    case 'plano_financas': { // 3.1.4 (JF, 19/12): plano do mês com os números da pessoa; o objetivo puxa a conversa
+      const inc = incomeIn(incomes, mes) || (() => { const m = mediaDosMeses(incomes.map(i => ({ ...i })), () => true, mes); return m?.mediaCents || 0; })();
+      const fixos = (compromissos || []).filter(c => !c.encerrado).reduce((x, c) => x + (c.valorCents || 0), 0);
+      const medVar = mediaDosMeses(expenses, e => !e.compromissoId, mes);
+      const top = topCategories(expenses, categories, periodRange('mes', today))[0];
+      if (!inc) {
+        return { fato: `Bora montar! Primeiro eu preciso saber quanto entra: me fala tipo "recebi 2500 de salário" (ou o que você ganha por mês). Com isso e os seus gastos, eu monto o plano: quanto vai pras contas, quanto dá pra gastar e quanto dá pra guardar${intencao.investir ? ' e investir' : ''}.`, cru: true, sugestoes: ['Recebi 2500 de salário'] };
+      }
+      const guardar = Math.round(inc * 0.2 / 100) * 100;
+      const livre = inc - fixos - guardar;
+      const linhas = [
+        `Bora montar! Pelo que você me contou, entram uns ${formatBRL(inc)} por mês.`,
+        fixos ? `As contas fixas somam ${formatBRL(fixos)}.` : '',
+        `Minha sugestão: guardar ${formatBRL(guardar)} (20%) logo que o dinheiro cair, antes de gastar.`,
+        livre > 0 ? `Aí sobram uns ${formatBRL(livre)} pro dia a dia${medVar ? `; nos últimos meses você gastou em média ${formatBRL(medVar.mediaCents)} fora as contas fixas, então ${medVar.mediaCents <= livre ? 'cabe' : `tem que cortar uns ${formatBRL(medVar.mediaCents - livre)}`}` : ''}.` : `Só que as contas fixas já comem quase tudo: antes de guardar, vale rever alguma delas.`,
+        top && medVar && medVar.mediaCents > livre ? `Por onde cortar? ${top.emoji || ''} ${top.name} é onde mais sai este mês.`.replace('  ', ' ') : '',
+        intencao.investir ? 'Pra investir: primeiro a reserva de emergência (3 a 6 meses dos seus gastos, num lugar com liquidez diária), depois o resto.' : '',
+        'Qual é o seu objetivo? Me fala que eu ajusto o plano.',
+      ];
+      return { fato: linhas.filter(Boolean).join(' '), cru: true, avatar: 'plano_economizar',
+        sugestoes: ['Quero juntar pra uma meta', 'Quero fazer uma reserva', 'Quero começar a investir', 'Gastar menos'] };
+    }
     case 'meta_nova':
       return { gatilho: 'meta_pra_que', fluxoMeta: { nome: intencao.metaNome || null } };
     case 'metas': {
@@ -4773,7 +4904,13 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
           : ` As categorias com limite devem fechar dentro do orçamento de ${formatBRL(s.budgetTotalCents)}.`;
       }
       if (inc) fato += f.projectedCents > inc ? ` E fica acima das entradas (${formatBRL(inc)}).` : ` E cabe nas entradas do mês (${formatBRL(inc)}).`;
-      return { fato, sugestoes: ['Quanto ainda posso gastar?', 'Me dá uma dica'] };
+      // 3.1.4 (JF, 19/12: "esse mês acho que vai dar bom / estamos no alerta… lembra da geladeira gigante? já estamos na
+      // metade do mês, dá pra segurar"): o balanço vem como papo de amigo, com veredito, a fase do mês, a compra grande
+      // que pesou e a categoria que passou da média. Tudo daqui do aparelho, sem IA.
+      if (!f.spentCents && !f.pendentesCents) return { fato: `O mês ainda está zerado: nenhum gasto anotado.${inc ? ` Já entraram ${formatBRL(inc)}.` : ''} Me manda os gastos do jeito que vier, tipo "gastei 30 no mercado", que eu fico de olho.`, cru: true, sugestoes: ['Gastei 30 no mercado', 'Me dá uma dica'] };
+      if (!f.spentCents) return { fato, sugestoes: ['Quanto ainda posso gastar?', 'Me dá uma dica'] };
+      return { fato: balancoDoMes({ f, s, inc, fato, expenses, categories, mes, today }), cru: true,
+        sugestoes: ['Quanto ainda posso gastar?', 'Onde mais gastei?', 'Me dá uma dica'] };
     }
     case 'comparar': {
       const atual = spentIn(expenses, mes);
@@ -5023,9 +5160,14 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       const de7 = toISODate(new Date(new Date(`${today}T12:00:00`).getTime() - 6 * 86_400_000));
       const raiz = w => norm(w).replace(/(zinhos?|zinhas?|inhos?|inhas?|s)$/, '');
       const chave = intencao.item ? raiz(intencao.item.split(' ')[0]) : '';
-      let lista = chave.length >= 3 ? doMes.filter(e => norm(e.note || '').split(/\s+/).some(w => w.startsWith(chave))) : [];
-      let nome = intencao.item;
-      if (!lista.length && intencao.categoria) { lista = doMes.filter(e => e.categoryId === intencao.categoria.id); nome = intencao.categoria.name; }
+      const pelaNota = e => chave.length >= 3 && norm(e.note || '').split(/\s+/).some(w => w.startsWith(chave));
+      // 3.1.4 (JF, 19/12: "acho que tô gastando muito com jogos" contava 1 de 2): a categoria com o mesmo nome entra junto
+      const catMesmoNome = intencao.categoria && chave.length >= 3 && raiz(intencao.categoria.name.split(' ')[0]) === chave;
+      const filtro = catMesmoNome ? e => e.categoryId === intencao.categoria.id || pelaNota(e) : pelaNota;
+      let lista = doMes.filter(filtro);
+      let nome = catMesmoNome ? intencao.categoria.name.toLowerCase() : intencao.item;
+      let filtroMedia = filtro;
+      if (!lista.length && intencao.categoria) { lista = doMes.filter(e => e.categoryId === intencao.categoria.id); nome = intencao.categoria.name; filtroMedia = e => e.categoryId === intencao.categoria.id; }
       if (intencao.fora) nome = 'comer fora (restaurante, almoço, lanche)';
       if (!lista.length) {
         return { fato: `Não achei gasto com ${nome || 'isso'} anotado este mês. Anota quando rolar (tipo "gastei 7 de café na padaria") que eu fico de olho e te aviso se começar a pesar.`, cru: true, sugestoes: ['Onde mais gastei?'] };
@@ -5036,7 +5178,23 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       const media = Math.round(tot / lista.length);
       const delivery = intencao.fora ? doMes.filter(e => e.categoryId === 'delivery').reduce((x, e) => x + e.amountCents, 0) : 0;
       const corte = Math.round(tot / 2);
-      return { fato: `Vamos ver: este mês foram ${vezes} com ${nome}, somando ${formatBRL(tot)} (uns ${formatBRL(media)} por vez)${semana.length ? `; só nos últimos 7 dias, ${semana.length === 1 ? '1 vez' : `${semana.length} vezes`} e ${formatBRL(semana.reduce((x, e) => x + e.amountCents, 0))}` : ''}.${delivery ? ` Fora isso, ${formatBRL(delivery)} de delivery.` : ''} ${lista.length >= 4 ? `Se cortar pela metade, sobram uns ${formatBRL(corte)} no mês, ${formatBRL(corte * 12)} no ano.` : 'Ainda tá tranquilo, mas fico de olho.'}`,
+      // 3.1.4 (JF, 19/12: "ele compara, faz uma média do quanto geralmente se gasta com isso"): média dos meses anteriores
+      const med = mediaDosMeses(expenses, filtroMedia, mes);
+      const ehJogo = intencao.categoria && /^(jogos|assin-jogos)$/.test(intencao.categoria.id);
+      const ehComida = intencao.fora || (intencao.categoria && /^(delivery|restaurante|lanche)$/.test(intencao.categoria.id)) || /\b(ifood|rappi|delivery|lanche|pizza|hamburguer)/.test(norm(nome || ''));
+      let veredito = lista.length >= 4 ? `Se cortar pela metade, sobram uns ${formatBRL(corte)} no mês, ${formatBRL(corte * 12)} no ano.` : 'Ainda tá tranquilo, mas fico de olho.';
+      if (med) {
+        const acima = tot > med.mediaCents * 1.2;
+        const comp = acima
+          ? `Sua média é de ${formatBRL(med.mediaCents)} por mês (${med.meses === 1 ? 'pelo mês passado' : `nos últimos ${med.meses} meses`}), então este mês já passou ${formatBRL(tot - med.mediaCents)} dela.`
+          : `Sua média é de ${formatBRL(med.mediaCents)} por mês (${med.meses === 1 ? 'pelo mês passado' : `nos últimos ${med.meses} meses`}): este mês tá ${tot < med.mediaCents * 0.8 ? 'abaixo' : 'dentro'} do normal.`;
+        const conselho = !acima ? 'Por enquanto tá de boa.'
+          : ehJogo ? 'Comprar um jogo ou outro faz parte, distrai a cabeça. Mas não exagera, hein.'
+            : ehComida ? 'É, acho que você tá comendo muito delivery mesmo. Que tal segurar uns dias e cozinhar?'
+              : 'Tá pesando mais que o normal. Vale segurar um pouco até o fim do mês.';
+        veredito = `${comp} ${conselho}${acima && lista.length >= 4 ? ` Se cortar pela metade, sobram uns ${formatBRL(corte)} no mês.` : ''}`;
+      }
+      return { fato: `Vamos ver: este mês foram ${vezes} com ${nome}, somando ${formatBRL(tot)} (uns ${formatBRL(media)} por vez)${semana.length ? `; só nos últimos 7 dias, ${semana.length === 1 ? '1 vez' : `${semana.length} vezes`} e ${formatBRL(semana.reduce((x, e) => x + e.amountCents, 0))}` : ''}.${delivery ? ` Fora isso, ${formatBRL(delivery)} de delivery.` : ''} ${veredito}`,
         cru: true, sugestoes: ['Onde mais gastei?', 'Me dá uma dica'] };
     }
     case 'custo_medio': {

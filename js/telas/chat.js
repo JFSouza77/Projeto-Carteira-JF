@@ -793,6 +793,20 @@ export async function confirmarAcao(i, ok) {
       addMsg({ de: 'caos', texto: `Anotado: ${formatBRL(a.amountCents)} ${a.deId ? 'pro cofrinho' : 'de volta pra conta'}. Não conta como gasto.${ag ? ` E a próxima já está agendada pra ${ag.date.slice(8, 10)}/${ag.date.slice(5, 7)}, todo mês.` : ''}` });
       return;
     }
+    if (a.tipo === 'criar_conta_cambio') { // 3.1.4 (JF, 19/12: "se a conta não existe, tem que fazer"): cria a conta na moeda e anota a compra
+      let c, t;
+      try {
+        c = createAccount({ bank: a.conta.bank, nickname: a.conta.nickname || '', balanceCents: 0, moeda: a.conta.moeda });
+        t = createTransferencia({ deId: a.deId, paraId: c.id, amountCents: a.amountCents, date: a.date, recebidoCents: a.recebidoCents }, { accounts: [...state.accounts, c] });
+      } catch (e) { return addMsg({ de: 'caos', texto: e.message }); }
+      await db.put(db.STORES.accounts, c);
+      state.accounts = [...state.accounts, c];
+      state.transferencias = [...state.transferencias, t];
+      await db.setMeta('transferencias', state.transferencias);
+      renderContas(); renderizar();
+      addMsg({ de: 'caos', texto: `Pronto: criei ${accountLabel(c)} em 🏦 Contas e anotei a compra: ${formatMoeda(a.recebidoCents, a.conta.moeda)} chegaram lá. Se o app do banco mostrar outro saldo, acerta em Contas.` });
+      return;
+    }
     if (a.tipo === 'transferir') {
       // "transferi 200 do Inter pro C6" (revisão do Gemini, 16/11): mesma gravação da tela de Contas
       const t = createTransferencia({ deId: a.deId, paraId: a.paraId, amountCents: a.amountCents, date: a.date, note: a.note || '', recebidoCents: a.recebidoCents ?? null, repete: a.repete || null }, { accounts: state.accounts }); // 3.5.0: agendada e recorrente // 2.5.9: entre moedas

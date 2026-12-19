@@ -4,6 +4,21 @@ Um lugar só pra ver o que está aberto (sugestão do Code do Perfil, 12/11/2026
 Os detalhes continuam em `Pedidos_do_JF.md`, `Rascunhos_da_Semana.md` e `Ideias.md`; aqui fica só o resumo.
 Atualizada pelo Wally a cada rodada.
 
+## C.A.O.S. de olho: autonomia (JF, 19/12) — pra rodada grande de quinta e sexta
+
+O JF quer que o C.A.O.S. não fale só quando é chamado: que aprenda com o que a pessoa anota e avise sozinho, gastando o
+mínimo de IA ("tudo que for possível e não gastar tanto crédito de IA"). Já feito em 19/12 (3.1.4): conversa do dia a dia
+(como tá o mês, salário, iFood/jogos com média, plano do mês, Global Account). Plano, nesta ordem, tudo sem IA:
+1. **Ficha da pessoa** (memória do C.A.O.S., só leitura dos dados): salário (valor e dia de costume), média por categoria,
+   gastos de rotina, compras grandes, moedas que ela tem. Ele "fica sabendo" sem a pessoa contar duas vezes.
+2. **Recado do dia** no Início e na abertura do Chat: 1 observação por dia escolhida do radar + ficha ("o salário costuma
+   cair dia 5 e ainda não anotou", "delivery passou da sua média", "faltam 10 dias e sobram R$ X"). Sem repetir o mesmo.
+3. **"Fica de olho pra mim"**: a pessoa pede pelo Chat ("me avisa se o delivery passar de 300", "me lembra de guardar
+   200 quando o salário cair") e ele guarda o vigia; o aviso sai no Chat e no push que já existe (o push continua vazio).
+4. **Moedas**: dólar e euro já vêm do /mercado (BrasilAPI); quem tem conta em dólar ganha "o dólar subiu/caiu X% desde
+   que você comprou". Cripto precisa de fonte nova no servidor (CoinGecko ou parecida): conferir antes se é de graça.
+5. Plano do mês (3.1.4) virar acompanhamento: o objetivo escolhido vira meta e o recado do dia cobra de leve.
+
 ## Rodada grande de quinta 17/12 (JF: "senta o pau e faz tudo") — ✅ 3.1.0
 - ✅ Cartões de metrô, trem e barca (Jaé, Riocard, Bilhete Único, TOP/BOM, VEM, BHBUS, SitPass, Passe Rápido…), recarga e passagem certinhas.
 - ✅ Glossário 200: cartão de transporte, recarga (pontos de recarga, Banestes no ES), integração, passe escolar/gratuidade, aproximação.
