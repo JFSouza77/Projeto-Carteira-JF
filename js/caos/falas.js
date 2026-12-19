@@ -2525,6 +2525,165 @@ Object.assign(GERADORES, {
       ],
     },
   },
+  // 4.1.1 (JF, 19/12): "kkkk" caía no "não entendi"; agora ele ri junto e volta pro assunto
+  riso: {
+    moldes: ['{abre}'],
+    abre: {
+      geral: ['Kkkk! Rir é de graça, aproveita.', 'Haha! Pelo menos o humor tá em dia.', 'Kkkk, gostei. Quer ver como tá o mês?', 'Rindo é melhor, né? Bora pras contas quando quiser.', 'Haha! Tô aqui se precisar de mim.'],
+      zoeira_leve: ['Kkkk, ri agora que a fatura chega depois.', 'Haha, rindo de nervoso ou de alegria?', 'Kkkk, essa risada foi de quem viu o extrato?', 'Rir é o único gasto que eu aprovo sem limite.', 'Haha! Se rir rendesse, você tava rico.'],
+    },
+  },
+  // 4.1.1 (JF, 19/12: "os exemplos eram exemplos; o certo é integrar aos motores de fala e memória pra ele não ficar se
+  // repetindo"): o balanço do mês. Os números vêm prontos ({resumo}, {lembra}, {cat}); a abertura e o fecho são de amigo,
+  // pela situação (bom, no limite, alerta) e pela fase do mês.
+  balanco_bom: {
+    moldes: ['{abre} {resumo} {lembra} {cat} {fecho}', '{abre} {resumo} {cat} {lembra} {fecho}'],
+    abre: {
+      geral: ['Acho que esse mês vai dar bom.', 'Boa notícia: o mês tá redondinho.', 'Tá tranquilo, viu? O mês tá sob controle.', 'Pode respirar: esse mês tá indo bem.', 'Olha, do jeito que tá, fecha no azul.'],
+      temNome: ['{nome}, acho que esse mês vai dar bom.', 'Boa notícia, {nome}: o mês tá redondinho.', 'Tá tranquilo, {nome}. O mês tá sob controle.', 'Pode respirar, {nome}: esse mês tá indo bem.', 'Olha, {nome}, do jeito que tá, fecha no azul.'],
+      zoeira_leve: ['Tá tão certinho que eu até estranhei.', 'Quem é você e o que fez com o dono dessa carteira?', 'Mês comportado assim eu emolduro.', 'Tá andando na linha, hein? Gostei.', 'Desse jeito eu fico sem assunto pra puxar a orelha.'],
+      humor_acido: ['Milagre: um mês que fecha no azul. Vou até anotar a data.', 'Tá tão bom que desconfio. Escondeu algum gasto de mim?', 'Olha só, aprendeu a não torrar tudo. Demorou.', 'Esse mês você tá parecendo gente organizada. Continua.', 'Por enquanto não tenho do que reclamar. Por enquanto.'],
+    },
+    fecho: {
+      geral: ['Segue assim.', 'Continua nesse ritmo que dá bom.', 'Mantém que tá ótimo.', 'Bora manter até o fim.', 'Se seguir assim, sobra pra guardar.'],
+      fase_inicio: [
+        'Ainda é começo de mês: dá tempo de ajeitar tudo.',
+        'Tá no começo do mês, então o jogo ainda tá aberto.',
+        'Começo de mês é a melhor hora pra segurar as rédeas.',
+        'O mês mal começou: bora começar bem.',
+        'Ainda tem o mês quase inteiro pela frente.',
+      ],
+      fase_meio: [
+        'Já estamos na metade do mês: dá pra segurar um pouquinho.',
+        'Metade do mês já foi, a outra metade decide.',
+        'Tamo no meio do mês: hora de olhar com carinho.',
+        'Meio do mês, ainda dá tempo de corrigir a rota.',
+        'Já passou da metade do mês: cada escolha agora conta.',
+      ],
+      fase_fim: [
+        'Já é reta final do mês: segura o que der nesses últimos dias.',
+        'Faltam poucos dias pro mês virar.',
+        'Reta final! Mais uns dias e o mês fecha.',
+        'Tá acabando o mês: é a última volta.',
+        'Últimos dias do mês: aguenta firme que já vira.',
+      ],
+    },
+  },
+  balanco_limite: {
+    moldes: ['{abre} {resumo} {lembra} {cat} {fecho}', '{abre} {resumo} {cat} {lembra} {fecho}'],
+    abre: {
+      geral: ['Esse mês tá no limite, mas dá.', 'Tá apertadinho, mas fecha.', 'Dá pra fechar, só que sem folga.', 'Tá no fio da navalha, mas ainda cabe.', 'O mês tá justo: cabe, mas por pouco.'],
+      temNome: ['{nome}, esse mês tá no limite, mas dá.', 'Tá apertadinho, {nome}, mas fecha.', '{nome}, dá pra fechar, só que sem folga.', 'Tá no fio da navalha, {nome}, mas ainda cabe.', 'O mês tá justo, {nome}: cabe, mas por pouco.'],
+      zoeira_leve: ['Tá equilibrando na corda bamba, hein?', 'Mês de malabarista: dá, mas sem deixar cair nada.', 'Tá passando raspando, igual prova de recuperação.', 'Dá pra fechar, mas nada de inventar moda.', 'Tá no limite, tipo bateria em 5%.'],
+      humor_acido: ['Tá no limite, e você sabe muito bem por quê.', 'Fecha, mas com a carteira pedindo socorro.', 'Cabe, mas é aquele "cabe" de calça depois do Natal.', 'Dá, mas por um fio. Um delivery a mais e já era.', 'Tá raspando. Te conheço: segura essa mão.'],
+    },
+    fecho: {
+      geral: ['Vai com calma que fecha.', 'Só segura os extras que dá certo.', 'Nada de compra por impulso agora.', 'Pensa duas vezes antes do próximo gasto.', 'Com um pouco de cuidado, fecha tranquilo.'],
+      fase_inicio: [
+        'Ainda é começo de mês: dá tempo de ajeitar tudo.',
+        'Tá no começo do mês, então o jogo ainda tá aberto.',
+        'Começo de mês é a melhor hora pra segurar as rédeas.',
+        'O mês mal começou: bora começar bem.',
+        'Ainda tem o mês quase inteiro pela frente.',
+      ],
+      fase_meio: [
+        'Já estamos na metade do mês: dá pra segurar um pouquinho.',
+        'Metade do mês já foi, a outra metade decide.',
+        'Tamo no meio do mês: hora de olhar com carinho.',
+        'Meio do mês, ainda dá tempo de corrigir a rota.',
+        'Já passou da metade do mês: cada escolha agora conta.',
+      ],
+      fase_fim: [
+        'Já é reta final do mês: segura o que der nesses últimos dias.',
+        'Faltam poucos dias pro mês virar.',
+        'Reta final! Mais uns dias e o mês fecha.',
+        'Tá acabando o mês: é a última volta.',
+        'Últimos dias do mês: aguenta firme que já vira.',
+      ],
+    },
+  },
+  balanco_alerta: {
+    moldes: ['{abre} {resumo} {lembra} {cat} {fecho}', '{abre} {resumo} {cat} {lembra} {fecho}'],
+    abre: {
+      geral: ['Olha, esse mês estamos no alerta.', 'Acende a luz amarela: o mês tá pesado.', 'Vou ser sincero: do jeito que vai, não fecha.', 'Esse mês tá saindo mais do que devia.', 'Atenção aqui: o mês tá no vermelho.'],
+      temNome: ['Olha, {nome}, esse mês estamos no alerta.', '{nome}, acende a luz amarela: o mês tá pesado.', 'Vou ser sincero, {nome}: do jeito que vai, não fecha.', '{nome}, esse mês tá saindo mais do que devia.', 'Atenção aqui, {nome}: o mês tá no vermelho.'],
+      zoeira_leve: ['Houston, temos um problema.', 'A carteira mandou um sinal de fumaça.', 'Senta que lá vem notícia.', 'O mês tá igual celular sem carregador: acabando.', 'Respira fundo antes de ler isso.'],
+      humor_acido: ['Parabéns, você conseguiu: o mês tá no vermelho.', 'Gastou como se não houvesse amanhã. O amanhã chegou.', 'A carteira tá chorando e eu tô junto.', 'Do jeito que vai, o mês termina antes do dinheiro acabar? Não: o contrário.', 'Tá gastando igual quem ganhou na loteria. Ganhou e não me contou?'],
+    },
+    fecho: {
+      geral: ['Dá pra segurar um pouquinho até o fim do mês.', 'Corta os extras por uns dias que ajeita.', 'Bora frear: só o essencial até virar o mês.', 'Agora é segurar: nada de compra que pode esperar.', 'Ainda dá pra salvar: segura os gastos que não são fixos.'],
+      fase_inicio: [
+        'Ainda é começo de mês: dá tempo de ajeitar tudo.',
+        'Tá no começo do mês, então o jogo ainda tá aberto.',
+        'Começo de mês é a melhor hora pra segurar as rédeas.',
+        'O mês mal começou: bora começar bem.',
+        'Ainda tem o mês quase inteiro pela frente.',
+      ],
+      fase_meio: [
+        'Já estamos na metade do mês: dá pra segurar um pouquinho.',
+        'Metade do mês já foi, a outra metade decide.',
+        'Tamo no meio do mês: hora de olhar com carinho.',
+        'Meio do mês, ainda dá tempo de corrigir a rota.',
+        'Já passou da metade do mês: cada escolha agora conta.',
+      ],
+      fase_fim: [
+        'Já é reta final do mês: segura o que der nesses últimos dias.',
+        'Faltam poucos dias pro mês virar.',
+        'Reta final! Mais uns dias e o mês fecha.',
+        'Tá acabando o mês: é a última volta.',
+        'Últimos dias do mês: aguenta firme que já vira.',
+      ],
+    },
+  },
+  balanco_neutro: {
+    moldes: ['{abre} {resumo} {lembra} {cat} {fecho}'],
+    abre: {
+      geral: ['Vamos ver como tá.', 'Deixa eu olhar o seu mês.', 'Bora ver o mês.', 'Dei uma olhada no seu mês.', 'Olhei aqui o mês.'],
+    },
+    fecho: {
+      geral: ['Me conta quanto entra no mês (tipo "recebi 2500 de salário") que eu digo se vai dar bom.', 'Se anotar o salário, eu consigo dizer se fecha.', 'Com as entradas anotadas, eu te falo se sobra.', 'Anota o que você recebe que eu faço a conta completa.', 'Falta eu saber quanto entra pra dizer se dá bom.'],
+    },
+  },
+  // repetiu a pergunta e nada mudou: resposta curta, sem recitar tudo de novo
+  balanco_igual: {
+    moldes: ['{abre} {resumo}'],
+    abre: {
+      geral: ['Igualzinho a agora há pouco:', 'Nada mudou desde a última vez:', 'Continua do mesmo jeito:', 'Mesma coisa de antes:', 'Ainda igual:'],
+      zoeira_leve: ['Perguntou de novo pra ver se eu mudava de ideia? Continua:', 'Não mudou nada, prometo:', 'Esperando milagre? Ainda igual:', 'Juro que não mexi em nada:', 'Os números não mudaram sozinhos:'],
+    },
+  },
+  // 4.1.1: "tô gastando muito com X?": os números vêm prontos ({fato}); o conselho de amigo, pelo tipo de gasto
+  gasto_acima_jogo: {
+    moldes: ['{fato} {conselho}'],
+    conselho: {
+      geral: ['Comprar um jogo ou outro faz parte, distrai a cabeça. Mas não exagera.', 'Jogo é lazer e lazer é importante, só não deixa virar rombo.', 'Jogar faz bem, mas o mês também precisa fechar.', 'Que tal esperar a próxima promoção antes do próximo jogo?', 'Diversão vale, mas põe um limite pros jogos.'],
+      zoeira_leve: ['Pelo visto o backlog tá maior que a vontade de economizar.', 'Steam agradece, a carteira nem tanto.', 'Vai zerar o jogo ou a conta primeiro?', 'Mais um jogo pra pilha da vergonha?', 'Tá juntando jogo igual figurinha.'],
+      humor_acido: ['Tá comprando jogo que nem vai jogar, né? Eu sei.', 'A Steam já te manda cartão de Natal?', 'Mais um jogo e a próxima fase é o cheque especial.', 'Com essa média, você patrocina estúdio sozinho.', 'Jogo novo, conta velha. Segura essa mão.'],
+    },
+  },
+  gasto_acima_comida: {
+    moldes: ['{fato} {conselho}'],
+    conselho: {
+      geral: ['É, acho que você tá comendo muito delivery mesmo. Que tal segurar uns dias?', 'Cozinhar uns dias na semana já faz diferença no mês.', 'Delivery é prático, mas a taxa e o preço somam rápido.', 'Que tal deixar o delivery só pro fim de semana?', 'Uma marmita aqui e ali já ajuda bastante.'],
+      zoeira_leve: ['O motoboy já sabe seu nome?', 'O app de delivery já te chama de cliente VIP?', 'A cozinha da sua casa tá com saudade de você.', 'Tá alimentando o motoboy e o app ao mesmo tempo.', 'Delivery tá virando assinatura, hein?'],
+      humor_acido: ['Sua cozinha virou depósito, né?', 'O fogão tá aí só de enfeite?', 'Desse jeito o entregador entra no seu testamento.', 'Comendo fora assim, o dinheiro sai mais rápido que a comida chega.', 'Já pensou em fazer um miojo? Juro que é mais barato.'],
+    },
+  },
+  gasto_acima: {
+    moldes: ['{fato} {conselho}'],
+    conselho: {
+      geral: ['Tá pesando mais que o normal. Vale segurar um pouco até o fim do mês.', 'Passou do seu normal: segura um pouco esse gasto.', 'Tá acima da sua média: dá pra dar uma maneirada.', 'Esse gasto subiu: olha com carinho nos próximos dias.', 'Vale dar uma freada aqui até o mês virar.'],
+      zoeira_leve: ['Esse gasto resolveu fazer academia: só cresce.', 'Tá subindo igual preço de gasolina.', 'Esse aí tá ganhando de você no braço de ferro.', 'Tá gastando como se fosse promoção.', 'Esse gasto tá com fome, hein?'],
+      humor_acido: ['Passou da média e nem pediu licença.', 'Tá gastando igual se o dinheiro desse em árvore.', 'Sua média chorou quando viu esse mês.', 'Se continuar, vou ter que esconder sua carteira.', 'Isso aí já virou hábito caro.'],
+    },
+  },
+  gasto_normal: {
+    moldes: ['{fato} {conselho}'],
+    conselho: {
+      geral: ['Por enquanto tá de boa.', 'Tá dentro do seu normal: pode ficar tranquilo.', 'Nada fora do comum aqui.', 'Tá igual aos outros meses, sem susto.', 'Tá sob controle, eu fico de olho.'],
+      zoeira_leve: ['Falso alarme: tá tudo no normal.', 'Pode tirar a culpa do ombro: tá normal.', 'Tá tão normal que até sem graça.', 'Pode relaxar, não precisa esconder o recibo.', 'Calma, não é motivo pra drama.'],
+    },
+  },
   // 3.2.8 (JF, 08/12: "o C.A.O.S. pode aprender rotinas… entendi, então você tá fazendo feira, né?"): o texto da
   // rotina vem pronto de rotinas.js; aqui só a abertura de amigo
   rotina: {
