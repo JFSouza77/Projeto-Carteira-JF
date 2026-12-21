@@ -3,6 +3,7 @@
 // Funções puras: lê o texto, devolve a lista pra pessoa conferir. Quem grava é a UI, depois do Confirmar.
 
 import { formatBRL, toISODate } from './engine.js';
+import { limparNomeLoja, notaDaLoja } from './caos/notificacao.js'; // 3.1.5.1: "IFD*código NOME" do iFood
 
 /** Lê os bytes do arquivo: UTF-8; se vier com letra quebrada (banco antigo manda em Windows-1252), tenta de novo. */
 export function textoDoArquivo(bytes) {
@@ -374,6 +375,9 @@ export function lojaDaMaquininha(desc) {
 // ---------- Prints de fatura e extrato no Chat (2.5.7.4, JF, 07/12: 3 prints da fatura do Inter) ----------
 /** "PADARIA DA FAMILIA   PIUMA   BRA" → "PADARIA DA FAMILIA PIUMA": sem o país e sem espaço sobrando. Pura. */
 export function nomeDoPrint(nome) {
+  // 3.1.5.1 (JF, 21/12, notificação do banco: "IFD*47086605 VINICIUS"): é o iFood; o número é o código e o nome solto é
+  // do dono, não do restaurante. Vira "iFood" (ou "Burger King · via iFood" quando o banco escreve o restaurante).
+  if (/^\s*(ifd|ifood)\s?\*/i.test(String(nome || ''))) return notaDaLoja(limparNomeLoja(String(nome).trim()));
   return lojaDaMaquininha(String(nome || '')).replace(/\s+BRA\s*$/i, '').replace(/\s+/g, ' ').trim();
 }
 

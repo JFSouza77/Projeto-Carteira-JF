@@ -9,6 +9,7 @@ export const NOVIDADES = Object.freeze([
   {
     // 3.1.5 (JF, 19/12: "integrar aos motores de fala e memória pra ele não ficar se repetindo nem cair em frase genérica")
     v: '3.1.5 Alfa',
+    ate: '3.1.5.1', // 3.1.5.1 (JF, 21/12): print do iFood na central de notificações
     data: '19/12/2026',
     nome: 'Conversa Viva',
     t: 'O C.A.O.S. lembra do que já disse no dia, varia as respostas e entende mais jeitos de perguntar.',
@@ -24,6 +25,7 @@ export const NOVIDADES = Object.freeze([
       '😂 kkkk: ele ri junto em vez de dizer que não entendeu.',
       '🧭 Tô indo bem? / tô ferrado: viram o balanço do mês.',
       '✂️ Onde posso cortar: cai nas dicas de economia.',
+      '🍔 Print do iFood: "IFD*" vira iFood e o nome do restaurante entra na anotação.',
     ],
   },
   {
