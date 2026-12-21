@@ -43,6 +43,13 @@ export function limparNomeLoja(bruto) {
   for (const [re, nome] of INTERMEDIARIOS) {
     if (re.test(n0) && /\*/.test(loja)) { via = nome; loja = loja.slice(loja.indexOf('*') + 1).trim(); break; }
   }
+  // 3.1.5.1 (JF, 21/12, print do iFood: "IFD*47086605 VINICIUS"): o número depois do "IFD*" é o código do iFood, não a
+  // loja; e o que sobra numa palavra só é o nome do dono (pessoa), não o restaurante. Aí fica só "iFood".
+  if (via) {
+    loja = loja.replace(/^\d{4,}\s*/, '');
+    if (via === 'iFood' && !/\s/.test(loja.trim()) && !MARCAS.some(([re]) => re.test(sem(loja)))) loja = '';
+    if (!loja.trim()) return { nome: via, via: '', local: '', internacional: false };
+  }
   // "SHOPEE *SHOPEEVIP", "UBER *TRIP": o que vem antes do * é a marca
   if (!via && /^[\w.\s]{2,20}\*/.test(loja)) {
     const antes = loja.slice(0, loja.indexOf('*')).trim();
@@ -104,7 +111,9 @@ export function lerNotificacao(texto, hoje) {
   if (t.length < 20 || t.length > 600) return null;
   // 2.9.9.7 (JF, 14/12, Mercado Pago: "Você pagou Postoleme / Debitamos R$ 100,00 da sua conta."): "você pagou" e
   // "debitamos" também são compra feita (no débito)
-  const pagou = /\bvoce pagou\b/.test(n) || /\b(debitamos|foi debitad[oa]|debitado)\b/.test(n);
+  // 3.1.5.1 (JF, 21/12, print do iFood: "Você acaba de comprar R$ 37,98 em IFD*… A compra foi no crédito"): "acaba de
+  // comprar" também é compra feita (antes virava "Foi em quê?")
+  const pagou = /\bvoce pagou\b/.test(n) || /\b(debitamos|foi debitad[oa]|debitado)\b/.test(n) || /\b(acab(a|ou) de (comprar|pagar|gastar)|voce comprou)\b/.test(n);
   const compra = /\bcompra\b|\btransacao\b|\bpagamento\b/.test(n) || pagou;
   const pix = /\bpix\b/.test(n) && /\b(enviad|realizad|feito|pagamento)/.test(n) && !/receb/.test(n);
   if (!compra && !pix) return null;
@@ -148,9 +157,18 @@ export function lerNotificacao(texto, hoje) {
     : /\bquinzenal\b/.test(n) ? 'quinzenal' : /\b(mensal|todo mes|todo dia \d{1,2})\b/.test(n) ? 'mensal' : '';
   // 3.1.2.3 (JF, 18/12): o SMS do cartão traz quanto sobrou de limite; o C.A.O.S. compara com o que ele calcula
   const lim = n.match(/limite disponivel (?:de |e |:)?\s*r\$\s?(\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2})/);
-  return { valorCents, data, hora, forma, final: fin ? fin[1] : '', recusada, banco, parcelas: parc ? Number(parc[1] || parc[2]) : 1, automatico, frequencia,
+  // 3.1.5.1 (JF, 21/12): no mesmo print o iFood avisa "Pedido confirmado / Lanchonete *Bairro* já começou a preparar o
+  // pedido". O nome do restaurante vale mais que o "IFD*" do banco; o *Bairro* é a unidade.
+  const prep = t.match(/(?:^|pedido confirmado:?\s+)([^.!\n]{3,60}?)\s+j[aá] come[çc]ou a preparar/i);
+  if (prep && (/\bifd\*|ifood/i.test(t))) {
+    const unidade = (prep[1].match(/\*([^*]+)\*/) || [])[1] || '';
+    const rest = prep[1].replace(/\*[^*]*\*/g, '').replace(/^pedido confirmado:?\s*/i, '').replace(/\s+/g, ' ').trim();
+    if (rest) return { ...base(), loja: { nome: rest, via: 'iFood', local: unidade.trim(), internacional: false } };
+  }
+  return base();
+  function base() { return { valorCents, data, hora, forma, final: fin ? fin[1] : '', recusada, banco, parcelas: parc ? Number(parc[1] || parc[2]) : 1, automatico, frequencia,
     limiteDisponivelCents: lim ? reais(lim[1]) : null,
-    loja: lugar ? limparNomeLoja(lugar) : { nome: pix ? 'Pix' : '', via: '', local: '', internacional: false } };
+    loja: lugar ? limparNomeLoja(lugar) : { nome: pix ? 'Pix' : '', via: '', local: '', internacional: false } }; }
 }
 
 // A categoria mais provável de cada marca conhecida (o C.A.O.S. só usa se a pessoa tem essa categoria)
