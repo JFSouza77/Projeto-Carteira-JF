@@ -61,7 +61,9 @@ test('cartão já ligado ao final: escolhe sem perguntar; sem ligação: pergunt
   assert.deepEqual(lerPagamento('Mastercard terminando em 4321', ligado), { final: '4321', accountId: 'loja', forma: 'credito' });
   const acao = { tipo: 'registrar_gasto', amountCents: 6996, categoryId: 'compras', date: '2026-11-28', note: 'Amazon', parcelas: 5, limiteModo: 'total', juros: { sem: true }, ...lerPagamento('Mastercard terminando em 4321', cartoes), forma: 'credito' };
   const s = seguirPagamento(acao, { accounts: cartoes });
-  assert.match(s.fato, /termina em 4321/);
+  // 3.1.5.3 (JF, 22/12): a pergunta agora também oferece o cartão novo ("Não achei cartão com final 4321. É um destes…")
+  assert.match(s.fato, /final 4321/);
+  assert.ok(s.sugestoes.includes('Cartão novo (final 4321)'));
   assert.equal(s.aguardar.acao.final, '4321');
   // quem não tem cartão de loja: o final não acha nada e nada é inventado
   assert.equal(lerPagamento('Mastercard terminando em 4321', cartoes).accountId, undefined);

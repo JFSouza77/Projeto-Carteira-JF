@@ -22,6 +22,7 @@ import { lerComparacaoPreco, textoComparacaoPreco } from './precos.js';
 import { nomeImproprio, AVISO_NOME_IMPROPRIO } from './nome.js';
 import { comentarioDaRotina, textoRotinas } from './rotinas.js'; // 3.2.8
 import { ehRecusa, fatoDaRecusa } from './recusa.js'; // 3.3.0: compra recusada
+import { nomeDoBanco } from './saldo_foto.js'; // 3.1.5.3: o banco da notificação vira o nome do cartão novo
 import { lerNotificacao, notaDaLoja, categoriaDaMarca, lerPixCopiaECola, marcaDoTexto } from './notificacao.js'; // 2.8.7: notificação do banco; 3.0.8: código Pix
 import { lerAtalho, responderAtalho } from './atalhos.js'; // 2.8.7: atalhos do Chat (jeito C6 Assistant)
 import { ehInvestimentoFeito, lerInvestimento, descreverInvestimento, rendeMesEstimado } from './investimento.js'; // 2.8.5
@@ -3161,7 +3162,11 @@ export function proximaPerguntaPagamento(acao, accounts = []) {
   if (acao.forma === 'cartao') return { texto: 'No cartão de crédito ou de débito?', sugestoes: ['Crédito', 'Débito'] };
   // 3.1.7 (JF, 07/12): no crédito, primeiro qual cartão, depois à vista ou parcelado (respondendo "nubank" pro
   // "à vista ou parcelado?" a pergunta se repetia)
-  if (acao.forma === 'credito' && !acao.accountId) {
+  if (cartaoNaoAchado(acao, accounts)) { // 3.1.5.3
+    const cartoes = accounts.filter(CONTA_DE.credito);
+    return { texto: `Não achei cartão com final ${acao.final}. É um destes, ou é um cartão novo? Se for novo, eu crio em 🏦 Contas.`, sugestoes: [...cartoes.slice(0, 4).map(a => accountLabel(a)), `Cartão novo (final ${acao.final})`] };
+  }
+  if (acao.forma === 'credito' && !acao.accountId && !acao.criarCartao) {
     const cartoes = accounts.filter(CONTA_DE.credito);
     // 2.9.9.8.2: com o final lido no print, pergunta uma vez só e guarda (o app liga o final ao cartão no Confirmar)
     if (cartoes.length > 1) return { texto: acao.final ? `Qual cartão termina em ${acao.final}? Eu guardo, e da próxima vez não pergunto.` : 'Qual cartão?', sugestoes: cartoes.slice(0, 5).map(a => accountLabel(a)) };
@@ -3185,7 +3190,7 @@ export function proximaPerguntaPagamento(acao, accounts = []) {
     const vales = accounts.filter(ehContaBeneficio);
     if (vales.length > 1) return { texto: 'Qual vale?', sugestoes: vales.slice(0, 5).map(a => accountLabel(a)) };
   }
-  if (!acao.accountId && CONTA_DE[acao.forma]) {
+  if (!acao.accountId && !acao.criarCartao && CONTA_DE[acao.forma]) { // 3.1.5.3: cartão novo não pergunta qual
     const cabem = accounts.filter(CONTA_DE[acao.forma]);
     if (cabem.length > 1) {
       return { texto: acao.forma === 'credito' ? 'Qual cartão?' : 'De qual banco saiu?', sugestoes: cabem.slice(0, 5).map(a => accountLabel(a)) };
@@ -3195,10 +3200,29 @@ export function proximaPerguntaPagamento(acao, accounts = []) {
 }
 
 /** Completa a ação com o que dá pra deduzir (uma conta só, "não sei" = valor todo). */
+// 3.1.5.3 (JF, 22/12: "tenho que dar a opção de criar o cartão caso o cartão não tenha… isso é no C.A.O.S.; o Lançar só
+// fala cartão não encontrado"): o final lido (notificação ou print) que não bate com nenhum cartão. Um cartão só, sem
+// final guardado, continua sendo ele (o final é ligado no Confirmar); com outro final guardado, é outro cartão.
+const temFinal = (c, f) => Array.isArray(c.finais) && c.finais.includes(f);
+export function cartaoNaoAchado(acao, accounts = []) {
+  if (!acao?.final || acao.forma !== 'credito' || acao.accountId || acao.criarCartao) return false;
+  const cartoes = accounts.filter(CONTA_DE.credito);
+  if (cartoes.some(c => temFinal(c, acao.final))) return false;
+  return !(cartoes.length === 1 && !(cartoes[0].finais || []).length);
+}
+const textoCriarCartao = a => (a.criarCartao ? ` Não achei cartão final ${a.criarCartao.final}: no Confirmar eu crio ${a.criarCartao.bank ? `o ${a.criarCartao.bank}` : 'ele'} em 🏦 Contas e anoto nele.` : '');
+
 function completarPagamento(acao, accounts = []) {
   const a = aplicarJuros({ ...acao });
+  // 3.1.5.3: o final lido escolhe o cartão; sem cartão nenhum, a proposta já vem com o cartão novo
+  if (a.forma === 'credito' && !a.accountId && a.final) {
+    const doFinal = accounts.filter(CONTA_DE.credito).find(c => temFinal(c, a.final));
+    if (doFinal) a.accountId = doFinal.id;
+    else if (!accounts.some(CONTA_DE.credito) && !a.criarCartao) a.criarCartao = { final: a.final, bank: a.bancoCartao || '' };
+    else if (cartaoNaoAchado(a, accounts)) return a; // pergunta: é um destes ou um cartão novo?
+  }
   if (a.forma === 'credito' && a.parcelas > 1 && !a.limiteModo) return a;
-  if (!a.accountId && CONTA_DE[a.forma]) {
+  if (!a.accountId && !a.criarCartao && CONTA_DE[a.forma]) { // 3.1.5.3: cartão novo não cai no único cartão que já existe
     const cabem = accounts.filter(CONTA_DE[a.forma]);
     if (cabem.length === 1) a.accountId = cabem[0].id;
     // 2.9.9.9.8 (JF, 15/12): o print disse o banco ("Cartão C6") sem dizer a forma; respondida a forma, o banco escolhe a conta
@@ -3244,7 +3268,7 @@ export function seguirPagamento(acao, dados) {
   const como = a.forma === 'credito' ? (a.parcelas > 1 ? `no crédito em ${a.parcelas}x de ${formatBRL(Math.floor(a.amountCents / a.parcelas))}` : 'no crédito à vista')
     : a.forma === 'debito' ? (conta && ehContaBeneficio(conta) ? 'no vale, sem fatura' : 'no débito') : a.forma === 'pix' ? 'no Pix' : a.forma === 'dinheiro' ? 'em dinheiro' : '';
   const final = { ...a, forma: a.forma === 'cartao' ? null : a.forma || null, parcelas: a.parcelas || 1, limiteModo: a.limiteModo || 'total' };
-  delete final.qualVale; delete final.vale; delete final.bancoDica; // 3.3.2: marcas da conversa, não do lançamento
+  delete final.qualVale; delete final.vale; delete final.bancoDica; delete final.bancoCartao; // 3.3.2: marcas da conversa, não do lançamento
   const cat = (dados.categories || []).find(c => c.id === a.categoryId);
   const j = a.juros && typeof a.juros === 'object' ? a.juros : null;
   const txtJuros = j?.vistaCents ? ` ${textoJuros(j.vistaCents, a.parcelas, Math.round(a.amountCents / a.parcelas))}`
@@ -3252,7 +3276,7 @@ export function seguirPagamento(acao, dados) {
   delete final.juros;
   if (j?.vistaCents) final.note = `${final.note || ''}${final.note ? ' ' : ''}(com juros)`.trim();
   return {
-    fato: `Fechado: ${formatBRL(a.amountCents)} em ${cat?.name ?? 'Outros'}${como ? `, ${como}` : ''}${conta ? ` (${accountLabel(conta)})` : ''}.${txtJuros} Confere e confirma aí embaixo.`,
+    fato: `Fechado: ${formatBRL(a.amountCents)} em ${cat?.name ?? 'Outros'}${como ? `, ${como}` : ''}${conta ? ` (${accountLabel(conta)})` : ''}.${txtJuros}${textoCriarCartao(a)} Confere e confirma aí embaixo.`,
     cru: true, acao: final, sugestoes: [],
   };
 }
@@ -3270,6 +3294,8 @@ export function continuarPagamento(acao, texto, dados) {
   if (lido.limiteModo && !novo.limiteModo) novo.limiteModo = lido.limiteModo;
   if (/\bnao sei\b/.test(t) && novo.parcelas > 1 && !novo.limiteModo) novo.limiteModo = 'total';
   if (lido.accountId && !novo.accountId) novo.accountId = lido.accountId;
+  // 3.1.5.3: "cartão novo" pra pergunta do final que não bateu
+  if (cartaoNaoAchado(acao, accounts) && !novo.accountId && /\b(cartao novo|novo cartao|e novo|um novo|cria|criar|nenhum|outro cartao)\b/.test(t)) novo.criarCartao = { final: acao.final, bank: acao.bancoCartao || '' };
   // 3.1.4: resposta da pergunta dos juros (só depois do "prende o limite?", que vem antes)
   if (novo.forma === 'credito' && novo.parcelas > 1 && acao.limiteModo && (novo.juros == null || novo.juros === 'sim')) {
     const j = lerJuros(texto);
@@ -4036,9 +4062,15 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       // 3.1.2.3 (JF, 18/12, SMS "CARTAO AMAZON… FINAL 0019"): primeiro o cartão que já tem esse final guardado; depois o
       // cartão de loja citado no começo do SMS ("Cartão Amazon")
       const peloFinal = n.final ? cartoes.find(a => Array.isArray(a.finais) && a.finais.includes(n.final)) : null;
+      // 3.1.5.3: cartão que já tem OUTRO final guardado não é o desta notificação
+      const podeSer = a => !n.final || !(a.finais || []).length || a.finais.includes(n.final);
       const tn = norm(intencao.t);
       const peloNome = !n.banco ? cartoes.filter(a => /^cartao /.test(norm(a.bank)) && tn.includes(norm(a.bank))) : [];
-      const conta = n.forma === 'credito' ? (peloFinal || (peloNome.length === 1 ? peloNome[0] : null) || (doBanco.length === 1 ? doBanco[0] : !n.banco && cartoes.length === 1 ? cartoes[0] : null)) : null;
+      const conta0 = n.forma === 'credito' ? (peloFinal || (peloNome.length === 1 ? peloNome[0] : null) || (doBanco.length === 1 ? doBanco[0] : !n.banco && cartoes.length === 1 ? cartoes[0] : null)) : null;
+      const conta = conta0 && podeSer(conta0) ? conta0 : null;
+      // 3.1.5.3 (JF, 22/12): crédito com final que não é de nenhum cartão: o C.A.O.S. oferece criar o cartão
+      const bancoCartao = n.banco ? nomeDoBanco(n.banco) : '';
+      const criar = n.forma === 'credito' && n.final && !conta && !cartoes.some(a => (a.finais || []).includes(n.final)) ? { final: n.final, bank: bancoCartao } : null;
       // 3.1.2.3: o limite que o banco diz que sobrou × o que eu calculo (já tirando esta compra, inteira)
       let avisoLimite = '';
       if (n.limiteDisponivelCents != null) {
@@ -4054,6 +4086,7 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       const partes = [
         `Li a notificação: ${formatBRL(n.valorCents)} em ${nome}${onde ? ` (${onde})` : ''}, dia ${Number(data.slice(8, 10))}/${Number(data.slice(5, 7))}${n.hora ? ` às ${n.hora}` : ''}${n.forma === 'credito' ? `, no crédito${n.final ? ` (final ${n.final})` : ''}` : n.forma === 'debito' ? ', no débito' : n.forma === 'pix' ? ', no Pix' : ''}.`,
         `Vai em ${cat?.name || 'Outros'}${conta ? `, no ${accountLabel(conta)}` : ''}.`,
+        criar ? `Não achei cartão final ${n.final} nas suas contas: no Confirmar eu crio ${bancoCartao ? `o cartão ${bancoCartao}` : 'o cartão'} (final ${n.final}) em 🏦 Contas e anoto nele. Se for um cartão que você já tem, anota pelo Lançar escolhendo ele.` : '',
         // 3.0.8 (JF, 17/12): Pix Automático cobra sozinho; vale virar compromisso pra entrar na previsão
         n.automatico ? `É Pix Automático: cobra sozinho${n.frequencia ? ` (${n.frequencia})` : ''}. Pra eu contar na previsão, cadastra em 📅 Mês → Compromissos${n.frequencia === 'semanal' ? ' com "Toda semana"' : ''}; pra cancelar, é na área Pix Automático do banco.` : '',
         avisoLimite,
@@ -4066,7 +4099,7 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       ];
       const acaoN = { tipo: 'registrar_gasto', amountCents: n.valorCents, categoryId: catId, date: data, note: notaDaLoja(n.loja) || nome,
         forma: n.forma === 'pix' ? 'pix' : n.forma || null, accountId: conta?.id || null, parcelas: n.parcelas || 1, // a notificação já diz se foi parcelado
-        ...(n.final && n.forma === 'credito' ? { final: n.final } : {}) }; // 3.1.2.3: confirmado, o app guarda o final no cartão
+        ...(n.final && n.forma === 'credito' ? { final: n.final } : {}), ...(criar ? { criarCartao: criar } : {}) }; // 3.1.2.3: confirmado, o app guarda o final no cartão
       // 3.0.9.2 (JF, 17/12: "beleza, é um Pix, mas você gastou com o que exatamente?"): Pix pra pessoa (ou nome que não diz
       // nada) pergunta o que foi antes de propor; a resposta vira a categoria e entra na nota ("Maria Souza · Séries")
       if (n.forma === 'pix' && catId === 'outros' && !jaTem && !n.automatico) {

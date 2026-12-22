@@ -21,7 +21,7 @@ import { propostaDoCartao } from '../caos/cartao_print.js'; // 2.8.5.1
 import { ATALHOS_CHAT } from '../caos/atalhos.js'; // 2.8.7: atalhos do Chat (jeito C6 Assistant)
 import { agendadosDaLeitura, perguntaDoAgendado } from '../caos/agendados.js'; // 3.5.0: agendamento no print
 import { cofrinhoDaLeitura, estornosDaLeitura, propostasDeCofrinho, propostasDeEstorno } from '../caos/estornos.js'; // 2.9.9.1: estorno e cofrinho no print
-import { PERGUNTA_SALDO, falaDoRendimento, pedeSaldo, propostaDeSaldos, propostaDosPontos, rendimentoNovo, saldosDaLeitura, saldosDoTexto } from '../caos/saldo_foto.js'; // 3.4.8: print de saldo
+import { PERGUNTA_SALDO, nomeDoBanco, falaDoRendimento, pedeSaldo, propostaDeSaldos, propostaDosPontos, rendimentoNovo, saldosDaLeitura, saldosDoTexto } from '../caos/saldo_foto.js'; // 3.4.8: print de saldo
 import * as ia from '../ia.js';
 import * as imagens from '../imagens.js';
 import { garantirCadastro, MENOS_MOVIMENTO, avatarFala, avatares, formaDaMsg, guardarMemoria, ic, narrate, respostaDeTrabalho, nomeForma, onboardingResposta, pintarRosto, renderPerfil, rostoAtual, setRosto } from '../app.js';
@@ -986,6 +986,19 @@ export async function confirmarAcao(i, ok) {
       a = { ...a, accountId: doPapel.id };
       setTimeout(() => addMsg({ de: 'caos', texto: `Anotei em ${accountLabel(doPapel)}, ${textoPapel(doPapel, state.categories)}. Se foi em outro, é só editar no Mês.` }), 400);
     }
+    // 3.1.5.3 (JF, 22/12: "dar a opção de criar o cartão caso o cartão não tenha"): o final lido não era de nenhum cartão
+    // e a pessoa confirmou: o cartão nasce aqui (limite e vencimento provisórios, ajustados em Contas) e o gasto vai nele
+    if (a.tipo === 'registrar_gasto' && a.criarCartao && !a.accountId) {
+      const fim = a.criarCartao.final;
+      let c;
+      try { c = createCartao({ bank: a.criarCartao.bank || `Cartão final ${fim}`, nickname: a.criarCartao.bank ? `final ${fim}` : '', limiteCents: 100000, fechamentoDia: 3, vencimentoDia: 10 }); } catch (e) { return addMsg({ de: 'caos', texto: e.message }); }
+      c = { ...c, finais: [fim] };
+      await db.put(db.STORES.accounts, c);
+      state.accounts = [...state.accounts, c];
+      renderContas();
+      a = { ...a, accountId: c.id, forma: 'credito', final: null };
+      setTimeout(() => addMsg({ de: 'caos', texto: `Criei o ${accountLabel(c)} em 🏦 Contas e anotei nele. Deixei limite de R$ 1.000,00 e vencimento dia 10 só pra começar: em 🏦 Contas, toca no cartão e acerta o limite e as datas de verdade.` }), 500);
+    }
     // 2.5.9: caiu numa conta em dólar ou euro? O valor vai na moeda dela (e em reais pro mês); sem cotação, não grava
     const contaEscolhida = a.accountId && state.accounts.find(x => x.id === a.accountId);
     const naConta = lancamentoNaConta(a, contaEscolhida, state.mercado);
@@ -1503,6 +1516,7 @@ export async function fotoNoChat(arquivo, legenda = '') {
       // 2.9.9.8.2: a legenda diz só "crédito" e o print tem o final de um cartão conhecido: vale o cartão do print
       if (!acao.accountId && pagPrint.accountId) { acao.accountId = pagPrint.accountId; if (!acao.forma) acao.forma = pagPrint.forma; }
       if (!acao.final && pagPrint.final) acao.final = pagPrint.final;
+      if (acao.final && r.banco) acao.bancoCartao = nomeDoBanco(r.banco); // 3.1.5.3: se o cartão não existir, nasce com o banco do print
       // 2.9.9.9.8 (JF, 15/12: "Cartão C6" sem dizer crédito, débito ou Pix): pergunta a forma; o banco do print fica de dica
       if (pp.semTipo && !acao.forma && !acao.accountId && pp.print) acao.bancoDica = pp.print;
       // 2.9.9.9.9 (JF, 15/12, recibo da Uber "Apple Pay Visa ••••1234"): carteira do celular é cartão, nunca Pix nem
