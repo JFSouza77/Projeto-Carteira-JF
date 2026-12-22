@@ -572,9 +572,14 @@ export async function lerFotoComIA() {
     const itens = Array.isArray(r.itens) ? r.itens.filter(x => x.valor_centavos > 0) : [];
     const data = /^\d{4}-\d{2}-\d{2}$/.test(r.data || '') ? r.data : toISODate();
     const jaTem = r.valor_centavos > 0 && separarRepetidos([{ amountCents: r.valor_centavos, date: data, note: nota }], state.expenses).repetidos.length > 0;
+    // 3.1.5.3 (JF, 22/12: "no Lançar ele simplesmente fala cartão não encontrado; o Lançar é pra ser mais direto"): quem
+    // cria o cartão é o C.A.O.S., no Chat
+    const semCartao = pag.final && !contaLida && (state.forma === 'credito' || pag.forma === 'credito')
+      && !state.accounts.some(a => a.tipo === 'cartao' && (a.finais || []).includes(pag.final));
     const aviso = itens.length > 1 ? ` Esse print tem ${itens.length} gastos: preenchi o total. Pra anotar um por um, manda o print no Chat.`
       : jaTem ? ' Atenção: parece que esse gasto já está anotado (mesmo valor, dia e loja). Confere antes de adicionar.' : '';
-    toast(r.confianca === 'baixa' ? `Li, mas com pouca certeza. Confere os campos!${aviso}` : `Pronto!${extra ? ` Li ${extra}.` : ''}${aviso || ' Confere e toca em Adicionar.'}`);
+    const avisoCartao = semCartao ? ` Cartão final ${pag.final} não encontrado.` : '';
+    toast(r.confianca === 'baixa' ? `Li, mas com pouca certeza. Confere os campos!${avisoCartao}${aviso}` : `Pronto!${extra ? ` Li ${extra}.` : ''}${avisoCartao}${aviso || ' Confere e toca em Adicionar.'}`);
   } catch (e) {
     toast(e.message || 'Não consegui ler a foto.');
   } finally {
