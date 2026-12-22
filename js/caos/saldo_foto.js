@@ -3,7 +3,7 @@
 // procurava gasto; print da tela do banco com o SALDO tem que virar "acertar o saldo" da conta certa (corrente,
 // poupança…), igual ao "meu saldo no Inter é 850" do chat (3.3.1). Função pura: lê o que a IA devolveu e propõe; quem
 // grava é a UI, depois do Confirmar.
-import { BANKS, accountBalance, accountLabel, formatBRL, parseAmount } from '../engine.js';
+import { BANKS, GRUPO_TRANSPORTE, accountBalance, accountLabel, ehCartaoTransporte, formatBRL, parseAmount } from '../engine.js';
 
 const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -16,10 +16,25 @@ export function pedeSaldo(legenda = '') {
 /** Tipo da conta pelo rótulo do print: "Poupança" → poupanca; "Conta corrente" → corrente; "Cofrinho/Caixinha" → cofrinho. */
 export function subtipoDoRotulo(rotulo = '') {
   const t = norm(rotulo);
+  // 3.1.5.2 (JF, 22/12, print do Banestes com o "Saldo do cartão" do GVBus logo abaixo da conta corrente): saldo de
+  // cartão de ônibus/metrô é do cartão de transporte, nunca da poupança ou da corrente do banco
+  if (cartaoDoRotulo(rotulo)) return 'transporte';
   if (/poup/.test(t)) return 'poupanca';
   if (/cofrinho|caixinha|porquinho|reserva/.test(t)) return 'cofrinho';
   if (/corrente|conta pagamento|disponivel/.test(t)) return 'corrente';
   return null;
+}
+
+// 3.1.5.2: o cartão de transporte que o rótulo cita ("Cartão GVBus", "Bilhete Único") → o nome da lista de bancos.
+// Sem nome conhecido mas com cara de transporte ("cartão de ônibus"), devolve 'transporte'.
+const APELIDOS_TRANSPORTE = [[/gv ?bus|cartao gv\b|transcol/, 'Cartão GV (GVBus)'], [/bilhete unico/, 'Bilhete Único (SP)'], [/cartao top\b/, 'Cartão TOP (SP)'],
+  [/riocard/, 'Riocard Mais'], [/\bjae\b/, 'Jaé (Rio)'], [/bhbus/, 'Cartão BHBUS'], [/\bvem\b/, 'VEM (Recife)'], [/salvador card/, 'Salvador Card'],
+  [/cartao tri\b/, 'Cartão TRI (Porto Alegre)'], [/sitpass/, 'SitPass (Goiânia)'], [/cartao bom\b/, 'Cartão BOM (SP)']];
+export function cartaoDoRotulo(rotulo = '') {
+  const t = norm(rotulo);
+  const achou = APELIDOS_TRANSPORTE.find(([re]) => re.test(t));
+  if (achou && GRUPO_TRANSPORTE.includes(achou[1])) return achou[1];
+  return /\b(onibus|metro|trem|passagem|vale transporte|cartao transporte|bilhete)\b/.test(t) ? 'transporte' : '';
 }
 
 const VALOR = '(-?)\\s*R\\$\\s*(-?)\\s*([\\d.]+,\\d{2})';
@@ -95,6 +110,34 @@ export function propostaDeSaldos(saldos, { accounts = [], expenses = [], incomes
     vistos.add(k); return true;
   });
   if (!lista.length) return { texto: '', acao: null };
+  // 3.1.5.2: saldo de cartão de transporte vai pro cartão de transporte (o que já existe, ou crio), à parte do banco
+  const transp = lista.filter(x => subtipoDoRotulo(x.rotulo) === 'transporte');
+  if (transp.length) {
+    const resto = propostaDeSaldos(lista.filter(x => !transp.includes(x)), { accounts: accounts.filter(a => !ehCartaoTransporte(a)), expenses, incomes, transferencias, banco, bancoLido });
+    const itens = [], linhas = [];
+    for (const x of transp) {
+      const nome = cartaoDoRotulo(x.rotulo);
+      const tc = accounts.filter(ehCartaoTransporte);
+      const a = (nome !== 'transporte' && tc.find(c => c.bank === nome)) || (tc.length === 1 ? tc[0] : null);
+      if (a) {
+        const atual = accountBalance(a, expenses, incomes, transferencias);
+        const dif = x.valorCents - atual;
+        linhas.push(`• ${accountLabel(a)}: ${formatBRL(x.valorCents)} (${dif === 0 ? 'igualzinho ao que eu tinha' : `eu tinha ${formatBRL(atual)}, ${dif > 0 ? `${formatBRL(dif)} a mais` : `${formatBRL(-dif)} a menos`}`})`);
+        itens.push({ accountId: a.id, valorCents: x.valorCents });
+      } else if (nome !== 'transporte') {
+        linhas.push(`• ${nome} (novo, em Saldo em app): ${formatBRL(x.valorCents)}`);
+        itens.push({ criar: { bank: nome, subtipo: 'app' }, valorCents: x.valorCents });
+      } else linhas.push(`• ${x.rotulo || 'Cartão de transporte'}: ${formatBRL(x.valorCents)}, mas não sei qual cartão é. Cadastra em 🏦 Contas (Saldo em app) e me manda o print de novo.`);
+    }
+    const doResto = resto.acao ? (resto.acao.itens || [{ accountId: resto.acao.accountId, valorCents: resto.acao.valorCents }]) : [];
+    const todos = [...doResto, ...itens];
+    const linhasResto = resto.texto ? resto.texto.split('\n').filter(l => l.startsWith('• ')) : [];
+    if (!todos.length) return { texto: `Li o saldo do print:\n${[...linhasResto, ...linhas].join('\n')}`, acao: null };
+    return {
+      texto: `Li o saldo do print:\n${[...linhasResto, ...linhas].join('\n')}\nO saldo do cartão de transporte é o que o app mostrou na última leitura do cartão; passagem paga depois disso ainda vai descontar. Nada disso vira gasto: só acerto o saldo. Confirma aí embaixo.`,
+      acao: todos.length === 1 && !todos[0].criar ? { tipo: 'atualizar_saldo', ...todos[0] } : { tipo: 'atualizar_saldo', itens: todos },
+    };
+  }
   // 2.8.6: banco do print que ainda não tem conta no app: crio a conta (a pessoa confirma) com o saldo do print, em vez
   // de jogar o saldo numa conta de outro banco ou mandar cadastrar antes
   const novoBanco = !banco && nomeDoBanco(bancoLido);

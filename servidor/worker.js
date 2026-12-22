@@ -398,7 +398,7 @@ export function esquemaImagem(ids) {
       // 3.4.8 (JF, 08/12: print do saldo do Banestes virou "Não achei valor"): a tela do banco com o SALDO
       saldos: {
         type: 'array',
-        description: 'Cada SALDO de conta que aparece na tela do app do banco (conta corrente, poupança, cofrinho). Vazio se não for tela de saldo. Limite de cartão não é saldo. Meli Dólar e C6 Átomos não são saldo (vão em pontos). Saldo do vale-refeição/alimentação (LeCard, Alelo, VR…) é saldo.',
+        description: 'Cada SALDO de conta que aparece na tela do app do banco (conta corrente, poupança, cofrinho). Vazio se não for tela de saldo. Limite de cartão não é saldo. Meli Dólar e C6 Átomos não são saldo (vão em pontos). Saldo do vale-refeição/alimentação (LeCard, Alelo, VR…) é saldo. Saldo de CARTÃO DE TRANSPORTE (GVBus, Bilhete Único, Riocard…) que aparece na tela do banco também é saldo, à parte: conta = o nome do cartão (ex.: "Cartão GVBus"), nunca "Conta corrente"; o número do cartão não vai.' /* 3.1.5.2 (JF, 22/12, Banestes com a Recarga GVBus) */,
         items: {
           type: 'object',
           properties: {
