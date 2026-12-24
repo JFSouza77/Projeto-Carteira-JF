@@ -216,3 +216,11 @@ Pedido do JF: "a geladeira tá 3.500 no Mercado Livre, 3.400 na Amazon e 2.100 n
 - **2.1.6 (14/11 à tarde):** baldes `cutucar_cansado` e `cutucar_bravo` (5 cada): a escada do cutucão fica no app (3 brincando, até 6 cansado, depois bravo; 20 s parado zera). Sinônimos: cerveja/refrigerante → mercado; sorvete/casquinha/açaí/pastel → restaurante. **2.1.5:** sem "bem-vindo de volta".
 - **2.1.4 (14/11):** apelido de amigo (JF: "chamo meus melhores amigos de corno, de vagabundo"). `lerPalavroes` devolve `apelido`; `APELIDOS` (corno, vagabundo, safado, malandro…) saiu de `OFENSAS`. Apelido + pergunta → responde a pergunta com `apelido_curto` antes; só apelido → intent `apelido`. Xingamento + pergunta ("burro, quanto gastei?") → `xingouJunto`: responde com `xingou_junto` antes e a paciência conta 1. Balde `cutucar` (10) pro avatar grande. Glossário ganhou `GLOS_TEMAS` + `temaDoTermo` (7 temas com cor).
 - **2.1.3 (13/11 à noite):** `rostoDaEmo(emo, semente)` (rostos.js, puro): o rostinho de texto voltou pro balão no lugar da etiqueta com emoji (JF: "emoji quebra a lógica"). No app, o rosto da própria fala é usado se já bate com a forma do avatar; senão, o da forma (`EMO_DA_FORMA` em avatar.js), na cor da forma.
+
+## C.A.O.S. de olho (3.1.6, C.A.O.S. 4.2.0)
+
+`js/caos/de_olho.js` (puro, sem IA): `fichaDaPessoa` (salário e dia de costume, médias por categoria, rotinas, compras
+grandes, dólar/euro e cripto desde a compra), `recadoDoDia` (1 por dia, o mesmo no Início e na abertura do Chat; guarda
+`recadoDia` e `recados` na memória pra não repetir), vigias (`lerPedidoDeOlho` → `responderDeOlho` → `memoria.vigias`;
+`checarVigias` roda no `render()` do app e o `sw.js` soma os de categoria no lembrete da noite) e o plano do mês
+(`memoria.plano`, `acompanharPlano`). A UI só mostra e guarda a memória (`renderRecado` e `conferirVigias` no `app.js`).

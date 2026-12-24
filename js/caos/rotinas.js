@@ -141,9 +141,12 @@ export function avisoDeRotina(expenses = [], categories = [], today) {
 }
 
 /** "O que você aprendeu de mim?" / "minhas rotinas". */
+// 3.1.6: a linha de cada rotina também entra na ficha do C.A.O.S. de olho ("o que você aprendeu de mim?")
+export const linhaRotina = r => `${r.nome[0].toUpperCase()}${r.nome.slice(1)}: ${quando(r)}, ${faixa(r)}. A próxima deve ser lá pelo dia ${r.proxima.slice(8, 10)}/${r.proxima.slice(5, 7)}.`;
+
 export function textoRotinas(expenses = [], categories = [], today) {
   const rotinas = aprenderRotinas(expenses, categories, today);
   if (!rotinas.length) return 'Ainda não peguei uma rotina sua. Quando uma compra grande se repetir no mesmo ritmo (tipo a feira a cada 15 dias), eu aprendo sozinho e passo a te lembrar no dia, e te digo se ficou dentro do seu normal.';
-  const linhas = rotinas.map(r => `${r.nome[0].toUpperCase()}${r.nome.slice(1)}: ${quando(r)}, ${faixa(r)}. A próxima deve ser lá pelo dia ${r.proxima.slice(8, 10)}/${r.proxima.slice(5, 7)}.`);
+  const linhas = rotinas.map(linhaRotina);
   return `O que eu aprendi das suas rotinas: ${linhas.join(' ')} Eu lembro no dia e, quando você anota, digo se ficou dentro do seu normal.`;
 }
