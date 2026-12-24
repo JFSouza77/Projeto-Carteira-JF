@@ -1,6 +1,6 @@
 // Service worker: app shell em cache para funcionar offline + lembretes.
 // Mudou algum arquivo abaixo? Suba CACHE_VERSION.
-const CACHE_VERSION = 'v382';
+const CACHE_VERSION = 'v383';
 const CACHE = `carteira-jf-${CACHE_VERSION}`;
 const APP_SHELL = [
   './',
@@ -68,6 +68,7 @@ const APP_SHELL = [
   './js/caos/mobilidade.js',
   './js/caos/rostos.js',
   './js/caos/curiosidade.js',
+  './js/caos/de_olho.js',
   './js/tour_passos.js',
   './js/telas/tour.js',
   './js/caos/rostos-dados.js',
@@ -190,6 +191,23 @@ async function vencendo(db, gastos) {
   return out;
 }
 
+// 3.1.6 (JF, 19/12: "fica de olho pra mim… o aviso sai no Chat e no push que já existe"): os vigias de categoria que a
+// pessoa pediu no Chat ficam na memória do C.A.O.S. (meta caosMemory). O push continua vazio: a conta é feita aqui.
+async function vigiasDoLembrete(db, gastos) {
+  const vigias = ((await lerMeta(db, 'caosMemory')) || {}).vigias || [];
+  const cats = vigias.some(v => v.tipo === 'categoria') ? await lerTudo(db, 'categories') : [];
+  const mes = hojeISO().slice(0, 7);
+  const out = [];
+  for (const v of vigias) {
+    if (v.tipo !== 'categoria') continue;
+    const tot = gastos.filter(e => e.categoryId === v.categoryId && (e.month || String(e.date).slice(0, 7)) === mes).reduce((s, e) => s + e.amountCents, 0);
+    const nome = cats.find(c => c.id === v.categoryId)?.name || 'a categoria';
+    if (tot > v.limiteCents) out.push(`${nome} passou de ${brl(v.limiteCents)} (tá em ${brl(tot)})`);
+    else if (tot >= v.limiteCents * 0.8) out.push(`${nome} tá perto de ${brl(v.limiteCents)} (${brl(tot)})`);
+  }
+  return out.length ? ` De olho: ${out.slice(0, 2).join('; ')}.` : '';
+}
+
 async function textoDoLembrete(db) {
   const hoje = hojeISO();
   const todos = await lerTudo(db, 'expenses');
@@ -197,7 +215,8 @@ async function textoDoLembrete(db) {
   // 2.3.9.1 (JF, 30/11): no dia escolhido, o lembrete da noite também pede pra olhar o óleo (perfil.carro.lembreteOleo)
   const carro = (await lerMeta(db, 'perfil').catch(() => null))?.carro;
   const oleo = carro?.lembreteOleo === new Date().getDay() ? ' Hoje é dia de dar uma olhadinha no nível do óleo do carro.' : '';
-  const aviso = (venc.length ? ` E não esquece: ${venc.slice(0, 2).join('; ')}.` : '') + oleo;
+  const olho = await vigiasDoLembrete(db, todos).catch(() => '');
+  const aviso = (venc.length ? ` E não esquece: ${venc.slice(0, 2).join('; ')}.` : '') + oleo + olho;
   const gastos = todos.filter(e => e.date === hoje);
   if (!gastos.length) return `Nenhum gasto anotado hoje. Teve alguma despesa? Leva 10 segundos.${aviso}`;
   const total = gastos.reduce((s, e) => s + e.amountCents, 0);

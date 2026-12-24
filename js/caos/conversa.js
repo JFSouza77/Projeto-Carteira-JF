@@ -22,7 +22,8 @@ import { lerComparacaoPreco, textoComparacaoPreco } from './precos.js';
 import { nomeImproprio, AVISO_NOME_IMPROPRIO } from './nome.js';
 import { comentarioDaRotina, textoRotinas } from './rotinas.js'; // 3.2.8
 import { ehRecusa, fatoDaRecusa } from './recusa.js'; // 3.3.0: compra recusada
-import { nomeDoBanco } from './saldo_foto.js'; // 3.1.5.3: o banco da notificação vira o nome do cartão novo
+import { nomeDoBanco } from './saldo_foto.js';
+import { lerPedidoDeOlho, responderDeOlho } from './de_olho.js'; // 3.1.6: C.A.O.S. de olho (vigias, ficha, plano) // 3.1.5.3: o banco da notificação vira o nome do cartão novo
 import { lerNotificacao, notaDaLoja, categoriaDaMarca, lerPixCopiaECola, marcaDoTexto } from './notificacao.js'; // 2.8.7: notificação do banco; 3.0.8: código Pix
 import { lerAtalho, responderAtalho } from './atalhos.js'; // 2.8.7: atalhos do Chat (jeito C6 Assistant)
 import { ehInvestimentoFeito, lerInvestimento, descreverInvestimento, rendeMesEstimado } from './investimento.js'; // 2.8.5
@@ -1687,6 +1688,9 @@ function preposicaoDoRio(s) {
 export function entender(texto, opcoes = {}) {
   const pts = intencaoDosPontos(texto);
   if (pts) return { valor: null, categoria: null, ...pts };
+  // 3.1.6 (JF, 19/12: "fica de olho pra mim"): vigias, a ficha ("o que você sabe de mim?") e o acompanhamento do plano
+  const olho = lerPedidoDeOlho(texto, { acharCategoria: s => acharCategoria(s, opcoes.categories || []) });
+  if (olho) return { valor: null, categoria: null, ...olho, t: texto };
   const cambio = lerCambio(texto); // 4.0.9 (JF, 18/12): compra de moeda é transferência, não gasto
   if (cambio) return { valor: null, categoria: null, intent: 'cambio', cambio, t: texto };
   // 2.8.5.2 (JF, 09/12: "nos próximos prints, até eu falar que acabou, serão todos comprovantes… foi feira? então vai
@@ -4768,6 +4772,9 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
     }
     case 'explicar_print':
       return { fato: 'Manda o print aqui pelo 📎 que eu te explico o que o banco quis dizer. A imagem só vai pro servidor do C.A.O.S. Finanças pra isso, e eu não repito números de conta nem de cartão.', modoFoto: 'explicar', sugestoes: [] };
+    case 'ficha': case 'plano_acompanhar': case 'vigias_lista': case 'vigias_parar': case 'vigia_sem_categoria': case 'vigia_como': case 'vigia_novo':
+      // 3.1.6: o que o C.A.O.S. lembra (vigias e plano) vem da memória dele, que a UI passa junto dos dados
+      return { ...responderDeOlho(intencao, dados, today, { vigias: dados.vigias || [], plano: dados.plano || null }), cru: true };
     case 'plano_financas': { // 3.1.4 (JF, 19/12): plano do mês com os números da pessoa; o objetivo puxa a conversa
       const inc = incomeIn(incomes, mes) || (() => { const m = mediaDosMeses(incomes.map(i => ({ ...i })), () => true, mes); return m?.mediaCents || 0; })();
       const fixos = (compromissos || []).filter(c => !c.encerrado).reduce((x, c) => x + (c.valorCents || 0), 0);
@@ -4785,9 +4792,12 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
         livre > 0 ? `Aí sobram uns ${formatBRL(livre)} pro dia a dia${medVar ? `; nos últimos meses você gastou em média ${formatBRL(medVar.mediaCents)} fora as contas fixas, então ${medVar.mediaCents <= livre ? 'cabe' : `tem que cortar uns ${formatBRL(medVar.mediaCents - livre)}`}` : ''}.` : `Só que as contas fixas já comem quase tudo: antes de guardar, vale rever alguma delas.`,
         top && medVar && medVar.mediaCents > livre ? `Por onde cortar? ${top.emoji || ''} ${top.name} é onde mais sai este mês.`.replace('  ', ' ') : '',
         intencao.investir ? 'Pra investir: primeiro a reserva de emergência (3 a 6 meses dos seus gastos, num lugar com liquidez diária), depois o resto.' : '',
+        // 3.1.6 (plano do JF, 19/12: "o plano do mês vira acompanhamento"): o plano fica na memória e o recado do dia cobra de leve
+        livre > 0 ? `Vou acompanhar: o recado do dia, no Início, conta como o dia a dia tá contra esses ${formatBRL(livre)}. E é só perguntar "como tá meu plano?".` : '',
         'Qual é o seu objetivo? Me fala que eu ajusto o plano.',
       ];
       return { fato: linhas.filter(Boolean).join(' '), cru: true, avatar: 'plano_economizar',
+        ...(livre > 0 ? { mem: { plano: { mes, rendaCents: inc, fixosCents: fixos, guardarCents: guardar, livreCents: livre } } } : {}),
         sugestoes: ['Quero juntar pra uma meta', 'Quero fazer uma reserva', 'Quero começar a investir', 'Gastar menos'] };
     }
     case 'meta_nova':

@@ -7,6 +7,25 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    // 3.1.6 (JF, 19/12: autonomia do C.A.O.S., "C.A.O.S. de olho"; feito na rodada de quinta 24/12)
+    v: '3.1.6 Alfa',
+    data: '24/12/2026',
+    nome: 'C.A.O.S. de Olho',
+    t: 'O C.A.O.S. aprende com o que você anota e avisa sozinho, sem gastar IA: tudo calculado no seu aparelho.',
+    itens: [
+      '👀 Recado do dia: no 🏠 Início, 1 observação por dia (salário atrasado, categoria acima da média, fim do mês).',
+      '🔔 Fica de olho pra mim: no 💬 Chat, peça "me avisa se o delivery passar de 300". Ele avisa no Chat e à noite.',
+      '💰 Lembrete do salário: "me lembra de guardar 200 quando o salário cair" e ele cobra quando você anotar.',
+      '🌎 Dólar desde a compra: quem tem conta em dólar ou euro vê quanto a moeda subiu ou caiu desde que comprou.',
+      '🎯 Plano que acompanha: montou o plano do mês no Chat? Pergunte "como tá meu plano?" e o recado cobra de leve.',
+      '🧠 O que ele sabe de você: pergunte "o que você aprendeu de mim?" e veja salário, médias e rotinas.',
+    ],
+    qol: [
+      '📋 Quais vigias eu pedi?: lista o que ele está vigiando; "para de vigiar o delivery" desliga.',
+      '🪙 Cripto desde a compra: o recado avisa quando a sua cripto subiu ou caiu bastante.',
+    ],
+  },
+  {
     // 3.1.5 (JF, 19/12: "integrar aos motores de fala e memória pra ele não ficar se repetindo nem cair em frase genérica")
     v: '3.1.5 Alfa',
     ate: '3.1.5.3', // 3.1.5.3 (22/12): cartão novo pelo final; 3.1.5.1 (JF, 21/12): print do iFood na central de notificações; 3.1.5.2 (22/12): saldo do GVBus no print do banco

@@ -2693,6 +2693,15 @@ Object.assign(GERADORES, {
       temNome: ['{nome}, eu reparei numa coisa:', '{nome}, tô de olho no seu ritmo:', 'Lembrei de você, {nome}:', '{nome}, rotina é rotina:', 'Opa, {nome}:'],
     },
   },
+  // 3.1.6 (JF, 19/12: "C.A.O.S. de olho"): o recado do dia (o mesmo do Início) na abertura; o texto vem pronto do
+  // de_olho.js, aqui só a abertura de amigo que reparou
+  recado_dia: {
+    moldes: ['{abre} {dica}'],
+    abre: {
+      geral: ['Recado do dia:', 'Tava de olho aqui e vi uma coisa:', 'Passando pra te contar:', 'Ó, reparei nisso:', 'Uma coisinha antes de tudo:'],
+      temNome: ['{nome}, recado do dia:', '{nome}, tava de olho aqui e vi uma coisa:', 'Passando pra te contar, {nome}:', '{nome}, ó, reparei nisso:', 'Uma coisinha antes de tudo, {nome}:'],
+    },
+  },
   // 3.2.4 (JF, 07/12: "ei, deixa eu passar uma ideia… já parou pra pensar nisso? Fica a dica, meu brother"): a dica
   // do cartão/clube da loja ao abrir o app ou ao anotar pelo Lançar. O texto da dica vem pronto de economia.js.
   dica_loja: {

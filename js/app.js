@@ -36,6 +36,7 @@ import { ligarBusca } from './telas/busca.js'; // 3.0.9.1 (JF, 17/12): busca ger
 import { ligarConferencia } from './telas/saldos.js'; // 3.0.9.2 (JF, 17/12): conferir todos os saldos de uma vez
 
 import { $, esc, cap, centsToInput, SERVIDOR_PADRAO, state, dados, catById, srcById, definirRender } from './estado.js';
+import { recadoDoDia, checarVigias, textoVigia } from './caos/de_olho.js'; // 3.1.6
 import { addMsg, confirmarAcao, enviarPergunta, fotosNoChat, FOTOS_POR_VEZ, ligarTeclado, processarFila, renderChat, tirarAnexo } from './telas/chat.js';
 import { abrirEditarConta, informarPartida, ajustarCartaoPeloBanco, acaoInvestimento, bancosAbertos, compraNoCartao, contasAbertas, informarCdi, marcarFaturaPaga, mostrarCamposConta, onAddAccount, onAddCartao, onAddInvestimento, mostrarCamposCripto, onRemoveAccount, onTransferir, moedaDaTransf, onUpdateAccount, opcoesDeConta, raioXAberto, renderContas, renderFormConta, renderInvestimentos, salvarConta } from './telas/contas.js';
 import { ajustarRepeticao, guardarEmMeta, iniciarMeta, jaTinhaPago, lancarCompromisso, marcarPlano, onAddCompromisso, onAddPlano, onSimular, prepararFormCompromisso, removerCompromisso, removerPlano, renderMes, renderMetas, salvarMetas } from './telas/mes.js';
@@ -72,6 +73,40 @@ async function efetivarTransferencias(lista) {
   const nova = efetivarAgendadas(lista, toISODate());
   if (nova !== lista) await db.setMeta('transferencias', nova);
   return nova;
+}
+
+// 3.1.6 (JF, 19/12: "C.A.O.S. de olho"): o recado do dia (o mesmo no Início e na abertura do Chat) e os vigias que a
+// pessoa pediu no Chat. As contas são do de_olho.js (puro); aqui só mostra e guarda a memória dele.
+let recadoCache = { chave: '', r: { recado: null } };
+export function renderRecado() {
+  const card = $('#recado-card');
+  if (!card) return;
+  // só refaz a conta quando os dados mudam (o render roda muitas vezes)
+  const chave = `${toISODate()}|${state.expenses.length}|${state.incomes.length}|${state.transferencias.length}|${state.mercado?.atualizadoEm || ''}|${state.caosMemory?.recadoDia?.dia || ''}|${JSON.stringify(state.caosMemory?.plano || null)}`;
+  if (!state.perfil || state.onboarding) recadoCache = { chave: '', r: { recado: null } };
+  else if (recadoCache.chave !== chave) recadoCache = { chave, r: recadoDoDia(dados(), toISODate(), state.caosMemory) };
+  const r = recadoCache.r;
+  if (r.memoria && r.memoria !== state.caosMemory) guardarMemoria(r.memoria);
+  const vigias = state.caosMemory?.vigias || [];
+  card.hidden = !r.recado && !vigias.length;
+  $('#recado-txt').textContent = r.recado ? r.recado.texto : 'Nada de novo hoje: tá tudo dentro do que eu esperava.';
+  $('#recado-vigias').hidden = !vigias.length;
+  $('#recado-vigias').textContent = vigias.length ? `De olho pra você: ${vigias.map(v => textoVigia(v, state.categories)).join('; ')}.` : '';
+  return r.recado;
+}
+
+let vigiaTimer = null;
+/** Confere os vigias (depois de cada mudança nos dados, com um respiro). Aviso novo vai pro Chat e pro balão do Início. */
+export function conferirVigias() {
+  clearTimeout(vigiaTimer);
+  vigiaTimer = setTimeout(() => {
+    const vigias = state.caosMemory?.vigias;
+    if (!vigias?.length || !state.perfil || state.onboarding) return;
+    const r = checarVigias(vigias, dados(), toISODate());
+    if (JSON.stringify(r.vigias) !== JSON.stringify(vigias)) guardarMemoria({ ...state.caosMemory, vigias: r.vigias });
+    for (const a of r.avisos) addMsg({ de: 'caos', texto: a.texto });
+    if (r.avisos.length) { $('#caos-line').textContent = r.avisos[0].texto; renderRecado(); }
+  }, 400);
 }
 
 export function guardarMemoria(memoria) {
@@ -371,6 +406,8 @@ const ICONE_ALERTA = {
 /** Últimos lançamentos (JF, 13/11): no Lançar, pra conferir, corrigir ou apagar o que acabou de anotar. */
 
 export function render() {
+  conferirVigias(); // 3.1.6: anotou, mudou o mês… o vigia confere (com um respiro, sem travar a tela)
+  renderRecado();
   renderHoje();
   renderUltimos();
   const s = summarizeMonth(state.expenses, state.categories, state.viewMonth);
@@ -1416,6 +1453,12 @@ function bind() {
   ligarMeAjuda();
   ligarArrastar();
   $('#caos').addEventListener('click', () => { location.hash = 'conversa'; });
+  // 3.1.6: "Conversar sobre isso" leva o recado pro Chat, pra pessoa responder em cima dele
+  $('#recado-conversar')?.addEventListener('click', () => {
+    const txt = $('#recado-txt').textContent;
+    location.hash = 'conversa';
+    if (txt && state.chat.at(-1)?.texto !== txt) addMsg({ de: 'caos', texto: txt });
+  });
 
   // Início
   $('#prev-month').addEventListener('click', () => { state.viewMonth = shiftMonth(state.viewMonth, -1); render(); });
@@ -2220,7 +2263,11 @@ async function init() {
   // 3.2.8 (JF, 08/12: rotinas): dia da feira ou o "como foi a feira de ontem?"
   const rotinaTxt = avisoDeRotina(state.expenses, state.categories, today);
   const rotina = rotinaTxt ? [{ type: 'rotina', dica: rotinaTxt, radar: true }] : [];
-  narrate([...closing, ...radar, ...especial, ...dicaMeta, ...rotina, ...dicaLoja, ...(fato ? [fato] : []), ...fraseDia, { type: 'boas_vindas' }]);
+  // 3.1.6: o recado do dia entra na abertura do Chat (depois do alerta mais grave, que é mais urgente)
+  const recadoTxt = renderRecado()?.texto;
+  const recado = recadoTxt ? [{ type: 'recado_dia', dica: recadoTxt, radar: true }] : [];
+  narrate([...closing, ...radar, ...recado, ...especial, ...dicaMeta, ...rotina, ...dicaLoja, ...(fato ? [fato] : []), ...fraseDia, { type: 'boas_vindas' }]);
+  conferirVigias();
   if ($('#caos-line').textContent === 'Iniciando…') $('#caos-line').textContent = 'De olho nos seus gastos. Toque aqui pra conversar.';
   renderEspaco();
   pintarOlho();

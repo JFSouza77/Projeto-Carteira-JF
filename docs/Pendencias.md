@@ -4,7 +4,7 @@ Um lugar só pra ver o que está aberto (sugestão do Code do Perfil, 12/11/2026
 Os detalhes continuam em `Pedidos_do_JF.md`, `Rascunhos_da_Semana.md` e `Ideias.md`; aqui fica só o resumo.
 Atualizada pelo Wally a cada rodada.
 
-## C.A.O.S. de olho: autonomia (JF, 19/12) — pra rodada grande de quinta e sexta
+## C.A.O.S. de olho: autonomia (JF, 19/12) — ✅ 3.1.6 (24/12), os 5 itens abaixo (cripto usa as cotações que o servidor já traz)
 
 O JF quer que o C.A.O.S. não fale só quando é chamado: que aprenda com o que a pessoa anota e avise sozinho, gastando o
 mínimo de IA ("tudo que for possível e não gastar tanto crédito de IA"). Já feito em 19/12 (3.1.4): conversa do dia a dia
