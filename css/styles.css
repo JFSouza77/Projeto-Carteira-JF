@@ -821,6 +821,7 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; }
   .tabbar a.tab-inicio { padding: 12px 14px; gap: 12px; }
   .tab-inicio-bola { order: 0; }
   #tela-inicio main > .summary { order: 1; } #tela-inicio main > #caos { order: 2; } #tela-inicio main > #ofensiva-card { order: 3; }
+  #tela-inicio main > #recado-card { order: 2; } /* 3.1.6.2: o recado do dia fica colado no C.A.O.S. no computador */
   #tela-inicio main > #alerts-card { order: 4; } #tela-inicio main > #receber-card { order: 5; } #tela-inicio main > * { order: 6; }
   #tela-inicio main > .novidade-aviso { order: 0; }
   /* "Me ajuda" mora no menu lateral, sem cobrir conteúdo (revisão do GPT) */

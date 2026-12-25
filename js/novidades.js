@@ -9,7 +9,7 @@ export const NOVIDADES = Object.freeze([
   {
     // 3.1.6 (JF, 19/12: autonomia do C.A.O.S., "C.A.O.S. de olho"; feito na rodada de quinta 24/12)
     v: '3.1.6 Alfa',
-    ate: '3.1.6.1', // 3.1.6.1 (25/12): gorro de Natal sem a ponta do chifre aparecendo (do Perfil)
+    ate: '3.1.6.2', // 3.1.6.2 (25/12): recado colado no C.A.O.S. no computador; 3.1.6.1 (25/12): gorro de Natal sem a ponta do chifre aparecendo (do Perfil)
     data: '24/12/2026',
     nome: 'C.A.O.S. de Olho',
     t: 'O C.A.O.S. aprende com o que você anota e avisa sozinho, sem gastar IA: tudo calculado no seu aparelho.',
@@ -24,6 +24,7 @@ export const NOVIDADES = Object.freeze([
     qol: [
       '📋 Quais vigias eu pedi?: lista o que ele está vigiando; "para de vigiar o delivery" desliga.',
       '🪙 Cripto desde a compra: o recado avisa quando a sua cripto subiu ou caiu bastante.',
+      '🖥️ Recado no computador: aparece logo abaixo do C.A.O.S., não lá no fim do Início.',
       '🎅 Gorro de Natal: a ponta do chifre não aparece mais pelo vão do gorro.',
     ],
   },
