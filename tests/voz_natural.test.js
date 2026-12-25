@@ -52,3 +52,10 @@ test('"Rapaz…" com reticências e sem o nome logo depois', () => {
   assert.equal(ajeitarRapaz('Rapaz… amigo é coisa rara', 'JF'), 'Rapaz…\nAmigo é coisa rara'); // sem vírgula não é chamamento
   assert.equal(ajeitarRapaz('Rapaziada boa', 'JF'), 'Rapaziada boa');
 });
+
+// 3.1.6.1 (recado do Code, 24/12; núcleo 2.1.3): "galera," e "pessoal," logo depois do "Rapaz…" também saem
+test('Rapaz… sem "galera," nem "pessoal," logo depois', async () => {
+  const { ajeitarRapaz } = await import('../js/caos/index.js');
+  assert.equal(ajeitarRapaz('Rapaz… galera, olha isso'), 'Rapaz…\nOlha isso');
+  assert.equal(ajeitarRapaz('Rapaz, pessoal: bora'), 'Rapaz…\nBora');
+});
