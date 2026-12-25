@@ -7,6 +7,22 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    // 3.1.7 (plano da repaginada do AI Studio: missões e desafios semanais; janela de sexta 25/12)
+    v: '3.1.7 Alfa',
+    data: '25/12/2026',
+    nome: 'Missões da Semana',
+    t: 'Três desafios de segunda a domingo, tirados do que você já anota. Não tem nada pra configurar.',
+    itens: [
+      '🏁 Missões da semana: no 🏠 Início, 3 desafios com barra de progresso que recomeçam toda segunda.',
+      '📝 Anotar em 5 dias: anote um gasto, uma entrada ou toque em "Hoje não gastei nada" em 5 dos 7 dias.',
+      '🎯 Teto da semana: a categoria que mais pesa pra você, com um teto 20% abaixo da sua média.',
+      '🧘 2 dias sem gastar: os dias sem gasto da semana contam, e o "Hoje não gastei nada" também.',
+    ],
+    qol: [
+      '🔁 Sem cobrança: perdeu uma missão? Segunda-feira começa tudo de novo.',
+    ],
+  },
+  {
     // 3.1.6 (JF, 19/12: autonomia do C.A.O.S., "C.A.O.S. de olho"; feito na rodada de quinta 24/12)
     v: '3.1.6 Alfa',
     ate: '3.1.6.2', // 3.1.6.2 (25/12): recado colado no C.A.O.S. no computador; 3.1.6.1 (25/12): gorro de Natal sem a ponta do chifre aparecendo (do Perfil)

@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 3.1.7 Alfa | 25/12/2026 | Missões da semana (plano da repaginada do AI Studio). `js/missoes.js` (puro): anotar em 5 dias, teto da categoria que mais pesa (80% da média das 4 semanas antes) e 2 dias sem gastar; cartão no Início abaixo da ofensiva, só depois do cadastro e da 1ª anotação. Teste `tests/missoes.test.js`. |
 | 3.1.6.2 Alfa | 25/12/2026 | No computador (≥ 1024 px) o cartão "Recado do dia" caía no fim do Início (a ordem das peças da tela larga não conhecia ele): agora fica logo abaixo do C.A.O.S. |
 | 3.1.6.1 Alfa | 25/12/2026 | Do recado do Code (24/12): avatar do Perfil 2.0.9.9.3 importado (chifre escondido sob o gorro de Noel) e "galera,"/"pessoal," logo depois do "Rapaz…" também saem (regra do núcleo 2.1.3). C.A.O.S. 4.2.1. |
 | 3.1.6 Alfa | 24/12/2026 | C.A.O.S. de Olho (JF, 19/12: autonomia, "tudo que for possível sem gastar IA"). `js/caos/de_olho.js` (puro): ficha da pessoa (salário e dia de costume, médias, rotinas, compras grandes, dólar/euro e cripto desde a compra), recado do dia (Início e abertura do Chat, 1 por dia, sem repetir o assunto), vigias pelo Chat ("me avisa se o delivery passar de 300", "me lembra de guardar 200 quando o salário cair", "me avisa quando o dólar passar de 6"; avisa no Chat e no lembrete da noite), plano do mês guardado na memória e "como tá meu plano?". C.A.O.S. 4.2.0. Teste `tests/de_olho.test.js`. |
