@@ -1798,3 +1798,14 @@ li.feito .passo-n { background: transparent; color: var(--ok); box-shadow: inset
 #cofre-list > li { border-top: 1px solid var(--line); padding: 10px 0; display: grid; gap: 4px; }
 #cofre-list > li:first-child { border-top: 0; }
 #cofre-nota { margin-top: 8px; }
+
+/* 3.1.7 missões da semana: barra fina, verde quando cumpre, apagada quando não dá mais */
+#missao-sem-gasto { margin-top: 12px; }
+.missoes { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.missao { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; }
+.missao-emoji { font-size: 1.2rem; line-height: 1.4; }
+.missao-barra { height: 6px; border-radius: 99px; background: var(--line, rgba(127,127,127,.25)); margin: 6px 0 4px; overflow: hidden; }
+.missao-barra span { display: block; height: 100%; background: var(--accent, #c6ff3d); border-radius: inherit; }
+.missao.ok .missao-barra span { background: var(--ok, #3ddc84); }
+.missao.falhou { opacity: .65; }
+.missao.falhou .missao-barra span { background: var(--warn, #ff9f43); }

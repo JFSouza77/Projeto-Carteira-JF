@@ -5,6 +5,7 @@ import { confirmar, perguntar } from '../pergunta.js';
 import { $, cap, catById, centsToInput, dados, esc, srcById, state, renderizar } from '../estado.js';
 import { contasPraPagar, idadeDe, faixaEtaria, createCompromisso, fluxoDeCaixa, monthLabel, parseAmount, MARCOS_OFENSIVA, aReceber, accountLabel, analyze, calendarioOfensiva, formatBRL, marcarRecebido, mensagemCobranca, monthKey, ofensiva, podeGastar, progressoOrcamentoDiario, resumoEntradas, toISODate, totalBalance } from '../engine.js';
 import * as conta from '../conta.js';
+import { missoesDaSemana } from '../missoes.js'; // 3.1.7
 import { corCategoria } from '../cores.js';
 import * as db from '../db.js';
 import { emocaoDoMomento, nomeAlerta } from '../caos/index.js';
@@ -287,6 +288,24 @@ export function renderOfensiva() {
     const [, m, d] = c.data.split('-');
     const tipo = c.semGasto ? 'sem' : c.anotado ? 'feito' : '';
     return `<li class="${tipo}${c.hoje ? ' hoje' : ''}" title="${d}/${m}${c.semGasto ? ': sem gastos' : c.anotado ? ': anotou' : ''}"><span>${Number(d)}</span></li>`;
+  }).join('');
+}
+
+// 3.1.7: missões da semana (só aparecem depois do cadastro e da 1ª anotação, pra não cobrar quem acabou de chegar)
+export function renderMissoes() {
+  const card = $('#missoes-card');
+  if (!card) return;
+  card.hidden = !state.perfil || state.onboarding || !state.expenses.length;
+  if (card.hidden) return;
+  const r = missoesDaSemana({ expenses: state.expenses, incomes: state.incomes, categories: state.categories, diasSemGasto: state.perfil?.diasSemGasto || [] }, toISODate());
+  $('#missoes-res').textContent = `${r.cumpridas} de ${r.missoes.length}`;
+  $('#missao-sem-gasto').hidden = !r.podeMarcarHoje;
+  $('#missoes-lista').innerHTML = r.missoes.map(m => {
+    const pct = Math.max(0, Math.min(100, Math.round((m.feito / m.total) * 100)));
+    const cls = m.ok ? 'ok' : m.falhou ? 'falhou' : '';
+    return `<li class="missao ${cls}"><span class="missao-emoji" aria-hidden="true">${m.ok ? '✅' : m.emoji}</span><div><strong>${esc(m.titulo)}</strong>
+      <div class="missao-barra" role="progressbar" aria-label="${esc(m.titulo)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></div>
+      <small class="muted">${esc(m.texto)}</small></div></li>`;
   }).join('');
 }
 

@@ -59,7 +59,7 @@ async function extratosNoChat(lista) {
   }
 }
 import { comecarComCarteira, usarAtalhoGasto, contaPeloPapel, contasDaParte2, previaParte2, editar, lerFotoComIA, limparFoto, mostrarFoto, mostrarContaDoEstorno, onDelete, onFoto, onSubmit, perguntarContaDoPix, previaParcelas, previaRacha, previaGasto, atualizarMoedaLancar, renderLancar, salvarEdicao, verFoto } from './telas/lancar.js';
-import { lembrarDoDAS, renderCaixa, abrirLimiteDiario, atalho, fecharGuia, guiar, hojeNaoGastei, mostrarEntradas, recebi, renderAReceber, renderComece, renderContasPraPagar, renderHoje, renderOfensiva, renderPainel, renderPalavra, renderPodeGastar, renderResumoEntradas, renderUltimos, salvarLimiteDiario } from './telas/inicio.js';
+import { renderMissoes, lembrarDoDAS, renderCaixa, abrirLimiteDiario, atalho, fecharGuia, guiar, hojeNaoGastei, mostrarEntradas, recebi, renderAReceber, renderComece, renderContasPraPagar, renderHoje, renderOfensiva, renderPainel, renderPalavra, renderPodeGastar, renderResumoEntradas, renderUltimos, salvarLimiteDiario } from './telas/inicio.js';
 import { ESTILO_DESC, FOCO_DESC, abrirNovidades, alternarAntigas, alternarEstudio, adiarAvisoBackup, comecarDoZero, exportBackup, importBackup, renderAvisoBackup, montarInfoCaos, onBudgetChange, onRemindTime, onRemindToggle, renderAvisoNovidade, renderBudgets, renderCalculadora, renderGlossario, renderSettings, zerarSaldosELancamentos } from './telas/ajustes.js';
 
 definirRender(render);
@@ -441,6 +441,7 @@ export function render() {
   renderComece();
 
   renderOfensiva();
+  renderMissoes(); // 3.1.7
   renderAReceber();
   renderContasPraPagar(); // 3.0.3 (JF, 16/12)
 
@@ -1479,6 +1480,7 @@ function bind() {
   });
 
   $('#sem-gasto').addEventListener('click', hojeNaoGastei);
+  $('#missao-sem-gasto').addEventListener('click', hojeNaoGastei); // 3.1.7: a ofensiva fica escondida; a missão tem o botão
   // Máscara de dinheiro (JF, 13/11): os dois últimos números são centavos ("17835" vira 178,35), como nos apps de banco
   for (const id of ['#amount', '#hoje-limite', '#sim-valor', '#comp-valor', '#plan-valor', '#transf-valor', '#card-limite', '#card-usado', '#inv-aplicado', '#ed-valor', '#calc-valor']) {
     const el = $(id);

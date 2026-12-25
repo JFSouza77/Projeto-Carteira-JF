@@ -294,6 +294,14 @@
         </div>
       </details>
 
+      <!-- 3.1.7 (plano da repaginada: "missões e desafios semanais, combina com a ofensiva"): 3 missões de segunda a
+           domingo, tiradas do que a pessoa já anota (nada pra aceitar nem configurar) -->
+      <details class="card bloco missoes-card" id="missoes-card" data-bloco="missoes" open hidden>
+        <summary class="bloco-topo"><span aria-hidden="true">🏁</span><span class="bloco-tit">Missões da semana</span><span class="bloco-res" id="missoes-res"></span></summary>
+        <ul class="missoes" id="missoes-lista"></ul>
+        <button type="button" class="ghost small" id="missao-sem-gasto" hidden>Hoje não gastei nada</button>
+      </details>
+
       <!-- Notícias do dia (14/11, ideia da Anne): o servidor busca às 7h e às 17h; o app só lê -->
       <details class="card bloco noticias-card" id="noticias-card" data-bloco="noticias" hidden>
         <summary class="bloco-topo"><svg class="ico" aria-hidden="true"><use href="#i-livro"/></svg><span class="bloco-tit">Notícias do dia</span><span class="bloco-res" id="res-noticias"></span></summary>
