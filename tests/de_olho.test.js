@@ -79,3 +79,9 @@ test('plano do mês vira acompanhamento', () => {
   assert.equal(a.gastoCents, 55000);
   assert.match(fala('como tá meu plano?', d, mem).fala.texto, /Já foram R\$\s550,00/);
 });
+
+test('no computador o recado fica colado no C.A.O.S. (3.1.6.2)', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const css = await readFile(new URL('../css/styles.css', import.meta.url), 'utf8');
+  assert.match(css, /#tela-inicio main > #recado-card \{ order: 2; \}/);
+});

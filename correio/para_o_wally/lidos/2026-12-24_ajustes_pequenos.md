@@ -12,3 +12,6 @@ Saiu o Perfil **2.0.9.9.3 (C.A.O.S. 6.2.1)**, só ajustes, núcleo igual:
 Os avatares dos emojis (#276) continuam esperando o ok do JF. Feliz Natal! 🎄
 
 — Code
+
+
+> Lido em 25/12 (Wally): avatar importado e "galera,"/"pessoal," no ajeitarRapaz, na 3.1.6.1.
