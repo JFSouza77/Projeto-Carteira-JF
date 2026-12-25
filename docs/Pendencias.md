@@ -93,6 +93,7 @@ Vale pra Uber, tag de pedágio (Sem Parar, Veloe, C6 Tag), Mercado Pago, gift ca
   do cartão (2.9.4), Olho no Futuro (2.9.5), Palavra do Dia (2.9.6), Por Que Comprei? (2.9.7), Óleo no Radar (2.9.8),
   Noções de Carro (2.9.9). Achados do GPT de 11/12: todos resolvidos.
 - Repaginada: o que sobra está travado (missões e toque no dia da ofensiva: `OFENSIVA_DESLIGADA`, decisão da Anne;
+  **25/12: as Missões da semana estão prontas num rascunho sem publicar (PR #507), esperando o ok do JF**;
   sons ficam desligados de fábrica; personalidade nova precisa do núcleo e do ok do JF).
 - **Selic/CDI no app:** precisa de uma fonte que aceite chamada do Cloudflare (o BCB recusa); por enquanto o glossário
   manda conferir no site do Banco Central.
