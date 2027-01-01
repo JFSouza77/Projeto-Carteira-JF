@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 3.1.8.3 Alfa | 01/01/2027 | C.A.O.S. 4.2.6 (bateria de entradas): "vendi meu celular por 900" virava gasto; agora é entrada. "Comprei um celular" não sugere mais virar compromisso (o plano do celular continua sugerindo). |
 | 3.1.8.2 Alfa | 01/01/2027 | C.A.O.S. 4.2.5: potência ("2 elevado a 10", "5 ao quadrado"), raiz (quadrada e cúbica, exata ou aproximada) e fração ("3/4 de 1200") no Chat, sempre com o jeito de conferir. Antes, "raiz de 144" virava gasto de R$ 144. |
 | 3.1.8.1 Alfa | 01/01/2027 | Bateria de 20 frases de gasto no Chat: "3 camisetas de 30 cada" anotava R$ 30 e agora é R$ 90 (com "cada" é N × V). "2 pizzas de 45" continua R$ 45 (pode ser o total). |
 | 3.1.8 Alfa | 01/01/2027 | C.A.O.S. 4.2.4. Erro achado na janela: "comprei em 3x de 100" anotava R$ 3,00 e "10x de 150" R$ 10,00 (o `acharValor` pegava o número de parcelas). Agora "Nx de V" sem outro valor é N × V, e o "12x" solto não é valor. Carnê e crediário não perguntam "prende o limite?" (carne de açougue continua normal). A 3.1.7 (Missões) segue no rascunho. |

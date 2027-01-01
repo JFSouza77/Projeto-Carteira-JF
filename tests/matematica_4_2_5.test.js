@@ -20,3 +20,15 @@ test('gasto com número continua gasto', () => {
   assert.equal(fala('gastei 144 no mercado').intent, 'registrar_gasto');
   assert.equal(fala('quanto é 15 x 23?').intent, 'conta');
 });
+
+// 4.2.6 (bateria de entradas, 01/01): venda é entrada; celular comprado não é "conta de todo mês"
+test('"vendi meu celular por 900" é entrada de R$ 900', () => {
+  const x = fala('vendi meu celular por 900');
+  assert.equal(x.intent, 'registrar_entrada');
+  assert.match(x.texto, /R\$\s900,00/);
+});
+
+test('aparelho comprado não pede pra virar compromisso; o plano pede', () => {
+  assert.doesNotMatch(fala('comprei um celular de 900').texto, /conta de todo m[eê]s/);
+  assert.match(fala('paguei o plano do celular de 60').texto, /conta de todo m[eê]s/);
+});
