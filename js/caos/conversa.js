@@ -23,6 +23,7 @@ import { nomeImproprio, AVISO_NOME_IMPROPRIO } from './nome.js';
 import { comentarioDaRotina, textoRotinas } from './rotinas.js'; // 3.2.8
 import { ehRecusa, fatoDaRecusa } from './recusa.js'; // 3.3.0: compra recusada
 import { nomeDoBanco } from './saldo_foto.js';
+import { perguntasDoParcelado } from './parcelado.js'; // 4.2.2
 import { lerPedidoDeOlho, responderDeOlho } from './de_olho.js'; // 3.1.6: C.A.O.S. de olho (vigias, ficha, plano) // 3.1.5.3: o banco da notificação vira o nome do cartão novo
 import { lerNotificacao, notaDaLoja, categoriaDaMarca, lerPixCopiaECola, marcaDoTexto } from './notificacao.js'; // 2.8.7: notificação do banco; 3.0.8: código Pix
 import { lerAtalho, responderAtalho } from './atalhos.js'; // 2.8.7: atalhos do Chat (jeito C6 Assistant)
@@ -3863,8 +3864,10 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
           ] },
         };
       }
-      const recorrente = /\b(internet|luz|energia|agua|aluguel|condominio|netflix|spotify|streaming|academia|plano|celular|telefone|assinatura|mensalidade|escola|faculdade|seguro|gas)\b/.test(intencao.t)
+      const recorrente0 = /\b(internet|luz|energia|agua|aluguel|condominio|netflix|spotify|streaming|academia|plano|celular|telefone|assinatura|mensalidade|escola|faculdade|seguro|gas)\b/.test(intencao.t)
         || ['contas', 'moradia', 'streaming'].includes(cat?.id);
+      // 4.2.2: "comprei um celular em 12x" é compra parcelada, não a conta do celular de todo mês
+      const recorrente = recorrente0 && !(lerPagamento(intencao.t, dados.accounts).parcelas >= 2);
       const movel = /\b(armario|guarda roupa|sofa|colchao|estante|rack|movel|moveis|cortina|geladeira|(?<!divino )fogao|maquina de lavar|micro ondas|cama box)\b/.test(intencao.t); // 3.8.7: o restaurante Divino Fogão não é fogão // 2.3.4.9
       // 3.2.3/3.2.5: dica do cartão/clube da loja ou do app (fala com o Economista quando é ela que aparece)
       const dicaLojaChat = dicaDaCompra({ texto: intencao.t, accountId: lerPagamento(intencao.t, dados.accounts).accountId, expenses, accounts: dados.accounts || [], data: today, seed: intencao.valor });
@@ -3876,6 +3879,8 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
           recorrente && !movel && /\b(anual|anuidade|por ano|todo ano)\b/.test(intencao.t) ? 'Isso parece conta de todo ano: depois de confirmar, eu ofereço lembrar quando renovar.' : recorrente && !movel ? 'Isso parece conta de todo mês. Se for, cadastra em 📅 Mês → Compromissos que eu passo a lembrar do vencimento e já entra no planejamento.' : null,
           // 3.2.3 (JF, 07/12, no Atacadão): compra numa rede com cartão/clube próprio ganha a dica, uma vez por mês por rede
           dicaLojaChat,
+          // 4.2.2 (vídeo do parcelado, 22/11): parcelado que pesa ganha as 3 perguntas com os números do mês
+          (() => { const pg = lerPagamento(intencao.t, dados.accounts); return pg.parcelas >= 2 ? perguntasDoParcelado(dados, { valorCents: intencao.valor, parcelas: pg.parcelas }, today) : null; })(),
           // 2.7.7: o vale é saldo, não fatura
           vale ? `Pelo ${accountLabel(vale.conta)}: sai do saldo do vale, sem fatura.${catVale ? ` Deixei em ${catVale.name}${vale.tipo === 'refeicao' ? ' (vale-refeição)' : ' (vale-alimentação)'}; se foi outra coisa, troca no lápis depois.` : ''}` : null,
           // 3.2.8 (JF, 08/12): "entendi, então você tá fazendo feira, né?"
