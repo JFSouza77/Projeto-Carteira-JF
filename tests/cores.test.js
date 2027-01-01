@@ -56,3 +56,14 @@ test('cartões de mercado: grupo próprio, cartão de loja e o chat entende "no 
   assert.deepEqual(lerPagamento('comprei 300 no atacadão no cartão', acc), { forma: 'credito', accountId: 'a' });
   assert.deepEqual(lerPagamento('comprei 80 no atacadão no débito do nubank', acc), { forma: 'debito', accountId: 'n' });
 });
+
+// 3.1.6.5 (pendência de 25/11, item 4): cartão de loja com cor e sigla; "Marisa" sozinha é nome de gente
+test('cartões de loja novos têm cor e sigla', async () => {
+  const { temaBanco } = await import('../js/cores.js');
+  assert.equal(temaBanco('Cartão Shopee').sigla, 'S');
+  assert.equal(temaBanco('C&A').sigla, 'C&A');
+  assert.equal(temaBanco('Casas Bahia').sigla, 'CB');
+  assert.equal(temaBanco('Pernambucanas').sigla, 'P');
+  assert.equal(temaBanco('Cartão Marisa').sigla, 'M');
+  assert.equal(temaBanco('Marisa').fundo, 'var(--indigo)');
+});
