@@ -202,7 +202,7 @@ Vale pra Uber, tag de pedágio (Sem Parar, Veloe, C6 Tag), Mercado Pago, gift ca
     2. ~~"Quando vence a 1ª parcela?" e cada parcela como conta a pagar com lembrete~~ (feito na 2.3.6.12, JF: "você já
        começou"). Na 2.3.6.13: "eu parcelei" (acha nos lançamentos), juros e o crediário em Contas. Falta: parcela com
        valor diferente da 1ª (IOF), cheque pré-datado (vira conta na data) e a mesma pergunta na compra nova só parcelada
-       ("comprei em 3x de 100 no carnê" sem crediário cadastrado).
+       ("comprei em 3x de 100 no carnê" sem crediário cadastrado). **01/01 (3.1.8):** o valor saía errado (R$ 3,00) e foi corrigido; o carnê não pergunta mais do limite. Falta: IOF na parcela e cheque pré-datado.
     3. ✅ já feito na 2.3.6.13 (`textoJuros`, aviso acima de 3% ao mês): **Conferir juros:** com o total à vista e as parcelas ele mostra quanto de juros saiu (o `lerParcelamento` já faz a
        conta) e, se passar de uns 3% ao mês, avisa sem sermão.
     4. ✅ 3.1.6.5 (01/01): Shopee, C&A, Casas Bahia, Pernambucanas e Marisa com cor e sigla. **Cartão de loja** (Shopee, Magalu, Renner, C&A, Riachuelo, Casas Bahia): cadastrar como cartão já funciona pelo nome;

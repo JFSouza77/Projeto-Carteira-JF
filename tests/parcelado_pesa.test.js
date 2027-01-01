@@ -40,3 +40,21 @@ test('Lançar mostra as mesmas perguntas (3.1.6.7)', async () => {
   assert.match(js, /perguntasDoParcelado\(dados\(\)/);
   assert.match(html, /id="parcelas-perguntas"/);
 });
+
+// 4.2.4 (janela de sexta 01/01): "3x de 100" anotava R$ 3,00; o número de parcelas não é valor
+import { acharValor } from '../js/caos/conversa.js';
+test('Nx de V: o total é N × V; com outro valor no texto, vale ele', () => {
+  assert.equal(acharValor('comprei em 3x de 100 no carne'), 30000);
+  assert.equal(acharValor('comprei um sofa em 10x de 150'), 150000);
+  assert.equal(acharValor('gastei 1200 em 10x de 120'), 120000);
+  assert.equal(acharValor('em 12x um celular de 1500'), 150000);
+  assert.equal(acharValor('parcelei em 3 vezes de 50'), 15000);
+  assert.equal(acharValor('gastei 45 no mercado'), 4500);
+});
+
+test('carnê e crediário não perguntam do limite do cartão; carne de açougue pergunta', () => {
+  const fala = f => conversar(f, dados(), { today: '2026-12-10', memory: memoriaInicial(), now: now.getTime(), rng: () => 0.5 }).fala.texto;
+  assert.match(fala('comprei em 3x de 100 no carnê'), /R\$\s300,00/);
+  assert.doesNotMatch(fala('comprei em 3x de 100 no carnê'), /limite/);
+  assert.match(fala('comprei 2 kg de carne em 2x de 40 no nubank'), /limite/);
+});
