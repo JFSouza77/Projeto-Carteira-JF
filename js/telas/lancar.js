@@ -2,11 +2,12 @@
 // Mudou só de arquivo. Quem grava continua sendo a UI (via db.js).
 
 import { confirmar } from '../pergunta.js';
+import { perguntasDoParcelado } from '../caos/parcelado.js'; // 3.1.6.7
 import { dicaDaCompra, notaDoPrint, pagamentoDoPrint, assuntoDaDica, notaComProduto, parcelasDoPrint } from '../caos/economia.js'; // 3.2.4: dica de loja no Lançar; 3.2.5: print de app
 import { categoriaPeloNome, lerPagamento } from '../caos/conversa.js'; // 3.2.5: forma e banco lidos no print
 import { comentarioDaRotina } from '../caos/rotinas.js'; // 3.2.8: rotinas (a feira)
 import { printRecusado } from '../caos/recusa.js'; // 3.3.0: compra recusada
-import { $, catById, centsToInput, esc, state, renderizar } from '../estado.js';
+import { $, catById, centsToInput, dados, esc, state, renderizar } from '../estado.js';
 import { createAccount, partesDoPagamento, contaDoPapel, descricaoAutomatica, ritmoCredito, definirPapel, pedeSaldoDePartida, sugestaoDePapel, textoPapel, fontesDoEspaco, transferenciasNaDataDoGasto, FORMAS_PAGAMENTO, INCOME_SOURCES, accountBalance, accountLabel, comReforco, comValorOriginal, cotacaoDe, sugerirCategoria, moedaDaConta, MOEDAS_CONTA, createExpense, createIncome, createTransferencia, guardarACadaCompra, depoisDoSaldo, detectExpenseEvents, previaDoGasto, dividirIgual, editarLancamento, marcarEstorno, tirarEstorno, faturaDoCartao, formatBRL, gastosRepetidos, juntarNomes, parseAmount, toISODate, valorForaDoComum, valorProprio, parcelasQueFaltam } from '../engine.js';
 import * as conta from '../conta.js';
 import { corCategoria, corFonte, corForma } from '../cores.js';
@@ -255,6 +256,10 @@ export function previaParcelas() {
   const n = Number($('#parcelas-select').value) || 1;
   $('#limite-modo-field').hidden = n < 2;
   const v = parseAmount($('#amount').value);
+  // 3.1.6.7 (pendência do vídeo do parcelado, item 1, agora no Lançar): as mesmas 3 perguntas do Chat quando pesa
+  const perg = n >= 2 && v ? perguntasDoParcelado(dados(), { valorCents: v, parcelas: n }, toISODate()) : null;
+  $('#parcelas-perguntas').hidden = !perg;
+  $('#parcelas-perguntas').textContent = perg ? `🧮 ${perg.replace(/^Antes de confirmar/, 'Antes de salvar')}` : '';
   if (n < 2 || !v) { $('#parcelas-previa').textContent = ''; return; }
   const parcela = Math.floor(v / n);
   const total = document.querySelector('input[name="limite-modo"]:checked')?.value !== 'parcela';

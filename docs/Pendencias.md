@@ -184,7 +184,7 @@ Vale pra Uber, tag de pedágio (Sem Parar, Veloe, C6 Tag), Mercado Pago, gift ca
   - **Análise do Gemini do mesmo vídeo (22/11) e veredito do Wally:** o vídeo fala de 4 pontos: a ilusão da parcela pequena,
     o orçamento travado por várias parcelas, o desconto à vista embutido no "sem juros" e 3 perguntas antes de parcelar
     (preciso? cabe? sobra pra imprevisto?). Veredito: **entra em dezembro, nos dois lugares, aproveitando o que já existe**:
-    1. ✅ 3.1.6.4 (01/01, no Chat; o Lançar fica pra depois): **Na hora de lançar** um parcelado (Chat ou Lançar): só quando pesa (compra alta, ou parcelas do mês passando de uns
+    1. ✅ 3.1.6.4 (01/01, no Chat) e 3.1.6.7 (no Lançar): **Na hora de lançar** um parcelado (Chat ou Lançar): só quando pesa (compra alta, ou parcelas do mês passando de uns
        30% da renda), ele faz as 3 perguntas já com os números do mês, sem sermão. Base: o "vale a pena parcelar?" e o
        `faturasFuturas` (2.3.5.10).
     2. ✅ já coberto pelo Olho no Futuro (2.9.5, barra de % da renda em 📅 Mês): **Termômetro de parcelas** em Mês/Contas: quanto da renda dos próximos meses já está preso em parcela (já temos as

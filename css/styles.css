@@ -1798,3 +1798,6 @@ li.feito .passo-n { background: transparent; color: var(--ok); box-shadow: inset
 #cofre-list > li { border-top: 1px solid var(--line); padding: 10px 0; display: grid; gap: 4px; }
 #cofre-list > li:first-child { border-top: 0; }
 #cofre-nota { margin-top: 8px; }
+
+/* 3.1.6.7: as 3 perguntas do parcelado no Lançar, com a cor de aviso (não é erro) */
+.parcelas-perguntas { margin: 8px 0 0; padding: 8px 10px; border-left: 3px solid var(--warn); border-radius: 8px; background: color-mix(in srgb, var(--warn) 10%, transparent); font-size: .9rem; }
