@@ -997,6 +997,9 @@ export function acharValor(t) {
   // "Nx de V" sem outro valor no texto é N parcelas de V (o total é N × V); com outro valor ("1200 em 10x de 120"), vale ele.
   const px = t.match(/\b(\d{1,2}) ?(?:x|vezes|parcelas) de (?:r\$\s?)?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?![\d/])/);
   if (px) return acharValor(t.replace(px[0], ' ')) ?? Number(px[1]) * parseAmount(px[2]);
+  // 4.2.4: "3 camisetas de 30 cada" é R$ 90 (com "cada" não tem dúvida; "2 pizzas de 45" continua 45, pode ser o total)
+  const cada = t.match(/\b(\d{1,2}) [a-z\u00c0-\u00ff]+(?: [a-z\u00c0-\u00ff]+)? (?:de|por|a) (?:r\$\s?)?(\d+(?:[.,]\d{1,2})?) cada\b/);
+  if (cada) return Number(cada[1]) * parseAmount(cada[2]);
   t = t.replace(/\b\d{1,2} ?x\b/g, ' ').replace(/\bem \d{1,2} (vezes|parcelas)\b/g, ' ');
   // 2.3.5.9 (achado na pergunta do André): "2 mil", "1,5 mil", "3 mil e 500" viravam R$ 2,00 / R$ 1,50 / R$ 3,00
   const mil = t.match(/\b(\d{1,3}(?:[.,]\d{1,2})?) ?mil(?: e (\d{1,3}))?\b/);
@@ -1935,7 +1938,8 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
   const qtdItens = t.match(/\b\d{1,2} [a-z]{3,}s\b.*?\b(?:por|de|custou|custaram|deu|paguei) (?:r\$ ?)?(\d+(?:[.,]\d{1,2})?)\b/);
   // 2.3.5.2: quantidade ("100 kg de peixe por 800") não vira valor
   const r = { t, categoria: acharCategoria(t, categories), periodo: acharPeriodo(t), valor: acharValor(t.replace(/\bdia \d{1,2}(\/\d{1,2}(\/\d{2,4})?)?\b/g, ' ').replace(MOEDA_QTD, ' ').replace(/\b\d+([.,]\d+)? ?(kg|quilos?|gramas?|litros?|ml|unidades?|duzias?)\b/g, ' ')), fonte: acharFonte(t) };
-  if (qtdItens && !/\b(reais|r\$)\b/.test(t.slice(0, t.indexOf(qtdItens[0]) + 4))) r.valor = Math.round(Number(qtdItens[1].replace(',', '.')) * 100);
+  // 4.2.4: com "cada" ("3 camisetas de 30 cada") quem decide é o acharValor (3 × 30), não o "de 30" sozinho
+  if (qtdItens && !/\bcada\b/.test(t) && !/\b(reais|r\$)\b/.test(t.slice(0, t.indexOf(qtdItens[0]) + 4))) r.valor = Math.round(Number(qtdItens[1].replace(',', '.')) * 100);
   const pergunta = /\b(quanto|qual|quais|onde|como|tive|teve|tenho|vai|posso|consigo|algum|alguma)\b|\?/.test(t);
 
   if (!t) return { ...r, intent: 'nao_entendi' };

@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 3.1.8.1 Alfa | 01/01/2027 | Bateria de 20 frases de gasto no Chat: "3 camisetas de 30 cada" anotava R$ 30 e agora é R$ 90 (com "cada" é N × V). "2 pizzas de 45" continua R$ 45 (pode ser o total). |
 | 3.1.8 Alfa | 01/01/2027 | C.A.O.S. 4.2.4. Erro achado na janela: "comprei em 3x de 100" anotava R$ 3,00 e "10x de 150" R$ 10,00 (o `acharValor` pegava o número de parcelas). Agora "Nx de V" sem outro valor é N × V, e o "12x" solto não é valor. Carnê e crediário não perguntam "prende o limite?" (carne de açougue continua normal). A 3.1.7 (Missões) segue no rascunho. |
 | 3.1.6.7 Alfa | 01/01/2027 | As 3 perguntas do parcelado que pesa também no ➕ Lançar (embaixo da prévia das parcelas, com a cor de aviso). |
 | 3.1.6.6 Alfa | 01/01/2027 | C.A.O.S. 4.2.3: quando o mês não fecha ("cabe no mês?" e o cartão do 📅 Mês), ele diz pra pagar primeiro a proteção que falta (plano de saúde, odonto, seguro, funerário): atrasar pode cortar a cobertura. `ehProtecao` no motor, pelo nome do compromisso. |

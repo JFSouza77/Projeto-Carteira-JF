@@ -58,3 +58,12 @@ test('carnê e crediário não perguntam do limite do cartão; carne de açougue
   assert.doesNotMatch(fala('comprei em 3x de 100 no carnê'), /limite/);
   assert.match(fala('comprei 2 kg de carne em 2x de 40 no nubank'), /limite/);
 });
+
+test('"N coisas de V cada" é N × V', () => {
+  assert.equal(acharValor('comprei 3 camisetas de 30 cada'), 9000);
+  assert.equal(acharValor('2 ingressos por 80 cada'), 16000);
+  // sem "cada" pode ser o total: quem decide é a conversa (o entender), não o acharValor sozinho
+  const fala = conversar('comprei 2 pizzas de 45', dados(), { today: '2026-12-10', memory: memoriaInicial(), now: now.getTime(), rng: () => 0.5 }).fala.texto;
+  assert.match(fala, /R\$\s45,00/);
+  assert.match(conversar('comprei 3 camisetas de 30 cada', dados(), { today: '2026-12-10', memory: memoriaInicial(), now: now.getTime(), rng: () => 0.5 }).fala.texto, /R\$\s90,00/);
+});
