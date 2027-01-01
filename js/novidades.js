@@ -9,6 +9,7 @@ export const NOVIDADES = Object.freeze([
   {
     // 3.1.8 (janela de sexta 01/01/2027; a 3.1.7, Missões da semana, está guardada num rascunho esperando o JF)
     v: '3.1.8 Alfa',
+    ate: '3.1.8.1', // 3.1.8.1 (01/01): "3 camisetas de 30 cada" é R$ 90
     data: '01/01/2027',
     nome: 'Parcelas no Lugar',
     t: 'Compra parcelada pelo Chat sai com o valor certo, e carnê não pergunta mais do limite do cartão.',
@@ -17,6 +18,7 @@ export const NOVIDADES = Object.freeze([
     ],
     qol: [
       '🧾 Carnê sem limite: compra no carnê ou no crediário não pergunta do limite do cartão.',
+      '✖️ Preço de cada: "3 camisetas de 30 cada" anota R$ 90,00.',
     ],
   },
   {
