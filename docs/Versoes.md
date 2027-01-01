@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 3.1.6.7 Alfa | 01/01/2027 | As 3 perguntas do parcelado que pesa também no ➕ Lançar (embaixo da prévia das parcelas, com a cor de aviso). |
 | 3.1.6.6 Alfa | 01/01/2027 | C.A.O.S. 4.2.3: quando o mês não fecha ("cabe no mês?" e o cartão do 📅 Mês), ele diz pra pagar primeiro a proteção que falta (plano de saúde, odonto, seguro, funerário): atrasar pode cortar a cobertura. `ehProtecao` no motor, pelo nome do compromisso. |
 | 3.1.6.5 Alfa | 01/01/2027 | Cor e sigla de 5 cartões de loja (Shopee, C&A, Casas Bahia/banQi, Pernambucanas, Cartão Marisa) em `js/cores.js` (pendência de 25/11, item 4). |
 | 3.1.6.4 Alfa | 01/01/2027 | C.A.O.S. 4.2.2: no Chat, parcelado que pesa (R$ 1.000 pra cima, ou o mês que vem passando de 30% da renda média) ganha as 3 perguntas com os números (precisa? cabe? sobra pra imprevisto?), `js/caos/parcelado.js`. "Comprei um celular em 12x" deixou de ser "conta de todo mês". |

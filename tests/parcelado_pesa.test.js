@@ -32,3 +32,11 @@ test('no Chat: a geladeira em 10x pergunta; o celular em 12x não vira conta de 
   assert.match(fala('paguei a conta do celular de 80 no pix'), /conta de todo mês/);
   assert.doesNotMatch(fala('gastei 300 no mercado no nubank'), /3 perguntas/);
 });
+
+test('Lançar mostra as mesmas perguntas (3.1.6.7)', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const js = await readFile(new URL('../js/telas/lancar.js', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(js, /perguntasDoParcelado\(dados\(\)/);
+  assert.match(html, /id="parcelas-perguntas"/);
+});
