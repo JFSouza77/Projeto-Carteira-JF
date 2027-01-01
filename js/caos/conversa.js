@@ -2391,6 +2391,8 @@ function entenderSimples(t, { categories = [], anterior = null, accounts = [] } 
     if (/\b(vou receber|vou ganhar|vai cair|vai entrar|tenho (a|pra|para) receber|vao me pagar|vai me pagar|vou ser pago)\b/.test(t)) return { ...r, intent: 'registrar_entrada', prevista: true };
     // 2.9.9.8: "depositei um cheque de 100" é dinheiro entrando (quem paga com cheque é quem gasta)
     if (/\b(recebi|recebo|ganhei|ganho|entrou|caiu|recebemos|me pagaram)\b|\bdepositei (um |o |uns |os )?cheques?\b|\bcompensou o cheque\b/.test(t)) return { ...r, intent: 'registrar_entrada' };
+    // 4.2.6 (bateria de entradas, 01/01: "vendi meu celular por 900" virava gasto): venda é dinheiro entrando
+    if (/\b(vendi|vendemos|consegui vender)\b/.test(t) && !/\b(me vendeu|me venderam|comprei)\b/.test(t)) return { ...r, intent: 'registrar_entrada' };
     if (/\b(gastei|paguei|comprei|torrei|saiu|pedi|abasteci|gasto de|gastamos|passei|deixei|foram|foi|consertei|arrumei|troquei|mandei arrumar|mandei consertar|almocei|jantei|lanchei|estacionei|assinei|renovei|contratei|cobrou|cobraram)\b/.test(t)) return { ...r, intent: 'registrar_gasto' }; // 2.3.6.17: conserto também é gasto; 3.0.8 (JF, 17/12): "assinei o game pass ultimate 76,90" também; 3.0.9: "o mecânico cobrou 150 da vistoria"; 3.8.8 (JF, 15/12): "almocei 45 no Divino Fogão do Shopping Vitória" (frase longa) também
     // 2.3.0.1 (JF): "joguei 10 no bolão da mega", "fiz uma fezinha de 20 na quina" (aposta é gasto, em Lazer)
     if (LOTERIA.test(t) && /\b(joguei|apostei|jogamos|apostamos|fiz|fizemos|entrei)\b/.test(t)) return { ...r, intent: 'registrar_gasto' };
@@ -3911,7 +3913,9 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
       const recorrente0 = /\b(internet|luz|energia|agua|aluguel|condominio|netflix|spotify|streaming|academia|plano|celular|telefone|assinatura|mensalidade|escola|faculdade|seguro|gas)\b/.test(intencao.t)
         || ['contas', 'moradia', 'streaming'].includes(cat?.id);
       // 4.2.2: "comprei um celular em 12x" é compra parcelada, não a conta do celular de todo mês
-      const recorrente = recorrente0 && !(lerPagamento(intencao.t, dados.accounts).parcelas >= 2);
+      // 4.2.6: "comprei um celular/telefone" é o aparelho, não a conta (a conta é "plano", "conta" ou "recarga" do celular)
+      const aparelho = /\b(comprei|troquei|vendi) (um |uma |o |meu |minha )?(novo |nova )?(celular|telefone)\b/.test(intencao.t) && !/\b(plano|conta|fatura|mensalidade)\b/.test(intencao.t);
+      const recorrente = recorrente0 && !aparelho && !(lerPagamento(intencao.t, dados.accounts).parcelas >= 2);
       const movel = /\b(armario|guarda roupa|sofa|colchao|estante|rack|movel|moveis|cortina|geladeira|(?<!divino )fogao|maquina de lavar|micro ondas|cama box)\b/.test(intencao.t); // 3.8.7: o restaurante Divino Fogão não é fogão // 2.3.4.9
       // 3.2.3/3.2.5: dica do cartão/clube da loja ou do app (fala com o Economista quando é ela que aparece)
       const dicaLojaChat = dicaDaCompra({ texto: intencao.t, accountId: lerPagamento(intencao.t, dados.accounts).accountId, expenses, accounts: dados.accounts || [], data: today, seed: intencao.valor });
