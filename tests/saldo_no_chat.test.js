@@ -7,7 +7,7 @@ import { DEFAULT_CATEGORIES, createAccount } from '../js/engine.js';
 const nu = createAccount({ bank: 'nubank', balanceCents: 50000 });
 const inter = createAccount({ bank: 'inter', balanceCents: 20000 });
 const dados = { expenses: [], incomes: [], categories: DEFAULT_CATEGORIES, accounts: [nu, inter], budgets: {} };
-const fala = f => conversar(f, dados, '2026-12-08', memoriaInicial(), { mood: 'normal', rng: () => 0.5 }).fala;
+const fala = f => conversar(f, dados, { today: '2026-12-08', memory: memoriaInicial(), mood: 'normal', rng: () => 0.5 }).fala;
 
 test('"meu saldo no X é Y" propõe acertar o saldo daquela conta', () => {
   const f = fala('olha cara, meu saldo no banco inter é 1.234,56, anota pra mim por favor');

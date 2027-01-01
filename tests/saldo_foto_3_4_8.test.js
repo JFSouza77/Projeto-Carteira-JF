@@ -65,10 +65,10 @@ test('print: a poupança com apelido "Poupança" é achada', () => {
 test('"meu saldo na Poupança do Banestes" vai pra poupança, não pra corrente', () => {
   for (const po of [poA, poB]) {
     const dados = { expenses: [], incomes: [], categories: DEFAULT_CATEGORIES, accounts: [ccA, po], budgets: {} };
-    const f = conversar('Meu saldo na Poupança do Banestes: R$ 3.021,83', dados, '2026-12-08', memoriaInicial(), { mood: 'normal', rng: () => 0.5 }).fala;
+    const f = conversar('Meu saldo na Poupança do Banestes: R$ 3.021,83', dados, { today: '2026-12-08', memory: memoriaInicial(), mood: 'normal', rng: () => 0.5 }).fala;
     assert.equal(f.acao?.accountId, po.id);
     assert.equal(f.acao?.valorCents, 302183);
-    const g = conversar('meu saldo na conta corrente do banestes é 100', dados, '2026-12-08', memoriaInicial(), { mood: 'normal', rng: () => 0.5 }).fala;
+    const g = conversar('meu saldo na conta corrente do banestes é 100', dados, { today: '2026-12-08', memory: memoriaInicial(), mood: 'normal', rng: () => 0.5 }).fala;
     assert.equal(g.acao?.accountId, ccA.id);
   }
 });

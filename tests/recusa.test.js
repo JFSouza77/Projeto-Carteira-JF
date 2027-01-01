@@ -6,7 +6,7 @@ import { conversar, memoriaInicial, reagir } from '../js/caos/index.js';
 import { DEFAULT_CATEGORIES } from '../js/engine.js';
 
 const dados = { expenses: [], incomes: [], categories: DEFAULT_CATEGORIES, accounts: [], budgets: {} };
-const fala = (f, humor = 'normal') => conversar(f, dados, '2026-12-08', memoriaInicial(), { humor, mood: humor, rng: () => 0.5 }).fala;
+const fala = (f, humor = 'normal') => conversar(f, dados, { today: '2026-12-08', memory: memoriaInicial(), humor, mood: humor, rng: () => 0.5 }).fala;
 
 test('reconhece o jeito que os bancos escrevem a recusa', () => {
   for (const t of ['Compra recusada', 'Transação negada', 'Pagamento não autorizado', 'Saldo insuficiente', 'Compra não aprovada', 'Limite insuficiente', 'Payment declined']) assert.ok(ehRecusa(t), t);

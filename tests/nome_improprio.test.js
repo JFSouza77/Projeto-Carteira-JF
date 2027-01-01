@@ -33,13 +33,13 @@ test('apelido de amigo ("corno", "vagabundo") não é barrado: é tratamento que
 const dados = { expenses: [], incomes: [], accounts: [], categories: DEFAULT_CATEGORIES, budgets: {}, compromissos: [] };
 test('"me chama de <ofensivo>" não vira proposta e ele não repete o nome', () => {
   for (const frase of ['me chama de pika', 'pode me chamar de p1r0c4', 'me chama de idiota', 'Me chama de FDP', 'me chama de carro pika']) {
-    const r = conversar(frase, dados, '2026-12-07', memoriaInicial(), { humor: 'normal', rng: () => 0.5 });
+    const r = conversar(frase, dados, { today: '2026-12-07', memory: memoriaInicial(), humor: 'normal', rng: () => 0.5 });
     if (frase.includes('carro pika')) { assert.equal(r.fala.acao?.tipo, 'mudar_apelido', frase); continue; }
     assert.ok(!r.fala.acao, frase);
     assert.ok(r.fala.texto.includes(AVISO_NOME_IMPROPRIO), r.fala.texto);
     assert.ok(!/pika|piroca|p1r0c4/i.test(r.fala.texto), r.fala.texto);
   }
-  const ok = conversar('me chama de Gu', dados, '2026-12-07', memoriaInicial(), { humor: 'normal', rng: () => 0.5 });
+  const ok = conversar('me chama de Gu', dados, { today: '2026-12-07', memory: memoriaInicial(), humor: 'normal', rng: () => 0.5 });
   assert.equal(ok.fala.acao?.tipo, 'mudar_apelido');
 });
 

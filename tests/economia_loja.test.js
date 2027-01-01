@@ -7,7 +7,7 @@ import { DEFAULT_CATEGORIES, createAccount, createExpense } from '../js/engine.j
 
 const nu = createAccount({ bank: 'Nubank', balanceCents: 10000 });
 const base = { expenses: [], incomes: [], accounts: [nu], categories: DEFAULT_CATEGORIES, budgets: {}, compromissos: [] };
-const fala = (f, d = base) => conversar(f, d, '2026-12-07', memoriaInicial(), { humor: 'normal', rng: () => 0.5 }).fala.texto;
+const fala = (f, d = base) => conversar(f, d, { today: '2026-12-07', memory: memoriaInicial(), humor: 'normal', rng: () => 0.5 }).fala.texto;
 
 test('acha a rede no texto e monta a dica do cartão e do clube', () => {
   assert.equal(redeDoTexto('gastei 300 no Atacadão').nome, 'Atacadão');

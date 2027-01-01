@@ -510,13 +510,16 @@ export function prepararImportacao(lido, conta, { expenses = [], incomes = [], t
     const voltaFatura = !gasto && /ressarc|estorno|devolu/i.test(desc) && /fatura|cart[aã]o|d[eé]bito autom/i.test(desc);
     // 2.5.6 (extratos do JF): rendimento não é entre contas ("Rendimento de Resgate"), e Pix pro próprio dono da conta é
     const rende = !gasto && /rendimento|\bjr\b|juros/i.test(desc);
+    // 3.1.6.3 (pendência do Mercado Pago, 13/12: "Retirada com rendimento descontado"): tirar do Cofrinho Mercado Livre
+    // antes do prazo desconta o rendimento que já tinha entrado. Não é gasto (nada foi comprado): vem desmarcado.
+    const rendeDescontado = gasto && /rendimentos? (descontado|estornado|cancelado|perdido)|desconto (de|do) rendimento/i.test(desc);
     const praSiMesmo = mesmoDono(desc, lido.titular);
     const entreContas = !fatura && !rende && (MEU_ENTRE_CONTAS.test(desc) || praSiMesmo);
     const futuro = it.data > today;
     // 2.8.4.3 (JF, 08/12, PDF do Mercado Pago: "Reserva por gasto Cofrinho": "ele pode jogar isso pro cofrinho… você não
     // tinha cofrinho desse banco? Ele já cria, pra te facilitar a vida"): dinheiro indo pro cofrinho (ou voltando dele)
     // vira transferência entre a conta e o cofrinho do mesmo banco; o rendimento do cofrinho entra no cofrinho.
-    const cofrinho = !ehCartao && !fatura && !futuro && COFRINHO.test(desc)
+    const cofrinho = !ehCartao && !fatura && !futuro && !rendeDescontado && COFRINHO.test(desc)
       ? (rende ? 'rende' : gasto ? 'ida' : /resgat|retir|volt|saque|devol/i.test(desc) || !gasto ? 'volta' : null) : null;
     const jaTransf = cofrinho && cofrinho !== 'rende' && transferencias.some(t => t.importId && t.importId === (it.idBanco || `${it.data}|${it.valorCents}|${desc.toLowerCase()}`));
     let categoryId = null, sourceId = null;
@@ -537,7 +540,7 @@ export function prepararImportacao(lido, conta, { expenses = [], incomes = [], t
     if (gasto && !categoryId) categoryId = 'outros';
     // 2.8.4.2: o que parece já anotado vem desmarcado com o porquê (dia e valor de cada lado); marcar = anotar de novo
     const difData = igual && !igual.mesmaOperacao && igual.date !== it.data, difValor = igual && !igual.mesmaOperacao && igual.amountCents !== valor;
-    const motivo = jaTransf ? 'já anotado' : cofrinho && cofrinho !== 'rende' ? '' : igual ? (difData || difValor ? `parece o que você já anotou: ${formatBRL(igual.amountCents)} em ${diaMes(igual.date)}${igual.accountId ? '' : ', sem conta'}. Marque só se for outro` : 'já anotado') : fatura ? 'pagamento da fatura' : voltaFatura ? 'volta do pagamento da fatura' : entreContas ? 'entre contas suas' : futuro ? 'data futura' : ehCartao && !gasto ? 'estorno ou crédito' : '';
+    const motivo = jaTransf ? 'já anotado' : cofrinho && cofrinho !== 'rende' ? '' : igual ? (difData || difValor ? `parece o que você já anotou: ${formatBRL(igual.amountCents)} em ${diaMes(igual.date)}${igual.accountId ? '' : ', sem conta'}. Marque só se for outro` : 'já anotado') : rendeDescontado ? 'rendimento descontado do cofrinho, não é gasto' : fatura ? 'pagamento da fatura' : voltaFatura ? 'volta do pagamento da fatura' : entreContas ? 'entre contas suas' : futuro ? 'data futura' : ehCartao && !gasto ? 'estorno ou crédito' : '';
     const proCartao = gasto && it.cartao === 'credito' && cartao;
     return { n, tipo: gasto ? 'gasto' : 'entrada', data: it.data, valorCents: valor, descricao: desc, categoryId, sourceId,
       contaId: proCartao ? cartao.id : conta?.id, ...(proCartao ? { destino: 'vai pro cartão' } : it.cartao === 'misto' && gasto ? { destino: 'saldo + cartão: confira' } : {}),
