@@ -2661,7 +2661,10 @@ function textoSobra(a, dados = null, today = null) {
   const base = a.baseTipo === 'entradas' ? `das entradas (${formatBRL(a.baseCents)})` : `do orçamento (${formatBRL(a.baseCents)})`;
   const partes = `já saiu ${formatBRL(a.gastosCents)}, faltam ${formatBRL(a.compPendentesCents)} de compromissos e ${formatBRL(a.planosPendentesCents)} de planos`;
   if (a.sobraCents >= 0) return `Cabe no mês: ${partes}, e ainda sobram ${formatBRL(a.sobraCents)} ${base}.`;
-  return `Não cabe tudo: ${partes}, e faltariam ${formatBRL(-a.sobraCents)} ${base}.${a.adiar.length ? ` Dá pra adiar ${a.adiar.map(p => `${p.nome} (${formatBRL(p.valorCents)})`).join(', ')}.` : ''}${dados ? olharOTodo(dados, -a.sobraCents, today) : ''}`;
+  // 4.2.3 (pendência de 25/11, item 5): no aperto, proteção vem primeiro (atrasar pode cortar a cobertura)
+  const prot = (a.protecao || []).map(c => c.nome);
+  const primeiro = prot.length ? ` Se apertar, paga primeiro ${prot.length > 1 ? `${prot.slice(0, -1).join(', ')} e ${prot.at(-1)}` : prot[0]}: atrasar pode cortar a cobertura.` : '';
+  return `Não cabe tudo: ${partes}, e faltariam ${formatBRL(-a.sobraCents)} ${base}.${a.adiar.length ? ` Dá pra adiar ${a.adiar.map(p => `${p.nome} (${formatBRL(p.valorCents)})`).join(', ')}.` : ''}${primeiro}${dados ? olharOTodo(dados, -a.sobraCents, today) : ''}`;
 }
 
 // ---------- Como pagou (P8, vistoria do JF 12/11) ----------

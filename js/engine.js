@@ -2066,6 +2066,10 @@ export function createPlano({ nome, valorCents, categoryId = 'outros', month }, 
  * Análise do mês planejado: entradas, o que já saiu, compromissos e planos que faltam, e a sobra prevista.
  * Se faltar dinheiro, sugere o que adiar (os maiores planos ainda não feitos, até cobrir a diferença).
  */
+// 3.1.6.6 (pendência de 25/11, item 5: "proteção é o que não pode atrasar, a cobertura cai"): plano de saúde, odonto,
+// seguro e plano funerário. Pelo nome do compromisso (não pela categoria: consulta avulsa também é Saúde).
+const PROTECAO = /plano (de )?sa[uú]de|plano odonto|odontoprev|\bseguro|funer[aá]ri|assist[eê]ncia funeral|\bunimed\b|hapvida|notre ?dame|intermedica|\bamil\b|bradesco sa[uú]de|sul ?am[eé]rica|prevent senior|golden cross|porto sa[uú]de|\bcassi\b|\bgeap\b/i;
+export const ehProtecao = c => PROTECAO.test(String(c?.nome || ''));
 export function analisarPlanejamento({ expenses, incomes = [], categories, compromissos = [], planos = [] }, today = toISODate()) {
   const month = monthKey(today);
   const entradas = incomeIn(incomes, month);
@@ -2093,7 +2097,7 @@ export function analisarPlanejamento({ expenses, incomes = [], categories, compr
   return {
     month, entradasCents: entradas, gastosCents: gastos, baseCents: base, baseTipo,
     compromissos: sit, compPendentesCents, planos: planosMes, planosPendentesCents, comprometidoCents: comprometido,
-    sobraCents, adiar,
+    sobraCents, adiar, protecao: compPendentes.filter(ehProtecao),
   };
 }
 

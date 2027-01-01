@@ -207,7 +207,7 @@ Vale pra Uber, tag de pedágio (Sem Parar, Veloe, C6 Tag), Mercado Pago, gift ca
        conta) e, se passar de uns 3% ao mês, avisa sem sermão.
     4. ✅ 3.1.6.5 (01/01): Shopee, C&A, Casas Bahia, Pernambucanas e Marisa com cor e sigla. **Cartão de loja** (Shopee, Magalu, Renner, C&A, Riachuelo, Casas Bahia): cadastrar como cartão já funciona pelo nome;
        ver se entram cor e sigla em `js/cores.js`.
-    5. **Proteção** (plano de saúde, seguro, funerário): sugerir cadastrar como conta fixa quando aparecer pela 1ª vez, e no
+    5. ✅ (a sugestão de conta fixa já vinha desde a 2.3.6.11; o "não pode atrasar" no planejamento entrou na 3.1.6.6, 01/01) **Proteção** (plano de saúde, seguro, funerário): sugerir cadastrar como conta fixa quando aparecer pela 1ª vez, e no
        planejamento lembrar que é o que "não pode atrasar" (cobertura cai).
 
 ## Janela de sexta, 20/11
