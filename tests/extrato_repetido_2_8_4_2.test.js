@@ -74,3 +74,15 @@ test('descrição diz pra quem foi ou de quem veio', () => {
   assert.equal(notaDoExtrato('Pagamento Supermercado Exemplo'), 'Supermercado Exemplo');
   assert.equal(notaDoExtrato('Débito automático Fatura do cartão'), 'Débito automático Fatura do cartão');
 });
+
+// 3.1.6.3 (pendência do Mercado Pago): a retirada antes do prazo desconta o rendimento; isso não é gasto
+test('Rendimento descontado do cofrinho vem desmarcado e não vira ida pro cofrinho', () => {
+  const l = prepararImportacao({ itens: [
+    { data: '2026-12-20', valorCents: 10000, descricao: 'Retirada Cofrinho Mercado Livre', idBanco: 'a' },
+    { data: '2026-12-20', valorCents: -12, descricao: 'Rendimento descontado', idBanco: 'b' },
+    { data: '2026-12-20', valorCents: -12, descricao: 'Rendimento descontado Cofrinho Mercado Livre', idBanco: 'c' },
+  ] }, conta, { categories: DEFAULT_CATEGORIES, today: '2026-12-21' });
+  assert.deepEqual(l.map(x => [x.cofrinho || null, x.marcado]), [['volta', true], [null, false], [null, false]]);
+  assert.match(l[1].motivo, /rendimento descontado/);
+  assert.equal(resumoImportacao(l).gastos, 0);
+});

@@ -86,7 +86,7 @@ test('no chat: "gastei 151 na feira" comenta a rotina e "o que você aprendeu de
   const { conversar, memoriaInicial } = await import('../js/caos/index.js');
   const { DEFAULT_CATEGORIES } = await import('../js/engine.js');
   const dados = { expenses: base(), incomes: [], categories: DEFAULT_CATEGORIES, accounts: [], budgets: {} };
-  const fala = f => conversar(f, dados, '2026-12-11', memoriaInicial(), { humor: 'normal', rng: () => 0.5 }).fala.texto;
+  const fala = f => conversar(f, dados, { today: '2026-12-11', memory: memoriaInicial(), humor: 'normal', rng: () => 0.5 }).fala.texto;
   assert.match(fala('gastei 151 na feira'), /Entendi, é a feira, né\?/);
   assert.match(fala('o que você aprendeu de mim?'), /Feira: a cada 15 dias, na sexta/);
 });

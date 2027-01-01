@@ -74,7 +74,7 @@ Vale pra Uber, tag de pedágio (Sem Parar, Veloe, C6 Tag), Mercado Pago, gift ca
   1. ✅ 3.0.4: Repetição **semanal e quinzenal** (antes só mensal): a reserva por frequência do MP é diária/semanal/quinzenal/mensal.
   2. ✅ 3.0.9.1: **Reserva por gasto**: a pessoa diz "guardo R$ 5 a cada gasto" e o C.A.O.S. mostra quanto isso deu no mês e propõe a
      transferência pro cofrinho (proposta, nunca automático).
-  3. **Retirada com rendimento descontado** (Cofrinho Mercado Livre): no print, "Rendimento descontado" não é gasto.
+  3. ✅ 3.1.6.3 (01/01): **Retirada com rendimento descontado** (Cofrinho Mercado Livre): no print, "Rendimento descontado" não é gasto.
   4. ✅ 3.0.7: (C6 e Inter, 12/12) **Dinheiro em garantia**: marcar numa conta ou cofrinho "está preso como garantia do cartão"
      (C6 Limite Garantido, Inter Poupança Mais Limite, PicPay Cofrinho do Cartão); o C.A.O.S. não conta como reserva livre.
   5. ✅ (2.8.5 + 3.0.7) (C6 e Inter) **Prazo de resgate do investimento** (D+0, D+1, D+30) na ficha do investimento, pra dizer o que dá
