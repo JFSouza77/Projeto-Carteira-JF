@@ -63,6 +63,9 @@ conferir antes de publicar. Erro que se repetir entra aqui (com a data). O Code 
       quadros por segundo, nunca abaixo de 30) na abertura, no Início e no Chat.
 - [ ] **Arquivo novo de teste: conferir antes se o nome já existe** (`ls tests | grep nome`). Em 14/12 o `tests/uso_ia.test.js`
       foi sobrescrito sem querer; o total de testes caiu de 796 pra 794 e foi isso que denunciou. Conferir o `# tests N` antes e depois.
+- [ ] **Teste com data fixa** (01/01/2027, a virada do ano deixou a `main` vermelha): o `conversar` recebe
+      `(texto, dados, { today, memory, … })`, nunca a data como 3º argumento; `createAccount`/`createExpense` em teste
+      levam `{ now }`. Conferir com `DATA_FALSA=2027-06-10T12:00:00-03:00 node --import ./ferramentas/data_falsa.mjs --test tests/*.test.js`.
 - [ ] Só dizer "passou" depois de **ver a última linha do teste** (`# pass N` / `# fail 0`), nunca pelo começo da saída.
 
 ## 5. Git, segurança e dados
