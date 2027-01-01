@@ -1,0 +1,34 @@
+// 4.2.2 (vídeo do parcelado, 22/11): as 3 perguntas só quando o parcelado pesa. Dados inventados.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { perguntasDoParcelado } from '../js/caos/parcelado.js';
+import { conversar, memoriaInicial } from '../js/caos/index.js';
+import { DEFAULT_CATEGORIES, createAccount, createIncome } from '../js/engine.js';
+
+const now = new Date(2026, 11, 10, 14);
+const nu = { ...createAccount({ bank: 'Nubank', balanceCents: 0 }, { now }), tipo: 'cartao', limiteCents: 800000, fechamentoDia: 3, vencimentoDia: 10 };
+const cof = createAccount({ bank: 'Nubank', balanceCents: 150000, subtipo: 'cofrinho' }, { now });
+const renda = v => ['2026-09-05', '2026-10-05', '2026-11-05'].map(d => createIncome({ amountCents: v, sourceId: 'salario', date: d }, { now }));
+const dados = (v = 300000) => ({ expenses: [], incomes: renda(v), accounts: [nu, cof], categories: DEFAULT_CATEGORIES, budgets: {}, compromissos: [] });
+
+test('compra alta em parcelas: 3 perguntas com os números', () => {
+  const t = perguntasDoParcelado(dados(), { valorCents: 240000, parcelas: 10 }, '2026-12-10');
+  assert.match(t, /precisa agora/);
+  assert.match(t, /10x de R\$\s240,00/);
+  assert.match(t, /8% da sua renda média/);
+  assert.match(t, /R\$\s1\.500,00 que sai rápido/);
+});
+
+test('compra pequena só pesa quando passa de 30% da renda', () => {
+  assert.equal(perguntasDoParcelado(dados(), { valorCents: 30000, parcelas: 3 }, '2026-12-10'), null);
+  assert.match(perguntasDoParcelado(dados(30000), { valorCents: 90000, parcelas: 2 }, '2026-12-10'), /150% da sua renda média/);
+  assert.equal(perguntasDoParcelado(dados(), { valorCents: 240000, parcelas: 1 }, '2026-12-10'), null, 'à vista não pergunta');
+});
+
+test('no Chat: a geladeira em 10x pergunta; o celular em 12x não vira conta de todo mês', () => {
+  const fala = f => conversar(f, dados(), { today: '2026-12-10', memory: memoriaInicial(), now: now.getTime(), rng: () => 0.5 }).fala.texto;
+  assert.match(fala('comprei uma geladeira de 2400 em 10x no nubank'), /3 perguntas rápidas/);
+  assert.doesNotMatch(fala('comprei um celular de 1500 em 12x no nubank'), /conta de todo mês/);
+  assert.match(fala('paguei a conta do celular de 80 no pix'), /conta de todo mês/);
+  assert.doesNotMatch(fala('gastei 300 no mercado no nubank'), /3 perguntas/);
+});
