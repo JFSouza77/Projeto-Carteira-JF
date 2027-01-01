@@ -7,6 +7,19 @@
 
 export const NOVIDADES = Object.freeze([
   {
+    // 3.1.8 (janela de sexta 01/01/2027; a 3.1.7, Missões da semana, está guardada num rascunho esperando o JF)
+    v: '3.1.8 Alfa',
+    data: '01/01/2027',
+    nome: 'Parcelas no Lugar',
+    t: 'Compra parcelada pelo Chat sai com o valor certo, e carnê não pergunta mais do limite do cartão.',
+    itens: [
+      '🔢 Parcelas certas: no 💬 Chat, "comprei em 3x de 100" anota R$ 300,00 (antes anotava R$ 3,00).',
+    ],
+    qol: [
+      '🧾 Carnê sem limite: compra no carnê ou no crediário não pergunta do limite do cartão.',
+    ],
+  },
+  {
     // 3.1.6 (JF, 19/12: autonomia do C.A.O.S., "C.A.O.S. de olho"; feito na rodada de quinta 24/12)
     v: '3.1.6 Alfa',
     ate: '3.1.6.7', // 3.1.6.7 (01/01): as 3 perguntas também no Lançar; 3.1.6.6 (01/01): no aperto, proteção primeiro; 3.1.6.5 (01/01): cor e sigla de 5 cartões de loja; 3.1.6.4 (01/01): 3 perguntas no parcelado que pesa; 3.1.6.3 (01/01): rendimento descontado do cofrinho não vira gasto no extrato; 3.1.6.2 (25/12): recado colado no C.A.O.S. no computador; 3.1.6.1 (25/12): gorro de Natal sem a ponta do chifre aparecendo (do Perfil)

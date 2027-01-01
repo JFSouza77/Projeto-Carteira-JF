@@ -981,6 +981,8 @@ function pagamentoDeCompromisso(intencao, dados, expenses, today) {
 /** 2.3.6.13: o valor citado (pra resposta de "à vista era 250"). */
 export const valorDoTexto = t => acharValor(norm(t));
 
+// 4.2.4: carnê e crediário não usam limite de cartão: não pergunta "prende o limite todo?" ("carne" sozinho é de açougue)
+const CARNE_TXT = /\b(no|pelo|num) carne\b|\bcarne digital\b|\bcrediario\b/;
 export function acharValor(t) {
   // 2.3.5.5 (Dona Débora, 18/11: "03/11 farmácia 45" virava R$ 3,00): data dd/mm não é valor
   t = String(t).replace(HORAS, ' ').replace(BANCO_COM_NUMERO, ' ').replace(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, ' ')
@@ -991,6 +993,11 @@ export function acharValor(t) {
     .replace(/\b\d{1,4} ?(gb|tb|mb|mp|mah|hz|polegadas|pol)\b/g, ' ')
     .replace(/\b(iphone|galaxy|redmi|redmi note|note|poco|moto [ge]|pixel|xiaomi|playstation|ps|xbox series|apple watch|watch|series) ?\d{1,3}( ?(pro|max|plus|ultra|mini|fe|lite|se|s|e))*\b/g, ' ')
     .replace(/\b[sa]\d{2}( ?(ultra|plus|fe))?\b/g, ' ');
+  // 4.2.4 (janela de sexta 01/01: "comprei em 3x de 100 no carnê" anotava R$ 3,00): o número de parcelas não é valor.
+  // "Nx de V" sem outro valor no texto é N parcelas de V (o total é N × V); com outro valor ("1200 em 10x de 120"), vale ele.
+  const px = t.match(/\b(\d{1,2}) ?(?:x|vezes|parcelas) de (?:r\$\s?)?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?![\d/])/);
+  if (px) return acharValor(t.replace(px[0], ' ')) ?? Number(px[1]) * parseAmount(px[2]);
+  t = t.replace(/\b\d{1,2} ?x\b/g, ' ').replace(/\bem \d{1,2} (vezes|parcelas)\b/g, ' ');
   // 2.3.5.9 (achado na pergunta do André): "2 mil", "1,5 mil", "3 mil e 500" viravam R$ 2,00 / R$ 1,50 / R$ 3,00
   const mil = t.match(/\b(\d{1,3}(?:[.,]\d{1,2})?) ?mil(?: e (\d{1,3}))?\b/);
   if (mil) return Math.round((Number(mil[1].replace(',', '.')) * 1000 + Number(mil[2] || 0)) * 100);
@@ -3920,7 +3927,7 @@ function responderBase(intencao, dados, { today = toISODate(), emocao = 'calmo',
         acao: { tipo: 'registrar_gasto', ...(TROCA_OLEO.test(intencao.t) ? (lerKm(intencao.t) ? { carroOleo: { km: lerKm(intencao.t) } } : { pedirKmOleo: true }) : {}), amountCents: intencao.valor, categoryId: (planoFeito?.categoryId && !intencao.categoria ? planoFeito.categoryId : cat?.id) ?? 'outros', date: dataDoTexto(intencao.t, today), ...(planoFeito?.fonte === 'plano' ? { planoId: planoFeito.id } : {}),
           // 3.0.9.2: passagem que sai do cartão de transporte leva o nome da viagem ("Metrô"), não o do cartão ("Jae")
           note: intencao.vaquinha ? 'Vaquinha (minha parte)' : cat?.id === 'transporte' && nomeDaViagem(intencao.t) && (!desc || norm(desc) === norm(nomeDaViagem(intencao.t)) || dados.accounts?.some(a => ehCartaoTransporte(a) && nomesDaConta(a).includes(norm(desc)))) ? nomeDaViagem(intencao.t) : LOTERIA.test(intencao.t) && cat?.id === 'lazer' ? nomeDaFezinha(intencao.t) : desc ? nomeDaLoja(desc) : TROCA_OLEO.test(intencao.t) ? 'Troca de óleo' : COMPLETA_OLEO.test(intencao.t) ? 'Completar o óleo' : marcaDoTexto(intencao.t) || (cat?.id === 'transporte' ? nomeDaViagem(intencao.t) : '') || '', // 3.0.9: sem descrição, a marca citada ("Amazon Prime")
-          ...(/\b(anual|anuidade|por ano|todo ano|plano anual)\b/.test(intencao.t) ? { anual: true } : {}), ...lerPagamento(intencao.t, dados.accounts), ...passagemDoCartao(intencao.t, cat?.id, dados.accounts) }, // 3.0.9 (JF, 17/12): assinatura anual; passagem sai do cartão de ônibus
+          ...(/\b(anual|anuidade|por ano|todo ano|plano anual)\b/.test(intencao.t) ? { anual: true } : {}), ...lerPagamento(intencao.t, dados.accounts), ...(CARNE_TXT.test(intencao.t) ? { limiteModo: 'total' } : {}), ...passagemDoCartao(intencao.t, cat?.id, dados.accounts) }, // 3.0.9 (JF, 17/12): assinatura anual; passagem sai do cartão de ônibus
         aprendeu: !!aprendida,
         pagamento: true,
       };
