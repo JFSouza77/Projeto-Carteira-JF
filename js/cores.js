@@ -25,6 +25,13 @@ const BANCOS = Object.freeze([
   B(/cart[aã]o amazon|^amazon/i, 'a', '#232F3E', '#FF9900', '#FF9900', '#FFC266'),
   B(/cart[aã]o magalu|magalu|magazine luiza/i, 'M', '#0086FF', '#FFFFFF', '#2E9BFF', '#8CC8FF'),
   B(/cart[aã]o carrefour/i, 'C', '#004E9F', '#FFFFFF', '#2B74C7', '#E1000F'),
+  // 3.1.6.5 (pendência de 25/11, item 4: cartão de loja com cor e sigla): Shopee, C&A, Casas Bahia, Pernambucanas, Marisa
+  // (Marisa só como cartão: é nome de gente também, e conta "pra Marisa" não é da loja)
+  B(/shopee/i, 'S', '#EE4D2D', '#FFFFFF', '#F26B50', '#FFB199'),
+  B(/\bc ?& ?a\b|\bc e a\b/i, 'C&A', '#1A4C9C', '#FFFFFF', '#3D6CC0', '#9DB8E8'),
+  B(/casas bahia|\bbanqi\b/i, 'CB', '#0033A0', '#FFFFFF', '#2B57C2', '#FFD100'),
+  B(/pernambucanas/i, 'P', '#E30613', '#FFFFFF', '#EC3A44', '#FF9AA0'),
+  B(/cart[aã]o marisa/i, 'M', '#E4007C', '#FFFFFF', '#EC3396', '#FF99CC'),
   // 2.7.2 (JF, 07/12, no Atacadão): cartões de mercado, com a cor de cada rede
   B(/atacad[aã]o/i, 'A', '#D71920', '#FFFFFF', '#E8333A', '#FFC20E'),
   B(/sam.?s club/i, 'S', '#0067A0', '#FFFFFF', '#2E86C1', '#8CC8FF'),

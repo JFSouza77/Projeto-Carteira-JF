@@ -6,6 +6,7 @@ A versão do C.A.O.S. sobe à parte, sempre que ele é mexido (`CAOS_VERSAO`).
 
 | Versão | Data | Nome |
 | --- | --- | --- |
+| 3.1.6.5 Alfa | 01/01/2027 | Cor e sigla de 5 cartões de loja (Shopee, C&A, Casas Bahia/banQi, Pernambucanas, Cartão Marisa) em `js/cores.js` (pendência de 25/11, item 4). |
 | 3.1.6.4 Alfa | 01/01/2027 | C.A.O.S. 4.2.2: no Chat, parcelado que pesa (R$ 1.000 pra cima, ou o mês que vem passando de 30% da renda média) ganha as 3 perguntas com os números (precisa? cabe? sobra pra imprevisto?), `js/caos/parcelado.js`. "Comprei um celular em 12x" deixou de ser "conta de todo mês". |
 | 3.1.6.3 Alfa | 01/01/2027 | Extrato: "Rendimento descontado" (retirada do Cofrinho Mercado Livre antes do prazo) vem desmarcado e não vira gasto nem ida pro cofrinho (pendência do Mercado Pago, item 3). Testes: 6 arquivos passavam a data pro `conversar` na posição errada e usavam o dia de verdade; com a virada do ano, um quebrou. |
 | 3.1.6.2 Alfa | 25/12/2026 | No computador (≥ 1024 px) o cartão "Recado do dia" caía no fim do Início (a ordem das peças da tela larga não conhecia ele): agora fica logo abaixo do C.A.O.S. |
