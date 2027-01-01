@@ -7,8 +7,10 @@ import { agendadosDaLeitura, perguntaDoAgendado } from '../js/caos/agendados.js'
 import { DEFAULT_CATEGORIES, createAccount, createTransferencia, accountBalance, efetivarAgendadas } from '../js/engine.js';
 import { limparAgendados } from '../servidor/worker.js';
 
-const mp = createAccount({ bank: 'Mercado Pago', balanceCents: 10130 });
-const ban = createAccount({ bank: 'Banestes', balanceCents: 290812 });
+// 01/01/2027: o saldo das contas de teste é de 08/12/2026 (sem o `now`, valia o dia de verdade e a transferência de
+// 05/01/2027 ficava "antes do saldo" a partir de 06/01)
+const mp = createAccount({ bank: 'Mercado Pago', balanceCents: 10130 }, { now: new Date(2026, 11, 8) });
+const ban = createAccount({ bank: 'Banestes', balanceCents: 290812 }, { now: new Date(2026, 11, 8) });
 const dados = { expenses: [], incomes: [], categories: DEFAULT_CATEGORIES, accounts: [mp, ban], budgets: {} };
 const leitura = { agendados: [{ descricao: 'Fulano de Tal', valor_centavos: 100000, data: '2027-01-05', sentido: 'saida' }, { descricao: 'velho', valor_centavos: 500, data: '2026-11-01', sentido: 'saida' }] };
 
