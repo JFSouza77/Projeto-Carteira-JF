@@ -9,11 +9,12 @@ export const NOVIDADES = Object.freeze([
   {
     // 3.1.8 (janela de sexta 01/01/2027; a 3.1.7, Missões da semana, está guardada num rascunho esperando o JF)
     v: '3.1.8 Alfa',
-    ate: '3.1.8.1', // 3.1.8.1 (01/01): "3 camisetas de 30 cada" é R$ 90
+    ate: '3.1.8.2', // 3.1.8.2 (01/01): potência, raiz e fração; 3.1.8.1 (01/01): "3 camisetas de 30 cada" é R$ 90
     data: '01/01/2027',
     nome: 'Parcelas no Lugar',
     t: 'Compra parcelada pelo Chat sai com o valor certo, e carnê não pergunta mais do limite do cartão.',
     itens: [
+      '➗ Mais contas: no 💬 Chat, "raiz de 144", "2 elevado a 10" e "3/4 de 1200", com o jeito de conferir.',
       '🔢 Parcelas certas: no 💬 Chat, "comprei em 3x de 100" anota R$ 300,00 (antes anotava R$ 3,00).',
     ],
     qol: [

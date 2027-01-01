@@ -290,7 +290,7 @@ aparecem na próxima atualização do mercado (dia útil, depois das 10h05). Dep
    `npx.cmd wrangler secret put VAPID_PRIVATE_JWK`; trocar o `VAPID_CONTATO` (hoje é um endereço de exemplo).
 4. **Corrigir os lançamentos errados antigos** (JF): R$ 12.450 em Lazer e a entrada de R$ 146.486, em Lançar → Últimos
    lançamentos.
-5. **Matemática do C.A.O.S.:** frações, potência, raiz, log e fatoração (a básica e a porcentagem já existem).
+5. **Matemática do C.A.O.S.:** ✅ frações, potência e raiz (3.1.8.2, 01/01). Falta: log e fatoração (a básica e a porcentagem já existem).
 6. **Esperando o Code:** o número da "segura" do estabilizador e o núcleo 1.4.1 ("ganhei corpo, primeiro na Carteira").
 7. **Rodada grande que continua aberta:** contas em outras moedas, cripto, Imposto de Renda, Dica do Dia e a
    organização do código em 6 etapas.
