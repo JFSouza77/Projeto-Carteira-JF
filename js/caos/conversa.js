@@ -1887,6 +1887,17 @@ const RENDIMENTOS_ANOTADOS = 'Com condições (campanha, depósito mínimo ou as
 const NUM_C = '(\\d+(?:[.,]\\d+)?)';
 const OPS = { x: '*', vezes: '*', '*': '*', '×': '*', mais: '+', '+': '+', menos: '-', '-': '-', 'dividido por': '/', 'divido por': '/', '/': '/', '÷': '/' };
 export function lerConta(t) {
+  // 4.2.5 (pendência de 13/11, item 5: "frações, potência, raiz"; e "raiz de 144" virava gasto de R$ 144)
+  const pre = '^(?:quanto (?:e|da|fica|vale)\\s+(?:a\\s+)?|calcula\\s+(?:a\\s+)?|faz (?:a conta|ai)\\s+)?';
+  const num = v => Number(String(v).replace(',', '.'));
+  const raiz = t.match(new RegExp(`${pre}raiz (quadrada |cubica )?de ${NUM_C}\\s*\\??$`));
+  if (raiz) return { a: num(raiz[2]), b: raiz[1] === 'cubica ' ? 3 : 2, op: 'raiz' };
+  const quad = t.match(new RegExp(`${pre}${NUM_C} ao (quadrado|cubo)\\s*\\??$`));
+  if (quad) return { a: num(quad[1]), b: quad[2] === 'cubo' ? 3 : 2, op: '^' };
+  const pot = t.match(new RegExp(`${pre}${NUM_C}\\s*(?:\\^|elevado a|elevado ao?|na potencia)\\s*(\\d{1,2})\\s*\\??$`));
+  if (pot) return { a: num(pot[1]), b: Number(pot[2]), op: '^' };
+  const fr = t.match(new RegExp(`${pre}(\\d{1,3})\\s*/\\s*(\\d{1,3}) de ${NUM_C}\\s*\\??$`));
+  if (fr && Number(fr[2]) > 0) return { a: num(fr[3]), b: Number(fr[2]), n: Number(fr[1]), op: 'fracao' };
   const m = t.match(new RegExp(`^(?:quanto (?:e|da|fica|vale)\\s+|calcula\\s+|faz (?:a conta|ai)\\s+)?${NUM_C}\\s*(x|vezes|\\*|×|mais|\\+|menos|-|dividido por|divido por|/|÷)\\s*${NUM_C}\\s*\\??$`));
   if (!m) return null;
   const n = v => Number(v.replace(',', '.'));
@@ -1896,8 +1907,27 @@ export function lerConta(t) {
   return { a, b, op };
 }
 const fmtNum = v => Number(v.toFixed(2)).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
-export function textoConta({ a, b, op }) {
+export function textoConta({ a, b, op, n }) {
   const A = fmtNum(a), B = fmtNum(b);
+  // 4.2.5: potência, raiz e fração, sempre com o jeito de conferir (a mesma ideia da conta básica)
+  if (op === '^') {
+    const r = a ** b;
+    if (!Number.isFinite(r) || Math.abs(r) > 1e15) return `${A} elevado a ${B} dá um número grande demais pra eu escrever certinho.`;
+    const vezes = b >= 2 && b <= 5 ? ` É ${Array(b).fill(A).join(' × ')}.` : ` É o ${A} multiplicado por ele mesmo ${B} vezes.`;
+    return b === 0 ? `${A} elevado a 0 = 1. Todo número (menos o zero) elevado a zero dá 1.` : `${A} elevado a ${B} = ${fmtNum(r)}.${vezes}`;
+  }
+  if (op === 'raiz') {
+    const r = b === 3 ? Math.cbrt(a) : Math.sqrt(a);
+    if (b === 2 && a < 0) return 'Raiz quadrada de número negativo não existe nos números que a gente usa no dia a dia.';
+    const exata = Number.isInteger(Number(r.toFixed(6)));
+    const nome = b === 3 ? 'cúbica' : 'quadrada';
+    return exata ? `Raiz ${nome} de ${A} = ${fmtNum(r)}. Pra conferir: ${Array(b).fill(fmtNum(r)).join(' × ')} = ${A}.`
+      : `Raiz ${nome} de ${A} ≈ ${fmtNum(r)}. Não é exata: ${fmtNum(r)} ${b === 3 ? 'ao cubo' : 'ao quadrado'} dá perto de ${A}, não certinho.`;
+  }
+  if (op === 'fracao') {
+    const r = a / b * n;
+    return `${n}/${B} de ${A} = ${fmtNum(r)}. Divide por ${B} (dá ${fmtNum(a / b)})${n > 1 ? ` e multiplica por ${n}` : ''}.`;
+  }
   if (op === '/') {
     if (b === 0) return 'Dividir por zero não dá, nem pra mim. Nenhum número cabe zero vezes certinho.';
     const r = a / b;
